@@ -108,11 +108,12 @@ test("pick: flex bonus only applies to early picks (phase 2), not the last picks
   assert.equal(d.slug, "single");
 });
 
-test("pick: denial helps a tie-break but a much stronger own pick wins", () => {
+test("pick: denial breaks a tie, but a much stronger own pick wins", () => {
+  // the user can only pick `deny` (our `mine` is restricted for them), so taking `deny` also removes their option
   const pool = [mk("mine", { lanes: ["mid"] }), mk("deny", { lanes: ["jungle"] })];
-  // the scorer is symmetric in the stub: `deny` is valuable to both sides
-  assert.equal(decide(ctx({ kind: "pick", phase: 4, pool, foePool: pool, depth: 1 }), deps({ mine: 3, deny: 3 }))!.slug, "deny");
-  assert.equal(decide(ctx({ kind: "pick", phase: 4, pool, foePool: pool, depth: 1 }), deps({ mine: 6, deny: 3 }))!.slug, "mine");
+  const foePool = [pool[1]];
+  assert.equal(decide(ctx({ kind: "pick", phase: 4, pool, foePool, depth: 1 }), deps({ mine: 3, deny: 3 }))!.slug, "deny");
+  assert.equal(decide(ctx({ kind: "pick", phase: 4, pool, foePool, depth: 1 }), deps({ mine: 6, deny: 3 }))!.slug, "mine");
 });
 
 test("pick: missing counter/combo data (scorer returns flat scores) does not crash and stays legal", () => {
