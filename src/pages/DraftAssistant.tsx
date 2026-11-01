@@ -52,6 +52,7 @@ import { GlobalRestrictionPanel, type RestrictedByGame } from "@/features/draft/
 import { BanRow } from "@/features/draft/BanRow";
 import { CompetitivePanel, TeamTurnBar, TurnCountdown, useTurnCountdown } from "@/features/draft/CompetitivePanel";
 import { getCurrentTurn, isTurnAllowed, turnSeconds, turnTarget } from "@/features/draft/competitive";
+import { AiOpponentPanel } from "@/features/draft/AiOpponentPanel";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { SaveDraftDialog, type SaveDraftValues } from "@/features/draft/SaveDraftDialog";
 import { MyDrafts } from "@/features/draft/MyDrafts";
@@ -634,6 +635,19 @@ export function DraftAssistant() {
             turn={turn}
             teamLabel={TEAM_LABEL}
             onNew={() => void onNew()}
+          />
+
+          <AiOpponentPanel
+            compOn={comp.on}
+            first={comp.first}
+            turn={turn}
+            ds={ds}
+            heroes={heroes}
+            bySlug={bySlug}
+            relations={relations}
+            kits={kits}
+            forfeited={forfeited}
+            epoch={epoch}
           />
 
           {isGlobalRuleActive(ds.series, ds.gameNumber) && (
