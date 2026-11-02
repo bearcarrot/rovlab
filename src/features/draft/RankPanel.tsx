@@ -1,24 +1,21 @@
-import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { RANK_BANS, type RankTurn } from "./rank";
+import { RANK_BANS, RANK_BANS_PER_TEAM, type RankTurn } from "./rank";
 import type { TeamKey } from "./series";
 
-// Rank (แรงค์) status: First Pick selector, shared ban counter and the current pick turn. Display only; the turn comes from rank.ts.
+// Rank (แรงค์) status: First Pick selector and the current ban / pick turn. Display only; the turn comes from rank.ts.
+// Bans are shown in each team's own ban row (5 per team), not here.
 export function RankPanel({
   turn,
   firstPick,
   onFirstPick,
   teamLabel,
   onNew,
-  children,
 }: {
   turn: RankTurn | null;
   firstPick: TeamKey;
   onFirstPick: (team: TeamKey) => void;
   teamLabel: Record<TeamKey, string>;
   onNew: () => void;
-  /** The shared ban row. */
-  children?: ReactNode;
 }) {
   return (
     <section className="space-y-2 rounded-card border border-border bg-bg-surface p-3" aria-label="โหมดแรงค์">
@@ -51,7 +48,7 @@ export function RankPanel({
         ) : turn.kind === "ban" ? (
           <p className="font-medium">
             แบนฮีโร่ {turn.made}/{RANK_BANS} ตัว
-            <span className="text-text-muted"> · ทั้งสองทีมแบนรวมกัน {RANK_BANS} ตัว</span>
+            <span className="text-text-muted"> · ทีมละ {RANK_BANS_PER_TEAM} ตัว แบนฝั่งไหนก่อนก็ได้</span>
           </p>
         ) : (
           <p className="font-medium">
@@ -60,8 +57,6 @@ export function RankPanel({
           </p>
         )}
       </div>
-
-      {children}
     </section>
   );
 }
