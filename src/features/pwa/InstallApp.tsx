@@ -1,6 +1,6 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useState, type ReactNode } from "react";
-import { Download, Share } from "lucide-react";
+import { Download, Share, SquarePlus } from "lucide-react";
 import { detectInstallEnv } from "./platform";
 
 // ปุ่ม "ติดตั้ง RoV LAB" ใน MobileDrawer + กล่องคำแนะนำ
@@ -91,15 +91,24 @@ export function InstallAppButton({ onClose }: { onClose: () => void }) {
   );
 }
 
+// ไอคอนเดียวกับรายการ "เพิ่มไปยังหน้าจอโฮม" ในเมนูแชร์ของ iOS (สี่เหลี่ยมมีเครื่องหมาย +)
+function AddToHomeIcon() {
+  return <SquarePlus className="mx-0.5 inline h-4 w-4 align-text-bottom text-accent" aria-hidden="true" />;
+}
+
 function InstallGuide({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   // อ่าน UA เฉพาะตอนกล่องเปิด
   const env = open ? detectInstallEnv(navigator.userAgent, navigator.maxTouchPoints) : null;
+  // iOS Safari: ปุ่มยืนยันเปิดเมนูแชร์ให้เลย (navigator.share ต้องเรียกจากการกดโดยตรง) — ในแอป LINE/Facebook ใช้ไม่ได้ผล จึงไม่เปิด
+  const canShare = !!env?.ios && !env.inApp && typeof navigator.share === "function";
   const steps: ReactNode[] = env?.ios
     ? [
         <>
           แตะปุ่มแชร์ <Share className="inline h-4 w-4 align-text-bottom text-accent" aria-hidden="true" />
         </>,
-        <>เลือก &ldquo;เพิ่มไปยังหน้าจอโฮม&rdquo;</>,
+        <>
+          เลือก &ldquo;เพิ่มไปยังหน้าจอโฮม&rdquo; <AddToHomeIcon />
+        </>,
         <>แตะ &ldquo;เพิ่ม&rdquo;</>,
       ]
     : [
@@ -108,6 +117,10 @@ function InstallGuide({ open, onOpenChange }: { open: boolean; onOpenChange: (op
         <>ยืนยันการติดตั้ง</>,
       ];
   const inAppName = env?.inApp === "line" ? "LINE" : env?.inApp === "facebook" ? "Facebook" : null;
+
+  const handleConfirm = () => {
+    if (canShare) navigator.share({ title: "RoV LAB", url: window.location.href }).catch(() => {});
+  };
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -143,8 +156,18 @@ function InstallGuide({ open, onOpenChange }: { open: boolean; onOpenChange: (op
             ติดตั้งแล้ว? เปิด RoV LAB จากไอคอนบนหน้าจอหลักได้เลย
           </p>
 
-          <Dialog.Close className="min-h-11 w-full rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-            เข้าใจแล้ว
+          <Dialog.Close
+            onClick={handleConfirm}
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            {canShare ? (
+              <>
+                <Share className="h-4 w-4" aria-hidden="true" />
+                เปิดเมนูแชร์
+              </>
+            ) : (
+              "เข้าใจแล้ว"
+            )}
           </Dialog.Close>
         </Dialog.Content>
       </Dialog.Portal>
