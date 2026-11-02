@@ -72,6 +72,11 @@ const REGRET_MARGIN = 2; // current edge over the best replacement at which savi
 const TIER_PTS: Record<Tier, number> = { "S+": 2.5, S: 2, A: 1, B: 0.5, C: 0 };
 const ALL_LANES: HeroLane[] = ["slayer", "jungle", "mid", "abyssal", "roaming"];
 
+// Early-pick role concealment (draft flexibility). Bounded: the whole term stays within [-CONCEAL_FORCED, CONCEAL_CAP] points.
+const CONCEAL_STEP = 0.4; // points per doubling of the number of valid lane assignments
+const CONCEAL_CAP = 0.8;
+const CONCEAL_FORCED = 0.3; // penalty when the team's lane assignment has become unique (the opponent can read it)
+
 // Player Intent Prediction (a bounded heuristic, not a calibrated probability).
 const LANE_MISS = 0.15; // weight of a candidate that adds no lane the user's team lacks (still possible: off-lane picks happen)
 const EVIDENCE_W: Record<CounterLevel, number> = { best: 1, good: 0.6, situational: 0.3 };
@@ -129,6 +134,26 @@ export function countAssignments(lanes: HeroLane[][], cap = 64): number {
   return n;
 }
 
+/**
+ * Early-pick role concealment for a team (every hero's FULL lane list, so flex heroes count for all their lanes).
+ * Reward = how many valid one-lane-each assignments remain (log scale, capped). Penalty = the assignment is unique, which
+ * reads out the lane plan (e.g. Slayer/Roaming + Roaming-only can only be Slayer + Roaming).
+ *  - 0 valid assignments (lane collision) is NOT flexibility: it earns nothing here (the caller's collision penalty applies).
+ *  - Repeated roles are fine as long as the full lane options keep >= 2 assignments open.
+ *  - Weight fades linearly as the team fills ((5 - size) / 4: 1 for the first hero, 0.25 for the fourth, 0 at five), so the
+ *    last picks are about completing the composition, not hiding it.
+ * Bounded to [-CONCEAL_FORCED, CONCEAL_CAP] points: it can tip close calls, never replace a clearly stronger pick.
+ */
+export function concealmentTerm(teamLanes: HeroLane[][]): number {
+  const size = teamLanes.length;
+  if (size === 0 || size >= 5) return 0;
+  const w = (5 - size) / 4;
+  const n = countAssignments(teamLanes);
+  let v = Math.min(CONCEAL_CAP, CONCEAL_STEP * Math.log2(Math.max(1, n)));
+  if (size >= 2 && n === 1) v -= CONCEAL_FORCED;
+  return v * w;
+}
+
 // ---------- stats ----------
 
 // hasStats=false means no row (N/A), never a real 0: it gets no ban-rate points.
@@ -177,7 +202,7 @@ export interface Intent {
 
 /**
  * What might the user pick next? Three signals multiply into a weight per legal candidate:
- *  1. open lane   - the candidate can take a lane the user's team lacks (flex heroes: any lane counts)
+ *  1. open lane   - the candidate can take a lane the user's team still lacks (flex heroes: any lane counts)
  *  2. pick rate   - relative popularity (missing stats = neutral, not zero)
  *  3. ban history - ONLY via data: if banned hero B counters candidate C (counterLevel(C, B), victim first) the ban may have
  *                   protected C. Discounted when B is banned by everyone anyway, or when B already counters one of the
@@ -347,8 +372,9 @@ export function decide(c: AiContext, d: AiDeps): AiDecision | null {
   const adjusted = (r: Rec): number => {
     const next = [...me, r.hero];
     let v = r.score + laneTerm(me, r.hero);
-    // early picks: keep lane options open (small, never outweighs team strength)
-    if (c.phase === 2 && next.length < 5) v += Math.min(0.8, 0.4 * Math.log2(Math.max(1, countAssignments(lanes(next)))));
+    // early picks (phase 2 = first picks): do not reveal the lane plan. Fades as the team fills; the last picks (phase 4)
+    // only complete the composition (laneTerm above already punishes a hero that adds no new lane).
+    if (c.phase === 2) v += concealmentTerm(lanes(next));
     v += DENIAL_WEIGHT * Math.max(0, foeScore.get(r.hero.slug) ?? 0);
     v -= oppCost(r.hero, r.score);
     return v;
