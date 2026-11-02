@@ -13,7 +13,8 @@ const iconBtn =
   "flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs text-text-muted hover:text-text disabled:opacity-40";
 
 // Compact series controls placed above the existing two-team layout (format, Global BP, game tabs, undo/reset).
-export function SeriesBar({ ds, heroName }: { ds: DraftSessionApi; heroName: (slug: string) => string }) {
+// rank = Rank mode: always one game, so the format picker is hidden; undo / redo / reset stay.
+export function SeriesBar({ ds, heroName, rank = false }: { ds: DraftSessionApi; heroName: (slug: string) => string; rank?: boolean }) {
   const { series, gameNumber } = ds;
   const isSeries = series.format !== "single";
   const conflicts = useMemo(() => findRestrictionConflicts(series), [series]);
@@ -46,12 +47,16 @@ export function SeriesBar({ ds, heroName }: { ds: DraftSessionApi; heroName: (sl
   return (
     <section className="space-y-2" aria-label="ตั้งค่าซีรีส์">
       <div className="flex flex-wrap items-center gap-2">
-        <label className="sr-only" htmlFor="draft-format">รูปแบบ Draft</label>
-        <select id="draft-format" value={series.format} onChange={(e) => void onFormat(e.target.value as SeriesFormat)} className={selectCls}>
-          {(Object.keys(FORMAT_LABEL) as SeriesFormat[]).map((f) => (
-            <option key={f} value={f}>{FORMAT_LABEL[f]}</option>
-          ))}
-        </select>
+        {!rank && (
+          <>
+            <label className="sr-only" htmlFor="draft-format">รูปแบบ Draft</label>
+            <select id="draft-format" value={series.format} onChange={(e) => void onFormat(e.target.value as SeriesFormat)} className={selectCls}>
+              {(Object.keys(FORMAT_LABEL) as SeriesFormat[]).map((f) => (
+                <option key={f} value={f}>{FORMAT_LABEL[f]}</option>
+              ))}
+            </select>
+          </>
+        )}
 
         {isSeries && (
           <span className="rounded-lg border border-border px-2.5 py-1.5">
