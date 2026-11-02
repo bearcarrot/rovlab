@@ -1,6 +1,8 @@
 // Rank (ranked single game) draft rules: 5 shared bans (no alternating), then picks 1-2-2-2-2-1.
 // Pure: the turn is always derived from the draft state, so undo/redo/reset need no extra state.
 // Separate from competitive.ts / createSeries("single") on purpose: nothing here touches the competitive turn order.
+import type { CurrentTurn } from "./competitive";
+
 export type TeamKey = "mine" | "enemy";
 interface TeamDraft {
   bans: readonly string[];
@@ -21,6 +23,8 @@ export type RankTurn =
       kind: "pick";
       team: TeamKey;
       step: number; // 0..5 index into RANK_PICK_ORDER
+      side: "first" | "second";
+      count: number; // picks in this step (RANK_PICK_ORDER[step])
       left: number; // picks this team still makes in this step
       /** Maps onto the AI engine's phase: first 5 picks = 2 (early), last 5 = 4 (completion). */
       phase: 2 | 4;
@@ -37,7 +41,23 @@ export function getRankTurn(g: RankGame, first: TeamKey): RankTurn | null {
   const made = pickCount(g);
   const step = CUM.findIndex((c) => made < c);
   if (step < 0) return null;
-  return { kind: "pick", team: step % 2 === 0 ? first : other(first), step, left: CUM[step] - made, phase: step < 3 ? 2 : 4 };
+  const firstSide = step % 2 === 0;
+  return {
+    kind: "pick",
+    team: firstSide ? first : other(first),
+    step,
+    side: firstSide ? "first" : "second",
+    count: RANK_PICK_ORDER[step],
+    left: CUM[step] - made,
+    phase: step < 3 ? 2 : 4,
+  };
+}
+
+/** The turn as the AI Opponent / panels know it. null during bans: the AI never acts in the ban phase. */
+export function rankAiTurn(t: RankTurn | null): CurrentTurn | null {
+  return t?.kind === "pick"
+    ? { phase: t.phase, kind: "pick", side: t.side, count: t.count, index: t.step, team: t.team, left: t.left }
+    : null;
 }
 
 const used = (g: RankGame, slug: string) =>

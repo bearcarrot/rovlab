@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { RANK_BANS, RANK_PICK_ORDER, canBan, canPick, getRankTurn, type RankGame, type TeamKey } from "../../src/features/draft/rank.ts";
+import { RANK_BANS, RANK_PICK_ORDER, canBan, canPick, getRankTurn, rankAiTurn, type RankGame, type TeamKey } from "../../src/features/draft/rank.ts";
 
 const empty = (): RankGame => ({ mine: { bans: [], picks: Array(5).fill(null) }, enemy: { bans: [], picks: Array(5).fill(null) } });
 const clone = (g: RankGame): RankGame => structuredClone(g) as RankGame;
@@ -82,4 +82,25 @@ test("AI phase mapping: first five picks = 2, last five = 4", () => {
     doPick(g, t.team, `p${i}`);
   }
   assert.deepEqual(phases, [2, 2, 2, 2, 2, 4, 4, 4, 4, 4]);
+});
+
+test("AI turn: none during bans, enemy-only picks afterwards, 5 AI picks in 1-2-2-2-2-1", () => {
+  for (const first of ["mine", "enemy"] as TeamKey[]) {
+    const g = empty();
+    for (let i = 0; i < 5; i++) {
+      assert.equal(rankAiTurn(getRankTurn(g, first)), null); // ban phase: AI idle
+      doBan(g, `b${i}`);
+    }
+    let enemyActs = 0;
+    for (let i = 0; i < 10; i++) {
+      const rt = getRankTurn(g, first)!;
+      const ai = rankAiTurn(rt)!;
+      assert.equal(ai.kind, "pick");
+      assert.equal(ai.team, rt.kind === "pick" ? rt.team : "x");
+      if (ai.team === "enemy") enemyActs++;
+      doPick(g, ai.team, `p${i}`);
+    }
+    assert.equal(enemyActs, 5);
+    assert.equal(rankAiTurn(getRankTurn(g, first)), null); // complete: AI idle
+  }
 });
