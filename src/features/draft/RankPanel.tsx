@@ -1,12 +1,9 @@
 import type { ReactNode } from "react";
-import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { RANK_BANS, RANK_PICK_ORDER, type RankTurn } from "./rank";
+import { RANK_BANS, type RankTurn } from "./rank";
 import type { TeamKey } from "./series";
 
-const SHORT: Record<TeamKey, string> = { mine: "เรา", enemy: "ศัตรู" };
-
-// Rank (แรงค์) status: shared ban counter, current pick turn and the 1-2-2-2-2-1 order. Display only; the turn comes from rank.ts.
+// Rank (แรงค์) status: First Pick selector, shared ban counter and the current pick turn. Display only; the turn comes from rank.ts.
 export function RankPanel({
   turn,
   firstPick,
@@ -23,9 +20,6 @@ export function RankPanel({
   /** The shared ban row. */
   children?: ReactNode;
 }) {
-  const second: TeamKey = firstPick === "mine" ? "enemy" : "mine";
-  // steps before `current` are done; in the ban phase none are; a finished draft has all done
-  const current = turn === null ? RANK_PICK_ORDER.length : turn.kind === "pick" ? turn.step : -1;
   return (
     <section className="space-y-2 rounded-card border border-border bg-bg-surface p-3" aria-label="โหมดแรงค์">
       <div className="flex flex-wrap items-center gap-1.5 text-xs text-text-faint" role="group" aria-label="First Pick">
@@ -68,35 +62,6 @@ export function RankPanel({
       </div>
 
       {children}
-
-      {/* Progress only (not tappable): dot = your team, square = enemy team, check = done. Team is also in the text. */}
-      <ol className="flex flex-wrap gap-1" aria-label="ลำดับเลือกฮีโร่ 1-2-2-2-2-1">
-        {RANK_PICK_ORDER.map((n, i) => {
-          const team = i % 2 === 0 ? firstPick : second;
-          const state = i < current ? "done" : i === current ? "now" : "next";
-          return (
-            <li
-              key={i}
-              aria-current={state === "now" ? "step" : undefined}
-              className={cn(
-                "inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs",
-                state === "now" && "bg-accent font-semibold text-accent-fg",
-                state === "done" && "bg-accent/10 text-text-muted",
-                state === "next" && "text-text-faint"
-              )}
-            >
-              <span aria-hidden className={cn("h-2 w-2 shrink-0 bg-current", team === "mine" ? "rounded-full" : "rounded-[2px]")} />
-              <span aria-hidden>
-                {SHORT[team]} ×{n}
-              </span>
-              {state === "done" && <Check aria-hidden className="h-3 w-3" />}
-              <span className="sr-only">
-                {teamLabel[team]} {n} ตัว{state === "done" ? " (เสร็จแล้ว)" : ""}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
     </section>
   );
 }
