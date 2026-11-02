@@ -6,7 +6,7 @@ import { usePersistedState } from "@/hooks/usePersistedState";
 import { useRank } from "@/lib/rank";
 import { heroLanes } from "@/lib/heroPositions";
 import type { HeroSummary } from "@/types/hero";
-import { recommendPicks } from "./analyzeTeam";
+import { indexRelations, recommendPicks } from "./analyzeTeam";
 import { decide } from "./ai";
 import { aiMinMatches, countFutureRestricted } from "./aiPlan";
 import { useAiOpponent } from "./useAiOpponent";
@@ -54,6 +54,9 @@ export function AiOpponentPanel(props: Props) {
     const game = s.game;
     const slots = (team: TeamKey) => game[team].picks.map((slug) => (slug ? p.bySlug.get(slug) ?? null : null));
     const pool = { heroes: p.heroes, series: s.series, gameNumber: s.gameNumber };
+    // cached per relations object: the same index recommendPicks uses, so counter direction (victim > counter) is identical
+    const rel = indexRelations(p.relations);
+    const foeBans = game.mine.bans.map((slug) => p.bySlug.get(slug)).filter((h): h is HeroSummary => !!h);
     const d = decide(
       {
         kind: t.kind,
@@ -62,14 +65,23 @@ export function AiOpponentPanel(props: Props) {
         foe: slots("mine"),
         pool: getAvailableHeroes({ ...pool, team: "enemy" }),
         foePool: getAvailableHeroes({ ...pool, team: "mine" }),
+        foeBans,
         // Game 7: normal = no restriction, global = restricted like the other games, ultimate = no behaviour implemented (same as normal)
         futureRestricted: countFutureRestricted((g) => isGlobalRuleActive(s.series, g), s.gameNumber, s.series.games.length),
         minMatches: aiMinMatches(rankRef.current),
       },
       {
         recommend: (team, candidates, ctx) =>
-          recommendPicks(team, candidates, { enemyTeam: ctx.enemyTeam, relations: p.relations, kits: p.kits, limit: ctx.limit }),
+          recommendPicks(team, candidates, {
+            enemyTeam: ctx.enemyTeam,
+            relations: p.relations,
+            kits: p.kits,
+            limit: ctx.limit,
+            opponentPool: ctx.opponentPool,
+          }),
         lanesOf: heroLanes,
+        counterLevel: (victim, counter) => rel.counterOf.get(`${victim.id}>${counter.id}`)?.strength ?? null,
+        hasSynergy: (a, b) => rel.synergy.has(`${a.id}|${b.id}`),
       }
     );
     if (!d) {
