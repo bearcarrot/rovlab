@@ -11,9 +11,19 @@ import type { HeroLane, HeroSummary, Tier } from "@/types/hero";
 type Slot = HeroSummary | null;
 type Rec = { hero: HeroSummary; score: number; reasons?: string[] };
 
+export type CounterLevel = "best" | "good" | "situational";
+
 export interface AiDeps {
-  recommend: (team: Slot[], pool: HeroSummary[], ctx: { enemyTeam: Slot[]; limit: number }) => Rec[];
+  /** opponentPool = heroes the OTHER team may still legally pick (lets the scorer price Future Counter Risk). */
+  recommend: (team: Slot[], pool: HeroSummary[], ctx: { enemyTeam: Slot[]; limit: number; opponentPool?: HeroSummary[] }) => Rec[];
   lanesOf: (h: HeroSummary) => HeroLane[];
+  /**
+   * Direction matters: the level at which `counter` counters `victim`, or null when the data has no such row.
+   * null means "unknown", never "safe" and never proof of a relationship. Optional: without it intent uses lane fit + pick rate only.
+   */
+  counterLevel?: (victim: HeroSummary, counter: HeroSummary) => CounterLevel | null;
+  /** True when the data lists a combo between the two heroes (either direction). */
+  hasSynergy?: (a: HeroSummary, b: HeroSummary) => boolean;
 }
 
 export interface AiContext {
@@ -27,6 +37,8 @@ export interface AiContext {
   pool: HeroSummary[];
   /** Heroes the user may still pick (not taken, not restricted for the user). A ban must come from here. */
   foePool: HeroSummary[];
+  /** Heroes the user has banned in this game (input of Player Intent Prediction, ban phase 2 only). */
+  foeBans?: HeroSummary[];
   /** Later games in which the AI team's picks from this game would be restricted (0 = no opportunity cost). */
   futureRestricted?: number;
   /** Stat samples below this shrink ban rate / win rate. 0 = never shrink (use 0 for Pro: its `matches` is a pick count). */
@@ -52,12 +64,28 @@ export const DEFAULT_BEAM = 8;
 export const RESPONSES = 3; // foe replies modelled per candidate
 const GAMMA = 0.5; // weight of future value
 const BAN_RATE_SCALE = 10; // ban rate % -> points (same scale as recommendPicks scores)
+const BAN1_TIE = 0.05; // ban phase 1: ban rates within 0.5 percentage points count as tied (Threat may then break the tie)
 const LANE_COLLISION = -3; // picking a hero that adds no new lane to the team
 const DENIAL_WEIGHT = 0.25;
 const COST_WEIGHT = 0.5; // Global BP opportunity cost
 const REGRET_MARGIN = 2; // current edge over the best replacement at which saving the hero stops making sense
 const TIER_PTS: Record<Tier, number> = { "S+": 2.5, S: 2, A: 1, B: 0.5, C: 0 };
 const ALL_LANES: HeroLane[] = ["slayer", "jungle", "mid", "abyssal", "roaming"];
+
+// Early-pick role concealment (draft flexibility). Bounded: the whole term stays within [-CONCEAL_FORCED, CONCEAL_CAP] points.
+const CONCEAL_STEP = 0.4; // points per doubling of the number of valid lane assignments
+const CONCEAL_CAP = 0.8;
+const CONCEAL_FORCED = 0.3; // penalty when the team's lane assignment has become unique (the opponent can read it)
+
+// Player Intent Prediction (a bounded heuristic, not a calibrated probability).
+const LANE_MISS = 0.15; // weight of a candidate that adds no lane the user's team lacks (still possible: off-lane picks happen)
+const EVIDENCE_W: Record<CounterLevel, number> = { best: 1, good: 0.6, situational: 0.3 };
+const EVIDENCE_CAP = 2; // evidence points per candidate
+const EVIDENCE_GAIN = 0.5; // each evidence point multiplies a candidate's weight by +50% (cap => x2)
+const GENERIC_BAN_DISCOUNT = 0.6; // a ban of a hero that everybody bans says little about this user's plan
+const EXPLAINED_FACTOR = 0.5; // the banned hero already counters one of the user's picks: that explains the ban without a future pick
+const INTENT_MAX = 1.2; // hard cap (points) of what intent can add to a ban score; ban rate / threat / lane need still dominate
+const SYNERGY_DENIAL = 0.5; // banning a combo partner of a likely pick is worth half of banning the pick itself
 
 const filled = (t: Slot[]) => t.filter((h): h is HeroSummary => h !== null);
 const bySlug = (a: HeroSummary, b: HeroSummary) => (a.slug < b.slug ? -1 : a.slug > b.slug ? 1 : 0);
@@ -106,6 +134,26 @@ export function countAssignments(lanes: HeroLane[][], cap = 64): number {
   return n;
 }
 
+/**
+ * Early-pick role concealment for a team (every hero's FULL lane list, so flex heroes count for all their lanes).
+ * Reward = how many valid one-lane-each assignments remain (log scale, capped). Penalty = the assignment is unique, which
+ * reads out the lane plan (e.g. Slayer/Roaming + Roaming-only can only be Slayer + Roaming).
+ *  - 0 valid assignments (lane collision) is NOT flexibility: it earns nothing here (the caller's collision penalty applies).
+ *  - Repeated roles are fine as long as the full lane options keep >= 2 assignments open.
+ *  - Weight fades linearly as the team fills ((5 - size) / 4: 1 for the first hero, 0.25 for the fourth, 0 at five), so the
+ *    last picks are about completing the composition, not hiding it.
+ * Bounded to [-CONCEAL_FORCED, CONCEAL_CAP] points: it can tip close calls, never replace a clearly stronger pick.
+ */
+export function concealmentTerm(teamLanes: HeroLane[][]): number {
+  const size = teamLanes.length;
+  if (size === 0 || size >= 5) return 0;
+  const w = (5 - size) / 4;
+  const n = countAssignments(teamLanes);
+  let v = Math.min(CONCEAL_CAP, CONCEAL_STEP * Math.log2(Math.max(1, n)));
+  if (size >= 2 && n === 1) v -= CONCEAL_FORCED;
+  return v * w;
+}
+
 // ---------- stats ----------
 
 // hasStats=false means no row (N/A), never a real 0: it gets no ban-rate points.
@@ -122,6 +170,84 @@ function baseValue(h: HeroSummary, minMatches: number): number {
   if (!s.hasStats) return 0;
   const reliable = s.winRate > 0 && (s.matches === 0 || s.matches >= Math.max(1, minMatches));
   return TIER_PTS[s.tier] + (reliable ? clamp((s.winRate - 50) * 0.5, -1, 1.5) : 0);
+}
+
+// ---------- Player Intent Prediction ----------
+
+export interface IntentInput {
+  /** The user's picks so far. */
+  foe: HeroSummary[];
+  /** Heroes the user banned. */
+  foeBans: HeroSummary[];
+  /** Heroes the user can still legally pick: the only ones that can ever get probability. */
+  candidates: HeroSummary[];
+  /** True when the hero can take a lane the user's team still lacks (ANY of its lanes counts: flex heroes stay eligible). */
+  fillsOpenLane: (h: HeroSummary) => boolean;
+  counterLevel?: AiDeps["counterLevel"];
+}
+export interface IntentCandidate {
+  hero: HeroSummary;
+  /** Share of the (heuristic) intent mass, sums to 1 over all candidates. */
+  p: number;
+  fillsLane: boolean;
+  /** Ban-history evidence points (0 = none). */
+  evidence: number;
+}
+export interface Intent {
+  /** Sorted by p desc, then slug. */
+  candidates: IntentCandidate[];
+  /** 0..1: how informative the signals are. Flat input (nothing to infer from) gives 0 and intent then adds nothing. */
+  confidence: number;
+}
+
+/**
+ * What might the user pick next? Three signals multiply into a weight per legal candidate:
+ *  1. open lane   - the candidate can take a lane the user's team still lacks (flex heroes: any lane counts)
+ *  2. pick rate   - relative popularity (missing stats = neutral, not zero)
+ *  3. ban history - ONLY via data: if banned hero B counters candidate C (counterLevel(C, B), victim first) the ban may have
+ *                   protected C. Discounted when B is banned by everyone anyway, or when B already counters one of the
+ *                   user's picks (that explains the ban). No relation row = no evidence (never invented).
+ */
+export function predictIntent(i: IntentInput): Intent {
+  const n = i.candidates.length;
+  if (n === 0) return { candidates: [], confidence: 0 };
+  const known = (h: HeroSummary) => h.stat.hasStats;
+  const maxPick = Math.max(0, ...i.candidates.filter(known).map((h) => h.stat.pickRate));
+  const maxBan = Math.max(0, ...[...i.foeBans, ...i.candidates].filter(known).map((h) => h.stat.banRate));
+  const generic = (b: HeroSummary) => (known(b) && maxBan > 0 ? clamp(b.stat.banRate / maxBan, 0, 1) : 0.5);
+  const cl = i.counterLevel;
+  const bans = i.foeBans.map((b) => ({
+    b,
+    w: 1 - GENERIC_BAN_DISCOUNT * generic(b),
+    explained: cl ? i.foe.some((f) => cl(f, b) !== null) : false,
+  }));
+
+  let fillCount = 0;
+  let maxEv = 0;
+  const rows = i.candidates.map((hero) => {
+    let ev = 0;
+    if (cl) {
+      for (const x of bans) {
+        if (x.b.slug === hero.slug) continue;
+        const lvl = cl(hero, x.b); // x.b counters hero?
+        if (lvl) ev += EVIDENCE_W[lvl] * x.w * (x.explained ? EXPLAINED_FACTOR : 1);
+      }
+    }
+    ev = Math.min(ev, EVIDENCE_CAP);
+    const fillsLane = i.fillsOpenLane(hero);
+    if (fillsLane) fillCount++;
+    if (ev > maxEv) maxEv = ev;
+    const pickW = known(hero) && maxPick > 0 ? 0.6 + (0.8 * hero.stat.pickRate) / maxPick : 1;
+    return { hero, fillsLane, evidence: ev, raw: (fillsLane ? 1 : LANE_MISS) * pickW * (1 + EVIDENCE_GAIN * ev) };
+  });
+  const total = rows.reduce((s, r) => s + r.raw, 0);
+  const candidates = rows
+    .map((r) => ({ hero: r.hero, p: r.raw / total, fillsLane: r.fillsLane, evidence: r.evidence }))
+    .sort((a, b) => b.p - a.p || bySlug(a.hero, b.hero));
+  // lane signal is informative only when it separates candidates (all fit or none fit = no information)
+  const laneSignal = fillCount === 0 || fillCount === n ? 0 : 1 - fillCount / n;
+  const confidence = clamp(0.6 * laneSignal + 0.4 * (maxEv / EVIDENCE_CAP), 0, 1);
+  return { candidates, confidence };
 }
 
 // ---------- main entry ----------
@@ -144,7 +270,7 @@ export function decide(c: AiContext, d: AiDeps): AiDecision | null {
       calls++;
       const pool = side === "m" ? c.pool : c.foePool;
       out = d
-        .recommend(team, pool, { enemyTeam: enemy, limit: pool.length })
+        .recommend(team, pool, { enemyTeam: enemy, limit: pool.length, opponentPool: side === "m" ? c.foePool : c.pool })
         .slice()
         .sort((a, b) => b.score - a.score || bySlug(a.hero, b.hero));
       memo.set(key, out);
@@ -164,28 +290,56 @@ export function decide(c: AiContext, d: AiDeps): AiDecision | null {
     };
 
     if (c.phase === 1) {
-      // Ban phase 1: ban rate first. Threat is only a tie-breaker (max ~0.8 pt = 8% ban rate).
-      for (const h of c.foePool) {
-        const pts = banRatePts(h, minMatches);
-        const t = threat.get(h.slug) ?? 0;
-        if (pts !== null) consider(h, pts + 0.1 * t, `อัตราแบน ${h.stat.banRate.toFixed(1)}% (สถิติที่เลือก)`);
-        else if (h.stat.hasStats) consider(h, TIER_PTS[h.stat.tier] * 0.5 + 0.1 * t, `ไม่มีอัตราแบน ใช้ Tier ${h.stat.tier} แทน`);
-        else consider(h, 0.1 * t, "ไม่มีสถิติ ประเมินจากความเสี่ยงต่อทีมเรา");
-      }
+      // Ban phase 1: ban rate decides. Threat only separates heroes whose ban rates are tied (within BAN1_TIE points).
+      // Heroes without a stats row (N/A) rank behind every hero with one; they are only chosen when nobody has stats.
+      // Player intent is deliberately NOT used here: it is speculative and must not override the ban rate.
+      const rows = c.foePool.map((h) => ({ h, pts: banRatePts(h, minMatches), t: threat.get(h.slug) ?? 0 }));
+      const withStats = rows.filter((r) => r.pts !== null);
+      const field = withStats.length > 0 ? withStats : rows;
+      const top = Math.max(...field.map((r) => r.pts ?? 0));
+      const tied = field.filter((r) => (r.pts ?? 0) >= top - BAN1_TIE).sort((a, b) => b.t - a.t || bySlug(a.h, b.h));
+      const w = tied[0];
+      const why = w.pts !== null ? `อัตราแบน ${w.h.stat.banRate.toFixed(1)}% (สถิติที่เลือก)` : "ไม่มีสถิติ ประเมินจากความเสี่ยงต่อทีมเรา";
+      return { slug: w.h.slug, kind: "ban", score: (w.pts ?? 0) + 0.1 * w.t, reason: why, calls };
     } else {
       // Ban phase 2: deny the user's best completion, i.e. heroes that fill the user's open lanes (scarce ones first),
       // beat our team, or combo with theirs. Ban rate only counts half so we do not just ban the most popular hero.
+      // On top, a BOUNDED player-intent term (<= INTENT_MAX): who the user probably wants next, given the open lanes,
+      // pick rate and their ban history. It can tip close calls but never outweighs threat, lane need or ban rate.
       const foeLanes = lanes(foe);
       const have = laneMatching(foeLanes);
       const open = ALL_LANES.filter((l) => laneMatching([...foeLanes, [l]]) > have);
       const supply = new Map<HeroLane, number>(open.map((l) => [l, c.foePool.filter((h) => d.lanesOf(h).includes(l)).length] as const));
+
+      const intent = predictIntent({
+        foe,
+        foeBans: c.foeBans ?? [],
+        candidates: c.foePool,
+        fillsOpenLane: (h) => laneMatching([...foeLanes, d.lanesOf(h)]) > have,
+        counterLevel: d.counterLevel,
+      });
+      const pMax = intent.candidates[0]?.p ?? 0;
+      const p4 = intent.candidates[3]?.p ?? 0; // 4th most likely pick = how replaceable the likely picks are
+      const pOf = new Map(intent.candidates.map((x) => [x.hero.slug, x.p] as const));
+      const likely = intent.candidates.slice(0, 5);
+      const intentPts = (h: HeroSummary): number => {
+        if (pMax <= 0 || intent.confidence <= 0) return 0;
+        const p = pOf.get(h.slug) ?? 0;
+        // denial value of the hero itself: high only when it clearly stands out from its replacements
+        let v = p > 0 ? (p / pMax) * clamp(1 - p4 / p, 0, 1) : 0;
+        // banning a combo partner of a likely pick also disrupts the plan
+        if (d.hasSynergy) for (const x of likely) if (x.hero.slug !== h.slug && d.hasSynergy(h, x.hero)) v += SYNERGY_DENIAL * (x.p / pMax);
+        return INTENT_MAX * intent.confidence * Math.min(1, v);
+      };
+
       for (const h of c.foePool) {
         const hits = d.lanesOf(h).filter((l) => supply.has(l));
         const laneVal = hits.reduce((s, l) => s + 2 / Math.sqrt(Math.max(1, supply.get(l) ?? 1)), 0) + 0.5 * Math.max(0, hits.length - 1);
         const pts = banRatePts(h, minMatches) ?? 0;
         const t = threat.get(h.slug) ?? 0;
-        const why = hits.length > 0 ? "ตัวที่ทีมศัตรูใช้เติมเลนที่ยังขาด/ชนะทางทีมเรา" : "ตัวที่ชนะทางหรือเข้าคอมโบกับทีมศัตรูมากที่สุด";
-        consider(h, t + laneVal + 0.5 * pts, why);
+        const ip = intentPts(h);
+        const base = hits.length > 0 ? "ตัวที่ทีมศัตรูใช้เติมเลนที่ยังขาด/ชนะทางทีมเรา" : "ตัวที่ชนะทางหรือเข้าคอมโบกับทีมศัตรูมากที่สุด";
+        consider(h, t + laneVal + 0.5 * pts + ip, ip >= 0.3 ? `${base} · อาจตรงกับแผนที่ผู้เล่นน่าจะเลือก` : base);
       }
     }
     const b = best as { h: HeroSummary; score: number; why: string } | null;
@@ -218,8 +372,9 @@ export function decide(c: AiContext, d: AiDeps): AiDecision | null {
   const adjusted = (r: Rec): number => {
     const next = [...me, r.hero];
     let v = r.score + laneTerm(me, r.hero);
-    // early picks: keep lane options open (small, never outweighs team strength)
-    if (c.phase === 2 && next.length < 5) v += Math.min(0.8, 0.4 * Math.log2(Math.max(1, countAssignments(lanes(next)))));
+    // early picks (phase 2 = first picks): do not reveal the lane plan. Fades as the team fills; the last picks (phase 4)
+    // only complete the composition (laneTerm above already punishes a hero that adds no new lane).
+    if (c.phase === 2) v += concealmentTerm(lanes(next));
     v += DENIAL_WEIGHT * Math.max(0, foeScore.get(r.hero.slug) ?? 0);
     v -= oppCost(r.hero, r.score);
     return v;

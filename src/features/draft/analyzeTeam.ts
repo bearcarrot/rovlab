@@ -135,10 +135,14 @@ export function getDraftMode(myTeam: (HeroSummary | null)[], enemyTeam: (HeroSum
 
 // น้ำหนักคะแนน (ปรับตรงนี้ที่เดียว) — เป็นการประเมินเบื้องต้น ไม่ใช่สถิติที่วัดได้จริง
 const COUNTER_POINTS: Record<CounterStrength, number> = { best: 3, good: 2, situational: 1 };
-const COUNTER_CAP = 5; // เพดานคะแนนชนะทางรวมทุกตัวศัตรู
+const COUNTER_CAP = 5; // เพดานคะแนนชนะทางรวมทุกตัวศัตรู (ใช้กับคะแนนที่โดนเคาน์เตอร์ด้วย เพื่อให้สมมาตร)
 const EXPOSURE_WEIGHT: Record<CounterStrength, number> = { best: 1, good: 0.6, situational: 0.3 };
 const EXPOSURE_PENALTY_PER_POINT = 0.5;
 const EXPOSURE_PENALTY_CAP = 1.5;
+// Future Counter Risk นอกโหมด First Pick: นับเฉพาะตัวที่ศัตรูยัง "เลือกได้จริง" (opponentPool) และเบากว่าตอน First Pick
+// เพราะยังไม่แน่ว่าศัตรูจะเลือกตัวนั้น; ไม่ซ้ำกับการหักจากศัตรูที่เลือกไปแล้ว (ตัวพวกนั้นไม่อยู่ใน opponentPool)
+const FUTURE_PENALTY_PER_POINT = 0.3;
+const FUTURE_PENALTY_CAP = 1;
 const SYNERGY_POINTS = 1.5;
 const HEAL_SHIELD_POINTS = 1.5; // ทีมยังไม่มีฮีล/โล่ แล้วฮีโร่นี้มีในสกิล
 const TIER_POINTS: Record<Tier, number> = { "S+": 2.5, S: 2, A: 1, B: 0.5, C: 0 };
@@ -154,14 +158,19 @@ interface CounterInfo {
   laneTip: string;
 }
 
-function indexRelations(rel?: DraftRelations) {
+function buildRelationIndex(rel?: DraftRelations) {
   // key: `${ฮีโร่ที่โดนเคาน์เตอร์}>${ฮีโร่ที่ชนะทาง}`
   const counterOf = new Map<string, CounterInfo>();
   // ฮีโร่ที่โดนเคาน์เตอร์ → ผลรวมน้ำหนักตัวที่ชนะทางมัน (ยิ่งสูง ยิ่งโดนแก้ง่าย)
   const exposure = new Map<string, number>();
+  // ฮีโร่ที่โดนเคาน์เตอร์ → รายการตัวที่ชนะทางมัน (ใช้คำนวณ Future Counter Risk จากพูลที่ศัตรูยังเลือกได้)
+  const countersOf = new Map<string, { counterId: string; strength: CounterStrength }[]>();
   for (const c of rel?.counters ?? []) {
     counterOf.set(`${c.victimId}>${c.counterId}`, { strength: c.strength, reason: c.reason, laneTip: c.laneTip });
     exposure.set(c.victimId, (exposure.get(c.victimId) ?? 0) + (EXPOSURE_WEIGHT[c.strength] ?? 0));
+    const list = countersOf.get(c.victimId);
+    if (list) list.push({ counterId: c.counterId, strength: c.strength });
+    else countersOf.set(c.victimId, [{ counterId: c.counterId, strength: c.strength }]);
   }
   // คอมโบตีความเป็นสองทาง: key `a|b` และ `b|a` → ข้อความอธิบาย (ถ้ามีหลายแถว เก็บอันที่มีข้อความ)
   const synergy = new Map<string, string>();
@@ -172,15 +181,43 @@ function indexRelations(rel?: DraftRelations) {
     setSynergy(`${s.heroId}|${s.partnerId}`, s.reason);
     setSynergy(`${s.partnerId}|${s.heroId}`, s.reason);
   }
-  return { counterOf, exposure, synergy };
+  return { counterOf, exposure, countersOf, synergy };
+}
+
+type RelationIndex = ReturnType<typeof buildRelationIndex>;
+
+// สร้าง index ครั้งเดียวต่อ object ของ relations (หน้า Draft ถือ object เดิมจน useMemo สร้างใหม่) — ก่อนหน้านี้สร้างใหม่ทุกครั้งที่เรียก
+// ข้อสมมติ: relations เป็น immutable หลังสร้าง (แก้ array ในที่เดิมแล้วเรียกซ้ำจะได้ index เก่า)
+const relationIndexCache = new WeakMap<DraftRelations, RelationIndex>();
+let emptyRelationIndex: RelationIndex | null = null;
+
+export function indexRelations(rel?: DraftRelations): RelationIndex {
+  if (!rel) {
+    if (!emptyRelationIndex) emptyRelationIndex = buildRelationIndex();
+    return emptyRelationIndex;
+  }
+  let idx = relationIndexCache.get(rel);
+  if (!idx) {
+    idx = buildRelationIndex(rel);
+    relationIndexCache.set(rel, idx);
+  }
+  return idx;
 }
 
 // ctx.limit: จำนวนที่คืนสูงสุด (ค่าเริ่มต้น 5) — ส่งค่ามากๆ เพื่อเอารายการทั้งหมดไปกรองตามแท็ก (คอมโบ/ชนะทาง)
 // ctx.kits: ความสามารถจากแท็กสกิลในเกม (ดาเมจกายภาพ/เวท, CC, ฮีล/โล่/บัฟ) — ไม่ส่ง = ใช้เฉพาะบทบาทเหมือนเดิม
+// ctx.opponentPool: ฮีโร่ที่ทีมตรงข้ามยังเลือกได้ตามกฎจริง — ส่งมา = ประเมินความเสี่ยงโดนเคาน์เตอร์ในอนาคตจากพูลนี้
+// (ไม่ส่ง = พฤติกรรมเดิมทุกอย่าง)
 export function recommendPicks(
   currentTeam: (HeroSummary | null)[],
   pool: HeroSummary[],
-  ctx: { enemyTeam?: (HeroSummary | null)[]; relations?: DraftRelations; kits?: KitsByHero; limit?: number } = {}
+  ctx: {
+    enemyTeam?: (HeroSummary | null)[];
+    relations?: DraftRelations;
+    kits?: KitsByHero;
+    limit?: number;
+    opponentPool?: HeroSummary[];
+  } = {}
 ): Recommendation[] {
   const enemyTeam = ctx.enemyTeam ?? [];
   const mine = filled(currentTeam);
@@ -196,6 +233,16 @@ export function recommendPicks(
   // (ไม่งั้น 0 หมายถึง "ยังไม่รู้" ไม่ใช่ "ไม่มี") — เกณฑ์เดียวกับแผงจุดทีมขาด
   const teamKitsComplete = mine.length > 0 && mine.every((t) => !!ctx.kits?.[t.id]);
   const dmgGap = damageGap(analysis);
+  // Future Counter Risk: id ของตัวที่ศัตรูยังเลือกได้จริง (ตัดตัวที่ถูกเลือกไปแล้วออก) — null = ไม่ได้ส่งพูลมา
+  const oppIds = ctx.opponentPool ? new Set(ctx.opponentPool.filter((h) => !taken.has(h.slug)).map((h) => h.id)) : null;
+  // ศัตรูเหลือกี่ตัวที่ยังต้องเลือก: ครบ 5 แล้ว = ไม่มีความเสี่ยงในอนาคต, เหลือ 1 = ครึ่งหนึ่ง
+  const oppLeftScale = Math.min(1, Math.max(0, 5 - enemies.length) / 2);
+  const futureExposure = (h: HeroSummary): number | null => {
+    if (!oppIds) return null;
+    let w = 0;
+    for (const c of rel.countersOf.get(h.id) ?? []) if (oppIds.has(c.counterId)) w += EXPOSURE_WEIGHT[c.strength] ?? 0;
+    return w;
+  };
 
   const scored = pool
     .filter((h) => !taken.has(h.slug))
@@ -227,13 +274,25 @@ export function recommendPicks(
         tags.push("counter");
       }
 
-      // 2) โดนศัตรูที่เลือกแล้วชนะทาง → หักคะแนนและเตือน
+      // 2) โดนศัตรูที่เลือกแล้วชนะทาง → หักคะแนนและเตือน (เพดานเดียวกับข้อ 1 เพื่อให้ได้เปรียบ/เสียเปรียบสมมาตรกัน)
+      let exposureScore = 0;
       for (const e of enemies) {
         const info = rel.counterOf.get(`${h.id}>${e.id}`);
         if (!info) continue;
-        score -= COUNTER_POINTS[info.strength];
+        exposureScore += COUNTER_POINTS[info.strength];
         warnings.push(`${e.nameTh} ชนะทางตัวนี้ (ระดับ${LEVEL_TH[info.strength]})${info.reason ? `: ${info.reason}` : ""}`);
         counters.push({ enemy: e.nameTh, direction: "loses", strength: info.strength, level: LEVEL_TH[info.strength], reason: info.reason, laneTip: info.laneTip });
+      }
+      score -= Math.min(exposureScore, COUNTER_CAP);
+
+      // 2b) Future Counter Risk (ไม่ใช่โหมด First Pick — โหมดนั้นมีการหักแบบ blind ของตัวเองในข้อ 5)
+      if (mode !== "firstPick" && oppLeftScale > 0) {
+        const fw = futureExposure(h);
+        if (fw !== null && fw > 0) {
+          const penalty = Math.min(FUTURE_PENALTY_CAP, fw * FUTURE_PENALTY_PER_POINT) * oppLeftScale;
+          score -= penalty;
+          if (penalty >= 0.5) warnings.push("ศัตรูยังเลือกตัวที่ชนะทางตัวนี้ได้อีก");
+        }
       }
 
       // 3) คอมโบกับเพื่อนร่วมทีม
@@ -303,8 +362,8 @@ export function recommendPicks(
           reasons.push("ยังไม่มีสถิติแพตช์นี้ ประเมินจากบทบาทเท่านั้น");
           score += 0.5;
         }
-        // ยังไม่เห็นทีมศัตรู → ตัวที่โดนแก้ง่ายเสี่ยงกว่า
-        const exposure = rel.exposure.get(h.id) ?? 0;
+        // ยังไม่เห็นทีมศัตรู → ตัวที่โดนแก้ง่ายเสี่ยงกว่า (ถ้าส่ง opponentPool มา นับเฉพาะตัวที่ศัตรูเลือกได้จริง)
+        const exposure = futureExposure(h) ?? rel.exposure.get(h.id) ?? 0;
         const penalty = Math.min(EXPOSURE_PENALTY_CAP, exposure * EXPOSURE_PENALTY_PER_POINT);
         score -= penalty;
         if (penalty >= 1) warnings.push("โดนเคาน์เตอร์ได้ง่าย เสี่ยงถ้าเลือกก่อนเห็นทีมศัตรู");
