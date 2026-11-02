@@ -91,10 +91,8 @@ export function InstallAppButton({ onClose }: { onClose: () => void }) {
   );
 }
 
-// ไอคอนเดียวกับรายการ "เพิ่มไปยังหน้าจอโฮม" ในเมนูแชร์ของ iOS (สี่เหลี่ยมมีเครื่องหมาย +)
-function AddToHomeIcon() {
-  return <SquarePlus className="mx-0.5 inline h-4 w-4 align-text-bottom text-accent" aria-hidden="true" />;
-}
+// ไอคอนหน้าข้อความ จัดกึ่งกลางแนวตั้งกับตัวอักษรด้วย flex (ไม่ตกบรรทัด)
+const STEP_ICON = "h-4 w-4 shrink-0 text-accent";
 
 function InstallGuide({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   // อ่าน UA เฉพาะตอนกล่องเปิด
@@ -104,10 +102,12 @@ function InstallGuide({ open, onOpenChange }: { open: boolean; onOpenChange: (op
   const steps: ReactNode[] = env?.ios
     ? [
         <>
-          แตะปุ่มแชร์ <Share className="inline h-4 w-4 align-text-bottom text-accent" aria-hidden="true" />
+          <Share className={STEP_ICON} aria-hidden="true" />
+          แตะปุ่มแชร์
         </>,
         <>
-          เลือก &ldquo;เพิ่มไปยังหน้าจอโฮม&rdquo; <AddToHomeIcon />
+          <SquarePlus className={STEP_ICON} aria-hidden="true" />
+          เลือก &ldquo;เพิ่มไปยังหน้าจอโฮม&rdquo;
         </>,
         <>แตะ &ldquo;เพิ่ม&rdquo;</>,
       ]
@@ -147,7 +147,7 @@ function InstallGuide({ open, onOpenChange }: { open: boolean; onOpenChange: (op
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/15 text-xs font-semibold text-accent ring-1 ring-accent/40">
                   {i + 1}
                 </span>
-                <span className="pt-0.5">{s}</span>
+                <span className="flex min-h-6 items-center gap-1.5">{s}</span>
               </li>
             ))}
           </ol>
