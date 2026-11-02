@@ -1,6 +1,6 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useState, type ReactNode } from "react";
-import { Download, Share, SquarePlus } from "lucide-react";
+import { Download, Share } from "lucide-react";
 import { detectInstallEnv } from "./platform";
 
 // ปุ่ม "ติดตั้ง RoV LAB" ใน MobileDrawer + กล่องคำแนะนำ
@@ -96,6 +96,25 @@ export function InstallAppButton({ onClose }: { onClose: () => void }) {
 // ไอคอนหน้าข้อความ จัดกึ่งกลางแนวตั้งกับตัวอักษรด้วย flex (ไม่ตกบรรทัด)
 const STEP_ICON = "h-4 w-4 shrink-0 text-accent";
 
+// ไอคอน "เพิ่มไปยังหน้าจอโฮม" ของ iOS: กรอบสี่เหลี่ยมมนมาก (rx=6 จาก 24) มากกว่า SquarePlus ของ Lucide (rx=2)
+function AddToHomeIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <rect x="3" y="3" width="18" height="18" rx="6" />
+      <path d="M12 8v8M8 12h8" />
+    </svg>
+  );
+}
+
 function InstallGuide({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   // อ่าน UA เฉพาะตอนกล่องเปิด
   const env = open ? detectInstallEnv(navigator.userAgent, navigator.maxTouchPoints) : null;
@@ -106,7 +125,7 @@ function InstallGuide({ open, onOpenChange }: { open: boolean; onOpenChange: (op
           แตะปุ่มแชร์
         </>,
         <>
-          <SquarePlus className={STEP_ICON} aria-hidden="true" />
+          <AddToHomeIcon className={STEP_ICON} />
           เลือก &ldquo;เพิ่มไปยังหน้าจอโฮม&rdquo;
         </>,
         <>แตะ &ldquo;เพิ่ม&rdquo;</>,
