@@ -20,6 +20,7 @@ import { HeroHelmetIcon } from "@/components/HeroHelmetIcon";
 import { cn } from "@/lib/utils";
 import { useIsAdmin } from "@/features/auth/useIsAdmin";
 import { useAdminContactCount } from "@/features/auth/useAdminContactCount";
+import { InstallAppButton } from "@/features/pwa/InstallApp";
 
 type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean };
 
@@ -114,6 +115,8 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
             </NavLink>
           ))}
         </nav>
+        {/* ติดตั้งเป็นแอป: แยกจากเมนูนำทางด้วยเส้นคั่น; ซ่อนเองเมื่อติดตั้งแล้ว (standalone) */}
+        <InstallAppButton onClose={onClose} />
       </div>
     </div>
   );
