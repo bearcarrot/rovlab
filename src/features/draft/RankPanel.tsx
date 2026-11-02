@@ -1,7 +1,10 @@
 import type { ReactNode } from "react";
+import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { RANK_BANS, RANK_PICK_ORDER, type RankTurn } from "./rank";
 import type { TeamKey } from "./series";
+
+const SHORT: Record<TeamKey, string> = { mine: "เรา", enemy: "ศัตรู" };
 
 // Rank (แรงค์) status: shared ban counter, current pick turn and the 1-2-2-2-2-1 order. Display only; the turn comes from rank.ts.
 export function RankPanel({
@@ -24,7 +27,7 @@ export function RankPanel({
   // steps before `current` are done; in the ban phase none are; a finished draft has all done
   const current = turn === null ? RANK_PICK_ORDER.length : turn.kind === "pick" ? turn.step : -1;
   return (
-    <div className="space-y-2 rounded-card border border-border bg-bg-surface p-3" aria-label="โหมดแรงค์">
+    <section className="space-y-2 rounded-card border border-border bg-bg-surface p-3" aria-label="โหมดแรงค์">
       <div className="flex flex-wrap items-center gap-1.5 text-xs text-text-faint" role="group" aria-label="First Pick">
         <span>First Pick:</span>
         {(["mine", "enemy"] as const).map((t) => (
@@ -34,7 +37,7 @@ export function RankPanel({
             aria-pressed={firstPick === t}
             onClick={() => onFirstPick(t)}
             className={cn(
-              "rounded-md border px-2 py-1",
+              "min-h-8 rounded-md border px-2.5 py-1",
               firstPick === t ? "border-accent bg-accent/10 text-text" : "border-border text-text-muted hover:text-text"
             )}
           >
@@ -54,11 +57,11 @@ export function RankPanel({
         ) : turn.kind === "ban" ? (
           <p className="font-medium">
             แบนฮีโร่ {turn.made}/{RANK_BANS} ตัว
-            <span className="text-text-muted"> · เลือกฮีโร่ที่จะแบนได้ทุกตัว ไม่สลับทีม</span>
+            <span className="text-text-muted"> · ทั้งสองทีมแบนรวมกัน {RANK_BANS} ตัว</span>
           </p>
         ) : (
           <p className="font-medium">
-            {teamLabel[turn.team]} กำลังเลือกฮีโร่
+            {teamLabel[turn.team]} ({turn.side === "first" ? "First Pick" : "Second Pick"}) กำลังเลือกฮีโร่
             <span className="text-text-muted"> · เหลืออีก {turn.left} ตัว</span>
           </p>
         )}
@@ -66,7 +69,8 @@ export function RankPanel({
 
       {children}
 
-      <ol className="flex flex-wrap gap-1.5" aria-label="ลำดับเลือกฮีโร่ 1-2-2-2-2-1">
+      {/* Progress only (not tappable): dot = your team, square = enemy team, check = done. Team is also in the text. */}
+      <ol className="flex flex-wrap gap-1" aria-label="ลำดับเลือกฮีโร่ 1-2-2-2-2-1">
         {RANK_PICK_ORDER.map((n, i) => {
           const team = i % 2 === 0 ? firstPick : second;
           const state = i < current ? "done" : i === current ? "now" : "next";
@@ -75,18 +79,24 @@ export function RankPanel({
               key={i}
               aria-current={state === "now" ? "step" : undefined}
               className={cn(
-                "rounded-md border px-2 py-1 text-xs",
-                state === "now" && "border-accent bg-accent font-semibold text-accent-fg",
-                state === "done" && "border-accent/40 bg-accent/10 text-text-muted",
-                state === "next" && "border-border text-text-muted"
+                "inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs",
+                state === "now" && "bg-accent font-semibold text-accent-fg",
+                state === "done" && "bg-accent/10 text-text-muted",
+                state === "next" && "text-text-faint"
               )}
             >
-              {teamLabel[team]} ×{n}
-              {state === "done" && <span className="sr-only"> (เสร็จแล้ว)</span>}
+              <span aria-hidden className={cn("h-2 w-2 shrink-0 bg-current", team === "mine" ? "rounded-full" : "rounded-[2px]")} />
+              <span aria-hidden>
+                {SHORT[team]} ×{n}
+              </span>
+              {state === "done" && <Check aria-hidden className="h-3 w-3" />}
+              <span className="sr-only">
+                {teamLabel[team]} {n} ตัว{state === "done" ? " (เสร็จแล้ว)" : ""}
+              </span>
             </li>
           );
         })}
       </ol>
-    </div>
+    </section>
   );
 }
