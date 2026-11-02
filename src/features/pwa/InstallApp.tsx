@@ -1,10 +1,12 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useState, type ReactNode } from "react";
-import { Download, Share } from "lucide-react";
+import { Download, Share, SquarePlus } from "lucide-react";
 import { detectInstallEnv } from "./platform";
 
 // ปุ่ม "ติดตั้ง RoV LAB" ใน MobileDrawer + กล่องคำแนะนำ
 // ไม่มีคำขอเครือข่าย/service worker/localStorage — ใช้เฉพาะ API ของเบราว์เซอร์
+// หมายเหตุ: ตั้งใจไม่ใช้ navigator.share() บน iOS — เมนูแชร์ที่เว็บเปิดเองจะไม่มีรายการ "เพิ่มไปยังหน้าจอโฮม"
+// (ทดสอบบน iPhone แล้ว: มีแต่เมนูแชร์ลิงก์ทั่วไป) ผู้ใช้ต้องกดปุ่มแชร์ของ Safari เอง
 
 // ไม่มีใน lib.dom — ประกาศเฉพาะส่วนที่ใช้
 interface BeforeInstallPromptEvent extends Event {
@@ -91,15 +93,22 @@ export function InstallAppButton({ onClose }: { onClose: () => void }) {
   );
 }
 
+// ไอคอนหน้าข้อความ จัดกึ่งกลางแนวตั้งกับตัวอักษรด้วย flex (ไม่ตกบรรทัด)
+const STEP_ICON = "h-4 w-4 shrink-0 text-accent";
+
 function InstallGuide({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   // อ่าน UA เฉพาะตอนกล่องเปิด
   const env = open ? detectInstallEnv(navigator.userAgent, navigator.maxTouchPoints) : null;
   const steps: ReactNode[] = env?.ios
     ? [
         <>
-          แตะปุ่มแชร์ <Share className="inline h-4 w-4 align-text-bottom text-accent" aria-hidden="true" />
+          <Share className={STEP_ICON} aria-hidden="true" />
+          แตะปุ่มแชร์
         </>,
-        <>เลือก &ldquo;เพิ่มไปยังหน้าจอโฮม&rdquo;</>,
+        <>
+          <SquarePlus className={STEP_ICON} aria-hidden="true" />
+          เลือก &ldquo;เพิ่มไปยังหน้าจอโฮม&rdquo;
+        </>,
         <>แตะ &ldquo;เพิ่ม&rdquo;</>,
       ]
     : [
@@ -134,7 +143,7 @@ function InstallGuide({ open, onOpenChange }: { open: boolean; onOpenChange: (op
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/15 text-xs font-semibold text-accent ring-1 ring-accent/40">
                   {i + 1}
                 </span>
-                <span className="pt-0.5">{s}</span>
+                <span className="flex min-h-6 items-center gap-1.5">{s}</span>
               </li>
             ))}
           </ol>
