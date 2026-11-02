@@ -53,6 +53,7 @@ import { BanRow } from "@/features/draft/BanRow";
 import { CompetitivePanel, TeamTurnBar, TurnCountdown, useTurnCountdown } from "@/features/draft/CompetitivePanel";
 import { getCurrentTurn, isTurnAllowed, turnSeconds, turnTarget } from "@/features/draft/competitive";
 import { RankPanel } from "@/features/draft/RankPanel";
+import { ModeSwitch } from "@/features/draft/ModeSwitch";
 import { RANK_BANS, getRankTurn, rankAiTurn } from "@/features/draft/rank";
 import { AiOpponentPanel } from "@/features/draft/AiOpponentPanel";
 import { usePersistedState } from "@/hooks/usePersistedState";
@@ -401,7 +402,16 @@ export function DraftAssistant() {
       // แรงค์: แบนได้ทุกตัวไม่ผูกทีมจนครบ 5; Pick ได้เฉพาะทีมที่ถึงตา
       const ok = rankTurn !== null && (kind === "ban" ? rankTurn.kind === "ban" : rankTurn.kind === "pick" && rankTurn.team === team);
       if (ok) return false;
-      toast.error(rankTurn ? "ยังไม่ถึงตาของทีมนี้" : "ดราฟต์เสร็จสมบูรณ์แล้ว");
+      // ข้อความบอกเหตุผลตามช่วง: ยังแบนไม่ครบ / แบนครบแล้ว / ยังไม่ถึงตาทีมนี้ / ดราฟต์จบ
+      toast.error(
+        rankTurn === null
+          ? "ดราฟต์เสร็จสมบูรณ์แล้ว"
+          : kind === "pick" && rankTurn.kind === "ban"
+            ? `แบนให้ครบ ${RANK_BANS} ตัวก่อน`
+            : kind === "ban"
+              ? `แบนครบ ${RANK_BANS} ตัวแล้ว`
+              : "ยังไม่ถึงตาของทีมนี้"
+      );
       return true;
     }
     if (!comp.on || isTurnAllowed(turn, team, kind)) return false;
@@ -656,10 +666,7 @@ export function DraftAssistant() {
           <CustomTierPicker source={tierSource} />
           <DraftDataSourcePicker src={sources} />
 
-          <div className="flex flex-wrap gap-2" role="group" aria-label="โหมดการดราฟต์">
-            <Chip active={rank} onClick={() => void switchMode(true)} label="แรงค์ (Single Game)" />
-            <Chip active={!rank} onClick={() => void switchMode(false)} label="การแข่งขัน (Competitive Series)" />
-          </div>
+          <ModeSwitch rank={rank} onChange={(toRank) => void switchMode(toRank)} />
 
           <SeriesBar
             rank={rank}
@@ -772,7 +779,8 @@ export function DraftAssistant() {
                   onClearSlot={(i) => clearSlot(team, i)}
                   onMove={(from, to) => moveSlot(team, from, to)}
                 />
-                {(seriesMode || comp.on) && (
+                {/* แสดงเมื่อโหมดซีรีส์/จับเวลา หรือเมื่อ Draft นี้มีแบนอยู่แล้ว (เช่น Draft แรงค์ที่บันทึกแล้วเปิดใหม่ — ไม่ซ่อนแบนที่ยังตัดฮีโร่ออกจากพูล) */}
+                {!rank && (seriesMode || comp.on || ds.game[team].bans.length > 0) && (
                   <BanRow
                     label="แบน"
                     bans={ds.game[team].bans.map((slug) => ({ slug, hero: bySlug.get(slug) }))}
@@ -807,6 +815,7 @@ export function DraftAssistant() {
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
+                  aria-label="ค้นหาฮีโร่"
                   placeholder={
                     active.kind === "ban"
                       ? rank
