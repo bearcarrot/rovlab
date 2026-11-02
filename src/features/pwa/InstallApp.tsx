@@ -5,6 +5,8 @@ import { detectInstallEnv } from "./platform";
 
 // ปุ่ม "ติดตั้ง RoV LAB" ใน MobileDrawer + กล่องคำแนะนำ
 // ไม่มีคำขอเครือข่าย/service worker/localStorage — ใช้เฉพาะ API ของเบราว์เซอร์
+// หมายเหตุ: ตั้งใจไม่ใช้ navigator.share() บน iOS — เมนูแชร์ที่เว็บเปิดเองจะไม่มีรายการ "เพิ่มไปยังหน้าจอโฮม"
+// (ทดสอบบน iPhone แล้ว: มีแต่เมนูแชร์ลิงก์ทั่วไป) ผู้ใช้ต้องกดปุ่มแชร์ของ Safari เอง
 
 // ไม่มีใน lib.dom — ประกาศเฉพาะส่วนที่ใช้
 interface BeforeInstallPromptEvent extends Event {
@@ -97,8 +99,6 @@ const STEP_ICON = "h-4 w-4 shrink-0 text-accent";
 function InstallGuide({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   // อ่าน UA เฉพาะตอนกล่องเปิด
   const env = open ? detectInstallEnv(navigator.userAgent, navigator.maxTouchPoints) : null;
-  // iOS Safari: ปุ่มยืนยันเปิดเมนูแชร์ให้เลย (navigator.share ต้องเรียกจากการกดโดยตรง) — ในแอป LINE/Facebook ใช้ไม่ได้ผล จึงไม่เปิด
-  const canShare = !!env?.ios && !env.inApp && typeof navigator.share === "function";
   const steps: ReactNode[] = env?.ios
     ? [
         <>
@@ -117,10 +117,6 @@ function InstallGuide({ open, onOpenChange }: { open: boolean; onOpenChange: (op
         <>ยืนยันการติดตั้ง</>,
       ];
   const inAppName = env?.inApp === "line" ? "LINE" : env?.inApp === "facebook" ? "Facebook" : null;
-
-  const handleConfirm = () => {
-    if (canShare) navigator.share({ title: "RoV LAB", url: window.location.href }).catch(() => {});
-  };
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -156,18 +152,8 @@ function InstallGuide({ open, onOpenChange }: { open: boolean; onOpenChange: (op
             ติดตั้งแล้ว? เปิด RoV LAB จากไอคอนบนหน้าจอหลักได้เลย
           </p>
 
-          <Dialog.Close
-            onClick={handleConfirm}
-            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            {canShare ? (
-              <>
-                <Share className="h-4 w-4" aria-hidden="true" />
-                เปิดเมนูแชร์
-              </>
-            ) : (
-              "เข้าใจแล้ว"
-            )}
+          <Dialog.Close className="min-h-11 w-full rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            เข้าใจแล้ว
           </Dialog.Close>
         </Dialog.Content>
       </Dialog.Portal>
