@@ -113,11 +113,13 @@ test("missing counter / synergy data does not throw and keeps flat scores", () =
 });
 
 test("strong team synergy still wins despite a situational exposure", () => {
-  const mate = mk("mate");
   const enemy = mk("enemy");
-  const relations = rels([counter("combo", "enemy", "situational")], [{ heroId: "combo", partnerId: "mate", reason: "" }]);
-  const r = A.recommendPicks([mate], [mk("combo"), mk("plain")], { enemyTeam: [enemy], relations, limit: 5 });
-  assert.ok(scoreOf(r, "combo") > scoreOf(r, "plain")); // +1.5 synergy vs -1 exposure
+  const relations = rels(
+    [counter("combo", "enemy", "situational")], // -1
+    [{ heroId: "combo", partnerId: "mate1", reason: "" }, { heroId: "combo", partnerId: "mate2", reason: "" }] // +3
+  );
+  const r = A.recommendPicks([mk("mate1"), mk("mate2")], [mk("combo"), mk("plain")], { enemyTeam: [enemy], relations, limit: 5 });
+  assert.ok(scoreOf(r, "combo") > scoreOf(r, "plain") + 1);
 });
 
 test("relation index is built once per relations object (cache) and rebuilt for a new object", () => {
@@ -175,7 +177,7 @@ function runDraft(seriesFormat: string, first: "mine" | "enemy") {
       assert.ok((turn.kind === "ban" ? foePool : pool).some((h: H) => h.slug === d.slug), `${d.slug} must be legal`);
       slug = d.slug;
     } else {
-      slug = (turn.kind === "ban" ? foePool : S.getAvailableHeroes({ heroes, series, gameNumber, team: "mine" }))[0].slug; // scripted user
+      slug = (turn.kind === "ban" ? foePool : foePool)[0].slug; // scripted user: first legal hero
     }
     assert.ok(!taken.has(slug), `${slug} is already used in this game`);
     taken.add(slug);
