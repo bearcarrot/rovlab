@@ -109,9 +109,11 @@ test("intent: a ban that already explains itself (banned hero counters one of th
 });
 
 test("intent: a hero everybody bans is weaker evidence than a niche ban", () => {
+  // ban popularity is relative to the field (banned hero + legal candidates), so the field must contain a realistic spread:
+  // `hot` (50%) is the field's most-banned hero in both runs; the banned hero is compared against it.
   const popular = mk("popular", { banRate: 50 });
   const niche = mk("niche", { banRate: 1 });
-  const cands = [mk("c"), mk("d")];
+  const cands = [mk("c"), mk("d"), mk("hot", { banRate: 50 })];
   const viaPopular = intentOf(foeNoSlayer(), [popular], cands, [["c", "popular", "best"]]);
   const viaNiche = intentOf(foeNoSlayer(), [niche], cands, [["c", "niche", "best"]]);
   assert.ok(byHero(viaPopular, "c").evidence < byHero(viaNiche, "c").evidence);
