@@ -1,17 +1,22 @@
 import { useEffect, useState } from "react";
-import { Users } from "lucide-react";
-import { getAccountCount } from "@/services/publicStats";
+import { Eye, Users } from "lucide-react";
+import { getAccountCount, getVisitorCount } from "@/services/publicStats";
 
 // Compact social-proof line under the Hero. The count is the number of registered accounts (not active users), rounded down
 // to hundreds by the server. While loading we reserve one line of height (no layout shift); if there is no valid value the
-// whole line is removed instead of showing an invented number.
+// whole line is removed instead of showing an invented number. Today's page views load independently and, if unavailable,
+// only that part is omitted.
 export function AccountCountLine() {
   const [count, setCount] = useState<number | null | undefined>(undefined);
+  const [visitors, setVisitors] = useState<number | null>(null);
 
   useEffect(() => {
     let alive = true;
     void getAccountCount().then((v) => {
       if (alive) setCount(v);
+    });
+    void getVisitorCount().then((v) => {
+      if (alive) setVisitors(v);
     });
     return () => {
       alive = false;
@@ -29,6 +34,18 @@ export function AccountCountLine() {
             <span className="font-display font-semibold tabular-nums text-accent">{count.toLocaleString("en-US")}+</span>{" "}
             บัญชีผู้ใช้
           </span>
+          {visitors !== null && (
+            <>
+              <span aria-hidden="true" className="text-text-faint">
+                ·
+              </span>
+              <Eye className="h-4 w-4 shrink-0 text-text-faint" aria-hidden="true" />
+              <span>
+                <span className="font-display font-semibold tabular-nums text-accent">{visitors.toLocaleString("en-US")}</span>{" "}
+                เข้าชมวันนี้
+              </span>
+            </>
+          )}
           <span aria-hidden="true" className="text-text-faint">
             ·
           </span>
