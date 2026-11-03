@@ -22,10 +22,15 @@ export function BanRow({
     <div className="mt-2 flex flex-wrap items-center gap-1.5">
       <span className="text-xs text-text-faint">{label}</span>
       {bans.map((b) => (
-        <span key={b.slug} className="inline-flex items-center gap-0.5 rounded-md bg-bg-raised pr-1">
+        <span key={b.slug} className="inline-flex items-center gap-0.5 rounded-md bg-bg-raised pr-0.5">
           {/* ไอคอนล้วน สีเทา (ชื่อดูได้จาก tooltip) */}
           <MiniHero hero={b.hero} fallback={b.slug} showName={false} grayscale size="md" className="bg-transparent pr-1" />
-          <button type="button" aria-label="เอาแบนออก" onClick={() => onRemove(b.slug)} className="text-text-faint hover:text-loss">
+          <button
+            type="button"
+            aria-label={`เอาแบน ${b.hero?.nameTh ?? b.slug} ออก`}
+            onClick={() => onRemove(b.slug)}
+            className="flex h-6 w-6 items-center justify-center rounded text-text-faint hover:text-loss"
+          >
             <X className="h-3.5 w-3.5" />
           </button>
         </span>
