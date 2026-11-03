@@ -3,6 +3,7 @@
 // for the session so nothing retries on route changes.
 
 const ENDPOINT = "/api/public-stats";
+const VISITORS_ENDPOINT = "/api/public-visitors";
 
 // The server rounds down to hundreds. Below this we show nothing rather than a small number that looks unimpressive or exact.
 export const MIN_VISIBLE_ACCOUNTS = 100;
@@ -26,4 +27,23 @@ export function getAccountCount(): Promise<number | null> {
 
 export function __resetAccountCountForTests(): void {
   pending = null;
+  pendingVisitors = null;
+}
+
+// Today's page views (Cloudflare, CDN-cached 1h, see api/public-visitors.ts). 0 is hidden: an empty morning reads as broken.
+export function parseVisitorsResponse(v: unknown): number | null {
+  const n = (v as { visitors?: unknown } | null)?.visitors;
+  return typeof n === "number" && Number.isSafeInteger(n) && n > 0 ? n : null;
+}
+
+let pendingVisitors: Promise<number | null> | null = null;
+
+export function getVisitorCount(): Promise<number | null> {
+  if (!pendingVisitors) {
+    pendingVisitors = fetch(VISITORS_ENDPOINT, { headers: { accept: "application/json" } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then(parseVisitorsResponse)
+      .catch(() => null);
+  }
+  return pendingVisitors;
 }
