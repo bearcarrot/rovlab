@@ -9,6 +9,8 @@
 // instance we back off for FAIL_COOLDOWN_MS and answer from the last good value if it is from today (Bangkok), otherwise 503 and
 // the client hides the visitor section.
 //
+// Failures log one short server-side line (never the token, never in the response); the backoff keeps that to ~1 line / 5 min / instance.
+//
 // Env (server only): CF_ANALYTICS_TOKEN (read-only "Analytics:Read" token), CF_ZONE_ID.
 
 export const config = { runtime: "edge" };
@@ -50,6 +52,13 @@ export function parseVisitors(v: unknown): number | null {
   return total;
 }
 
+// Short reason for the server log: Cloudflare's own error messages if present, otherwise what was missing.
+function describe(v: unknown): string {
+  const errs = (v as { errors?: { message?: unknown }[] } | null)?.errors;
+  if (Array.isArray(errs) && errs.length) return errs.map((e) => String(e?.message ?? "error")).join("; ").slice(0, 200);
+  return "no zone data (wrong zone id, or token cannot see the zone)";
+}
+
 const reply = (status: number, body: unknown, cacheControl: string, extra: Record<string, string> = {}) =>
   new Response(typeof body === "string" ? body : JSON.stringify(body), {
     status,
@@ -81,7 +90,10 @@ export default async function handler(request: Request): Promise<Response> {
   const env = readEnv();
   const token = env.CF_ANALYTICS_TOKEN;
   const zone = env.CF_ZONE_ID;
-  if (!token || !zone) return reply(503, { visitors: null }, "no-store");
+  if (!token || !zone) {
+    console.error(`public-visitors: missing env (CF_ANALYTICS_TOKEN set: ${!!token}, CF_ZONE_ID set: ${!!zone})`);
+    return reply(503, { visitors: null }, "no-store");
+  }
 
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 5000);
@@ -93,13 +105,15 @@ export default async function handler(request: Request): Promise<Response> {
       signal: ctrl.signal,
     });
     if (!upstream.ok) throw new Error(`upstream ${upstream.status}`);
-    const visitors = parseVisitors(await upstream.json());
-    if (visitors === null) throw new Error("unexpected payload");
+    const body: unknown = await upstream.json();
+    const visitors = parseVisitors(body);
+    if (visitors === null) throw new Error(`unexpected payload: ${describe(body)}`);
     lastGood = { n: visitors, day };
     failedUntil = 0;
     return reply(200, { visitors }, `public, max-age=0, s-maxage=${TTL}, stale-while-revalidate=${SWR}`);
-  } catch {
+  } catch (e) {
     failedUntil = now + FAIL_COOLDOWN_MS;
+    console.error(`public-visitors: ${e instanceof Error ? e.message : "failed"}`);
     return failure(day);
   } finally {
     clearTimeout(timer);
