@@ -19,7 +19,7 @@ const banAll = (g: RankGame) => {
 
 test("10 bans (5 per team), any order, no alternation; then picks start", () => {
   const g = empty();
-  assert.deepEqual(getRankTurn(g, "mine"), { kind: "ban", made: 0, remaining: 10 });
+  assert.deepEqual(getRankTurn(g, "mine"), { kind: "ban", made: 0, remaining: 10, enemyLeft: 5 });
   doBan(g, "b1");
   doBan(g, "e1", "enemy"); // either team can ban at any time
   doBan(g, "b2");
@@ -79,7 +79,7 @@ test("turn is derived from state: undo restores the earlier turn, no stored curs
   const undone = before; // undo = previous state object
   const t = getRankTurn(undone, "mine") as any;
   assert.deepEqual([t.team, t.step, t.left], ["enemy", 1, 2]);
-  assert.deepEqual(getRankTurn(empty(), "mine"), { kind: "ban", made: 0, remaining: 10 }); // reset
+  assert.deepEqual(getRankTurn(empty(), "mine"), { kind: "ban", made: 0, remaining: 10, enemyLeft: 5 }); // reset
 });
 
 test("AI phase mapping: first five picks = 2, last five = 4", () => {
@@ -94,13 +94,18 @@ test("AI phase mapping: first five picks = 2, last five = 4", () => {
   assert.deepEqual(phases, [2, 2, 2, 2, 2, 4, 4, 4, 4, 4]);
 });
 
-test("AI turn: none during bans, enemy-only picks afterwards, 5 AI picks in 1-2-2-2-2-1", () => {
+test("AI turn: bans for the enemy (5) in the ban phase, idle once full, then enemy-only picks 1-2-2-2-2-1", () => {
   for (const first of ["mine", "enemy"] as TeamKey[]) {
     const g = empty();
-    for (let i = 0; i < 10; i++) {
-      assert.equal(rankAiTurn(getRankTurn(g, first)), null); // ban phase: AI idle
-      doBan(g, `x${i}`, i < 5 ? "mine" : "enemy");
+    // ban phase: the AI acts while the enemy has free ban slots, using the ban-rate phase (1), counting down
+    for (let i = 0; i < RANK_BANS_PER_TEAM; i++) {
+      const ai = rankAiTurn(getRankTurn(g, first))!;
+      assert.deepEqual([ai.kind, ai.team, ai.phase, ai.left], ["ban", "enemy", 1, RANK_BANS_PER_TEAM - i]);
+      doBan(g, `e${i}`, "enemy");
     }
+    // enemy bans are full but the user has not finished banning: the AI waits
+    assert.equal(rankAiTurn(getRankTurn(g, first)), null);
+    for (let i = 0; i < RANK_BANS_PER_TEAM; i++) doBan(g, `b${i}`, "mine");
     let enemyActs = 0;
     for (let i = 0; i < 10; i++) {
       const rt = getRankTurn(g, first)!;

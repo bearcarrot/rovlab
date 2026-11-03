@@ -20,7 +20,13 @@ export const RANK_PICK_ORDER = [1, 2, 2, 2, 2, 1] as const;
 const CUM = RANK_PICK_ORDER.reduce<number[]>((a, n) => [...a, (a[a.length - 1] ?? 0) + n], []); // 1,3,5,7,9,10
 
 export type RankTurn =
-  | { kind: "ban"; made: number; remaining: number }
+  | {
+      kind: "ban";
+      made: number;
+      remaining: number;
+      /** Bans the enemy team still has to make (the AI Opponent plays these when it is on). */
+      enemyLeft: number;
+    }
   | {
       kind: "pick";
       team: TeamKey;
@@ -39,7 +45,9 @@ const pickCount = (g: RankGame) => g.mine.picks.filter(Boolean).length + g.enemy
 /** null = draft complete (10 bans and 10 picks). */
 export function getRankTurn(g: RankGame, first: TeamKey): RankTurn | null {
   const bans = rankBanCount(g);
-  if (bans < RANK_BANS) return { kind: "ban", made: bans, remaining: RANK_BANS - bans };
+  if (bans < RANK_BANS) {
+    return { kind: "ban", made: bans, remaining: RANK_BANS - bans, enemyLeft: Math.max(0, RANK_BANS_PER_TEAM - g.enemy.bans.length) };
+  }
   const made = pickCount(g);
   const step = CUM.findIndex((c) => made < c);
   if (step < 0) return null;
@@ -55,11 +63,20 @@ export function getRankTurn(g: RankGame, first: TeamKey): RankTurn | null {
   };
 }
 
-/** The turn as the AI Opponent / panels know it. null during bans: the AI never acts in the ban phase. */
+/**
+ * The turn as the AI Opponent / panels know it. The AI plays the enemy team only:
+ *  - ban phase: it bans while the enemy still has ban slots (phase 1 = ban-rate based; there are no picks yet). It does not wait for the user: bans are in any order.
+ *  - pick phase: it acts only on the enemy's turns.
+ * null = the AI has nothing to do now (enemy bans full while the user finishes theirs, or draft complete).
+ */
 export function rankAiTurn(t: RankTurn | null): CurrentTurn | null {
-  return t?.kind === "pick"
-    ? { phase: t.phase, kind: "pick", side: t.side, count: t.count, index: t.step, team: t.team, left: t.left }
-    : null;
+  if (!t) return null;
+  if (t.kind === "ban") {
+    return t.enemyLeft > 0
+      ? { phase: 1, kind: "ban", side: "first", count: 1, index: RANK_BANS_PER_TEAM - t.enemyLeft, team: "enemy", left: t.enemyLeft }
+      : null;
+  }
+  return { phase: t.phase, kind: "pick", side: t.side, count: t.count, index: t.step, team: t.team, left: t.left };
 }
 
 const used = (g: RankGame, slug: string) =>
