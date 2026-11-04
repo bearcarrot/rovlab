@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildMetaScorer, type MetaStat } from "../../src/features/draft/metaPriority.ts";
+import { META_PICK_POINTS, buildMetaScorer, metaPickBonus, type MetaStat } from "../../src/features/draft/metaPriority.ts";
 
 const pool: MetaStat[] = [
   { banRate: 60, pickRate: 25, winRate: 53, tier: "S+", matches: 5000 },
@@ -16,22 +16,23 @@ test("high ban + high pick outranks a single strong signal", () => {
   assert.ok(score(pool[0]).demand > score(pool[2]).demand);
 });
 
-test("high pick rate with low ban rate still has demand", () => {
+test("high pick rate with low ban rate still earns a bonus", () => {
   assert.ok(score(pool[1]).demand > score(pool[3]).demand);
-  assert.ok(score(pool[1]).demand > 0.4);
+  assert.ok(metaPickBonus(score(pool[1])) > 0.5);
 });
 
 test("missing stats and all-zero rows score 0, never NaN", () => {
-  assert.deepEqual(score(undefined), { demand: 0, strength: 0, priority: 0 });
-  assert.deepEqual(score({}), { demand: 0, strength: 0, priority: 0 });
-  assert.equal(score(pool[4]).priority, 0);
+  assert.equal(metaPickBonus(score(undefined)), 0);
+  assert.equal(score({}).demand, 0);
+  assert.equal(score(pool[4]).demand, 0);
   assert.equal(score({ banRate: NaN, pickRate: Infinity }).demand, 0);
 });
 
-test("small samples are shrunk, outliers stay bounded", () => {
-  assert.ok(score({ ...pool[0], matches: 10 }).priority < score(pool[0]).priority);
-  const huge = score({ banRate: 9999, pickRate: 9999, winRate: 9999, tier: "S+", matches: 1e9 });
-  assert.ok(huge.priority <= 1);
+test("small samples are shrunk, unknown sample is trusted, outliers stay bounded", () => {
+  assert.ok(metaPickBonus(score({ ...pool[0], matches: 10 })) < metaPickBonus(score(pool[0])));
+  assert.equal(score({ ...pool[0], matches: 0 }).reliability, 1);
+  const huge = score({ banRate: 9999, pickRate: 9999, matches: 1e9 });
+  assert.ok(metaPickBonus(huge) <= META_PICK_POINTS);
 });
 
 test("is deterministic", () => {

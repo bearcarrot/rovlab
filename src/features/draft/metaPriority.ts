@@ -1,16 +1,16 @@
 /**
- * Shared meta-priority for AI Ban/Pick decisions.
+ * Shared meta-demand signal for AI Ban/Pick decisions.
  * Pure + deterministic: no I/O, reuses already-loaded hero stats.
  *
- * Rates are percentiles inside the current candidate pool (0..1), so a 3% pick rate
- * and a 30% ban rate are never compared as raw numbers, and outliers cannot dominate.
+ * Ban rate and pick rate become percentiles inside the candidate pool (0..1), so a 3% pick rate and a 30% ban rate
+ * are never compared as raw numbers and outliers cannot dominate. Missing / NaN / non-positive values score 0.
  *
- * demand   (0..1): how contested the hero is. Mostly the stronger of ban/pick, plus a
- *                  bonus when both are high. Pick rate alone still counts (low ban rate).
- * strength (0..1): tier + win rate. NOT demand: callers that already score tier/winrate
- *                  should add only `demand` to avoid double counting.
- * priority (0..1): reliability * (0.6 * demand + 0.4 * strength).
- * reliability     : shrinks the score for small samples; missing sample size = trusted.
+ * demand      (0..1): how contested the hero is = 0.6*max(ban,pick) + 0.4*min(ban,pick). Both high beats one high,
+ *                     and pick rate alone (low ban rate) still counts.
+ * reliability (0..1): small samples shrink the signal; matches <= 0 / missing = unknown = trusted (same rule as recommendPicks).
+ *
+ * Tier and win rate are deliberately NOT part of this: recommendPicks / ai.ts already score them, so adding them here
+ * would count the same information twice.
  */
 
 export interface MetaStat {
@@ -23,18 +23,21 @@ export interface MetaStat {
 
 export interface MetaScore {
   demand: number;
-  strength: number;
-  priority: number;
+  reliability: number;
+  /** Percentile of the ban rate / pick rate inside the pool (0..1). */
+  ban: number;
+  pick: number;
 }
 
 export const MIN_RELIABLE_MATCHES = 100;
+/** Max points a fully contested, reliable hero adds to a pick score (counter advantage is 3-5, synergy 1.5, tier S+ 2.5). */
+export const META_PICK_POINTS = 1.5;
 
-const TIER_SCORE: Record<string, number> = { 'S+': 1, S: 0.8, A: 0.6, B: 0.4, C: 0.2, D: 0 };
-
+const ZERO: MetaScore = { demand: 0, reliability: 0, ban: 0, pick: 0 };
 const clamp01 = (n: number) => (n < 0 ? 0 : n > 1 ? 1 : n);
-const num = (v: number | null | undefined) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+const num = (v: number | null | undefined) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 
-/** Percentile of v in the sorted ascending array (ties count half). Non-positive = 0. */
+/** Percentile of v in an ascending array (ties count half). Non-positive = 0. */
 function percentile(sorted: number[], v: number): number {
   if (v <= 0 || sorted.length === 0) return 0;
   let less = 0;
@@ -47,22 +50,24 @@ function percentile(sorted: number[], v: number): number {
   return (less + equal / 2) / sorted.length;
 }
 
-/** Build once per decision, then call the returned scorer inside candidate loops. */
+/** Build once per decision, then call the returned scorer inside candidate loops. Pass only heroes that have stats. */
 export function buildMetaScorer(pool: MetaStat[]): (stat: MetaStat | undefined | null) => MetaScore {
   const asc = (f: (s: MetaStat) => number) => pool.map(f).sort((a, b) => a - b);
   const bans = asc((s) => num(s.banRate));
   const picks = asc((s) => num(s.pickRate));
-  const wins = asc((s) => num(s.winRate));
-
   return (stat) => {
-    if (!stat) return { demand: 0, strength: 0, priority: 0 };
-    const b = percentile(bans, num(stat.banRate));
-    const p = percentile(picks, num(stat.pickRate));
-    const demand = clamp01(0.6 * Math.max(b, p) + 0.4 * Math.min(b, p));
-    const tier = TIER_SCORE[stat.tier ?? ''] ?? 0;
-    const strength = clamp01(0.6 * tier + 0.4 * percentile(wins, num(stat.winRate)));
-    const m = stat.matches;
-    const reliability = typeof m === 'number' && Number.isFinite(m) ? clamp01(m / MIN_RELIABLE_MATCHES) : 1;
-    return { demand, strength, priority: reliability * (0.6 * demand + 0.4 * strength) };
+    if (!stat) return ZERO;
+    const ban = percentile(bans, num(stat.banRate));
+    const pick = percentile(picks, num(stat.pickRate));
+    const m = num(stat.matches);
+    return {
+      demand: clamp01(0.6 * Math.max(ban, pick) + 0.4 * Math.min(ban, pick)),
+      reliability: m > 0 ? clamp01(m / MIN_RELIABLE_MATCHES) : 1,
+      ban,
+      pick,
+    };
   };
 }
+
+/** Points added to a pick score for a hero that is contested and still available. 0..META_PICK_POINTS. */
+export const metaPickBonus = (s: MetaScore) => META_PICK_POINTS * s.demand * s.reliability;

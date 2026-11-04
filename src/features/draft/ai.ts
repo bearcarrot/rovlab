@@ -7,9 +7,11 @@
 // The caller (useAiOpponent / page) has already applied series.ts rules (getAvailableHeroes etc.) and passes
 // the legal pools in, so Global BP state is never re-implemented here.
 import type { HeroLane, HeroSummary, Tier } from "@/types/hero";
+import { buildMetaScorer } from "./metaPriority.ts";
 
 type Slot = HeroSummary | null;
-type Rec = { hero: HeroSummary; score: number; reasons?: string[] };
+/** metaBonus = meta-demand points (ban/pick rate) already inside `score`; ban threat subtracts it so the rates are not counted twice. */
+type Rec = { hero: HeroSummary; score: number; reasons?: string[]; metaBonus?: number };
 
 export type CounterLevel = "best" | "good" | "situational";
 
@@ -43,6 +45,11 @@ export interface AiContext {
   futureRestricted?: number;
   /** Stat samples below this shrink ban rate / win rate. 0 = never shrink (use 0 for Pro: its `matches` is a pick count). */
   minMatches?: number;
+  /**
+   * Picks the user's team makes before the AI's next turn (draft order). 0 = none (e.g. Rank step 1-2-2-2-2-1 while the AI still
+   * has a pick in the same step), so denying a contested hero is worth nothing. Default 1 = alternating turns (previous behavior).
+   */
+  foePicksBeforeMe?: number;
   /** Internal search depth (1 = no lookahead). Not a user setting. */
   depth?: number;
   /** Candidates kept for lookahead. */
@@ -65,6 +72,7 @@ export const RESPONSES = 3; // foe replies modelled per candidate
 const GAMMA = 0.5; // weight of future value
 const BAN_RATE_SCALE = 10; // ban rate % -> points (same scale as recommendPicks scores)
 const BAN1_TIE = 0.05; // ban phase 1: ban rates within 0.5 percentage points count as tied (Threat may then break the tie)
+const PICK_BAN_PTS = 0.5; // ban phase 1: max points (= 5 ban-rate percentage points) a top pick-rate hero gains over a low one
 const LANE_COLLISION = -3; // picking a hero that adds no new lane to the team
 const DENIAL_WEIGHT = 0.25;
 const COST_WEIGHT = 0.5; // Global BP opportunity cost
@@ -282,30 +290,41 @@ export function decide(c: AiContext, d: AiDeps): AiDecision | null {
   // ---------------- bans ----------------
   if (c.kind === "ban") {
     if (c.foePool.length === 0) return null;
-    // how dangerous each hero is for the AI: counters vs the AI team, synergy with the user's team, lane/gap fit
-    const threat = new Map(rec("f", foe, me).map((r) => [r.hero.slug, r.score] as const));
+    // how dangerous each hero is for the AI: counters vs the AI team, synergy with the user's team, lane/gap fit.
+    // The recommender's meta-demand bonus (ban/pick rate) is removed: bans score those rates themselves below.
+    const threat = new Map(rec("f", foe, me).map((r) => [r.hero.slug, r.score - (r.metaBonus ?? 0)] as const));
     let best: { h: HeroSummary; score: number; why: string } | null = null;
     const consider = (h: HeroSummary, score: number, why: string) => {
       if (!best || score > best.score || (score === best.score && h.slug < best.h.slug)) best = { h, score, why };
     };
 
     if (c.phase === 1) {
-      // Ban phase 1: ban rate decides. Threat only separates heroes whose ban rates are tied (within BAN1_TIE points).
+      // Ban phase 1: ban rate decides, plus up to PICK_BAN_PTS for a high pick rate (percentile in the pool, shrunk by sample size).
+      // Threat only separates heroes whose combined points are tied (within BAN1_TIE).
       // Heroes without a stats row (N/A) rank behind every hero with one; they are only chosen when nobody has stats.
       // Player intent is deliberately NOT used here: it is speculative and must not override the ban rate.
-      const rows = c.foePool.map((h) => ({ h, pts: banRatePts(h, minMatches), t: threat.get(h.slug) ?? 0 }));
+      const metaOf = buildMetaScorer(c.foePool.filter((h) => h.stat.hasStats).map((h) => h.stat));
+      const rows = c.foePool.map((h) => {
+        const base = banRatePts(h, minMatches);
+        const m = h.stat.hasStats ? metaOf(h.stat) : null;
+        return { h, pts: base === null || !m ? base : base + PICK_BAN_PTS * m.pick * m.reliability, t: threat.get(h.slug) ?? 0 };
+      });
       const withStats = rows.filter((r) => r.pts !== null);
       const field = withStats.length > 0 ? withStats : rows;
       const top = Math.max(...field.map((r) => r.pts ?? 0));
       const tied = field.filter((r) => (r.pts ?? 0) >= top - BAN1_TIE).sort((a, b) => b.t - a.t || bySlug(a.h, b.h));
       const w = tied[0];
-      const why = w.pts !== null ? `อัตราแบน ${w.h.stat.banRate.toFixed(1)}% (สถิติที่เลือก)` : "ไม่มีสถิติ ประเมินจากความเสี่ยงต่อทีมเรา";
+      const why =
+        w.pts !== null
+          ? `อัตราแบน ${w.h.stat.banRate.toFixed(1)}% (สถิติที่เลือก) · อัตราเลือก ${w.h.stat.pickRate.toFixed(1)}%`
+          : "ไม่มีสถิติ ประเมินจากความเสี่ยงต่อทีมเรา";
       return { slug: w.h.slug, kind: "ban", score: (w.pts ?? 0) + 0.1 * w.t, reason: why, calls };
     } else {
       // Ban phase 2: deny the user's best completion, i.e. heroes that fill the user's open lanes (scarce ones first),
       // beat our team, or combo with theirs. Ban rate only counts half so we do not just ban the most popular hero.
       // On top, a BOUNDED player-intent term (<= INTENT_MAX): who the user probably wants next, given the open lanes,
       // pick rate and their ban history. It can tip close calls but never outweighs threat, lane need or ban rate.
+      // Pick rate enters ONLY through that intent term here (and the threat above has the meta bonus removed): never counted twice.
       const foeLanes = lanes(foe);
       const have = laneMatching(foeLanes);
       const open = ALL_LANES.filter((l) => laneMatching([...foeLanes, [l]]) > have);
@@ -349,9 +368,12 @@ export function decide(c: AiContext, d: AiDeps): AiDecision | null {
   // ---------------- picks ----------------
   if (c.pool.length === 0) return null;
   const futureRestricted = c.futureRestricted ?? 0;
+  // mineRecs already include the meta-demand bonus (ban/pick rate of heroes that escaped the bans); foeScore includes it too,
+  // so the denial term below grows for contested heroes the user would likely take. Only legal foe picks have a foe score.
   const mineRecs = rec("m", me, foe);
   if (mineRecs.length === 0) return null;
   const foeScore = new Map(rec("f", foe, me).map((r) => [r.hero.slug, r.score] as const));
+  const denial = (c.foePicksBeforeMe ?? 1) > 0 ? DENIAL_WEIGHT : 0; // the user cannot take a hero before our next turn: nothing to deny
 
   const laneTerm = (t: HeroSummary[], h: HeroSummary) => (laneMatching(lanes([...t, h])) > laneMatching(lanes(t)) ? 0 : LANE_COLLISION);
 
@@ -375,7 +397,7 @@ export function decide(c: AiContext, d: AiDeps): AiDecision | null {
     // early picks (phase 2 = first picks): do not reveal the lane plan. Fades as the team fills; the last picks (phase 4)
     // only complete the composition (laneTerm above already punishes a hero that adds no new lane).
     if (c.phase === 2) v += concealmentTerm(lanes(next));
-    v += DENIAL_WEIGHT * Math.max(0, foeScore.get(r.hero.slug) ?? 0);
+    v += denial * Math.max(0, foeScore.get(r.hero.slug) ?? 0);
     v -= oppCost(r.hero, r.score);
     return v;
   };
