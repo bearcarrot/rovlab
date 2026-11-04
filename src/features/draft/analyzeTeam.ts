@@ -1,6 +1,7 @@
 import type { HeroSummary, Tier } from "@/types/hero";
 import type { CounterStrength, DraftRelations } from "@/services/draft";
 import { ROLE_TAGS } from "./heroTags";
+import { buildMetaScorer, metaPickBonus, META_PICK_POINTS } from "./metaPriority";
 import { damageSplit, heroCc, type KitsByHero } from "./skillTags";
 
 export interface TeamAnalysis {
@@ -123,6 +124,8 @@ export interface Recommendation {
   tags: RecommendTag[];
   risk: RiskLabel;
   details: { combos: ComboDetail[]; counters: CounterDetail[] };
+  // คะแนนความเป็นที่ต้องการในเมตา (Ban/Pick Rate) ที่รวมอยู่ใน score แล้ว 0..META_PICK_POINTS — ตัวแบนของ AI หักออกเพื่อไม่ให้นับซ้ำ
+  metaBonus?: number;
 }
 
 export function getDraftMode(myTeam: (HeroSummary | null)[], enemyTeam: (HeroSummary | null)[]): DraftMode {
@@ -147,6 +150,7 @@ const SYNERGY_POINTS = 1.5;
 const HEAL_SHIELD_POINTS = 1.5; // ทีมยังไม่มีฮีล/โล่ แล้วฮีโร่นี้มีในสกิล
 const TIER_POINTS: Record<Tier, number> = { "S+": 2.5, S: 2, A: 1, B: 0.5, C: 0 };
 const MIN_MATCHES = 100; // ต่ำกว่านี้ถือว่า Win Rate ยังไม่น่าเชื่อถือ (ใช้กับคะแนน Win Rate เท่านั้น ไม่ใช้กับ Tier ซึ่งแอดมินจัดเอง)
+const META_REASON_AT = 0.6; // โชว์เหตุผล "เมตาสูง" เมื่อโบนัสถึง 60% ของเพดาน META_PICK_POINTS
 const LEVEL_TH: Record<CounterStrength, string> = { best: "ดีที่สุด", good: "ดี", situational: "บางสถานการณ์" };
 const DEFAULT_LIMIT = 5;
 
@@ -244,8 +248,11 @@ export function recommendPicks(
     return w;
   };
 
-  const scored = pool
-    .filter((h) => !taken.has(h.slug))
+  // ผู้ที่เลือกได้จริง (ตัวที่ถูกแบน/เลือกไปแล้วไม่อยู่ในพูล จึงไม่มีทางได้โบนัสเมตา) — normalize Ban/Pick Rate เทียบกันในพูลนี้ครั้งเดียวต่อการเรียก
+  const candidates = pool.filter((h) => !taken.has(h.slug));
+  const metaOf = buildMetaScorer(candidates.filter((h) => h.stat.hasStats).map((h) => h.stat));
+
+  const scored = candidates
     .map((h): Recommendation => {
       const tag = ROLE_TAGS[h.role];
       const kitH = ctx.kits?.[h.id];
@@ -377,9 +384,20 @@ export function recommendPicks(
         score += 0.5;
       }
 
+      // 6) ความเป็นที่ต้องการในเมตา: ตัวที่หลุดแบนมาและ Ban/Pick Rate สูง = โอกาสแย่งก่อนศัตรู (ตัวที่ถูกแบนไม่อยู่ในพูลจึงไม่ได้โบนัสนี้)
+      // นับเฉพาะ Ban/Pick Rate เทียบกันในพูล — Tier/Win Rate ถูกให้คะแนนในข้อ 5 แล้ว ไม่นับซ้ำ; เพดาน META_PICK_POINTS น้อยกว่าชนะทาง (สูงสุด 5)
+      // เพิ่มหลังเช็ค reasons ว่างด้านบน เพื่อไม่เปลี่ยนเงื่อนไขข้อความ/คะแนนสำรองเดิม
+      const metaBonus = stat.hasStats ? metaPickBonus(metaOf(stat)) : 0;
+      if (metaBonus > 0) {
+        score += metaBonus;
+        if (metaBonus >= META_PICK_POINTS * META_REASON_AT) {
+          reasons.push(`เมตาสูง: ถูกแบน/ถูกเลือกบ่อยในแพตช์นี้ (แบน ${stat.banRate.toFixed(1)}% · เลือก ${stat.pickRate.toFixed(1)}%)`);
+        }
+      }
+
       const stars = clamp(Math.round(score * 0.75), 1, 5);
       const risk: RiskLabel = h.difficulty === "hard" ? "สูง" : h.difficulty === "medium" ? "กลาง" : "ต่ำ";
-      return { hero: h, score, stars, reasons, explain, warnings, tags, risk, details: { combos, counters } };
+      return { hero: h, score, stars, reasons, explain, warnings, tags, risk, details: { combos, counters }, metaBonus };
     });
 
   return scored

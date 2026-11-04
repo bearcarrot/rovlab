@@ -69,6 +69,9 @@ export function AiOpponentPanel(props: Props) {
         // Game 7: normal = no restriction, global = restricted like the other games, ultimate = no behaviour implemented (same as normal)
         futureRestricted: countFutureRestricted((g) => isGlobalRuleActive(s.series, g), s.gameNumber, s.series.games.length),
         minMatches: aiMinMatches(rankRef.current),
+        // more picks left in this step (e.g. 2 of 2): the user cannot pick before our next pick, so denying a contested hero gains nothing.
+        // Otherwise the default (the user picks next) applies. Same field for Rank and Competitive turns (left = picks this team still makes in the step).
+        ...(t.kind === "pick" && t.left > 1 ? { foePicksBeforeMe: 0 } : {}),
       },
       {
         recommend: (team, candidates, ctx) =>
