@@ -1,12 +1,14 @@
-// Today's page views for the Home page: GET /api/public-visitors -> { "visitors": <number> }.
+// Today's unique visitors for the Home page: GET /api/public-visitors -> { "visitors": <number> }.
 //
-// Source: Cloudflare GraphQL Analytics, zone httpRequests1hGroups, sum(pageViews) from Asia/Bangkok midnight until now. Hourly
-// groups are summed because the daily group is cut at UTC midnight; `uniques` is NOT summed (hourly uniques double-count), so
-// the metric is page views, not unique visitors, and the UI says so.
+// Source: Cloudflare GraphQL Analytics, zone httpRequests1dGroups, uniq { uniques } for the current UTC date. The daily group is
+// cut at UTC midnight (07:00 in Bangkok), so the number restarts at 07:00 Thai time. Hourly uniques cannot be summed into a
+// Bangkok-midnight window (they double-count), so there is no way to align it to Bangkok midnight with this API.
+// Cloudflare counts unique client IPs: approximate (several people behind one mobile IP count once, one person on two networks
+// counts twice, bots are included). The UI therefore says "โดยประมาณ".
 //
 // Same pattern as api/public-stats.ts: Vercel's CDN holds a good answer for 1h (s-maxage), so Cloudflare is asked about once an
 // hour per CDN region instead of once per visitor, with no cron, no storage and no Supabase. Failures are never cached; per edge
-// instance we back off for FAIL_COOLDOWN_MS and answer from the last good value if it is from today (Bangkok), otherwise 503 and
+// instance we back off for FAIL_COOLDOWN_MS and answer from the last good value if it is from today (UTC), otherwise 503 and
 // the client hides the visitor section.
 //
 // Failures log one short server-side line (never the token, never in the response); the backoff keeps that to ~1 line / 5 min / instance.
@@ -16,10 +18,8 @@
 export const config = { runtime: "edge" };
 
 const TTL = 3600; // 1h on the CDN
-const SWR = 300; // short on purpose: a stale value must not outlive the Bangkok day by much
+const SWR = 300; // short on purpose: a stale value must not outlive the UTC day by much
 const FAIL_COOLDOWN_MS = 5 * 60 * 1000;
-const BKK_MS = 7 * 3600 * 1000; // Asia/Bangkok has no DST
-const DAY_MS = 86400000;
 
 type Env = Record<string, string | undefined>;
 const readEnv = (): Env => (globalThis as { process?: { env?: Env } }).process?.env ?? {};
@@ -32,24 +32,20 @@ export function __resetPublicVisitorsForTests(): void {
   failedUntil = 0;
 }
 
-// Start of today in Bangkok (as a UTC ISO string) and today's Bangkok date.
-export function bangkokToday(now: number): { from: string; day: string } {
-  const from = new Date(Math.floor((now + BKK_MS) / DAY_MS) * DAY_MS - BKK_MS).toISOString();
-  return { from, day: new Date(now + BKK_MS).toISOString().slice(0, 10) };
+// Today's UTC date (YYYY-MM-DD): the day Cloudflare's daily group is keyed by.
+export function utcToday(now: number): { day: string } {
+  return { day: new Date(now).toISOString().slice(0, 10) };
 }
 
+// One daily group = unique visitors so far today. No group yet (very start of the UTC day) = 0, which the client hides.
 export function parseVisitors(v: unknown): number | null {
-  const j = v as { errors?: unknown; data?: { viewer?: { zones?: { httpRequests1hGroups?: { sum?: { pageViews?: unknown } }[] }[] } } } | null;
+  const j = v as { errors?: unknown; data?: { viewer?: { zones?: { httpRequests1dGroups?: { uniq?: { uniques?: unknown } }[] }[] } } } | null;
   if (j?.errors) return null;
-  const groups = j?.data?.viewer?.zones?.[0]?.httpRequests1hGroups;
+  const groups = j?.data?.viewer?.zones?.[0]?.httpRequests1dGroups;
   if (!Array.isArray(groups)) return null;
-  let total = 0;
-  for (const g of groups) {
-    const n = g?.sum?.pageViews;
-    if (typeof n !== "number" || !Number.isSafeInteger(n) || n < 0) return null;
-    total += n;
-  }
-  return total;
+  if (groups.length === 0) return 0;
+  const n = groups[0]?.uniq?.uniques;
+  return typeof n === "number" && Number.isSafeInteger(n) && n >= 0 ? n : null;
 }
 
 // Short reason for the server log: Cloudflare's own error messages if present, otherwise what was missing.
@@ -76,7 +72,7 @@ function failure(day: string): Response {
   return reply(503, { visitors: null }, "no-store");
 }
 
-const QUERY = `query($zone:String!,$from:Time!,$to:Time!){viewer{zones(filter:{zoneTag:$zone}){httpRequests1hGroups(limit:25,filter:{datetime_geq:$from,datetime_lt:$to}){sum{pageViews}}}}}`;
+const QUERY = `query($zone:String!,$day:Date!){viewer{zones(filter:{zoneTag:$zone}){httpRequests1dGroups(limit:1,filter:{date_geq:$day,date_leq:$day}){uniq{uniques}}}}}`;
 
 export default async function handler(request: Request): Promise<Response> {
   if (request.method !== "GET") return reply(405, "Method not allowed", "no-store", { allow: "GET" });
@@ -84,7 +80,7 @@ export default async function handler(request: Request): Promise<Response> {
   if (new URL(request.url).search) return reply(400, "No parameters accepted", "no-store");
 
   const now = Date.now();
-  const { from, day } = bangkokToday(now);
+  const { day } = utcToday(now);
   if (now < failedUntil) return failure(day);
 
   const env = readEnv();
@@ -101,7 +97,7 @@ export default async function handler(request: Request): Promise<Response> {
     const upstream = await fetch("https://api.cloudflare.com/client/v4/graphql", {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ query: QUERY, variables: { zone, from, to: new Date(now).toISOString() } }),
+      body: JSON.stringify({ query: QUERY, variables: { zone, day } }),
       signal: ctrl.signal,
     });
     if (!upstream.ok) throw new Error(`upstream ${upstream.status}`);
