@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { pickVideos, type HeroVideo, type YtSearchItem } from "./filter.ts";
+import { pickVideos, sanitizeCached, type HeroVideo, type YtSearchItem } from "./filter.ts";
 
 // วิดีโอแนะนำล่าสุดต่อฮีโร่จาก YouTube Data API (ฝั่งเซิร์ฟเวอร์เท่านั้น)
 // Secrets: YOUTUBE_API_KEY (จำเป็น), YOUTUBE_CACHE_TTL_HOURS (ไม่บังคับ, ค่าเริ่มต้น 24)
@@ -17,7 +17,7 @@ const json = (body: unknown, status = 200) =>
 const DEFAULT_TTL_HOURS = 24;
 const COOLDOWN_MS = 30 * 60 * 1000; // หลัง quota เต็ม/key ใช้ไม่ได้ ไม่ยิงซ้ำถี่ๆ (ต่อ instance)
 let cooldownUntil = 0;
-const inflight = new Map<string, Promise<r>>(); // ฮีโร่เดียวกันที่แคชหมดพร้อมกัน ยิง YouTube ครั้งเดียว
+const inflight = new Map<string, Promise<Result>>(); // ฮีโร่เดียวกันที่แคชหมดพร้อมกัน ยิง YouTube ครั้งเดียว
 
 type Cached = { videos: HeroVideo[]; fetchedAt: string };
 type Result = { status: "ok"; videos: HeroVideo[]; fetchedAt: string; stale: boolean } | { status: "not_configured" | "unavailable" };
@@ -100,7 +100,7 @@ async function refresh(
   // deno-lint-ignore no-explicit-any
   admin: { from: (t: string) => any },
   fallback: (s: "not_configured" | "unavailable") => Result,
-): Promise<r> {
+): Promise<Result> {
   const key = Deno.env.get("YOUTUBE_API_KEY")?.trim();
   if (!key) return fallback("not_configured");
   if (Date.now() < cooldownUntil) return fallback("unavailable");
@@ -134,13 +134,17 @@ async function refresh(
   }
 
   const data = await res.json();
-  const videos = pickVideos((data.items ?? []) as YtSearchItem[], [hero.name, hero.name_th ?? ""]);
+  const names = [hero.name, hero.name_th ?? ""];
+  const videos = pickVideos((data.items ?? []) as YtSearchItem[], names);
   const fetchedAt = new Date().toISOString();
   // ผลว่างก็แคช (ไม่เผาโควต้าซ้ำ) แต่ไม่ทับของเก่าที่มีวิดีโอ ถ้าครั้งนี้กรองแล้วไม่เหลือเลย
-  const keepOld = videos.length === 0 && old && old.videos.length > 0;
+  // ของเก่าที่เก็บไว้ต้องยังผ่านกติกาปัจจุบัน (ไทย/ไม่มีคำต้องห้ามใน title) ไม่งั้นคลิปที่เคยหลุดมาจะค้างในแคชต่อไป
+  const oldKept = old ? sanitizeCached(old.videos, names) : [];
+  const keepOld = videos.length === 0 && oldKept.length > 0;
+  const finalVideos = keepOld ? oldKept : videos;
   const { error } = await admin
     .from("hero_video_cache")
-    .upsert({ hero_id: hero.id, query, videos: keepOld ? old!.videos : videos, fetched_at: fetchedAt });
+    .upsert({ hero_id: hero.id, query, videos: finalVideos, fetched_at: fetchedAt });
   if (error) console.error("hero-videos cache write failed", error.message);
-  return { status: "ok", videos: keepOld ? old!.videos : videos, fetchedAt, stale: false };
+  return { status: "ok", videos: finalVideos, fetchedAt, stale: false };
 }
