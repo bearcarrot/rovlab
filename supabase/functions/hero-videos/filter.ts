@@ -1,4 +1,4 @@
-// กรองผลค้นหา YouTube ให้เหลือเฉพาะวิดีโอที่ยืนยันได้ว่าเกี่ยวกับฮีโร่ตัวนี้ + เป็น RoV
+// กรองผลค้นหา YouTube ให้เหลือเฉพาะวิดีโอที่ยืนยันได้ว่าเกี่ยวกับฮีโร่ตัวนี้ + เป็น RoV + เป็นภาษาไทย + ไม่ใช่เนื้อหาสกินเถื่อน/โปรแกรมโกง
 // ไม่มี import ภายนอก เพื่อให้ทดสอบด้วย node ได้ (tests/videos/filter.test.ts) และใช้ใน Deno edge function ได้
 
 export interface YtSearchItem {
@@ -46,8 +46,118 @@ export function titleMentionsHero(title: string, names: string[]): boolean {
   });
 }
 
+// ---------------------------------------------------------------------------
+// ภาษาไทย: ตัดสินจาก metadata ที่ search.list ส่งมาอยู่แล้ว (title / description / channelTitle) เท่านั้น
+// ไม่ฟังเสียง ไม่เรียก API/AI เพิ่ม และไม่ใช้ relevanceLanguage/regionCode เป็นหลักฐาน — ยืนยันไม่ได้ = ไม่แสดง
+// ---------------------------------------------------------------------------
+
+const THAI_LETTERS = /[\u0E01-\u0E3A\u0E40-\u0E4E]/g; // พยัญชนะ สระ วรรณยุกต์ (ไม่นับเลขไทยและ ฿)
+const LATIN_LETTERS = /[a-z]/gi;
+// อักษรที่ไม่ใช่ไทย/ละติน และตัวอักษรเวียดนามเฉพาะ — ถ้า title เป็นแบบนี้โดยไม่มีไทยใน title ถือว่าเป็นภาษาอื่น
+const FOREIGN_SCRIPT =
+  /[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\u0400-\u04ff\u0600-\u06ff]|[ăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;
+
+const countMatches = (s: string, re: RegExp) => (s.match(re) ?? []).length;
+const countThai = (s: string) => countMatches(s, THAI_LETTERS);
+const stripUrls = (s: string) => s.replace(/(?:https?:\/\/|www\.)\S+/gi, " ");
+
+/** ตัดชื่อฮีโร่ (อังกฤษ/ไทย) ออกก่อนนับหลักฐานภาษา — ชื่อฮีโร่อย่างเดียวไม่ใช่หลักฐานว่าคลิปเป็นภาษาไทย */
+function withoutHeroNames(text: string, names: string[]): string {
+  let t = norm(text);
+  for (const raw of names) {
+    const n = norm(raw.trim());
+    if (n.length < 3) continue;
+    t = isLatin(n) ? t.replace(new RegExp(`(?<![a-z0-9])${escapeRe(n)}(?![a-z0-9])`, "g"), " ") : t.split(n).join(" ");
+  }
+  return t;
+}
+
 /**
- * เก็บเฉพาะวิดีโอที่: มี id, ไม่ใช่ไลฟ์ที่ยังไม่เริ่ม, title ระบุชื่อฮีโร่, และ title/คำอธิบายระบุว่าเป็น RoV/AoV
+ * มีหลักฐานว่าเป็นคลิปภาษาไทยหรือไม่ (ผ่านอย่างใดอย่างหนึ่ง):
+ *  1) title มีอักษรไทยอย่างน้อย 3 ตัว (นอกเหนือจากชื่อฮีโร่)
+ *  2) title ไม่ใช่อักษรต่างชาติ และ description เป็นไทยชัดเจน (>= 20 ตัว และ >= 30% ของตัวอักษรหลัง ตัด URL/ชื่อฮีโร่)
+ *  3) ชื่อช่องมีอักษรไทย (>= 2 ตัว) และ description มีอักษรไทย >= 10 ตัว
+ * ข้อจำกัด: description จาก search.list ถูกตัดสั้นโดย YouTube (~160 ตัวอักษร) และเป็นการตรวจจากข้อความ ไม่ใช่เสียง
+ */
+export function hasThaiEvidence(
+  sn: { title?: string; description?: string; channelTitle?: string },
+  heroNames: string[],
+): boolean {
+  const title = withoutHeroNames(sn.title ?? "", heroNames);
+  if (countThai(title) >= 3) return true;
+  if (FOREIGN_SCRIPT.test(title)) return false;
+  const desc = withoutHeroNames(stripUrls(sn.description ?? ""), heroNames);
+  const descThai = countThai(desc);
+  const descLetters = descThai + countMatches(desc, LATIN_LETTERS);
+  if (descThai >= 20 && descThai / descLetters >= 0.3) return true;
+  return countThai(sn.channelTitle ?? "") >= 2 && descThai >= 10;
+}
+
+// ---------------------------------------------------------------------------
+// คำต้องห้าม: สกินเถื่อน / โปรแกรมโกง (ไทย + อังกฤษ) ตรวจจาก title และ description
+// ---------------------------------------------------------------------------
+
+const SEP = String.raw`[\s._\-·•]*`; // ยอมให้คั่นด้วยเว้นวรรค . _ - หรือไม่คั่น ("mid-skin", "midskin", "Mid_Skin")
+const WB_L = String.raw`(?<![a-z0-9])`;
+const WB_R = String.raw`(?![a-z0-9])`;
+
+// อังกฤษใช้ขอบเขตคำ จึงไม่จับ "description", "javascript", "Hackett", "hackathon"
+const LATIN_BANNED = new RegExp(
+  `${WB_L}(?:${[
+    `(?:mid|mod)${SEP}skins?`,
+    `skin${SEP}(?:hacks?|mods?|changers?|injectors?)`,
+    `(?:map|auto|wall)${SEP}hacks?`,
+    `hack(?:s|ed|er|ers|ing)?`,
+    `cheat(?:s|ed|er|ers|ing)?`,
+    `scripts?`,
+    `aimbot`,
+    `mod${SEP}(?:menu|apk)`,
+    `modded`,
+    `injector`,
+  ].join("|")})${WB_R}`,
+  "i",
+);
+
+// ความหมายปกติที่ไม่เกี่ยวกับการโกง
+const LATIN_EXEMPT = new RegExp(`${WB_L}(?:cheat${SEP}sheets?|life${SEP}hacks?|growth${SEP}hacks?)${WB_R}`, "gi");
+
+// ไทยตรวจบนข้อความที่ตัดช่องว่าง/ตัวคั่น/zero-width ออกแล้ว (คนพิมพ์ "มิด สกิน" ก็จับได้)
+const THAI_BANNED =
+  /สกินเถื่อน|(?:มิด|มอด|ม็อด)สกิน|สกิน(?:ม็?อด|แฮ็?ก)|โปรแกรมเปลี่ยนสกิน|โปรแกรมโกง|โปรแกรมช่วยเล่น|โปรโกง|โกงเกม|แฮ็?ก|สคริป[ตท]?์?/;
+
+const compactThai = (s: string) => s.normalize("NFKC").replace(/[\s\u200b-\u200d\u2060\ufeff._\-·•|/\\]+/g, "");
+
+/** มีคำต้องห้ามในข้อความหรือไม่ (ไม่สนตัวพิมพ์ใหญ่/เล็ก, full-width, ตัวคั่นต่างๆ) */
+export function hasBannedTerm(text: string): boolean {
+  const latin = text.normalize("NFKC").toLowerCase().replace(LATIN_EXEMPT, " ");
+  return LATIN_BANNED.test(latin) || THAI_BANNED.test(compactThai(text));
+}
+
+// description ที่พูดถึงโปรแกรมโกงในเชิงเตือน/ป้องกัน ไม่ควรถูกตัดโดยไม่จำเป็น (ใช้กับ description เท่านั้น; คำต้องห้ามใน title ตัดทันทีเสมอ)
+const PROTECTIVE = /ระวัง|ป้องกัน|กันโกง|เตือน|ไม่สนับสนุน|ไม่ควรใช้|ห้ามใช้|รายงานผู้เล่น|รีพอร์ต|anti[\s-]*cheat|beware|warning|fair[\s-]*play|report(?:ing)?\b/i;
+// ถ้ามีสัญญาณโฆษณา/แจกโปรแกรม ถือว่าไม่ใช่การเตือน แม้จะมีคำเตือนปนอยู่
+const PROMOTIONAL = /undetected|bypass|anti[\s-]*ban|download|ดาวน์โหลด|โหลดฟรี|แจกฟรี|ไม่โดนแบน|ไม่โดนจับ/i;
+
+/** description มีคำต้องห้ามและไม่ใช่บริบทเตือน/ป้องกัน */
+export function descriptionIsBanned(title: string, description: string): boolean {
+  if (!hasBannedTerm(description)) return false;
+  const ctx = `${title}\n${description}`;
+  return !(PROTECTIVE.test(ctx) && !PROMOTIONAL.test(ctx));
+}
+
+/**
+ * ใช้ซ้ำกับแถวแคชเดิม (มีแค่ title/channel ไม่มี description): ตัดคลิปที่ title มีคำต้องห้ามหรือ title ไม่มีหลักฐานภาษาไทย
+ * เรียกเฉพาะตอนจะเก็บของเก่าไว้แทนผลใหม่ที่ว่าง เพื่อไม่ให้คลิปที่ไม่ผ่านกติกาใหม่ค้างในแคชต่อไป
+ */
+export function sanitizeCached(videos: HeroVideo[], heroNames: string[]): HeroVideo[] {
+  return videos.filter(
+    (v) => !hasBannedTerm(v.title) && countThai(withoutHeroNames(v.title, heroNames)) >= 3,
+  );
+}
+
+/**
+ * เก็บเฉพาะวิดีโอที่: มี id, ไม่ใช่ไลฟ์ที่ยังไม่เริ่ม, title ระบุชื่อฮีโร่, title/คำอธิบายระบุว่าเป็น RoV/AoV,
+ * title ไม่มีคำต้องห้าม, มีหลักฐานว่าเป็นภาษาไทย (hasThaiEvidence), และ description ไม่มีคำต้องห้าม (ยกเว้นบริบทเตือน)
  * ตัดซ้ำตาม id เรียงใหม่สุดก่อนตามเวลาเผยแพร่จริงจาก YouTube แล้วตัดเหลือ limit
  * ไม่มีชื่อฮีโร่ที่ใช้ตรวจได้เลย = ไม่คืนอะไร (ยืนยันความเกี่ยวข้องไม่ได้)
  */
@@ -63,7 +173,12 @@ export function pickVideos(items: YtSearchItem[], heroNames: string[], limit = 6
     const publishedAt = sn.publishedAt ?? "";
     if (!title || Number.isNaN(Date.parse(publishedAt))) continue;
     if (!titleMentionsHero(title, heroNames)) continue;
-    if (!ROV_MARKER.test(`${title}\n${decodeEntities(sn.description ?? "")}`)) continue;
+    const description = decodeEntities(sn.description ?? "");
+    if (!ROV_MARKER.test(`${title}\n${description}`)) continue;
+    if (hasBannedTerm(title)) continue;
+    const channel = decodeEntities(sn.channelTitle ?? "").trim();
+    if (!hasThaiEvidence({ title, description, channelTitle: channel }, heroNames)) continue;
+    if (descriptionIsBanned(title, description)) continue;
     const th = sn.thumbnails;
     const thumbnail = th?.medium?.url ?? th?.high?.url ?? th?.default?.url ?? "";
     if (!thumbnail.startsWith("https://")) continue;
@@ -71,7 +186,7 @@ export function pickVideos(items: YtSearchItem[], heroNames: string[], limit = 6
     out.push({
       id,
       title,
-      channel: decodeEntities(sn.channelTitle ?? "").trim(),
+      channel,
       channelId: sn.channelId ?? "",
       publishedAt,
       thumbnail,
