@@ -4,7 +4,7 @@
 // cut at UTC midnight (07:00 in Bangkok), so the number restarts at 07:00 Thai time. Hourly uniques cannot be summed into a
 // Bangkok-midnight window (they double-count), so there is no way to align it to Bangkok midnight with this API.
 // Cloudflare counts unique client IPs: approximate (several people behind one mobile IP count once, one person on two networks
-// counts twice, bots are included). The UI therefore says "โดยประมาณ".
+// counts twice, bots are included).
 //
 // Same pattern as api/public-stats.ts: Vercel's CDN holds a good answer for 1h (s-maxage), so Cloudflare is asked about once an
 // hour per CDN region instead of once per visitor, with no cron, no storage and no Supabase. Failures are never cached; per edge
