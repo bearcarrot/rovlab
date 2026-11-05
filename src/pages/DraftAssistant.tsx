@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Bookmark, FilePlus2, HelpCircle, Link2, Search, Swords, Users } from "lucide-react";
+import { Bookmark, ChevronDown, ChevronUp, FilePlus2, HelpCircle, Link2, Search, Swords, Users } from "lucide-react";
 import { getHeroes } from "@/services/heroes";
 import { getDraftRelations } from "@/services/draft";
 import { getAllAbilities } from "@/services/abilities";
@@ -179,13 +179,15 @@ export function DraftAssistant() {
   const [query, setQuery] = useState("");
   // ให้ช่องค้นหาตอบสนองทันที ส่วนกริดฮีโร่ (~100+ ใบ) กรองตามค่าที่ตามหลังเล็กน้อย
   const deferredQuery = useDeferredValue(query);
+  // พับ/ขยายกริดฮีโร่ (ช่องค้นหาและตัวกรองยังแสดงอยู่) — แค่สถานะ UI ชั่วคราว ไม่เก็บถาวร
+  const [gridOpen, setGridOpen] = useState(true);
   // คำตอบ Coach Ai ล่าสุดของปุ่มประเมินดราฟต์ (ใช้ใส่ในรูปแชร์เมื่อผู้ใช้เลือก)
   const [coachText, setCoachText] = useState("");
   const [saveOpen, setSaveOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [loginNotice, setLoginNotice] = useState(false);
   const filters = useHeroFilters();
-  const { laneLabel } = useFilterLabels();
+  const { laneLabel, roleLabel } = useFilterLabels();
   // คู่มือใช้งานครั้งแรก: เปิดอัตโนมัติเมื่อ editor พร้อม (โหลดฮีโร่เสร็จ) และยังไม่เคยดู / เปิดซ้ำได้จากปุ่ม "วิธีใช้งาน"
   const onboarding = useDraftOnboarding(tab === "editor" && heroesQ.status === "success");
 
@@ -298,6 +300,16 @@ export function DraftAssistant() {
     synergy: synergyRecs,
     overall: overallRecs,
   } = useMemo(() => splitRecs(allRecs, RELATION_LIMIT, 5), [allRecs]);
+  // กรองตามตัวกรอง Role/เลนของกริดฮีโร่ (filters.match ตัวเดียวกัน) เฉพาะรายการที่ "แสดงบนหน้า": กรองก่อนแยกหมวดให้ยังได้ตัวที่ตรงเต็มโควตา
+  // ไม่ตั้งตัวกรอง = ใช้ผลเดิมตรงๆ; ตัวแปรด้านบน (allRecs/recs/counterRecs/synergyRecs) ไม่ถูกแตะ จึงไม่กระทบ Coach Ai / รูปแชร์ / AI
+  const filterOn = filters.role !== null || filters.lane !== null;
+  const shown = useMemo(
+    () =>
+      filterOn
+        ? splitRecs(allRecs.filter((r) => filters.match(r.hero)), RELATION_LIMIT, 5)
+        : { counter: counterRecs, synergy: synergyRecs, overall: overallRecs },
+    [filterOn, filters.match, allRecs, counterRecs, synergyRecs, overallRecs]
+  );
 
   // ข้อมูลสกิล หรือคู่เคาน์เตอร์/คอมโบ ว่างทั้งที่โหลดเสร็จแล้ว (โหลดไม่ได้ หรือยังไม่ได้นำเข้า) → บอกผู้ใช้ว่าคำแนะนำอาจไม่ครบ
   // (service ทั้งสองไม่ throw เมื่อโหลดพลาด จึงตรวจจากข้อมูลที่ว่างแทนสถานะ error)
@@ -827,8 +839,19 @@ export function DraftAssistant() {
                 />
               </div>
               <HeroFilterBar role={filters.role} lane={filters.lane} onRole={filters.setRole} onLane={filters.setLane} />
-              {filteredPool.length === 0 && <p className="text-sm text-text-faint">ไม่พบฮีโร่ที่ตรงกับตัวกรอง</p>}
-              {filteredPool.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setGridOpen((o) => !o)}
+                aria-expanded={gridOpen}
+                className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-sm text-text-muted hover:text-text"
+              >
+                <span>
+                  {gridOpen ? "ซ่อนกริดฮีโร่" : "แสดงกริดฮีโร่"} (พบ {filteredPool.length} ตัว)
+                </span>
+                {gridOpen ? <ChevronUp className="h-4 w-4 shrink-0" /> : <ChevronDown className="h-4 w-4 shrink-0" />}
+              </button>
+              {gridOpen && filteredPool.length === 0 && <p className="text-sm text-text-faint">ไม่พบฮีโร่ที่ตรงกับตัวกรอง</p>}
+              {gridOpen && filteredPool.length > 0 && (
                 <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-7 xl:grid-cols-9">
                   {filteredPool.map((h) => (
                     <HeroPickButton key={h.id} hero={h} onSelect={onPickHero} customTiers={tierSource.customTiers} />
@@ -864,8 +887,28 @@ export function DraftAssistant() {
             )}
           </section>
 
+          {/* ตัวกรองจากกริดฮีโร่ถูกจำไว้ข้ามรีเฟรช และแถบตัวกรองซ่อนเมื่อไม่มีช่องที่กำลังเลือก: บอกให้ชัดว่ารายการแนะนำถูกกรองอยู่ พร้อมปุ่มล้าง */}
+          {!teamFull && filterOn && (
+            <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
+              <p className="min-w-0 flex-1">
+                แสดงเฉพาะที่ตรงกับตัวกรอง:{" "}
+                {[filters.role ? roleLabel(filters.role) : null, filters.lane ? laneLabel(filters.lane) : null].filter(Boolean).join(" · ")}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  filters.setRole(null);
+                  filters.setLane(null);
+                }}
+                className="min-h-9 rounded-lg border border-border px-3 py-1.5 hover:text-text"
+              >
+                ล้างตัวกรอง
+              </button>
+            </div>
+          )}
+
           {/* ตัวที่ชนะทางศัตรู / คอมโบกับทีม: แสดงแยก ไม่ถูกตัดด้วย 5 อันดับภาพรวม */}
-          {!teamFull && counterRecs.length > 0 && (
+          {!teamFull && shown.counter.length > 0 && (
             <PickSection
               icon={<Swords className="h-4 w-4 text-accent" />}
               title="ชนะทางศัตรู"
@@ -874,7 +917,7 @@ export function DraftAssistant() {
                   ? "ฮีโร่ที่ Counter ของคุณบอกว่าเคาน์เตอร์ตัวที่ศัตรูเลือกไปแล้ว"
                   : "ฮีโร่ที่ข้อมูลในระบบบอกว่าเคาน์เตอร์ตัวที่ศัตรูเลือกไปแล้ว"
               }
-              recs={counterRecs}
+              recs={shown.counter}
               heroes={heroes}
               customTiers={tierSource.customTiers}
               onPick={pickForMyTeam}
@@ -894,7 +937,7 @@ export function DraftAssistant() {
               manageLabel="เพิ่ม Counter"
             />
           )}
-          {!teamFull && synergyRecs.length > 0 && (
+          {!teamFull && shown.synergy.length > 0 && (
             <PickSection
               icon={<Link2 className="h-4 w-4 text-accent" />}
               title="คอมโบกับทีมของคุณ"
@@ -903,7 +946,7 @@ export function DraftAssistant() {
                   ? "ฮีโร่ที่อยู่ใน Combo ที่คุณบันทึกไว้ร่วมกับตัวที่คุณเลือกไปแล้ว"
                   : "ฮีโร่ที่เข้ากันกับตัวที่คุณเลือกไปแล้ว ตามข้อมูลซินเนอร์จี้ในระบบ"
               }
-              recs={synergyRecs}
+              recs={shown.synergy}
               heroes={heroes}
               customTiers={tierSource.customTiers}
               onPick={pickForMyTeam}
@@ -942,13 +985,17 @@ export function DraftAssistant() {
             )}
             {teamFull ? (
               <p className="text-sm text-text-faint">ทีมของคุณครบ 5 ฮีโร่แล้ว</p>
-            ) : overallRecs.length === 0 ? (
+            ) : shown.overall.length === 0 ? (
               <p className="text-sm text-text-faint">
-                {recs.length === 0 ? "ยังไม่มีฮีโร่ให้แนะนำ" : "ฮีโร่ที่แนะนำทั้งหมดอยู่ในหมวดด้านบนแล้ว"}
+                {recs.length === 0
+                  ? "ยังไม่มีฮีโร่ให้แนะนำ"
+                  : filterOn && shown.counter.length + shown.synergy.length === 0
+                    ? "ไม่มีฮีโร่แนะนำที่ตรงกับตัวกรอง"
+                    : "ฮีโร่ที่แนะนำทั้งหมดอยู่ในหมวดด้านบนแล้ว"}
               </p>
             ) : (
               <div className="grid gap-3 sm:grid-cols-2">
-                {overallRecs.map((r) => (
+                {shown.overall.map((r) => (
                   <RecommendedPickCard
                     key={r.hero.id}
                     rec={r}
