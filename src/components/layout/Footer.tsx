@@ -12,7 +12,7 @@ const linkCls =
 // single copyright / non-affiliation line.
 export function Footer() {
   return (
-    <footer className="border-t border-border bg-bg-surface px-4 pb-24 pt-8 lg:px-6 lg:pb-6">
+    <footer className="border-t border-border bg-bg-surface px-4 pb-[calc(6rem+env(safe-area-inset-bottom,0px))] pt-8 lg:px-6 lg:pb-6">
       <div className="mx-auto w-full max-w-6xl">
         <div className="grid gap-6 lg:grid-cols-12">
           <section aria-labelledby="footer-about" className="space-y-2 lg:col-span-7">

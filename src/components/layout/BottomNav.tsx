@@ -17,33 +17,39 @@ const LABEL_CLS = "min-w-0 px-0.5 text-center text-[11px] leading-tight";
 
 export function BottomNav({ onOpenDrawer }: { onOpenDrawer: () => void }) {
   return (
+    // The safe-area inset is padding on the outer <nav>; the button row inside has its
+    // own fixed h-16. Previously h-16 + paddingBottom lived on the same box (border-box),
+    // so on iPhones with a home indicator the content area shrank to ~30px and the
+    // icons sat against the top border.
     <nav
-      className="fixed inset-x-0 bottom-0 z-30 flex h-16 border-t border-border bg-bg-surface/95 backdrop-blur lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-bg-surface/95 backdrop-blur lg:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
     >
-      {ITEMS.map(({ to, label, icon: Icon, end }) => (
-        <NavLink
-          key={to}
-          to={to}
-          end={end}
-          className={({ isActive }) =>
-            cn(
-              "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-text-faint",
-              isActive && "text-accent"
-            )
-          }
+      <div className="flex h-16">
+        {ITEMS.map(({ to, label, icon: Icon, end }) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={end}
+            className={({ isActive }) =>
+              cn(
+                "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-text-faint",
+                isActive && "text-accent"
+              )
+            }
+          >
+            <Icon className="h-5 w-5 shrink-0" strokeWidth={2} />
+            <span className={LABEL_CLS}>{label}</span>
+          </NavLink>
+        ))}
+        <button
+          onClick={onOpenDrawer}
+          className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-text-faint"
         >
-          <Icon className="h-5 w-5 shrink-0" strokeWidth={2} />
-          <span className={LABEL_CLS}>{label}</span>
-        </NavLink>
-      ))}
-      <button
-        onClick={onOpenDrawer}
-        className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-text-faint"
-      >
-        <Menu className="h-5 w-5 shrink-0" strokeWidth={2} />
-        <span className={LABEL_CLS}>เพิ่มเติม</span>
-      </button>
+          <Menu className="h-5 w-5 shrink-0" strokeWidth={2} />
+          <span className={LABEL_CLS}>เพิ่มเติม</span>
+        </button>
+      </div>
     </nav>
   );
 }
