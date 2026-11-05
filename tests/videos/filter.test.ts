@@ -80,3 +80,126 @@ test("V6 Thai teaching clips pass", () => {
   ];
   assert.deepEqual(ids(items, ["Airi", "แอร์รี่"]).sort(), ["a", "b"]);
 });
+
+test("V7 English hero name inside a Thai title passes; the English name alone is not Thai evidence", () => {
+  assert.deepEqual(ids([vid("a", "Airi RoV สอนเล่นเทคนิคเก็บแต้ม", D)]), ["a"]);
+  assert.equal(hasThaiEvidence({ title: "Airi RoV best build guide" }, ["Airi"]), false);
+  // ชื่อฮีโร่ภาษาไทยอย่างเดียวก็ไม่ใช่หลักฐาน
+  assert.deepEqual(ids([vid("n", "Airi แอร์รี่ RoV best build guide", D)], ["Airi", "แอร์รี่"]), []);
+});
+
+test("V8 English-only clips are dropped (title, description and channel all English)", () => {
+  const items = [
+    vid("a", "Airi RoV best build guide season 40", D, { description: "Arena of Valor Airi guide and tips", channelTitle: "ProGamer" }),
+  ];
+  assert.deepEqual(ids(items), []);
+});
+
+test("V9 other-language clips without Thai signals are dropped", () => {
+  const items = [
+    vid("vi", "Hướng dẫn chơi Airi RoV mùa 40", D),
+    vid("jp", "Airi RoV 解説 ビルド", D),
+    vid("ru", "Airi RoV гайд по сборке", D),
+    vid("id", "Tutorial main Airi RoV season 40", D, { description: "Arena of Valor Indonesia" }),
+  ];
+  assert.deepEqual(ids(items), []);
+});
+
+test("V10 Thai evidence can come from a clearly Thai description or a Thai channel + description", () => {
+  const thaiDesc = "ในคลิปนี้เราจะสอนเล่น Airi ตั้งแต่การออกของ การลงสกิล ไปจนถึงการจัดการทีมไฟต์ https://example.com/x";
+  assert.deepEqual(ids([vid("a", "Airi RoV season 40 guide", D, { description: thaiDesc })]), ["a"]);
+  assert.deepEqual(ids([vid("b", "Airi RoV season 40 guide", D, { description: "ในคลิปนี้ สอนเล่นเลนมังกร Arena of Valor", channelTitle: "ช่องเกมไทย" })]), ["b"]);
+  // description ที่มีไทยนิดเดียวเมื่อเทียบกับอังกฤษ + ช่องอังกฤษ ไม่พอ
+  assert.deepEqual(ids([vid("c", "Airi RoV guide", D, { description: "RoV Airi guide english commentary only subscribe สวัสดี" })]), []);
+});
+
+test("V11 Mod Skin / Mid Skin clips are dropped (case, separators, Thai)", () => {
+  const titles = [
+    "สอนเล่น Airi RoV Mid Skin",
+    "สอนเล่น Airi RoV mid-skin ฟรี",
+    "สอนเล่น Airi RoV MIDSKIN",
+    "สอนเล่น Airi RoV Mod_Skin",
+    "สอนเล่น Airi RoV Skin Hack",
+    "สอนเล่น Airi RoV skin mod",
+    "สอนเล่น Airi RoV มิดสกิน",
+    "สอนเล่น Airi RoV มิด สกิน",
+    "สอนเล่น Airi RoV สกินเถื่อน",
+    "สอนเล่น Airi RoV โปรแกรมเปลี่ยนสกิน",
+  ];
+  assert.deepEqual(ids(titles.map((t, i) => vid(`m${i}`, t, D))), []);
+});
+
+test("V12 Hack / Cheat / Script clips are dropped (title)", () => {
+  const titles = [
+    "สอนเล่น Airi RoV hack",
+    "สอนเล่น Airi RoV Map Hack",
+    "สอนเล่น Airi RoV AUTO-HACK",
+    "สอนเล่น Airi RoV cheat",
+    "สอนเล่น Airi RoV script",
+    "สอนเล่น Airi RoV Scripts ฟรี",
+    "สอนเล่น Airi RoV wallhack",
+  ];
+  assert.deepEqual(ids(titles.map((t, i) => vid(`h${i}`, t, D))), []);
+});
+
+test("V13 Thai cheat-program clips are dropped", () => {
+  const titles = [
+    "แจกโปรแกรมโกง Airi RoV",
+    "Airi RoV โปรแกรมช่วยเล่น เล่นง่าย",
+    "Airi RoV โกงเกม ชนะทุกแมตช์",
+    "Airi RoV แฮ็กเกม",
+    "Airi RoV แฮกเกม",
+    "Airi RoV สคริปต์โกง",
+    "Airi RoV สคริปต์",
+  ];
+  assert.deepEqual(ids(titles.map((t, i) => vid(`t${i}`, t, D))), []);
+});
+
+test("V14 banned terms in the description drop the clip unless the context is a warning", () => {
+  const t = "สอนเล่น Airi RoV เทคนิคเก็บแต้ม";
+  assert.deepEqual(ids([vid("a", t, D, { description: "โหลด Mid Skin และ script ได้ที่ลิงก์" })]), []);
+  assert.deepEqual(ids([vid("b", t, D, { description: "แจก map hack ฟรี" })]), []);
+  assert.deepEqual(ids([vid("c", t, D, { description: "ฟรี โปรแกรมโกง ไม่โดนแบน undetected" })]), []);
+  assert.deepEqual(ids([vid("ok", t, D, { description: "สอนเล่น Airi เน้นการเก็บแต้ม" })]), ["ok"]);
+});
+
+test("V15 warning / anti-cheat clips are not dropped just for mentioning cheats in the description", () => {
+  const t = "สอนเล่น Airi RoV เทคนิคเก็บแต้ม";
+  assert.deepEqual(ids([vid("a", t, D, { description: "ระวังโปรแกรมโกง hack ที่หลอกขโมยบัญชี วิธีป้องกันตัวเอง" })]), ["a"]);
+  assert.deepEqual(ids([vid("b", t, D, { description: "Beware of cheat scripts. RoV anti-cheat will ban your account." })]), ["b"]);
+  // เตือนแต่มีสัญญาณแจกโปรแกรม = ยังตัด
+  assert.deepEqual(ids([vid("c", t, D, { description: "ระวังโดนแบน แต่โปรแกรมโกงของเรา undetected ดาวน์โหลดเลย" })]), []);
+  // คำต้องห้ามใน title ตัดทันที แม้ description จะเป็นคำเตือน
+  assert.deepEqual(ids([vid("d", "ระวัง cheat Airi RoV สอนเล่น", D, { description: "ป้องกันโดนโกง" })]), []);
+});
+
+test("V16 short hero names keep the original rule (< 3 chars never match, 3 chars use word boundary)", () => {
+  assert.equal(titleMentionsHero("Ow RoV", ["Ow"]), false);
+  assert.equal(titleMentionsHero("Ata RoV tips", ["Ata"]), true);
+  assert.equal(titleMentionsHero("Big data RoV tips", ["Ata"]), false);
+  assert.deepEqual(ids([vid("a", "สอนเล่น Ata RoV", D), vid("b", "สอนเล่น Big data RoV", D)], ["Ata"]), ["a"]);
+  assert.deepEqual(ids([vid("o", "สอนเล่น Ow RoV", D)], ["Ow"]), []);
+});
+
+test("V17 banned-term word boundaries give no false positives", () => {
+  for (const t of [
+    "สอนเล่น Airi RoV description",
+    "สอนเล่น Airi RoV javascript typescript",
+    "สอนเล่น Airi RoV manuscript Hackett",
+    "สอนเล่น Airi RoV hackathon",
+    "สอนเล่น Airi RoV cheat sheet",
+    "สอนเล่น Airi RoV life hack",
+    "สอนเล่น Airi RoV midgame skin review",
+    "สอนเล่น Airi RoV modern skinny",
+  ]) {
+    assert.equal(hasBannedTerm(t), false, t);
+    assert.deepEqual(ids([vid("x", t, D)]), ["x"], t);
+  }
+  assert.equal(hasBannedTerm("Airi RoV Ｍｉｄ　Ｓｋｉｎ"), true); // full-width
+});
+
+test("V18 sanitizeCached drops cached clips that fail title-only checks", () => {
+  const mk = (id: string, title: string): HeroVideo => ({ id, title, channel: "c", channelId: "c", publishedAt: D, thumbnail: "https://x/y.jpg" });
+  const old = [mk("a", "สอนเล่น Airi RoV เทคนิค"), mk("b", "Airi RoV build guide"), mk("c", "สอนเล่น Airi RoV Mid Skin")];
+  assert.deepEqual(sanitizeCached(old, ["Airi"]).map((v) => v.id), ["a"]);
+});
