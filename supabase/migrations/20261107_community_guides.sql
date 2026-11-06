@@ -28,7 +28,7 @@ set
         left(
           trim(
             regexp_replace(
-              regexp_replace(p, E'(?m)^\\s*#{1,6}\\s*[^\\n]*', '', 'g'),
+              regexp_replace(paragraph, E'(?m)^\\s*#{1,6}\\s*[^\\n]*', '', 'g'),
               E'[\\r\\n]+', ' ', 'g'
             )
           ),
@@ -36,7 +36,7 @@ set
         ),
         ''
       )
-      from regexp_split_to_table(coalesce(g.content, ''), E'\\n\\s*\\n') as p
+      from regexp_split_to_table(coalesce(g.content, ''), E'\\n\\s*\\n') as parts(paragraph)
       where nullif(
         trim(regexp_replace(p, E'(?m)^\\s*#{1,6}\\s*[^\\n]*', '', 'g')),
         ''
