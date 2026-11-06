@@ -68,6 +68,7 @@ function applyRow(row: CommunityGuideEditRow) {
 export function GuideEditor() {
   const { id } = useParams();
   const { user, loading: authLoading } = useAuth();
+  const userId = user?.id;
   const navigate = useNavigate();
   const toast = useToast();
 
@@ -93,7 +94,7 @@ export function GuideEditor() {
   const [blocks, setBlocks] = useState<EditorBlock[]>([newBlock()]);
 
   useEffect(() => {
-    if (authLoading || !user) return;
+    if (authLoading || !userId) return;
     let active = true;
     setLoading(true);
     setError("");
@@ -102,7 +103,7 @@ export function GuideEditor() {
       supabase.from("patches").select("id,code").order("released_at", { ascending: false }).limit(20),
       supabase.from("heroes").select("id,name").order("name", { ascending: true }).limit(160),
       supabase.from("items").select("id,name").order("name", { ascending: true }).limit(160),
-      id ? getCommunityGuideForEdit(id, user.id) : Promise.resolve(null),
+      id ? getCommunityGuideForEdit(id, userId) : Promise.resolve(null),
     ]).then(([cats, patchRes, heroRes, itemRes, row]) => {
       if (!active) return;
       if (cats.error || patchRes.error || heroRes.error || itemRes.error) {
@@ -138,7 +139,7 @@ export function GuideEditor() {
       if (active) setLoading(false);
     });
     return () => { active = false; };
-  }, [id, user?.id, authLoading]);
+  }, [id, userId, authLoading]);
 
   function toggleRef(value: string, current: string[], setter: (next: string[]) => void) {
     setter(current.includes(value) ? current.filter((x) => x !== value) : [...current, value]);
