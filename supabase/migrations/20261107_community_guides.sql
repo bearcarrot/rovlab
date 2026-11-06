@@ -113,7 +113,10 @@ create policy "authors update own visible guides"
   on public.guides
   for update
   to authenticated
-  using (author_id = (select auth.uid()))
+  using (
+    author_id = (select auth.uid())
+    and status in ('draft', 'published')
+  )
   with check (
     author_id = (select auth.uid())
     and status in ('draft', 'published')
