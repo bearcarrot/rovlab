@@ -116,8 +116,9 @@ async function loadGuides(): Promise<GuideSummary[]> {
   // Preview environments may still point at a database before this branch's migration is applied.
   // Keep Official guides working there; the fallback is temporary and only used for a missing-column schema.
   if (!isMissingCommunityGuideSchema(error)) throw new Error(error.message);
-  const legacy = await supabase.from("guides").select(LEGACY_GUIDE_COLS)
-    .order("sort_id", { ascending: true }).order("created_at", { ascending: false }).limit(100);
+  const legacyBase = supabase.from("guides").select(LEGACY_GUIDE_COLS);
+  const legacyQuery = error.code === "PGRST200" ? legacyBase.eq("status", "published") : legacyBase;
+  const legacy = await legacyQuery.order("sort_id", { ascending: true }).order("created_at", { ascending: false }).limit(100);
   if (legacy.error) throw new Error(legacy.error.message);
   return ((legacy.data ?? []) as unknown as DbGuideRow[]).map(toSummary);
 }
@@ -161,7 +162,9 @@ async function loadGuideBySlug(slug: string): Promise<GuideDetail | null> {
   let data = query.data as unknown as DbGuideRow | null;
   if (query.error) {
     if (!isMissingCommunityGuideSchema(query.error)) throw new Error(query.error.message);
-    const legacy = await supabase.from("guides").select(LEGACY_GUIDE_COLS).eq("slug", slug).maybeSingle();
+    const legacyBase = supabase.from("guides").select(LEGACY_GUIDE_COLS).eq("slug", slug);
+    const legacyQuery = query.error.code === "PGRST200" ? legacyBase.eq("status", "published") : legacyBase;
+    const legacy = await legacyQuery.maybeSingle();
     if (legacy.error) throw new Error(legacy.error.message);
     data = legacy.data as unknown as DbGuideRow | null;
   }
