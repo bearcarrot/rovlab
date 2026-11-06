@@ -16,7 +16,10 @@ alter table public.guides
     check (status = any (array['draft'::text, 'published'::text, 'hidden'::text])),
   drop constraint if exists guides_excerpt_length_check,
   add constraint guides_excerpt_length_check
-    check (excerpt is null or char_length(excerpt) <= 240);
+    check (excerpt is null or char_length(excerpt) <= 240),
+  drop constraint if exists guides_content_length_check,
+  add constraint guides_content_length_check
+    check (char_length(content) <= 20000);
 
 -- Backfill only the small card excerpt and publish timestamp for existing Official guides.
 -- The full content remains unchanged.
