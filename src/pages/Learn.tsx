@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { BookOpen, Clock, UserRound } from "lucide-react";
+import { BookOpen, Clock } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { getGuides, getGuideCategories } from "@/services/guides";
 import { useAsync } from "@/hooks/useAsync";
@@ -21,14 +21,14 @@ export function Learn() {
   const guidesQ = useAsync(() => getGuides(), []);
   const categoriesQ = useAsync(() => getGuideCategories(), []);
   const [category, setCategory] = useState<string | null>(null);
-  const [source, setSource] = useState<"all" | "official" | "community">("all");
+  const [source, setSource] = useState<"official" | "community">("official");
 
   const categories = categoriesQ.status === "success" ? categoriesQ.data : [];
   const filtered = useMemo(() => {
     if (guidesQ.status !== "success") return [];
     return guidesQ.data
       .filter((g) => category === null || g.categorySlug === category)
-      .filter((g) => source === "all" || (g.source ?? "official") === source)
+      .filter((g) => (g.source ?? "official") === source)
       .sort(
         (a, b) =>
           (a.sortId ?? 0) - (b.sortId ?? 0) || difficultyRank(a.difficulty) - difficultyRank(b.difficulty)
@@ -43,31 +43,34 @@ export function Learn() {
       </div>
 
       <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-        {([
-          ["all", "ทั้งหมด"],
-          ["official", "Official"],
-          ["community", "Community"],
-        ] as const).map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            onClick={() => setSource(value)}
-            className={cn(
-              "shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium",
-              source === value ? "border-accent bg-accent text-accent-fg" : "border-border bg-bg-surface text-text-muted"
-            )}
-          >
-            {label}
-          </button>
-        ))}
+        <button
+          type="button"
+          onClick={() => setSource("official")}
+          className={cn(
+            "shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium",
+            source === "official" ? "border-accent bg-accent text-accent-fg" : "border-border bg-bg-surface text-text-muted"
+          )}
+        >
+          คู่มือแนะนำ
+        </button>
         {user && (
           <Link
             to="/learn/my"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-bg-surface px-3 py-1.5 text-xs font-medium text-text-muted transition hover:border-accent/50 hover:text-text"
+            className="inline-flex shrink-0 items-center rounded-full border border-border bg-bg-surface px-3 py-1.5 text-xs font-medium text-text-muted transition hover:border-accent/50 hover:text-text"
           >
-            <UserRound className="h-3.5 w-3.5" /> คู่มือของฉัน
+            คู่มือของฉัน
           </Link>
         )}
+        <button
+          type="button"
+          onClick={() => setSource("community")}
+          className={cn(
+            "shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium",
+            source === "community" ? "border-accent bg-accent text-accent-fg" : "border-border bg-bg-surface text-text-muted"
+          )}
+        >
+          Community
+        </button>
       </div>
 
       {categoriesQ.status === "success" && (
