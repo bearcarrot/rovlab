@@ -42,7 +42,7 @@ function serializeContent(blocks: EditorBlock[]): string {
     .map((block) => {
       const text = block.text.trim();
       if (!text) return "";
-      if (block.type === "heading") return `## ${text}`;
+      if (block.type === "heading") return `# ${text}`;
       if (block.type === "list") return text.split("\n").map((line) => line.trim()).filter(Boolean).map((line) => `- ${line}`).join("\n");
       if (block.type === "quote") return text.split("\n").map((line) => `> ${line.trim()}`).join("\n");
       return text;
