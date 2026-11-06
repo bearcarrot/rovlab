@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { BookOpen, Clock, PenLine, UserRound } from "lucide-react";
+import { BookOpen, Clock, UserRound } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { getGuides, getGuideCategories } from "@/services/guides";
 import { useAsync } from "@/hooks/useAsync";
@@ -40,16 +40,6 @@ export function Learn() {
       <div>
         <h1 className="font-display text-xl font-semibold">คู่มือ</h1>
         <p className="mt-1 text-sm text-text-muted">บทเรียน Macro, Micro, การเล่นเลน, Objective และการดราฟต์</p>
-        {user && (
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Link to="/learn/create" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-accent-fg">
-              <PenLine className="h-4 w-4" /> เขียนคู่มือ
-            </Link>
-            <Link to="/learn/my" className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm text-text-muted">
-              <UserRound className="h-4 w-4" /> คู่มือของฉัน
-            </Link>
-          </div>
-        )}
       </div>
 
       <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
@@ -70,6 +60,14 @@ export function Learn() {
             {label}
           </button>
         ))}
+        {user && (
+          <Link
+            to="/learn/my"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-bg-surface px-3 py-1.5 text-xs font-medium text-text-muted transition hover:border-accent/50 hover:text-text"
+          >
+            <UserRound className="h-3.5 w-3.5" /> คู่มือของฉัน
+          </Link>
+        )}
       </div>
 
       {categoriesQ.status === "success" && (
