@@ -141,8 +141,16 @@ export function GuideEditor() {
     return () => { active = false; };
   }, [id, userId, authLoading]);
 
-  function toggleRef(value: string, current: string[], setter: (next: string[]) => void) {
-    setter(current.includes(value) ? current.filter((x) => x !== value) : [...current, value]);
+  function toggleRef(value: string, current: string[], setter: (next: string[]) => void, max: number) {
+    if (current.includes(value)) {
+      setter(current.filter((x) => x !== value));
+      return;
+    }
+    if (current.length >= max) {
+      toast.info(`เลือกได้ไม่เกิน ${max} รายการ`);
+      return;
+    }
+    setter([...current, value]);
   }
 
   function updateBlock(index: number, patch: Partial<EditorBlock>) {
@@ -220,16 +228,16 @@ export function GuideEditor() {
       </section>
 
       <section className="space-y-3 rounded-card border border-border bg-bg-surface p-4">
-        <h2 className="font-medium">ฮีโร่ที่เกี่ยวข้อง</h2>
+        <h2 className="font-medium">ฮีโร่ที่เกี่ยวข้อง <span className="text-xs text-text-faint">สูงสุด 10</span></h2>
         <div className="grid max-h-52 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
-          {heroes.map((hero) => <label key={hero.id} className="flex items-center gap-2 text-xs"><input type="checkbox" checked={heroRefs.includes(hero.id)} onChange={() => toggleRef(hero.id, heroRefs, setHeroRefs)} />{hero.name}</label>)}
+          {heroes.map((hero) => <label key={hero.id} className="flex items-center gap-2 text-xs"><input type="checkbox" checked={heroRefs.includes(hero.id)} onChange={() => toggleRef(hero.id, heroRefs, setHeroRefs, 10)} />{hero.name}</label>)}
         </div>
       </section>
 
       <section className="space-y-3 rounded-card border border-border bg-bg-surface p-4">
-        <h2 className="font-medium">ไอเทมที่เกี่ยวข้อง</h2>
+        <h2 className="font-medium">ไอเทมที่เกี่ยวข้อง <span className="text-xs text-text-faint">สูงสุด 15</span></h2>
         <div className="grid max-h-52 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
-          {items.map((item) => <label key={item.id} className="flex items-center gap-2 text-xs"><input type="checkbox" checked={itemRefs.includes(item.id)} onChange={() => toggleRef(item.id, itemRefs, setItemRefs)} />{item.name}</label>)}
+          {items.map((item) => <label key={item.id} className="flex items-center gap-2 text-xs"><input type="checkbox" checked={itemRefs.includes(item.id)} onChange={() => toggleRef(item.id, itemRefs, setItemRefs, 15)} />{item.name}</label>)}
         </div>
       </section>
 
