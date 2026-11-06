@@ -23,6 +23,7 @@ export interface Combo {
   publishedAt: string | null;
   updatedAt: string;
   author: string | null;
+  authorHandle: string | null;
   likes: number;
   dislikes: number;
   myValue: Reaction;
@@ -46,6 +47,7 @@ function map(r: any): Combo {
     publishedAt: r.published_at,
     updatedAt: r.updated_at,
     author: null,
+    authorHandle: null,
     likes: 0,
     dislikes: 0,
     myValue: 0,
@@ -66,6 +68,7 @@ async function withMeta(list: Combo[]): Promise<Combo[]> {
         dislikes: m.dislike_count ?? 0,
         myValue: toReaction(m.my_value),
         author: m.author_name ?? (m.author_handle ? `@${m.author_handle}` : null),
+        authorHandle: m.author_handle ?? null,
       },
     ])
   );

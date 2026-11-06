@@ -37,7 +37,7 @@ export function ComboCard({
   const r = useComboReaction(combo);
   const live = combo.isPublic && !combo.hidden;
   const long = combo.note.length > 140;
-  const meta = [combo.author ? `โดย ${combo.author}` : null, dateTh(live ? combo.publishedAt : combo.updatedAt)].filter(Boolean).join(" · ");
+  const metaDate = dateTh(live ? combo.publishedAt : combo.updatedAt);
 
   return (
     <article className="flex flex-col overflow-hidden rounded-card border border-border bg-bg-surface">
@@ -104,7 +104,24 @@ export function ComboCard({
         )}
 
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
-          <p className="min-w-0 truncate text-xs text-text-faint">{meta}</p>
+          <p className="flex min-w-0 flex-wrap items-center gap-x-1 text-xs text-text-muted">
+            {combo.authorHandle ? (
+              <>
+                <span>โดย</span>
+                <Link
+                  to={`/u/${combo.authorHandle}`}
+                  className="inline-flex max-w-full items-center truncate text-accent underline underline-offset-2 hover:text-text focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+                  aria-label={`ดูโปรไฟล์ผู้สร้าง ${combo.author ?? combo.authorHandle}`}
+                >
+                  {combo.author || `@${combo.authorHandle}`}
+                </Link>
+              </>
+            ) : combo.author ? (
+              <span>โดย {combo.author}</span>
+            ) : null}
+            {combo.author && metaDate ? <span className="text-text-faint">·</span> : null}
+            {metaDate && <span className="text-text-faint">{metaDate}</span>}
+          </p>
           {live && <ReactionButtons likes={r.likes} dislikes={r.dislikes} value={r.value} disabled={r.pending} onChange={(n) => void r.react(n)} />}
         </div>
       </div>
