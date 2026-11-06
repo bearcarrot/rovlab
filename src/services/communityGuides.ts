@@ -8,7 +8,7 @@ export interface CommunityGuideRow {
   title: string;
   excerpt: string | null;
   status: CommunityGuideStatus;
-  updated_at: string;
+  updated_at: string | null;
   published_at: string | null;
 }
 
