@@ -19,7 +19,10 @@ alter table public.guides
     check (excerpt is null or char_length(excerpt) <= 240),
   drop constraint if exists guides_content_length_check,
   add constraint guides_content_length_check
-    check (char_length(content) <= 20000);
+    check (char_length(content) <= 20000),
+  drop constraint if exists guides_community_cover_url_check,
+  add constraint guides_community_cover_url_check
+    check (author_id is null or cover_url is null or cover_url ~ '^https://assets[.]rovlab[.]app/');
 
 -- Backfill only the small card excerpt and publish timestamp for existing Official guides.
 -- The full content remains unchanged.
