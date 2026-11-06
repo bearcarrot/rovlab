@@ -3,16 +3,16 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { supabase } from "@/lib/supabase";
-import { getGuideCategories } from "@/services/guides";
 import { getCommunityGuideForEdit, saveCommunityGuide } from "@/services/communityGuides";
 import type { CommunityGuideEditRow } from "@/services/communityGuides";
-import type { GuideCategory } from "@/types/guide";
 import { useToast } from "@/components/ui/toast";
 import { Skeleton } from "@/components/layout/Skeleton";
 
 type BlockType = "heading" | "paragraph" | "list" | "quote";
 type EditorBlock = { id: string; type: BlockType; text: string };
 type RefOption = { id: string; name: string };
+type CategoryOption = { id: string; slug: string; name_th: string };
+type PatchOption = { id: string; code: string };
 
 const INPUT = "w-full rounded-lg border border-border bg-bg-raised px-3 py-2.5 text-base text-text outline-none focus:border-accent sm:text-sm";
 const BUTTON = "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm text-text-muted disabled:opacity-40";
@@ -77,8 +77,8 @@ export function GuideEditor() {
   const [hidden, setHidden] = useState(false);
   const [slug, setSlug] = useState<string | undefined>();
   const [publishedAt, setPublishedAt] = useState<string | null>(null);
-  const [categories, setCategories] = useState<GuideCategory[]>([]);
-  const [patches, setPatches] = useState<RefOption[]>([]);
+  const [categories, setCategories] = useState<CategoryOption[]>([]);
+  const [patches, setPatches] = useState<PatchOption[]>([]);
   const [heroes, setHeroes] = useState<RefOption[]>([]);
   const [items, setItems] = useState<RefOption[]>([]);
 
@@ -98,19 +98,19 @@ export function GuideEditor() {
     setLoading(true);
     setError("");
     void Promise.all([
-      getGuideCategories(),
+      supabase.from("guide_categories").select("id,slug,name_th").order("sort_id", { ascending: true }),
       supabase.from("patches").select("id,code").order("released_at", { ascending: false }).limit(20),
       supabase.from("heroes").select("id,name").order("name", { ascending: true }).limit(160),
       supabase.from("items").select("id,name").order("name", { ascending: true }).limit(160),
       id ? getCommunityGuideForEdit(id, user.id) : Promise.resolve(null),
     ]).then(([cats, patchRes, heroRes, itemRes, row]) => {
       if (!active) return;
-      if (patchRes.error || heroRes.error || itemRes.error) {
+      if (cats.error || patchRes.error || heroRes.error || itemRes.error) {
         setError("โหลดตัวเลือกไม่สำเร็จ กรุณาลองใหม่");
         return;
       }
-      setCategories(cats);
-      setPatches((patchRes.data ?? []) as RefOption[]);
+      setCategories((cats.data ?? []) as CategoryOption[]);
+      setPatches((patchRes.data ?? []) as PatchOption[]);
       setHeroes((heroRes.data ?? []) as RefOption[]);
       setItems((itemRes.data ?? []) as RefOption[]);
       if (id && !row) {
@@ -191,8 +191,9 @@ export function GuideEditor() {
     }
   }
 
-  if (authLoading || loading) return <div className="space-y-3"><Skeleton className="h-8 w-2/3" /><Skeleton className="h-48" /></div>;
+  if (authLoading) return <div className="space-y-3"><Skeleton className="h-8 w-2/3" /><Skeleton className="h-48" /></div>;
   if (!user) return <p>กรุณาเข้าสู่ระบบก่อนเขียนคู่มือ</p>;
+  if (loading) return <div className="space-y-3"><Skeleton className="h-8 w-2/3" /><Skeleton className="h-48" /></div>;
   if (error) return <div className="space-y-3"><p className="text-sm text-loss">{error}</p><Link to="/learn/my" className="text-sm text-accent underline">กลับไปคู่มือของฉัน</Link></div>;
 
   return (
@@ -210,9 +211,9 @@ export function GuideEditor() {
         <label className="block space-y-1.5"><span className="text-xs text-text-muted">ชื่อคู่มือ</span><input className={INPUT} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} placeholder="เช่น วิธีอ่านแผนที่และคุม Objective" /></label>
         <label className="block space-y-1.5"><span className="text-xs text-text-muted">คำโปรย (ไม่เกิน 240 ตัวอักษร)</span><textarea className={INPUT} rows={2} value={excerpt} onChange={(e) => setExcerpt(e.target.value)} maxLength={240} /></label>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="space-y-1.5"><span className="block text-xs text-text-muted">หมวดหมู่</span><select className={INPUT} value={categoryId} onChange={(e) => setCategoryId(e.target.value)}><option value="">ไม่ระบุ</option>{categories.map((c) => <option key={c.slug} value={c.slug}>{c.nameTh}</option>)}</select></label>
+          <label className="space-y-1.5"><span className="block text-xs text-text-muted">หมวดหมู่</span><select className={INPUT} value={categoryId} onChange={(e) => setCategoryId(e.target.value)}><option value="">ไม่ระบุ</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name_th}</option>)}</select></label>
           <label className="space-y-1.5"><span className="block text-xs text-text-muted">ความยาก</span><select className={INPUT} value={difficulty} onChange={(e) => setDifficulty(e.target.value)}><option value="">ไม่ระบุ</option><option value="easy">ง่าย</option><option value="medium">ปานกลาง</option><option value="hard">ยาก</option></select></label>
-          <label className="space-y-1.5"><span className="block text-xs text-text-muted">แพตช์</span><select className={INPUT} value={patchId} onChange={(e) => setPatchId(e.target.value)}><option value="">ไม่ระบุ</option>{patches.map((p) => <option key={p.id} value={p.id}>{p.name ?? p.code}</option>)}</select></label>
+          <label className="space-y-1.5"><span className="block text-xs text-text-muted">แพตช์</span><select className={INPUT} value={patchId} onChange={(e) => setPatchId(e.target.value)}><option value="">ไม่ระบุ</option>{patches.map((p) => <option key={p.id} value={p.id}>{p.code}</option>)}</select></label>
           <label className="space-y-1.5"><span className="block text-xs text-text-muted">รูปปก URL (ต้องมาจาก assets.rovlab.app)</span><input className={INPUT} value={coverUrl} onChange={(e) => setCoverUrl(e.target.value)} placeholder="https://assets.rovlab.app/..." /></label>
         </div>
       </section>
