@@ -39,6 +39,8 @@ const ResetPassword = lazyNamed(() => import("@/pages/ResetPassword"), "ResetPas
 const Stats = lazyNamed(() => import("@/pages/Stats"), "Stats");
 const Learn = lazyNamed(() => import("@/pages/Learn"), "Learn");
 const GuideDetail = lazyNamed(() => import("@/pages/GuideDetail"), "GuideDetail");
+const GuideEditor = lazyNamed(() => import("@/pages/GuideEditor"), "GuideEditor");
+const MyGuides = lazyNamed(() => import("@/pages/MyGuides"), "MyGuides");
 const AdminHub = lazyNamed(() => import("@/pages/AdminHub"), "AdminHub");
 const Notifications = lazyNamed(() => import("@/pages/Notifications"), "Notifications");
 const Feed = lazyNamed(() => import("@/pages/Feed"), "Feed");
@@ -112,6 +114,18 @@ export default function App() {
         />
         <Route path="stats" element={<Stats />} />
         <Route path="learn" element={<Learn />} />
+        <Route
+          path="learn/create"
+          element={<RequireAuth><WithNav crumbs={[HOME, { label: "คู่มือ", to: "/learn" }, { label: "เขียนคู่มือ" }]} fallback="/learn"><GuideEditor /></WithNav></RequireAuth>}
+        />
+        <Route
+          path="learn/edit/:id"
+          element={<RequireAuth><WithNav crumbs={[HOME, { label: "คู่มือ", to: "/learn" }, { label: "แก้ไขคู่มือ" }]} fallback="/learn/my"><GuideEditor /></WithNav></RequireAuth>}
+        />
+        <Route
+          path="learn/my"
+          element={<RequireAuth><WithNav crumbs={[HOME, { label: "คู่มือ", to: "/learn" }, { label: "คู่มือของฉัน" }]} fallback="/learn"><MyGuides /></WithNav></RequireAuth>}
+        />
         <Route
           path="learn/:slug"
           element={

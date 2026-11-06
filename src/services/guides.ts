@@ -25,13 +25,28 @@ type DbGuideRow = {
   title: string;
   difficulty: GuideSummary["difficulty"];
   reading_minutes: number | null;
-  content: string | null;
+  content?: string | null;
+  excerpt?: string | null;
+  cover_url?: string | null;
+  author_id?: string | null;
+  status?: "draft" | "published" | "hidden";
+  patch_id?: string | null;
+  published_at?: string | null;
   hero_refs: string[] | null;
+  item_refs?: string[] | null;
   sort_id: number | null;
+  created_at?: string | null;
   guide_categories: DbCategoryRef | DbCategoryRef[] | null;
+  patches?: { code: string } | { code: string }[] | null;
 };
 
-const GUIDE_COLS = "id, slug, title, difficulty, reading_minutes, content, hero_refs, sort_id, guide_categories(slug)";
+const LEGACY_GUIDE_COLS = "id, slug, title, difficulty, reading_minutes, content, hero_refs, sort_id, guide_categories(slug)";
+const GUIDE_SUMMARY_COLS = "id, slug, title, difficulty, reading_minutes, excerpt, cover_url, author_id, status, published_at, sort_id, created_at, guide_categories(slug), patches(code)";
+const GUIDE_DETAIL_COLS = "id, slug, title, difficulty, reading_minutes, content, excerpt, cover_url, author_id, status, patch_id, published_at, hero_refs, item_refs, sort_id, created_at, guide_categories(slug), patches(code)";
+
+function isMissingCommunityGuideSchema(error: { code?: string; message?: string } | null): boolean {
+  return !!error && (error.code === "42703" || error.code === "PGRST200" || error.code === "PGRST204" || /column .* does not exist|could not find the .* column/i.test(error.message ?? ""));
+}
 
 function toParagraphs(content: string | null): string[] {
   return (content ?? "")
@@ -78,26 +93,42 @@ function toSummary(row: DbGuideRow): GuideSummary {
     categorySlug: categorySlugOf(row),
     difficulty: row.difficulty ?? null,
     readingMinutes: row.reading_minutes ?? Math.max(1, Math.ceil((row.content ?? "").length / 800)),
-    excerpt: toExcerpt(toParagraphs(row.content)),
+    excerpt: row.excerpt ?? toExcerpt(toParagraphs(row.content ?? null)),
     sortId: row.sort_id ?? 0,
+    source: row.author_id ? "community" : "official",
+    authorId: row.author_id ?? null,
+    coverUrl: row.cover_url ?? null,
+    patchCode: (() => { const p = row.patches; const one = Array.isArray(p) ? p[0] : p; return one?.code ?? null; })(),
+    publishedAt: row.published_at ?? null,
   };
 }
 
 async function loadGuides(): Promise<GuideSummary[]> {
+  // Public cards use only small metadata + excerpt. Never transfer full article content for the list.
   const { data, error } = await supabase
     .from("guides")
-    .select(GUIDE_COLS)
+    .select(GUIDE_SUMMARY_COLS)
+    .eq("status", "published")
     .order("sort_id", { ascending: true })
-    .order("created_at", { ascending: false });
-  if (error) throw new Error(error.message);
-  return ((data ?? []) as unknown as DbGuideRow[]).map(toSummary);
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (!error) return ((data ?? []) as unknown as DbGuideRow[]).map(toSummary);
+  // Preview environments may still point at a database before this branch's migration is applied.
+  // Keep Official guides working there; the fallback is temporary and only used for a missing-column schema.
+  if (!isMissingCommunityGuideSchema(error)) throw new Error(error.message);
+  const legacyBase = supabase.from("guides").select(LEGACY_GUIDE_COLS);
+  const statusAvailable = error.code === "PGRST200" || !error.message.toLowerCase().includes("status");
+  const legacyQuery = statusAvailable ? legacyBase.eq("status", "published") : legacyBase;
+  const legacy = await legacyQuery.order("sort_id", { ascending: true }).order("created_at", { ascending: false }).limit(100);
+  if (legacy.error) throw new Error(legacy.error.message);
+  return ((legacy.data ?? []) as unknown as DbGuideRow[]).map(toSummary);
 }
 
 // เรียง sort_id น้อย → มาก แล้วใหม่สุดก่อน (หน้า Learn เอาไปเรียงต่อด้วยระดับความยากในกลุ่ม sort_id เดียวกัน)
 export function getGuides(): Promise<GuideSummary[]> {
   if (!isSupabaseConfigured) return delay(GUIDES);
   // slice(): callers may sort in place; never hand out the cached array itself
-  return cached("guides", CACHE_TTL_MS, loadGuides).then((list) => list.slice());
+  return cached("guides:summary:v1", CACHE_TTL_MS, loadGuides).then((list) => list.slice());
 }
 
 async function loadGuideCategories(): Promise<GuideCategory[]> {
@@ -128,18 +159,23 @@ function fallbackGuideDetail(summary: GuideSummary): GuideDetail {
 }
 
 async function loadGuideBySlug(slug: string): Promise<GuideDetail | null> {
-  const { data, error } = await supabase
-    .from("guides")
-    .select(GUIDE_COLS)
-    .eq("slug", slug)
-    .maybeSingle();
-  if (error) throw new Error(error.message);
+  const query = await supabase.from("guides").select(GUIDE_DETAIL_COLS).eq("slug", slug).eq("status", "published").maybeSingle();
+  let data = query.data as unknown as DbGuideRow | null;
+  if (query.error) {
+    if (!isMissingCommunityGuideSchema(query.error)) throw new Error(query.error.message);
+    const legacyBase = supabase.from("guides").select(LEGACY_GUIDE_COLS).eq("slug", slug);
+    const statusAvailable = query.error.code === "PGRST200" || !query.error.message.toLowerCase().includes("status");
+    const legacyQuery = statusAvailable ? legacyBase.eq("status", "published") : legacyBase;
+    const legacy = await legacyQuery.maybeSingle();
+    if (legacy.error) throw new Error(legacy.error.message);
+    data = legacy.data as unknown as DbGuideRow | null;
+  }
   if (!data) return null;
 
-  const row = data as unknown as DbGuideRow;
-  const paragraphs = toParagraphs(row.content);
+  const row = data;
+  const paragraphs = toParagraphs(row.content ?? null);
 
-  // hero_refs เป็น uuid → แปลงเป็น slug (ใช้ลิงก์ไปหน้าฮีโร่) และชื่อ (แสดงบนชิป)
+  // hero_refs เป็น uuid → แปลงเป็น slug + ชื่อ (ใช้ลิงก์ไปหน้าฮีโร่)
   const heroIds = row.hero_refs ?? [];
   const heroNames: Record<string, string> = {};
   const heroRefs: string[] = [];
@@ -153,12 +189,24 @@ async function loadGuideBySlug(slug: string): Promise<GuideDetail | null> {
       heroNames[h.slug] = h.name;
     }
   }
+  const itemIds = row.item_refs ?? [];
+  let itemNames: string[] = [];
+  if (itemIds.length > 0) {
+    const { data: itemRows } = await supabase.from("items").select("id,name").in("id", itemIds);
+    const byId = new Map(((itemRows ?? []) as unknown as { id: string; name: string }[]).map((item) => [item.id, item.name]));
+    itemNames = itemIds.map((itemId) => byId.get(itemId)).filter((name): name is string => !!name);
+  }
+  const patch = row.patches;
+  const patchOne = Array.isArray(patch) ? patch[0] : patch;
 
   return {
     ...toSummary(row),
     content: paragraphs.length > 0 ? paragraphs : ["เนื้อหาของคู่มือนี้ยังว่างอยู่"],
     heroRefs,
     heroNames,
+    itemRefs: itemIds,
+    itemNames,
+    patchCode: patchOne?.code ?? null,
     isMock: false,
   };
 }
@@ -170,6 +218,6 @@ export async function getGuideBySlug(slug: string): Promise<GuideDetail | null> 
     return delay(GUIDE_DETAILS[slug] ?? fallbackGuideDetail(summary));
   }
   // not-found (null) is not cached, so a guide an admin publishes later shows up straight away
-  const d = await cached(`guide:${slug}`, CACHE_TTL_MS, () => loadGuideBySlug(slug), (v) => v !== null);
+  const d = await cached(`guide:v2:${slug}`, CACHE_TTL_MS, () => loadGuideBySlug(slug), (v) => v !== null);
   return d ? { ...d } : null;
 }

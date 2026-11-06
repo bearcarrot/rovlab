@@ -14,11 +14,18 @@ export interface GuideSummary {
   readingMinutes: number;
   excerpt: string;
   sortId?: number; // ลำดับที่แอดมินตั้ง (เล็ก = ก่อน) ไม่มี/0 = เรียงตามระดับความยาก
+  source?: "official" | "community";
+  authorId?: string | null;
+  coverUrl?: string | null;
+  patchCode?: string | null;
+  publishedAt?: string | null;
 }
 
 export interface GuideDetail extends GuideSummary {
   content: string[]; // paragraphs
   heroRefs: string[]; // hero slugs
   heroNames?: Record<string, string>; // slug → ชื่อฮีโร่ (ข้อมูลจริงจาก DB)
+  itemRefs?: string[]; // item UUIDs
+  itemNames?: string[]; // resolved item names
   isMock: boolean;
 }

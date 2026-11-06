@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { BookOpen, Clock } from "lucide-react";
+import { useAuth } from "@/features/auth/AuthContext";
 import { getGuides, getGuideCategories } from "@/services/guides";
 import { useAsync } from "@/hooks/useAsync";
 import { Skeleton } from "@/components/layout/Skeleton";
@@ -16,26 +17,60 @@ const DIFFICULTY_ORDER: Record<string, number> = { easy: 0, medium: 1, hard: 2 }
 const difficultyRank = (d: string | null) => (d ? (DIFFICULTY_ORDER[d] ?? 3) : 3);
 
 export function Learn() {
+  const { user } = useAuth();
   const guidesQ = useAsync(() => getGuides(), []);
   const categoriesQ = useAsync(() => getGuideCategories(), []);
   const [category, setCategory] = useState<string | null>(null);
+  const [source, setSource] = useState<"official" | "community">("official");
 
   const categories = categoriesQ.status === "success" ? categoriesQ.data : [];
   const filtered = useMemo(() => {
     if (guidesQ.status !== "success") return [];
     return guidesQ.data
       .filter((g) => category === null || g.categorySlug === category)
+      .filter((g) => (g.source ?? "official") === source)
       .sort(
         (a, b) =>
           (a.sortId ?? 0) - (b.sortId ?? 0) || difficultyRank(a.difficulty) - difficultyRank(b.difficulty)
       );
-  }, [guidesQ, category]);
+  }, [guidesQ, category, source]);
 
   return (
     <div className="space-y-4">
       <div>
         <h1 className="font-display text-xl font-semibold">คู่มือ</h1>
         <p className="mt-1 text-sm text-text-muted">บทเรียน Macro, Micro, การเล่นเลน, Objective และการดราฟต์</p>
+      </div>
+
+      <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+        <button
+          type="button"
+          onClick={() => setSource("official")}
+          className={cn(
+            "shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium",
+            source === "official" ? "border-accent bg-accent text-accent-fg" : "border-border bg-bg-surface text-text-muted"
+          )}
+        >
+          คู่มือแนะนำ
+        </button>
+        {user && (
+          <Link
+            to="/learn/my"
+            className="inline-flex shrink-0 items-center rounded-full border border-border bg-bg-surface px-3 py-1.5 text-xs font-medium text-text-muted transition hover:border-accent/50 hover:text-text"
+          >
+            คู่มือของฉัน
+          </Link>
+        )}
+        <button
+          type="button"
+          onClick={() => setSource("community")}
+          className={cn(
+            "shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium",
+            source === "community" ? "border-accent bg-accent text-accent-fg" : "border-border bg-bg-surface text-text-muted"
+          )}
+        >
+          Community
+        </button>
       </div>
 
       {categoriesQ.status === "success" && (
@@ -81,6 +116,10 @@ export function Learn() {
               to={`/learn/${g.slug}`}
               className="block rounded-card border border-border bg-bg-surface p-4 hover:border-accent/40"
             >
+              <div className="mb-2 flex items-center gap-2 text-[11px] text-text-faint">
+                <span className={g.source === "community" ? "text-accent" : ""}>{g.source === "community" ? "Community" : "Official"}</span>
+                {g.patchCode && <><span>·</span><span>Patch {g.patchCode}</span></>}
+              </div>
               <div className="flex items-start justify-between gap-2">
                 <p className="font-display text-sm font-medium leading-snug">{g.title}</p>
                 {g.difficulty && (
