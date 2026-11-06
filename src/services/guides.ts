@@ -195,6 +195,7 @@ async function loadGuideBySlug(slug: string): Promise<GuideDetail | null> {
     patchCode: patchOne?.code ?? null,
     isMock: false,
   };
+}
 
 export async function getGuideBySlug(slug: string): Promise<GuideDetail | null> {
   if (!isSupabaseConfigured) {
