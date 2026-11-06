@@ -183,6 +183,13 @@ async function loadGuideBySlug(slug: string): Promise<GuideDetail | null> {
       heroNames[h.slug] = h.name;
     }
   }
+  const itemIds = row.item_refs ?? [];
+  let itemNames: string[] = [];
+  if (itemIds.length > 0) {
+    const { data: itemRows } = await supabase.from("items").select("id,name").in("id", itemIds);
+    const byId = new Map(((itemRows ?? []) as unknown as { id: string; name: string }[]).map((item) => [item.id, item.name]));
+    itemNames = itemIds.map((itemId) => byId.get(itemId)).filter((name): name is string => !!name);
+  }
   const patch = row.patches;
   const patchOne = Array.isArray(patch) ? patch[0] : patch;
 
@@ -191,7 +198,8 @@ async function loadGuideBySlug(slug: string): Promise<GuideDetail | null> {
     content: paragraphs.length > 0 ? paragraphs : ["เนื้อหาของคู่มือนี้ยังว่างอยู่"],
     heroRefs,
     heroNames,
-    itemRefs: row.item_refs ?? [],
+    itemRefs: itemIds,
+    itemNames,
     patchCode: patchOne?.code ?? null,
     isMock: false,
   };
