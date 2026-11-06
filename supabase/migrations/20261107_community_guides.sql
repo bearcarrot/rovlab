@@ -38,7 +38,7 @@ set
       )
       from regexp_split_to_table(coalesce(g.content, ''), E'\\n\\s*\\n') as parts(paragraph)
       where nullif(
-        trim(regexp_replace(p, E'(?m)^\\s*#{1,6}\\s*[^\\n]*', '', 'g')),
+        trim(regexp_replace(paragraph, E'(?m)^\\s*#{1,6}\\s*[^\\n]*', '', 'g')),
         ''
       ) is not null
       limit 1
