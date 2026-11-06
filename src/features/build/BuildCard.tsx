@@ -12,14 +12,14 @@ export function BuildCard({ b, showHero }: { b: UserBuild; showHero: boolean }) 
   const who = b.author ? (b.author.displayName ?? `@${b.author.handle}`) : null;
   return (
     <article className="overflow-hidden rounded-card border border-border bg-bg-surface">
-      <Link to={`/build/view/${b.id}`} className="flex items-center justify-between gap-2 p-3 transition hover:bg-bg-raised/50">
+      <div className="flex items-center justify-between gap-2 p-3">
         <div className="flex min-w-0 items-center gap-2.5">
           <Thumb src={b.author?.avatarUrl ?? b.hero.icon} label={who ?? b.hero.nameTh} round className="h-11 w-11 shrink-0" />
           <div className="min-w-0">
-            <p className="truncate font-display text-base font-semibold leading-tight">{b.name}</p>
+            <Link to={`/build/view/${b.id}`} className="block truncate font-display text-base font-semibold leading-tight hover:text-accent">{b.name}</Link>
             <p className="truncate text-xs text-text-faint">
               {showHero ? `${b.hero.nameTh} · ` : ""}
-              {who ? `โดย ${who} · ` : ""}
+              {who ? <><span>โดย </span>{b.author?.handle ? <Link to={`/u/${b.author.handle}`} className="text-accent hover:underline">{who}</Link> : who}<span> · </span></> : null}
               {dateTh(b.isPublic ? b.publishedAt : b.updatedAt)}
             </p>
           </div>
@@ -29,7 +29,7 @@ export function BuildCard({ b, showHero }: { b: UserBuild; showHero: boolean }) 
             {b.hidden ? "ถูกซ่อน" : b.isPublic ? "เผยแพร่แล้ว" : "ส่วนตัว"}
           </span>
         )}
-      </Link>
+      </div>
       <div className="space-y-3 border-t border-border p-3">
         <CompactBuild build={b.view} />
         {b.isPublic && !b.hidden && <BuildReactions b={b} />}
