@@ -26,5 +26,6 @@ export interface GuideDetail extends GuideSummary {
   heroRefs: string[]; // hero slugs
   heroNames?: Record<string, string>; // slug → ชื่อฮีโร่ (ข้อมูลจริงจาก DB)
   itemRefs?: string[]; // item UUIDs
+  itemNames?: string[]; // resolved item names
   isMock: boolean;
 }
