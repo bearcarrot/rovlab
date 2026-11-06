@@ -22,7 +22,19 @@ alter table public.guides
     check (char_length(content) <= 20000),
   drop constraint if exists guides_community_cover_url_check,
   add constraint guides_community_cover_url_check
-    check (author_id is null or cover_url is null or cover_url ~ '^https://assets[.]rovlab[.]app/');
+    check (author_id is null or cover_url is null or cover_url ~ '^https://assets[.]rovlab[.]app/'),
+  drop constraint if exists guides_community_title_length_check,
+  add constraint guides_community_title_length_check
+    check (author_id is null or char_length(title) between 4 and 100),
+  drop constraint if exists guides_community_slug_length_check,
+  add constraint guides_community_slug_length_check
+    check (author_id is null or char_length(slug) between 1 and 100),
+  drop constraint if exists guides_community_hero_refs_limit_check,
+  add constraint guides_community_hero_refs_limit_check
+    check (author_id is null or cardinality(coalesce(hero_refs, '{}'::uuid[])) <= 10),
+  drop constraint if exists guides_community_item_refs_limit_check,
+  add constraint guides_community_item_refs_limit_check
+    check (author_id is null or cardinality(coalesce(item_refs, '{}'::uuid[])) <= 15);
 
 -- Backfill only the small card excerpt and publish timestamp for existing Official guides.
 -- The full content remains unchanged.
