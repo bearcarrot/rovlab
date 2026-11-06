@@ -45,7 +45,7 @@ const GUIDE_SUMMARY_COLS = "id, slug, title, difficulty, reading_minutes, excerp
 const GUIDE_DETAIL_COLS = "id, slug, title, difficulty, reading_minutes, content, excerpt, cover_url, author_id, status, patch_id, published_at, hero_refs, item_refs, sort_id, created_at, guide_categories(slug), patches(code)";
 
 function isMissingCommunityGuideSchema(error: { code?: string; message?: string } | null): boolean {
-  return !!error && (error.code === "42703" || error.code === "PGRST204" || /column .* does not exist|could not find the .* column/i.test(error.message ?? ""));
+  return !!error && (error.code === "42703" || error.code === "PGRST200" || error.code === "PGRST204" || /column .* does not exist|could not find the .* column/i.test(error.message ?? ""));
 }
 
 function toParagraphs(content: string | null): string[] {
@@ -110,13 +110,14 @@ async function loadGuides(): Promise<GuideSummary[]> {
     .select(GUIDE_SUMMARY_COLS)
     .eq("status", "published")
     .order("sort_id", { ascending: true })
-    .order("created_at", { ascending: false });
+    .order("created_at", { ascending: false })
+    .limit(100);
   if (!error) return ((data ?? []) as unknown as DbGuideRow[]).map(toSummary);
   // Preview environments may still point at a database before this branch's migration is applied.
   // Keep Official guides working there; the fallback is temporary and only used for a missing-column schema.
   if (!isMissingCommunityGuideSchema(error)) throw new Error(error.message);
   const legacy = await supabase.from("guides").select(LEGACY_GUIDE_COLS)
-    .order("sort_id", { ascending: true }).order("created_at", { ascending: false });
+    .order("sort_id", { ascending: true }).order("created_at", { ascending: false }).limit(100);
   if (legacy.error) throw new Error(legacy.error.message);
   return ((legacy.data ?? []) as unknown as DbGuideRow[]).map(toSummary);
 }
