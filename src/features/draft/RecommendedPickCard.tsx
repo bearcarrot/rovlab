@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { HeroIcon } from "@/components/HeroIcon";
 import { MATCHUP_STARS, StarRating } from "@/features/heroes/MatchupStars";
 import type { HeroSummary } from "@/types/hero";
-import type { Recommendation, RecommendTag } from "./analyzeTeam";
+import type { Recommendation, RecommendTag, RiskLabel } from "./analyzeTeam";
 import type { CustomTierMap } from "./customTier";
 import { CustomTierChip } from "./CustomTierChip";
 
@@ -14,6 +14,12 @@ const TAG_LABEL: Record<RecommendTag, string> = {
   counter: "ชนะทางศัตรู",
   synergy: "คอมโบ",
 };
+
+// rec.risk มาจากระดับความยากของฮีโร่ (hero.difficulty) ไม่ใช่ความเสี่ยงของดราฟต์ — ความเสี่ยงจริงอยู่ที่ warnings
+// จึงแสดงเป็น "ความยากในการเล่น" เพื่อไม่ให้ขัดกับคำเตือนที่ขึ้นในการ์ดเดียวกัน
+const DIFFICULTY_LABEL: Record<RiskLabel, string> = { ต่ำ: "ง่าย", กลาง: "ปานกลาง", สูง: "ยาก" };
+// เหตุผลที่แสดงทันที (ที่เหลือซ่อนไว้ใน "ดูเหตุผลเพิ่มเติม")
+const VISIBLE_REASONS = 2;
 
 // การ์ดฮีโร่ที่ระบบแนะนำ — การถาม Coach Ai ย้ายไปอยู่ที่ปุ่มลอย (FAB) ของหน้า Draft แล้ว (ดู DraftAssistant)
 // heroes: รายการฮีโร่ทั้งหมด ใช้หาไอคอนของศัตรูที่ถูกชนะทาง/คู่คอมโบ (หาไม่เจอ = แสดงเป็นชื่อแทน)
@@ -41,6 +47,9 @@ export function RecommendedPickCard({
   const reasons = rec.reasons.filter(
     (r) => !wins.some((c) => r.startsWith(`ชนะทาง ${c.enemy} (`)) && !combos.some((c) => r === `คอมโบกับ ${c.partner}`)
   );
+  const shownReasons = reasons.slice(0, VISIBLE_REASONS);
+  const moreReasons = reasons.slice(VISIBLE_REASONS);
+  const hasMore = moreReasons.length > 0 || hasMechanism;
 
   return (
     <Card>
@@ -64,7 +73,7 @@ export function RecommendedPickCard({
             )}
           </div>
         </div>
-        {/* 1–5 ดาวบนขวา = คะแนนแนะนำภาพรวมเสมอ (คนละความหมายกับดาว 3/2/1 ของชนะทางในแถวด้านล่าง) */}
+        {/* 1–5 ดาวบนขวา = คะแนนแนะนำภาพรวมเสมอ (คนละความหมายกับระดับชนะทางในแถวด้านล่าง ซึ่งมีป้ายข้อความกำกับ) */}
         <div
           role="img"
           aria-label={`คะแนนแนะนำภาพรวม ${rec.stars} จาก 5`}
@@ -82,13 +91,26 @@ export function RecommendedPickCard({
             {rec.tags.map((t) => (
               <span
                 key={t}
-                className="rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-[11px] font-medium text-accent"
+                className="rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent"
               >
                 {TAG_LABEL[t]}
               </span>
             ))}
           </div>
         )}
+
+        {/* คำเตือนอยู่ก่อนปุ่มเลือก และขึ้นก่อนรายละเอียด เพราะเป็นข้อมูลที่กระทบการตัดสินใจที่สุด */}
+        {rec.warnings.length > 0 && (
+          <ul className="space-y-1 text-sm text-amber-400">
+            {rec.warnings.map((w) => (
+              <li key={w} className="flex gap-1.5">
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>{w}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+
         {wins.length > 0 && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-text-muted">
             <span>ชนะทาง</span>
@@ -106,6 +128,10 @@ export function RecommendedPickCard({
                     <span className="text-text">{c.enemy}</span>
                   )}
                   <StarRating stars={m.stars} label={m.label} />
+                  {/* ป้ายระดับเป็นข้อความ: ไม่พึ่ง tooltip (ใช้ไม่ได้บนทัช) และแยกจากดาวคะแนนภาพรวมชัดเจน */}
+                  <span aria-hidden="true" className="text-xs text-text-muted">
+                    {c.level}
+                  </span>
                 </span>
               );
             })}
@@ -131,40 +157,44 @@ export function RecommendedPickCard({
             })}
           </div>
         )}
-        <p className="text-xs text-text-muted">ความเสี่ยง: {rec.risk}</p>
+        <p className="text-xs text-text-muted">ความยากในการเล่น: {DIFFICULTY_LABEL[rec.risk]}</p>
         <ul className="space-y-1 text-sm text-text-muted">
-          {reasons.map((r) => <li key={r}>• {r}</li>)}
+          {shownReasons.map((r) => <li key={r}>• {r}</li>)}
         </ul>
 
-        {/* กลไกคอมโบ/ชนะทาง จากข้อมูลที่แอดมินกรอกไว้ */}
-        {hasMechanism && (
-          <div className="space-y-1 rounded-lg border border-border bg-bg-raised p-2 text-xs leading-relaxed text-text">
-            <p className="font-medium text-text-muted">ทำงานยังไง</p>
-            {rec.explain.map((line, i) => (
-              <p key={i}>{line}</p>
-            ))}
-            {missingCombos.map((c) => (
-              <p key={c.partner} className="text-text-faint">
-                {rec.hero.nameTh} + {c.partner}: ยังไม่มีคำอธิบายกลไกในระบบ
-              </p>
-            ))}
-          </div>
-        )}
-
-        {rec.warnings.length > 0 && (
-          <ul className="space-y-1 text-sm text-amber-400">
-            {rec.warnings.map((w) => (
-              <li key={w} className="flex gap-1.5">
-                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                <span>{w}</span>
-              </li>
-            ))}
-          </ul>
+        {/* เหตุผลที่เหลือ + กลไกคอมโบ/ชนะทาง จากข้อมูลที่แอดมินกรอกไว้ — พับไว้เพื่อลดความแน่นของการ์ด */}
+        {hasMore && (
+          <details className="group rounded-lg border border-border bg-bg-raised text-xs">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center px-2 font-medium text-text-muted">
+              ดูเหตุผลเพิ่มเติม
+            </summary>
+            <div className="space-y-2 px-2 pb-2 leading-relaxed text-text">
+              {moreReasons.length > 0 && (
+                <ul className="space-y-1 text-text-muted">
+                  {moreReasons.map((r) => <li key={r}>• {r}</li>)}
+                </ul>
+              )}
+              {hasMechanism && (
+                <div className="space-y-1">
+                  <p className="font-medium text-text-muted">ทำงานยังไง</p>
+                  {rec.explain.map((line, i) => (
+                    <p key={i}>{line}</p>
+                  ))}
+                  {missingCombos.map((c) => (
+                    <p key={c.partner} className="text-text-faint">
+                      {rec.hero.nameTh} + {c.partner}: ยังไม่มีคำอธิบายกลไกในระบบ
+                    </p>
+                  ))}
+                </div>
+              )}
+            </div>
+          </details>
         )}
 
         <button
+          type="button"
           onClick={onPick}
-          className="w-full rounded-lg bg-bg-raised py-1.5 text-sm font-medium text-text hover:bg-border"
+          className="min-h-11 w-full rounded-lg bg-accent text-sm font-semibold text-accent-fg hover:bg-accent/90"
         >
           เลือกฮีโร่นี้
         </button>

@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { Bot } from "lucide-react";
 import { Switch } from "@/features/community/Switch";
 import { useToast } from "@/components/ui/toast";
@@ -31,6 +31,14 @@ interface Props {
   epoch: number;
 }
 
+/** การเคลื่อนไหวล่าสุดของ AI + เหตุผล (ข้อความจาก decide().reason) — ผูกกับ epoch เพื่อไม่ให้ค้างข้ามดราฟต์ */
+interface LastMove {
+  epoch: number;
+  kind: "ban" | "pick";
+  hero: string;
+  reason: string;
+}
+
 /**
  * Toggle + status for the AI-controlled enemy team. Everything it uses is already loaded by the page (heroes with the
  * selected rank bucket's stats, draft relations, kits): no extra requests. The decision runs once per AI turn.
@@ -40,6 +48,9 @@ export function AiOpponentPanel(props: Props) {
   const [aiOn, setAiOn] = usePersistedState<boolean>("rovlab:draft:ai-opponent", false);
   const rank = useRank();
   const toast = useToast();
+  const [lastMove, setLastMove] = useState<LastMove | null>(null);
+  // true = AI หา hero ไม่ได้ในตาล่าสุด → แสดงปุ่มลองใหม่ (ล้างเมื่อ AI ตัดสินใจสำเร็จ)
+  const [failed, setFailed] = useState(false);
   // the hook calls act() from a timer: always read the newest props / rank, never a render-time closure
   const latest = useRef(props);
   latest.current = props;
@@ -88,9 +99,13 @@ export function AiOpponentPanel(props: Props) {
       }
     );
     if (!d) {
+      setFailed(true);
       toast.error("AI เลือกไม่ได้ ลองเลือกแทนทีมศัตรูเอง");
       return;
     }
+    setFailed(false);
+    // แสดงเหตุผลของ AI (มีอยู่แล้วใน decision ไม่มีการเรียกเพิ่ม)
+    setLastMove({ epoch: p.epoch, kind: d.kind, hero: p.bySlug.get(d.slug)?.nameTh ?? d.slug, reason: d.reason });
     if (t.kind === "ban") {
       if (!game.enemy.bans.includes(d.slug)) s.addBan("enemy", d.slug);
       return;
@@ -110,6 +125,9 @@ export function AiOpponentPanel(props: Props) {
     act,
   });
 
+  const move = lastMove && lastMove.epoch === epoch ? lastMove : null;
+  const btn = "min-h-11 rounded-lg border border-border px-4 py-2 text-sm text-text-muted hover:text-text";
+
   return (
     <div className="space-y-2 rounded-card border border-border bg-bg-surface p-3">
       <div className="flex flex-wrap items-center gap-3">
@@ -123,14 +141,27 @@ export function AiOpponentPanel(props: Props) {
         {aiOn && compOn && waiting && (
           <div className="flex flex-wrap items-center gap-2 text-sm">
             <p className="text-text-muted">AI หยุดรอหลังย้อนกลับ</p>
-            <button type="button" onClick={resume} className="rounded-lg border border-border px-3 py-1.5 text-text-muted hover:text-text">
+            <button type="button" onClick={resume} className={btn}>
               ให้ AI เล่นตานี้
             </button>
           </div>
         )}
+        {aiOn && compOn && failed && !thinking && (
+          <button type="button" onClick={act} className={btn}>
+            ให้ AI ลองใหม่
+          </button>
+        )}
       </div>
+      {aiOn && compOn && move && (
+        <p role="status" className="text-sm text-text-muted">
+          <span className="font-medium text-text">
+            AI {move.kind === "ban" ? "แบน" : "เลือก"} {move.hero}
+          </span>
+          {move.reason ? `: ${move.reason}` : ""}
+        </p>
+      )}
       {aiOn && !compOn && (
-        <p className="text-xs text-text-faint">เปิด “จับเวลาการแข่งขัน” ก่อน AI จึงจะเล่นตามลำดับ Ban/Pick จริง</p>
+        <p className="text-sm text-text-muted">เปิด “จับเวลาการแข่งขัน” ก่อน AI จึงจะเล่นตามลำดับ Ban/Pick จริง</p>
       )}
       {aiOn && compOn && (
         <p className="text-xs text-text-faint">ประเมินเบื้องต้นจากสถิติและข้อมูลในระบบ ไม่ใช่ข้อมูลจากเกมโดยตรง</p>
