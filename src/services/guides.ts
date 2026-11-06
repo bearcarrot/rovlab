@@ -157,7 +157,7 @@ function fallbackGuideDetail(summary: GuideSummary): GuideDetail {
 }
 
 async function loadGuideBySlug(slug: string): Promise<GuideDetail | null> {
-  const query = await supabase.from("guides").select(GUIDE_DETAIL_COLS).eq("slug", slug).maybeSingle();
+  const query = await supabase.from("guides").select(GUIDE_DETAIL_COLS).eq("slug", slug).eq("status", "published").maybeSingle();
   let data = query.data as unknown as DbGuideRow | null;
   if (query.error) {
     if (!isMissingCommunityGuideSchema(query.error)) throw new Error(query.error.message);
