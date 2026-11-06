@@ -394,7 +394,7 @@ export const CFG: Record<string, Cfg> = {
       // เลือกหมวดจากแท็บ "หมวดคู่มือ" เว้นว่าง = ยังไม่จัดหมวด (หน้าคู่มือจะแสดงเฉพาะใน "ทั้งหมด")
       { k: "category_id", label: "หมวดหมู่", type: "guideCat" },
       { k: "patch_id", label: "แพตช์", type: "patch" },
-      { k: "cover_url", label: "รูปปก (URL)", type: "text" },
+      { k: "cover_url", label: "รูปปก", type: "img" },
       { k: "difficulty", type: "sel", opts: ["", "easy", "medium", "hard"] },
       { k: "reading_minutes", type: "num" },
       { k: "excerpt", label: "คำโปรย", type: "area" },
