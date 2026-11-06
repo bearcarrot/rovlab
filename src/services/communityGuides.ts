@@ -57,7 +57,7 @@ export interface GuideEditorOptions {
 async function loadGuideEditorOptions(): Promise<GuideEditorOptions> {
   const [categories, patches, heroes, items] = await Promise.all([
     supabase.from("guide_categories").select("id,slug,name_th").order("sort_id", { ascending: true }),
-    supabase.from("patches").select("id,code").order("released_at", { ascending: false }).limit(20),
+    supabase.from("patches").select("id,code").order("released_at", { ascending: false }).limit(1),
     supabase.from("heroes").select("id,name").order("name", { ascending: true }).limit(160),
     supabase.from("items").select("id,name").order("name", { ascending: true }).limit(160),
   ]);
@@ -73,7 +73,7 @@ async function loadGuideEditorOptions(): Promise<GuideEditorOptions> {
 
 // These are public reference labels, not user data. Cache them across editor visits to avoid repeated catalog reads.
 export function getCommunityGuideEditorOptions(): Promise<GuideEditorOptions> {
-  return cached("guide-editor-options:v1", CACHE_TTL_MS, loadGuideEditorOptions);
+  return cached("guide-editor-options:v2", CACHE_TTL_MS, loadGuideEditorOptions);
 }
 
 export async function getMyGuides(userId: string): Promise<CommunityGuideRow[]> {
