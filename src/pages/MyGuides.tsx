@@ -6,7 +6,7 @@ import { useToast } from "@/components/ui/toast";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { Skeleton } from "@/components/layout/Skeleton";
-import { confirmDialog } from "@/features/community/confirm";
+import { ConfirmHost, confirmDialog } from "@/features/community/confirm";
 import { timeAgo } from "@/features/community/format";
 import { deleteMyGuide, getMyGuides } from "@/services/communityGuides";
 
@@ -40,6 +40,7 @@ export function MyGuides() {
 
   return (
     <div className="space-y-4">
+      <ConfirmHost />
       <div className="flex items-center justify-between gap-3">
         <div>
           <Link to="/learn" className="text-xs text-text-muted">← กลับหน้าคู่มือ</Link>
