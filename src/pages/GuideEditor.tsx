@@ -120,6 +120,8 @@ export function GuideEditor() {
         setHeroRefs(v.heroRefs);
         setItemRefs(v.itemRefs);
         setBlocks(v.blocks);
+      } else {
+        setPatchId(editorOptions.patches[0]?.id ?? "");
       }
     }).catch((e) => {
       if (active) setError(e instanceof Error ? e.message : "โหลดคู่มือไม่สำเร็จ");
@@ -241,8 +243,19 @@ export function GuideEditor() {
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="space-y-1.5"><span className="block text-xs text-text-muted">หมวดหมู่</span><select className={INPUT} value={categoryId} onChange={(e) => setCategoryId(e.target.value)}><option value="">ไม่ระบุ</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name_th}</option>)}</select></label>
           <label className="space-y-1.5"><span className="block text-xs text-text-muted">ความยาก</span><select className={INPUT} value={difficulty} onChange={(e) => setDifficulty(e.target.value)}><option value="">ไม่ระบุ</option><option value="easy">ง่าย</option><option value="medium">ปานกลาง</option><option value="hard">ยาก</option></select></label>
-          <label className="space-y-1.5"><span className="block text-xs text-text-muted">แพตช์</span><select className={INPUT} value={patchId} onChange={(e) => setPatchId(e.target.value)}><option value="">ไม่ระบุ</option>{patches.map((p) => <option key={p.id} value={p.id}>{p.code}</option>)}</select></label>
-          <label className="space-y-1.5"><span className="block text-xs text-text-muted">รูปปก URL (ต้องมาจาก assets.rovlab.app)</span><input className={INPUT} value={coverUrl} onChange={(e) => setCoverUrl(e.target.value)} placeholder="https://assets.rovlab.app/..." /></label>
+          <label className="space-y-1.5"><span className="block text-xs text-text-muted">แพตช์ (เลือกได้เฉพาะแพตช์ล่าสุด)</span><select className={INPUT} value={patchId} onChange={(e) => setPatchId(e.target.value)}><option value="">ไม่ระบุ</option>{patches.map((p) => <option key={p.id} value={p.id}>{p.code}</option>)}{patchId && !patches.some((p) => p.id === patchId) && <option value={patchId} disabled>แพตช์เดิม (ไม่สามารถเลือกใหม่)</option>}</select></label>
+          <div className="space-y-1.5">
+            <span className="block text-xs text-text-muted">รูปปกคู่มือ</span>
+            <div className="flex flex-wrap items-center gap-2">
+              <label className={`${BUTTON} cursor-pointer ${uploadingCover || hidden ? "pointer-events-none opacity-50" : ""}`}>
+                <ImagePlus className="h-4 w-4" />{uploadingCover ? "กำลังอัปโหลด..." : "อัปโหลดรูป"}
+                <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={uploadingCover || hidden} onChange={(e) => { const file = e.currentTarget.files?.[0]; e.currentTarget.value = ""; if (file) void uploadCover(file); }} />
+              </label>
+              <span className="text-[11px] text-text-faint">JPEG / PNG / WebP · ไม่เกิน 2 MB</span>
+            </div>
+            <input className={INPUT} value={coverUrl} onChange={(e) => setCoverUrl(e.target.value)} placeholder="https://assets.rovlab.app/..." />
+            {coverUrl && <img src={coverUrl} alt="ตัวอย่างรูปปกคู่มือ" className="max-h-36 max-w-full rounded-lg border border-border object-contain" />}
+          </div>
         </div>
       </section>
 
