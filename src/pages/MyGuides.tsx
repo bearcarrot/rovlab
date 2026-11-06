@@ -64,7 +64,7 @@ export function MyGuides() {
               <article key={guide.id} className="flex items-center gap-3 rounded-card border border-border bg-bg-surface p-3">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{guide.title}</p>
-                  <p className={`mt-1 text-xs ${status.className}`}>{status.label} · แก้ไข {timeAgo(guide.updated_at)}</p>
+                  <p className={`mt-1 text-xs ${status.className}`}>{status.label} · แก้ไข {timeAgo(guide.updated_at ?? guide.published_at ?? "")}</p>
                   {guide.excerpt && <p className="mt-1 line-clamp-2 text-xs text-text-muted">{guide.excerpt}</p>}
                 </div>
                 {guide.status !== "hidden" && <Link to={`/learn/edit/${guide.id}`} className="rounded-lg border border-border px-3 py-2 text-xs">แก้ไข</Link>}
