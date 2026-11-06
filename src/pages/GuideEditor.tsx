@@ -2,18 +2,13 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
-import { supabase } from "@/lib/supabase";
-import { getCommunityGuideForEdit, saveCommunityGuide } from "@/services/communityGuides";
-import type { CommunityGuideEditRow } from "@/services/communityGuides";
+import { getCommunityGuideEditorOptions, getCommunityGuideForEdit, saveCommunityGuide } from "@/services/communityGuides";
+import type { CommunityGuideEditRow, GuideEditorOptions } from "@/services/communityGuides";
 import { useToast } from "@/components/ui/toast";
 import { Skeleton } from "@/components/layout/Skeleton";
 
 type BlockType = "heading" | "paragraph" | "list" | "quote";
 type EditorBlock = { id: string; type: BlockType; text: string };
-type RefOption = { id: string; name: string };
-type CategoryOption = { id: string; slug: string; name_th: string };
-type PatchOption = { id: string; code: string };
-
 const INPUT = "w-full rounded-lg border border-border bg-bg-raised px-3 py-2.5 text-base text-text outline-none focus:border-accent sm:text-sm";
 const BUTTON = "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm text-text-muted disabled:opacity-40";
 
@@ -78,10 +73,11 @@ export function GuideEditor() {
   const [hidden, setHidden] = useState(false);
   const [slug, setSlug] = useState<string | undefined>();
   const [publishedAt, setPublishedAt] = useState<string | null>(null);
-  const [categories, setCategories] = useState<CategoryOption[]>([]);
-  const [patches, setPatches] = useState<PatchOption[]>([]);
-  const [heroes, setHeroes] = useState<RefOption[]>([]);
-  const [items, setItems] = useState<RefOption[]>([]);
+  const [options, setOptions] = useState<GuideEditorOptions | null>(null);
+  const categories = options?.categories ?? [];
+  const patches = options?.patches ?? [];
+  const heroes = options?.heroes ?? [];
+  const items = options?.items ?? [];
 
   const [title, setTitle] = useState("");
   const [excerpt, setExcerpt] = useState("");
@@ -99,21 +95,11 @@ export function GuideEditor() {
     setLoading(true);
     setError("");
     void Promise.all([
-      supabase.from("guide_categories").select("id,slug,name_th").order("sort_id", { ascending: true }),
-      supabase.from("patches").select("id,code").order("released_at", { ascending: false }).limit(20),
-      supabase.from("heroes").select("id,name").order("name", { ascending: true }).limit(160),
-      supabase.from("items").select("id,name").order("name", { ascending: true }).limit(160),
+      getCommunityGuideEditorOptions(),
       id ? getCommunityGuideForEdit(id, userId) : Promise.resolve(null),
-    ]).then(([cats, patchRes, heroRes, itemRes, row]) => {
+    ]).then(([editorOptions, row]) => {
       if (!active) return;
-      if (cats.error || patchRes.error || heroRes.error || itemRes.error) {
-        setError("โหลดตัวเลือกไม่สำเร็จ กรุณาลองใหม่");
-        return;
-      }
-      setCategories((cats.data ?? []) as CategoryOption[]);
-      setPatches((patchRes.data ?? []) as PatchOption[]);
-      setHeroes((heroRes.data ?? []) as RefOption[]);
-      setItems((itemRes.data ?? []) as RefOption[]);
+      setOptions(editorOptions);
       if (id && !row) {
         setError("ไม่พบคู่มือนี้ หรือคุณไม่มีสิทธิ์แก้ไข");
         return;
