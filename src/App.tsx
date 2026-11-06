@@ -78,7 +78,7 @@ export default function App() {
         <Route
           path="heroes/:slug"
           element={
-            <WithNav crumbs={[HOME, { label: "ฤเรโอทั้งหมด", to: "/heroes" }, { label: "รายละเอียดฤเรโอ" }]} fallback="/heroes">
+            <WithNav crumbs={[HOME, { label: "ฮีโร่ทั้งหมด", to: "/heroes" }, { label: "รายละเอียดฮีโร่" }]} fallback="/heroes">
               <HeroDetail />
             </WithNav>
           }
