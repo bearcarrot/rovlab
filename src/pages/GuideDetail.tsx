@@ -1,6 +1,7 @@
 import { useParams, Link } from "react-router-dom";
 import { Clock, BookOpen } from "lucide-react";
 import { getGuideBySlug } from "@/services/guides";
+import { getPublicProfile } from "@/services/profile";
 import { useAsync } from "@/hooks/useAsync";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 import { Skeleton } from "@/components/layout/Skeleton";
@@ -17,6 +18,10 @@ export function GuideDetail() {
 
   // SEO: title/description/canonical/breadcrumb รายบทความ (ต้องเรียกก่อน early return ทั้งหมด)
   const loaded = guide.status === "success" ? guide.data : null;
+  const authorQ = useAsync(
+    () => loaded?.authorId ? getPublicProfile(loaded.authorId) : Promise.resolve(null),
+    [loaded?.authorId],
+  );
   useDocumentMeta(
     loaded
       ? {
@@ -51,15 +56,23 @@ export function GuideDetail() {
   return (
     <div className="space-y-5 pb-4">
       <div className="space-y-2">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {g.difficulty && <Badge difficulty={g.difficulty}>{DIFFICULTY_LABEL[g.difficulty]}</Badge>}
           <span className="flex items-center gap-1 text-xs text-text-faint">
             <Clock className="h-3 w-3" /> อ่าน {g.readingMinutes} นาที
           </span>
+          {g.source === "community" && <span className="text-xs text-accent">Community</span>}
+          {g.patchCode && <span className="text-xs text-text-faint">Patch {g.patchCode}</span>}
         </div>
         <h1 className="font-display text-xl font-semibold leading-snug">{g.title}</h1>
+        {g.source === "community" && g.authorId && authorQ.status === "success" && authorQ.data && (
+          <p className="text-xs text-text-muted">
+            โดย <Link to={`/players/${g.authorId}`} className="text-accent underline">{authorQ.data.displayName || "ผู้เขียน"}</Link>
+          </p>
+        )}
       </div>
 
+      {g.coverUrl && <img src={g.coverUrl} alt="" loading="lazy" className="max-h-64 w-full rounded-card object-cover" />}
       <GuideContent blocks={g.content} />
 
       {g.heroRefs.length > 0 && (
@@ -75,6 +88,15 @@ export function GuideDetail() {
                 </Link>
               );
             })}
+          </div>
+        </div>
+      )}
+
+      {g.itemNames && g.itemNames.length > 0 && (
+        <div>
+          <p className="mb-2 text-xs font-medium text-text-faint">ไอเทมที่เกี่ยวข้อง</p>
+          <div className="flex flex-wrap gap-2">
+            {g.itemNames.map((name) => <span key={name} className="rounded-full border border-border bg-bg-surface px-3 py-1.5 text-xs">{name}</span>)}
           </div>
         </div>
       )}
