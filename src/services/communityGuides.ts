@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { cached, CACHE_TTL_MS } from "@/lib/ttlCache";
 
 export type CommunityGuideStatus = "draft" | "published" | "hidden";
 
@@ -45,6 +46,35 @@ export interface CommunityGuideInput {
 }
 
 const MAX_CONTENT_LENGTH = 20_000;
+
+export interface GuideEditorOptions {
+  categories: { id: string; slug: string; name_th: string }[];
+  patches: { id: string; code: string }[];
+  heroes: { id: string; name: string }[];
+  items: { id: string; name: string }[];
+}
+
+async function loadGuideEditorOptions(): Promise<GuideEditorOptions> {
+  const [categories, patches, heroes, items] = await Promise.all([
+    supabase.from("guide_categories").select("id,slug,name_th").order("sort_id", { ascending: true }),
+    supabase.from("patches").select("id,code").order("released_at", { ascending: false }).limit(20),
+    supabase.from("heroes").select("id,name").order("name", { ascending: true }).limit(160),
+    supabase.from("items").select("id,name").order("name", { ascending: true }).limit(160),
+  ]);
+  const failed = [categories.error, patches.error, heroes.error, items.error].find(Boolean);
+  if (failed) throw new Error(failed.message);
+  return {
+    categories: (categories.data ?? []) as GuideEditorOptions["categories"],
+    patches: (patches.data ?? []) as GuideEditorOptions["patches"],
+    heroes: (heroes.data ?? []) as GuideEditorOptions["heroes"],
+    items: (items.data ?? []) as GuideEditorOptions["items"],
+  };
+}
+
+// These are public reference labels, not user data. Cache them across editor visits to avoid repeated catalog reads.
+export function getCommunityGuideEditorOptions(): Promise<GuideEditorOptions> {
+  return cached("guide-editor-options:v1", CACHE_TTL_MS, loadGuideEditorOptions);
+}
 
 export async function getMyGuides(userId: string): Promise<CommunityGuideRow[]> {
   const { data, error } = await supabase
