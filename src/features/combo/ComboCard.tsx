@@ -37,7 +37,7 @@ export function ComboCard({
   const r = useComboReaction(combo);
   const live = combo.isPublic && !combo.hidden;
   const long = combo.note.length > 140;
-  const meta = [combo.author ? `โดย ${combo.author}` : null, dateTh(live ? combo.publishedAt : combo.updatedAt)].filter(Boolean).join(" · ");
+  const metaDate = dateTh(live ? combo.publishedAt : combo.updatedAt);
 
   return (
     <article className="flex flex-col overflow-hidden rounded-card border border-border bg-bg-surface">
@@ -104,7 +104,7 @@ export function ComboCard({
         )}
 
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
-          <p className="min-w-0 truncate text-xs text-text-faint">{meta}</p>
+          <p className="min-w-0 truncate text-xs text-text-faint">{combo.authorHandle ? <Link to={`/u/${combo.authorHandle}`} className="text-accent hover:underline">โดย {combo.author}</Link> : combo.author ? `โดย ${combo.author}` : null}{combo.author && metaDate ? " · " : ""}{metaDate}</p>
           {live && <ReactionButtons likes={r.likes} dislikes={r.dislikes} value={r.value} disabled={r.pending} onChange={(n) => void r.react(n)} />}
         </div>
       </div>
