@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ImagePlus, Plus, Trash2 } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
+import { supabase } from "@/lib/supabase";
 import { getCommunityGuideEditorOptions, getCommunityGuideForEdit, saveCommunityGuide } from "@/services/communityGuides";
 import type { CommunityGuideEditRow, GuideEditorOptions } from "@/services/communityGuides";
 import { useToast } from "@/components/ui/toast";
@@ -69,6 +70,7 @@ export function GuideEditor() {
 
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);
   const [error, setError] = useState("");
   const [hidden, setHidden] = useState(false);
   const [slug, setSlug] = useState<string | undefined>();
@@ -151,6 +153,38 @@ export function GuideEditor() {
       [next[index], next[target]] = [next[target], next[index]];
       return next;
     });
+  }
+
+  async function uploadCover(file: File) {
+    if (!user || hidden) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      toast.error("รองรับเฉพาะไฟล์ JPEG, PNG หรือ WebP");
+      return;
+    }
+    if (file.size === 0 || file.size > 2 * 1024 * 1024) {
+      toast.error("รูปภาพต้องมีขนาดไม่เกิน 2 MB");
+      return;
+    }
+    setUploadingCover(true);
+    try {
+      const { data, error } = await supabase.auth.getSession();
+      if (error) throw error;
+      const token = data.session?.access_token;
+      if (!token) throw new Error("กรุณาเข้าสู่ระบบใหม่");
+      const response = await fetch("/api/guide-upload", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": file.type },
+        body: file,
+      });
+      const result = await response.json().catch(() => ({})) as { url?: string; message?: string };
+      if (!response.ok || !result.url) throw new Error(result.message || "อัปโหลดรูปไม่สำเร็จ");
+      setCoverUrl(result.url);
+      toast.success("อัปโหลดรูปปกไปยัง R2 แล้ว");
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "อัปโหลดรูปไม่สำเร็จ");
+    } finally {
+      setUploadingCover(false);
+    }
   }
 
   async function save(status: "draft" | "published") {
