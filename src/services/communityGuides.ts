@@ -87,12 +87,14 @@ export async function saveCommunityGuide(input: CommunityGuideInput, userId: str
   if (excerpt.length > 240) throw new Error("คำโปรยต้องไม่เกิน 240 ตัวอักษร");
   if (!content) throw new Error("กรุณาเพิ่มเนื้อหาคู่มือ");
   if (content.length > MAX_CONTENT_LENGTH) throw new Error("เนื้อหายาวเกิน 20,000 ตัวอักษร");
-  if (input.coverUrl) {
+  let coverUrl: string | null = input.coverUrl?.trim() || null;
+  if (coverUrl) {
     let url: URL;
-    try { url = new URL(input.coverUrl); } catch { throw new Error("URL รูปปกไม่ถูกต้อง"); }
-    if (url.protocol !== "https:" || url.hostname !== "assets.rovlab.app") {
+    try { url = new URL(coverUrl); } catch { throw new Error("URL รูปปกไม่ถูกต้อง"); }
+    if (url.origin !== "https://assets.rovlab.app" || url.username || url.password) {
       throw new Error("รูปปกต้องเป็น HTTPS จาก assets.rovlab.app เท่านั้น");
     }
+    coverUrl = url.toString();
   }
 
   const now = new Date().toISOString();
@@ -105,7 +107,7 @@ export async function saveCommunityGuide(input: CommunityGuideInput, userId: str
     category_id: input.categoryId,
     difficulty: input.difficulty,
     patch_id: input.patchId,
-    cover_url: input.coverUrl || null,
+    cover_url: coverUrl,
     hero_refs: Array.from(new Set(input.heroRefs)),
     item_refs: Array.from(new Set(input.itemRefs)),
     reading_minutes: Math.max(1, Math.ceil(content.length / 800)),
