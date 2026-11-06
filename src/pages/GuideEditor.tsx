@@ -194,7 +194,6 @@ export function GuideEditor() {
   return (
     <div className="space-y-5 pb-6">
       <div className="space-y-1">
-        <Link to="/learn/my" className="text-xs text-text-muted">← คู่มือของฉัน</Link>
         <h1 className="font-display text-xl font-semibold">{id ? "แก้ไขคู่มือ" : "เขียนคู่มือ"}</h1>
         <p className="text-xs text-text-muted">เผยแพร่ได้ทันที ทีมงานจะตรวจสอบและอาจซ่อนเนื้อหาที่ผิดกติกาภายหลัง</p>
       </div>
