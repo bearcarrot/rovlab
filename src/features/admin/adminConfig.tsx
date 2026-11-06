@@ -389,11 +389,15 @@ export const CFG: Record<string, Cfg> = {
     cols: [
       { k: "slug" },
       { k: "title" },
+      { k: "author_id", label: "ผู้เขียน (UUID · Official = ว่าง)", ro: true },
+      { k: "status", label: "สถานะ", type: "sel", opts: ["published", "draft", "hidden"] },
       // เลือกหมวดจากแท็บ "หมวดคู่มือ" เว้นว่าง = ยังไม่จัดหมวด (หน้าคู่มือจะแสดงเฉพาะใน "ทั้งหมด")
       { k: "category_id", label: "หมวดหมู่", type: "guideCat" },
-      { k: "cover_url", label: "รูปปก", type: "img" },
+      { k: "patch_id", label: "แพตช์", type: "patch" },
+      { k: "cover_url", label: "รูปปก (URL)", type: "text" },
       { k: "difficulty", type: "sel", opts: ["", "easy", "medium", "hard"] },
       { k: "reading_minutes", type: "num" },
+      { k: "excerpt", label: "คำโปรย", type: "area" },
       // ตัวเลขน้อย = แสดงก่อน ค่าเริ่มต้น 0 เท่ากันทุกเล่ม = เรียงตามระดับความยาก (ง่าย → ยาก)
       { k: "sort_id", label: "ลำดับ (เล็ก = แสดงก่อน)", type: "num" },
       { k: "content", type: "area" },
