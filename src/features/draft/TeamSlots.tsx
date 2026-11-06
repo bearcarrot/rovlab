@@ -43,6 +43,7 @@ const DRAG_THRESHOLD_PX = 4;
 // ช่องฮีโร่ 5 ช่องของทีมเดียว: ลากที่จับ (มุมซ้ายล่าง) ไปวางบนอีกช่องของทีมเดียวกันเพื่อสลับ/ย้ายเข้าช่องว่าง
 // ใช้ Pointer Events (เมาส์/ทัช/ปากกาเหมือนกัน) และให้เฉพาะที่จับเท่านั้นที่ touch-action: none จึงเลื่อนหน้าได้ตามปกติ
 // ทางเลือกที่ไม่ต้องลาก: ปุ่มลูกศรซ้าย/ขวา หรือกดลูกศรซ้าย/ขวาเมื่อโฟกัสที่ที่จับ
+// ปุ่มบนช่อง (X / ที่จับ) ถูกจำกัดด้วยขนาดช่องบนมือถือ (~60px) จึงมีปุ่มขนาดใหญ่ (40px) ในแถวด้านล่างเมื่อเลือกช่องไว้: ย้ายซ้าย/ขวา และเอาออก
 export function TeamSlots({
   label,
   teamId,
@@ -151,7 +152,7 @@ export function TeamSlots({
               data-slot-index={i}
               className={cn(
                 "relative aspect-square overflow-hidden rounded-lg border text-center transition-opacity",
-                activeIndex === i ? "border-accent bg-accent/10" : "border-border bg-bg-surface",
+                activeIndex === i ? "border-accent bg-accent/10 ring-1 ring-accent" : "border-border bg-bg-surface",
                 !hero && "border-dashed",
                 dragging && !isSource && "border-dashed border-accent/70",
                 isSource && "opacity-40",
@@ -163,6 +164,7 @@ export function TeamSlots({
                 onClick={() => onSelectSlot(i)}
                 title={hero?.nameTh}
                 aria-label={hero ? hero.nameTh : `ช่อง ${i + 1} ว่าง`}
+                aria-pressed={activeIndex === i}
                 className="absolute inset-0 flex items-center justify-center"
               >
                 {hero ? <HeroSlotIcon hero={hero} /> : <Plus className="h-4 w-4 text-text-faint sm:h-5 sm:w-5" />}
@@ -174,9 +176,11 @@ export function TeamSlots({
                     type="button"
                     onClick={() => onClearSlot(i)}
                     aria-label={`เอา ${hero.nameTh} ออก`}
-                    className="absolute right-0.5 top-0.5 z-10 flex h-5 w-5 items-center justify-center rounded-full bg-loss text-white"
+                    className="absolute right-0 top-0 z-10 flex h-7 w-7 items-center justify-center"
                   >
-                    <X className="h-3 w-3" />
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-loss text-white">
+                      <X className="h-3 w-3" />
+                    </span>
                   </button>
                   <button
                     type="button"
@@ -191,9 +195,11 @@ export function TeamSlots({
                     onPointerUp={onPointerUp}
                     onPointerCancel={onPointerCancel}
                     onKeyDown={(e) => onHandleKeyDown(e, i)}
-                    className="absolute bottom-0.5 left-0.5 z-10 flex h-6 w-6 cursor-grab touch-none select-none items-center justify-center rounded bg-black/60 text-white active:cursor-grabbing"
+                    className="absolute bottom-0 left-0 z-10 flex h-7 w-7 cursor-grab touch-none select-none items-center justify-center active:cursor-grabbing"
                   >
-                    <GripVertical className="h-4 w-4" />
+                    <span className="flex h-6 w-6 items-center justify-center rounded bg-black/60 text-white">
+                      <GripVertical className="h-4 w-4" />
+                    </span>
                   </button>
                 </>
               )}
@@ -203,27 +209,36 @@ export function TeamSlots({
       </div>
 
       {filledCount > 0 && (
-        <div className="mt-2 flex items-center gap-2 text-[11px] text-text-faint">
+        <div className="mt-2 flex items-center gap-2 text-xs text-text-faint">
           <p className="min-w-0 flex-1">ลากฮีโร่เพื่อสลับตำแหน่ง</p>
           {activeHero && activeIndex !== null && (
-            <div className="flex shrink-0 gap-1">
+            <div className="flex shrink-0 gap-1.5">
               <button
                 type="button"
                 disabled={activeIndex === 0}
                 onClick={() => onMove(activeIndex, activeIndex - 1)}
                 aria-label="ย้ายฮีโร่ที่เลือกไปทางซ้าย"
-                className="flex h-7 w-7 items-center justify-center rounded border border-border text-text-muted hover:text-text disabled:opacity-40"
+                className="flex h-10 w-10 items-center justify-center rounded border border-border text-text-muted hover:text-text disabled:opacity-40"
               >
-                <ArrowLeft className="h-3.5 w-3.5" />
+                <ArrowLeft className="h-4 w-4" />
               </button>
               <button
                 type="button"
                 disabled={activeIndex === team.length - 1}
                 onClick={() => onMove(activeIndex, activeIndex + 1)}
                 aria-label="ย้ายฮีโร่ที่เลือกไปทางขวา"
-                className="flex h-7 w-7 items-center justify-center rounded border border-border text-text-muted hover:text-text disabled:opacity-40"
+                className="flex h-10 w-10 items-center justify-center rounded border border-border text-text-muted hover:text-text disabled:opacity-40"
               >
-                <ArrowRight className="h-3.5 w-3.5" />
+                <ArrowRight className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => onClearSlot(activeIndex)}
+                aria-label={`เอา ${activeHero.nameTh} ออก`}
+                className="flex h-10 items-center gap-1 rounded border border-border px-3 text-sm text-text-muted hover:text-text"
+              >
+                <X className="h-4 w-4" />
+                เอาออก
               </button>
             </div>
           )}
