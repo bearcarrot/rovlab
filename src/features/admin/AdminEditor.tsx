@@ -1,10 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useCallback, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
-import { AlertCircle, ChevronDown, ImagePlus, Plus, Trash2, X } from "lucide-react";
+import { AlertCircle, ChevronDown, ImagePlus, Plus, Star, Trash2, X } from "lucide-react";
 import { Chip, LANE_OPTIONS, LaneFilterRow, ROLE_OPTIONS, RoleFilterRow, useFilterIcons, useFilterLabels } from "@/features/heroes/HeroFilters";
 import { RuneSlots, ItemSlots, type RowMove } from "@/features/admin/BuildSlots";
 import { ITEM_TYPE_CHOICES } from "@/features/build/buildView";
-import { ImageSelect } from "@/features/admin/ImageSelect";
+import { ImageSelect, Thumb } from "@/features/admin/ImageSelect";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { uploadCatalogImage } from "@/lib/r2Upload";
 import { EFFECT_COLOR_PRESETS, safeHex, tagColor, tagNames } from "@/lib/effectTags";
@@ -12,7 +12,7 @@ import { clearFilterIconsCache, sortByOrder } from "@/services/filterIcons";
 import { clearEffectTagStylesCache } from "@/services/effectTagStyles";
 import { useToast } from "@/components/ui/toast";
 import type { HeroLane, HeroRole } from "@/types/hero";
-import { db, Row, RefOpt, Col, Labels, Cfg, REF_TYPES, TAG_STYLES_TABLE, MAX_SLOTS, SLOT_COLORS, DIFFICULTY_TH, ITEM_TIER_FILTERS, ITEM_TYPE_LABEL, ROUND } from "@/features/admin/adminConfig";
+import { db, Row, RefOpt, Col, Labels, Cfg, REF_TYPES, TAG_STYLES_TABLE, MAX_SLOTS, SLOT_COLORS, DIFFICULTY_TH, ITEM_TIER_FILTERS, ITEM_TYPE_LABEL } from "@/features/admin/adminConfig";
 
 // ---------- UI primitives ----------
 
@@ -112,6 +112,13 @@ export const TAG_STYLE: Record<Tag["kind"], string> = {
   diff: "border-border bg-bg-surface text-text-faint",
 };
 
+const COUNTER_STRENGTH = [
+  { value: "best", stars: 3, label: "ชนะทางมาก" },
+  { value: "good", stars: 2, label: "ชนะทาง" },
+  { value: "situational", stars: 1, label: "เฉพาะสถานการณ์" },
+] as const;
+const counterStrengthRank = (value: unknown) => COUNTER_STRENGTH.find((o) => o.value === value)?.stars ?? 0;
+
 // หัวข้อ + คำอธิบายย่อ + รูป (ถ้ามี) + ป้ายสรุป ของแถว ตอนพับการ์ด
 export const summary = (cfg: Cfg, row: Row, refs: Record<string, RefOpt[]>, labels: Labels) => {
   const parts = cfg.cols.map((c) => show(c, row[c.k], refs)).filter(Boolean);
@@ -143,6 +150,12 @@ export const summary = (cfg: Cfg, row: Row, refs: Record<string, RefOpt[]>, labe
       tags.push({ text: `${labels.lane(l)}${i === 0 ? " ★" : ""}`, kind: "lane" })
     );
     if (row.difficulty) tags.push({ text: `ความยาก ${DIFFICULTY_TH[row.difficulty] ?? row.difficulty}`, kind: "diff" });
+    const phaseLabel: Record<string, string> = { early: "ต้นเกม", mid: "กลางเกม", late: "ท้ายเกม" };
+    if (row.phase && phaseLabel[row.phase]) tags.push({ text: `ช่วงเกม ${phaseLabel[row.phase]}`, kind: "diff" });
+  }
+  if (cfg.table === "hero_counters" && row.strength) {
+    const stars = counterStrengthRank(row.strength);
+    if (stars > 0) tags.push({ text: "★".repeat(stars), kind: "role" });
   }
   // แท็บไอเทม: โชว์ Tier และประเภทที่หน้าการ์ด (ไม่ต้องกดขยาย)
   if (cfg.table === "items") {
@@ -277,16 +290,7 @@ export function MultiPicker({ c, v, onChange }: { c: Col; v: unknown; onChange: 
             }`}
           >
             {icon ? (
-              <img
-                src={icon}
-                alt=""
-                loading="lazy"
-                referrerPolicy="no-referrer"
-                className="h-5 w-5 shrink-0 object-contain"
-                onError={(e) => {
-                  e.currentTarget.style.display = "none";
-                }}
-              />
+              <Thumb src={icon} label={labelOf(code)} bare className="h-5 w-5" />
             ) : null}
             <span>
               {labelOf(code)}
@@ -331,6 +335,30 @@ export function Cell({
           </option>
         ))}
       </select>
+    );
+  if (c.type === "strength")
+    return (
+      <div role="group" aria-label="ระดับการชนะทาง" className="flex flex-wrap gap-2">
+        {COUNTER_STRENGTH.map((o) => {
+          const selected = v === o.value;
+          return (
+            <button
+              key={o.value}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => change(o.value)}
+              className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm transition ${
+                selected ? "border-accent bg-accent/15 font-medium text-accent" : "border-border bg-bg-raised text-text-muted hover:border-text-faint"
+              }`}
+            >
+              <span className="inline-flex items-center gap-0.5" aria-label={`${o.stars} ดาว`}>
+                {Array.from({ length: o.stars }, (_, i) => <Star key={i} className="h-3.5 w-3.5 fill-current" />)}
+              </span>
+              <span>{o.label}</span>
+            </button>
+          );
+        })}
+      </div>
     );
   if (c.type === "multi") return <MultiPicker c={c} v={v} onChange={change} />;
   if (c.type === "choice") return <ChoicePicker c={c} v={v} onChange={change} />;
@@ -433,12 +461,11 @@ export function Cell({
       <div className="space-y-2">
         <div className="flex items-center gap-2">
           {v ? (
-            <img
+            <Thumb
               src={v}
-              alt=""
-              className={`h-11 w-11 shrink-0 border object-cover ${c.gold ? "border-accent" : "border-border"} ${
-                c.round ? ROUND : "rounded-lg"
-              }`}
+              label={String(c.label ?? "รูป")}
+              round={c.round}
+              className={`h-11 w-11 border ${c.gold ? "border-accent" : "border-border"}`}
             />
           ) : null}
           <input
@@ -527,6 +554,8 @@ export function Editor({
   const [showAdd, setShowAdd] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [savingFields, setSavingFields] = useState<Set<string>>(() => new Set());
+  const savingRef = useRef<Set<string>>(new Set());
   // ค่าที่จำไว้ (sessionStorage) รีเฟรชแล้วไม่หาย: ชิปตำแหน่ง/เลน, แรงก์/แพตช์/เลนของ Tier List, ตัวเลือกใน dropdown, Tier/ประเภทไอเทม
   const [roleSaved, setRole] = usePersistedState<HeroRole | null>(`admin:${id}:role`, null);
   const [laneSaved, setLane] = usePersistedState<HeroLane | null>(`admin:${id}:lane`, null);
@@ -607,21 +636,54 @@ export function Editor({
   const edit = (i: number, k: string, v: string) =>
     setRows((rs) => rs.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
 
+  const hasUnsavedChanges = (row: Row) =>
+    cfg.cols.some((c) => norm(c, row[c.k]) !== norm(c, orig.current[row.id]?.[c.k]));
+  const isSavingRow = (rowId: string) =>
+    [...savingFields].some((key) => key.startsWith(`${rowId}:`));
+
+  // เตือนเมื่อปิด/รีเฟรชหน้า ขณะที่ยังมีข้อมูลแก้ไขค้างอยู่หรือกำลังบันทึก
+  useEffect(() => {
+    const hasPending = savingFields.size > 0 || rows.some((row) =>
+      cfg.cols.some((c) => norm(c, row[c.k]) !== norm(c, orig.current[row.id]?.[c.k]))
+    );
+    if (!hasPending) return;
+    const warnBeforeLeave = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warnBeforeLeave);
+    return () => window.removeEventListener("beforeunload", warnBeforeLeave);
+  }, [rows, savingFields, cfg]);
+
   async function commit(row: Row, c: Col, v: string) {
-    if (norm(c, orig.current[row.id]?.[c.k]) === norm(c, v)) return; // ไม่มีอะไรเปลี่ยน
-    const val = clean(c, v, refs, orig.current[row.id]?.[c.k]);
-    const body: Row = { [c.k]: val };
-    if (cfg.table === "heroes") body.updated_at = new Date().toISOString();
-    const { error } = await db.from(cfg.table).update(body).eq("id", row.id);
-    if (error) {
-      err(`บันทึกไม่สำเร็จ (${c.k}): ${error.message}`);
-    } else {
-      orig.current[row.id] = { ...orig.current[row.id], [c.k]: val };
-      // ชื่อ/ไอคอน/ลำดับของตำแหน่ง/เลนถูกแคชไว้ในแอป ล้างเพื่อให้หน้าถัดไปเห็นข้อมูลใหม่
-      if (cfg.table === "hero_roles" || cfg.table === "hero_lanes") clearFilterIconsCache();
-      // สีแท็กสกิลก็ถูกแคชไว้เช่นกัน
-      if (cfg.table === TAG_STYLES_TABLE) clearEffectTagStylesCache();
-      ok(`บันทึก ${c.label ?? c.k} แล้ว`);
+    const key = `${row.id}:${c.k}`;
+    if (savingRef.current.has(key)) return; // ป้องกัน blur/change ซ้ำระหว่างคำขอเดิมยังไม่จบ
+    if (norm(c, orig.current[row.id]?.[c.k]) === norm(c, v)) return;
+    savingRef.current.add(key);
+    setSavingFields((current) => new Set(current).add(key));
+    try {
+      const val = clean(c, v, refs, orig.current[row.id]?.[c.k]);
+      const body: Row = { [c.k]: val };
+      if (cfg.table === "heroes") body.updated_at = new Date().toISOString();
+      const { error } = await db.from(cfg.table).update(body).eq("id", row.id);
+      if (error) {
+        // คงค่าที่แก้ไว้ในหน้าจอ เพื่อให้ลองบันทึกใหม่ได้ ไม่ทิ้งงานที่พิมพ์
+        err(`บันทึกไม่สำเร็จ (${c.label ?? c.k}): ${error.message}`);
+      } else {
+        orig.current[row.id] = { ...orig.current[row.id], [c.k]: val };
+        if (cfg.table === "hero_roles" || cfg.table === "hero_lanes") clearFilterIconsCache();
+        if (cfg.table === TAG_STYLES_TABLE) clearEffectTagStylesCache();
+        ok(`บันทึก ${c.label ?? c.k} แล้ว`);
+      }
+    } catch (error) {
+      err(`บันทึกไม่สำเร็จ (${c.label ?? c.k}): ${(error as Error).message}`);
+    } finally {
+      savingRef.current.delete(key);
+      setSavingFields((current) => {
+        const next = new Set(current);
+        next.delete(key);
+        return next;
+      });
     }
   }
 
@@ -743,6 +805,8 @@ export function Editor({
   // ตารางอื่นเรียงตามที่ DB ส่งมา เก็บ i = ตำแหน่งเดิมใน rows ไว้ เพราะการแก้ไขอ้างอิงตำแหน่งนี้
   const view = (() => {
     let list = rows.map((row, i) => ({ row, i, info: summary(cfg, row, refs, labels) }));
+    // เคาน์เตอร์เรียงตามระดับดาวจากมากไปน้อย โดยยังเก็บ index เดิมไว้สำหรับการแก้ไขแถว
+    if (cfg.table === "hero_counters") list.sort((a, b) => counterStrengthRank(b.row.strength) - counterStrengthRank(a.row.strength));
     // แท็บที่อ้างอิงฮีโร่ต้องรอรายชื่อฮีโร่โหลดก่อน ไม่งั้นรายการจะว่างชั่วครู่
     const heroesReady = cfg.table === "heroes" || (refs.hero?.length ?? 0) > 0;
     const laneChip = cfg.heroChips === true;
@@ -1045,6 +1109,29 @@ export function Editor({
                 type="button"
                 aria-expanded={open}
                 onClick={() => {
+                  const activeRow = rows.find((item) => item.id === openId);
+                  if (activeRow && openId !== row.id) {
+                    if (isSavingRow(activeRow.id)) {
+                      err("กำลังบันทึกรายการนี้ กรุณารอให้เสร็จก่อน");
+                      return;
+                    }
+                    if (hasUnsavedChanges(activeRow)) {
+                      const discard = window.confirm("มีการแก้ไขที่ยังบันทึกไม่สำเร็จ ต้องการทิ้งการแก้ไขแล้วออกจากรายการนี้หรือไม่?");
+                      if (!discard) return;
+                      const original = orig.current[activeRow.id];
+                      if (original) setRows((current) => current.map((item) => item.id === activeRow.id ? { ...original } : item));
+                    }
+                  }
+                  if (open && isSavingRow(row.id)) {
+                    err("กำลังบันทึกรายการนี้ กรุณารอให้เสร็จก่อน");
+                    return;
+                  }
+                  if (open && hasUnsavedChanges(row)) {
+                    const discard = window.confirm("มีการแก้ไขที่ยังบันทึกไม่สำเร็จ ต้องการทิ้งการแก้ไขแล้วปิดรายการนี้หรือไม่?");
+                    if (!discard) return;
+                    const original = orig.current[row.id];
+                    if (original) setRows((current) => current.map((item) => item.id === row.id ? { ...original } : item));
+                  }
                   setOpenId(open ? null : row.id);
                   setConfirmId(null);
                 }}
@@ -1058,12 +1145,11 @@ export function Editor({
                   />
                 ) : null}
                 {img ? (
-                  <img
+                  <Thumb
                     src={img}
-                    alt=""
-                    className={`h-9 w-9 shrink-0 border object-cover ${gold ? "border-accent" : "border-border"} ${
-                      round ? ROUND : "rounded-lg"
-                    }`}
+                    label={title}
+                    round={round}
+                    className={`h-9 w-9 border ${gold ? "border-accent" : "border-border"}`}
                   />
                 ) : null}
                 <span className="min-w-0 flex-1">
@@ -1087,7 +1173,14 @@ export function Editor({
 
               {open && (
                 <div className="space-y-4 border-t border-border p-4">
-                  <div className={fieldGrid}>
+                  {isSavingRow(row.id) && (
+                    <p role="status" className="text-xs text-text-muted">กำลังบันทึกข้อมูล…</p>
+                  )}
+                  {hasUnsavedChanges(row) && !isSavingRow(row.id) && (
+                    <p role="status" className="text-xs text-loss">มีการแก้ไขที่ยังไม่ได้บันทึกสำเร็จ</p>
+                  )}
+                  <fieldset disabled={isSavingRow(row.id)} className="min-w-0">
+                    <div className={fieldGrid}>
                     {cfg.cols.map((c) => (
                       <Field key={c.k} label={c.label ?? c.k} className={fieldSpan(c)}>
                         <Cell
@@ -1101,7 +1194,8 @@ export function Editor({
                         />
                       </Field>
                     ))}
-                  </div>
+                    </div>
+                  </fieldset>
 
                   {!cfg.noDelete && (
                     <div className="border-t border-border pt-4">

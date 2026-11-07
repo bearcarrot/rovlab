@@ -42,6 +42,7 @@ export function Admin({ group = "rest" }: { group?: "build" | "rest" }) {
   const tab = keys.includes(savedTab) ? savedTab : keys[0];
   const [refs, setRefs] = useState<Record<string, RefOpt[]>>({});
   const navRef = useRef<HTMLElement>(null);
+  const previousTabRef = useRef(tab);
 
   // รีเฟรชแล้วแท็บที่จำไว้อาจอยู่นอกจอ (แถบแท็บเลื่อนแนวนอนบนมือถือ) เลื่อนให้แท็บที่เปิดอยู่มาอยู่กลางแถบ
   useEffect(() => {
@@ -50,8 +51,8 @@ export function Admin({ group = "rest" }: { group?: "build" | "rest" }) {
     if (nav && el) nav.scrollTo({ left: el.offsetLeft - (nav.clientWidth - el.offsetWidth) / 2, behavior: "smooth" });
   }, [tab, isAdmin]);
 
-  // โหลดตัวเลือกสำหรับช่องที่อ้างอิงตารางอื่น (ฮีโร่/ไอเทม/รูน/แพตช์/หมวดคู่มือ) พร้อมไอคอน (ถ้ามี) ไว้แสดงในการ์ดและช่องเลือก
-  // โหลดใหม่ทุกครั้งที่สลับแท็บ เพื่อให้หมวดที่เพิ่ง เพิ่ม/แก้ ในแท็บ "หมวดคู่มือ" โผล่ในช่องเลือกของแท็บ "คู่มือ" ทันที
+  // โหลดตัวเลือกอ้างอิงร่วมครั้งเดียวต่อการเปิดหน้า Admin แทนการยิง 6 queries ซ้ำทุกครั้งที่สลับแท็บ.
+  // รายการอ้างอิงใช้ร่วมกันระหว่างการ์ดและช่องเลือกของหลายแท็บ; หากเพิ่มหมวดคู่มือใหม่ให้รีเฟรชหน้าเพื่อโหลดชุดอ้างอิงล่าสุด.
   useEffect(() => {
     if (!isAdmin) return;
     // มีตัวเลือกชุดไหนโหลดพลาดหรือไม่ — แจ้งครั้งเดียวตอนจบ แทนที่จะเด้ง toast ทีละชุด
@@ -139,6 +140,31 @@ export function Admin({ group = "rest" }: { group?: "build" | "rest" }) {
         if (state.failed) toast.error("โหลดตัวเลือกบางรายการไม่สำเร็จ ลองรีเฟรชหน้านี้อีกครั้ง");
       })
       .catch(() => toast.error("โหลดตัวเลือกไม่สำเร็จ ตรวจสอบการเชื่อมต่อแล้วลองรีเฟรชหน้านี้"));
+  }, [isAdmin, toast]);
+
+  // หมวดคู่มือมีโอกาสถูกเพิ่มจากแท็บก่อนหน้า จึงรีเฟรชเฉพาะชุดนี้เมื่อกลับเข้าหน้าคู่มือ
+  // แทนการโหลดตัวเลือกอ้างอิงทั้ง 6 ชุดซ้ำทุกครั้งที่เปลี่ยนแท็บ
+  useEffect(() => {
+    const changed = previousTabRef.current !== tab;
+    previousTabRef.current = tab;
+    if (!changed || !isAdmin || tab !== "guides") return;
+    let active = true;
+    void db
+      .from("guide_categories")
+      .select("id,name_th,slug,sort_id")
+      .order("sort_id", { ascending: true })
+      .then(({ data, error }: { data: Row[] | null; error: unknown }) => {
+        if (!active) return;
+        if (error) {
+          toast.error("โหลดหมวดคู่มือไม่สำเร็จ ลองรีเฟรชหน้านี้อีกครั้ง");
+          return;
+        }
+        setRefs((current) => ({
+          ...current,
+          guideCat: (data ?? []).map((r) => ({ id: r.id as string, label: (r.name_th ?? r.slug ?? "?") as string })),
+        }));
+      });
+    return () => { active = false; };
   }, [isAdmin, tab, toast]);
 
   if (loading || checking) return <p className="text-text-muted">กำลังตรวจสอบสิทธิ์...</p>;
