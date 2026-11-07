@@ -22,6 +22,6 @@ export function BalanceIcon({ kind, className = "h-4 w-4" }: { kind: BalanceKind
 export const BALANCE_TEXT_CLASS: Record<BalanceKind, string> = {
   buff: "text-win",
   nerf: "text-loss",
-  adjust: "",
-  rework: "",
+  adjust: "text-rift",
+  rework: "text-[#f97316]",
 };
