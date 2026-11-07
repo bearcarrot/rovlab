@@ -56,6 +56,7 @@ import { RankPanel } from "@/features/draft/RankPanel";
 import { ModeSwitch } from "@/features/draft/ModeSwitch";
 import { RANK_BANS, RANK_BANS_PER_TEAM, getRankTurn, rankAiTurn } from "@/features/draft/rank";
 import { AiOpponentPanel } from "@/features/draft/AiOpponentPanel";
+import { useBanSuggestions } from "@/features/draft/useBanSuggestions";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { SaveDraftDialog, type SaveDraftValues } from "@/features/draft/SaveDraftDialog";
 import { MyDrafts } from "@/features/draft/MyDrafts";
@@ -388,9 +389,11 @@ export function DraftAssistant() {
   // แรงค์: ตาปัจจุบันคำนวณจากแบน/พิคที่มีอยู่ (ไม่เก็บซ้ำ) จึงถูกต้องหลัง Undo/Redo/Reset เสมอ; AI เห็นเฉพาะตา Pick (ช่วงแบน = null)
   const rankTurn = useMemo(() => (rank ? getRankTurn(ds.game, comp.first) : null), [rank, ds.game, comp.first]);
   const aiTurn = useMemo(() => (rank ? rankAiTurn(rankTurn) : turn), [rank, rankTurn, turn]);
+  // ตาแบนที่ผู้ใช้แบนได้จริง: ใช้แสดงฮีโร่แนะนำแบนใต้ปุ่ม [+ แบน] ของทีมเรา (คำนวณเมื่อกดปุ่มเท่านั้น)
   const suggestBanTurn = rank
     ? rankTurn?.kind === "ban" && ds.game.mine.bans.length < RANK_BANS_PER_TEAM ? { phase: 1 as const } : null
     : turn?.kind === "ban" && turn.team === "mine" ? { phase: turn.phase as 1 | 3 } : null;
+  const banSuggest = useBanSuggestions({ ds, heroes, bySlug, relations, kits, epoch, target: suggestBanTurn });
   // โหมดแข่งขัน: ให้ช่องที่กำลังเลือก/แบนตามตาปัจจุบันเสมอ (ไม่เลือก/แบนแทนผู้ใช้ — แค่ชี้ให้ถูกทีม)
   useEffect(() => {
     if (!comp.on) return;
@@ -467,6 +470,11 @@ export function DraftAssistant() {
   const assignRef = useRef(assign);
   assignRef.current = assign;
   const onPickHero = useCallback((hero: HeroSummary) => assignRef.current(hero), []);
+
+  // แตะไอคอนฮีโร่แนะนำใต้ปุ่ม [+ แบน]: แบนให้ทีมเรา แล้วปิดโหมดเลือกแบนเมื่อแบนครบเหมือนการเลือกจากกริด
+  function applyBanSuggestion(slug: string) {
+    if (banSuggest.apply(slug) && !rank && ds.game.mine.bans.length + 1 >= MAX_BANS) setActive(null);
+  }
 
   function clearSlot(team: TeamKey, index: number) {
     ds.setPick(team, index, null);
@@ -741,7 +749,6 @@ export function DraftAssistant() {
             kits={kits}
             forfeited={forfeited}
             epoch={epoch}
-            suggestBanTurn={suggestBanTurn}
           />
 
           {isGlobalRuleActive(ds.series, ds.gameNumber) && (
@@ -804,8 +811,13 @@ export function DraftAssistant() {
                     bans={ds.game[team].bans.map((slug) => ({ slug, hero: bySlug.get(slug) }))}
                     active={active?.kind === "ban" && active.team === team}
                     max={rank ? RANK_BANS_PER_TEAM : MAX_BANS}
-                    onStart={() => setActive({ team, kind: "ban" })}
+                    onStart={() => {
+                      setActive({ team, kind: "ban" });
+                      if (team === "mine") banSuggest.suggest();
+                    }}
                     onRemove={(slug) => ds.removeBan(team, slug)}
+                    suggestions={team === "mine" ? banSuggest.suggestions : undefined}
+                    onSuggestionPick={applyBanSuggestion}
                   />
                 )}
               </div>
