@@ -444,23 +444,36 @@ function Hero({
           style={{ animationDelay: "320ms" }}
           aria-label={metaLabel || "ภาพรวมข้อมูล"}
         >
-          <HeroStat label="ฮีโร่ในระบบ" value={heroCount} />
-          <HeroStat label="Tier S+" value={topTierCount} />
-          <HeroStat label={patch ? "Patch" : "ระดับแรงค์"} value={patch ?? rankLabel} text />
+          <HeroStat label="ฮีโร่ในระบบ" value={heroCount} to="/heroes" />
+          <HeroStat label="Tier S+" value={topTierCount} to="/tier-list" />
+          <HeroStat label={patch ? "Patch" : "ระดับแรงค์"} value={patch ?? rankLabel} text to={patch ? "/patch-notes" : undefined} />
         </dl>
       </div>
     </section>
   );
 }
 
-function HeroStat({ label, value, text = false }: { label: string; value: number | string | null; text?: boolean }) {
-  return (
-    <div className="flex flex-col-reverse rounded-xl border border-white/10 bg-white/5 px-3 py-2.5">
+function HeroStat({ label, value, text = false, to }: { label: string; value: number | string | null; text?: boolean; to?: string }) {
+  const content = (
+    <>
       <dt className="mt-1.5 text-[11px] text-text-faint">{label}</dt>
       <dd className={cn("font-display font-semibold leading-none text-text", text ? "truncate text-sm" : "text-xl")}>
         {value ?? "–"}
       </dd>
-    </div>
+    </>
+  );
+
+  const className = cn(
+    "flex flex-col-reverse rounded-xl border border-white/10 bg-white/5 px-3 py-2.5",
+    to && "transition-colors hover:border-accent/50 hover:bg-white/10"
+  );
+
+  return to ? (
+    <Link to={to} className={cn(className, FOCUS)} aria-label={`${label}: ${value ?? "ไม่ระบุ"}`}>
+      {content}
+    </Link>
+  ) : (
+    <div className={className}>{content}</div>
   );
 }
 
