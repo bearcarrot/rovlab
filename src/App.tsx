@@ -27,6 +27,7 @@ const ItemBuild = lazyNamed(() => import("@/pages/ItemBuild"), "ItemBuild");
 const BuildDetail = lazyNamed(() => import("@/pages/BuildDetail"), "BuildDetail");
 const BuildEditor = lazyNamed(() => import("@/pages/BuildEditor"), "BuildEditor");
 const GameData = lazyNamed(() => import("@/pages/GameData"), "GameData");
+const PatchNotes = lazyNamed(() => import("@/pages/PatchNotes"), "PatchNotes");
 const GameDataDetail = lazyNamed(() => import("@/pages/GameDataDetail"), "GameDataDetail");
 const Favorites = lazyNamed(() => import("@/pages/Favorites"), "Favorites");
 const Matches = lazyNamed(() => import("@/pages/Matches"), "Matches");
@@ -108,6 +109,7 @@ export default function App() {
           }
         />
         <Route path="game-data" element={<GameData />} />
+        <Route path="patch-notes" element={<PatchNotes />} />
         <Route
           path="game-data/:kind/:key"
           element={<WithNav crumbs={[HOME, GAME_DATA, { label: "รายละเอียด" }]} fallback="/game-data"><GameDataDetail /></WithNav>}

@@ -13,6 +13,7 @@ import {
   Hammer,
   Handshake,
   Library,
+  ScrollText,
   ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
@@ -50,6 +51,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { to: "/build", label: "Item Build", icon: Hammer },
       { to: "/game-data", label: "คลังข้อมูลเกม", icon: Library },
+      { to: "/patch-notes", label: "Patch Notes", icon: ScrollText },
     ],
   },
   {
