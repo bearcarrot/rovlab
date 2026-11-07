@@ -28,18 +28,23 @@ type PatchGroup = { code: string; rows: (Row & { hero: Awaited<ReturnType<typeof
 
 async function loadPatchNotes(): Promise<PatchGroup[]> {
   if (!isSupabaseConfigured) return [];
-  const [{ data, error }, heroes] = await Promise.all([
+  const [{ data, error }, { data: patches, error: patchesError }, heroes] = await Promise.all([
     supabase.from("hero_balance_changes")
       .select("id, hero_id, kind, tag, reason, skill_changes, changed_at, patches(code)")
       .order("changed_at", { ascending: false })
       .limit(250),
+    supabase.from("patches").select("code, released_at").order("released_at", { ascending: false }),
     getHeroes(),
   ]);
   if (error) throw new Error(error.message);
+  if (patchesError) throw new Error(patchesError.message);
+  const patchByReleaseDate = new Map((patches ?? []).filter((patch) => patch.released_at).map((patch) => [patch.released_at, patch.code]));
   const byId = new Map(heroes.map((hero) => [hero.id, hero]));
   const groups = new Map<string, PatchGroup>();
   for (const raw of (data ?? []) as unknown as Row[]) {
-    const code = raw.patches?.code || "ไม่ระบุแพตช์";
+    // Imported balance rows can be linked to the currently selected patch even when their
+    // change date belongs to an earlier patch. Prefer an exact release-date match.
+    const code = patchByReleaseDate.get(raw.changed_at) || raw.patches?.code || "ไม่ระบุแพตช์";
     if (!groups.has(code)) groups.set(code, { code, rows: [] });
     groups.get(code)!.rows.push({ ...raw, hero: byId.get(raw.hero_id) ?? null });
   }
@@ -53,6 +58,7 @@ const dateLabel = (value: string) => new Date(value + "T00:00:00").toLocaleDateS
 export function PatchNotes() {
   const [query, setQuery] = useState("");
   const [expandedPatch, setExpandedPatch] = useState<string | null>(null);
+  const [selectedHeroId, setSelectedHeroId] = useState<string | null>(null);
   const notes = useAsync(() => loadPatchNotes(), []);
   useDocumentMeta({
     title: "Patch Notes — ประวัติการอัปเดต RoV | RoV LAB",
@@ -99,7 +105,10 @@ export function PatchNotes() {
             <button
               type="button"
               aria-expanded={expandedPatch === group.code}
-              onClick={() => setExpandedPatch((current) => current === group.code ? null : group.code)}
+              onClick={() => {
+                setExpandedPatch((current) => current === group.code ? null : group.code);
+                setSelectedHeroId(null);
+              }}
               className="w-full p-4 text-left transition-colors hover:bg-bg-raised/50"
             >
               <div className="flex items-center justify-between gap-3">
@@ -136,27 +145,36 @@ export function PatchNotes() {
             </button>
             {expandedPatch === group.code && (
               <CardContent className="space-y-3 border-t border-border pt-4">
-                {group.rows.map((row) => (
-                  <article key={row.id} className="flex gap-3 border-t border-border pt-3 first:border-0 first:pt-0">
-                    {row.hero ? (
-                      <Link to={`/heroes/${row.hero.slug}`} className="h-12 w-12 shrink-0">
-                        <HeroIcon icon={row.hero.icon} name={row.hero.name} className="h-12 w-12 rounded-lg" />
-                      </Link>
-                    ) : <div className="h-12 w-12 shrink-0 rounded-lg bg-bg-raised" />}
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        {row.hero ? <Link to={`/heroes/${row.hero.slug}`} className="font-medium hover:text-accent">{row.hero.name}</Link> : <span className="font-medium">ฮีโร่</span>}
-                        <span className={`inline-flex items-center gap-1 text-xs font-medium ${BALANCE_TEXT_CLASS[row.kind]}`}><BalanceIcon kind={row.kind} className="h-3.5 w-3.5" />{BALANCE_LABEL[row.kind]}</span>
-                        <span className="text-xs text-text-faint">{dateLabel(row.changed_at)}</span>
-                      </div>
-                      {row.reason && <p className="text-sm text-text-muted">{row.reason}</p>}
-                      {(row.skill_changes ?? []).map((skill, index) => (
-                        <div key={index} className="rounded-lg bg-bg-raised p-2 text-sm">
-                          <p className={`text-xs font-medium ${BALANCE_TEXT_CLASS[row.kind]}`}>{skill.slot}{skill.name ? ` · ${skill.name}` : ""}</p>
-                          <p className="break-words">{skill.content}</p>
-                        </div>
-                      ))}
+                <div className="flex flex-wrap gap-2">
+                  {Array.from(new Map(group.rows.filter((row) => row.hero).map((row) => [row.hero_id, row])).values()).map((row) => (
+                    <button
+                      key={row.hero_id}
+                      type="button"
+                      onClick={() => setSelectedHeroId(row.hero_id)}
+                      aria-pressed={selectedHeroId === row.hero_id}
+                      className={`flex items-center gap-2 rounded-lg border px-2 py-1.5 text-xs transition-colors ${selectedHeroId === row.hero_id ? "border-accent bg-accent/10 text-text" : "border-border text-text-muted hover:bg-bg-raised"}`}
+                    >
+                      <HeroIcon icon={row.hero!.icon} name={row.hero!.name} className="h-7 w-7 rounded-md" />
+                      {row.hero!.name}
+                    </button>
+                  ))}
+                </div>
+                {!selectedHeroId ? (
+                  <p className="py-3 text-center text-sm text-text-faint">เลือกฮีโร่เพื่อดูรายละเอียดการปรับสมดุล</p>
+                ) : group.rows.filter((row) => row.hero_id === selectedHeroId).map((row) => (
+                  <article key={row.id} className="space-y-2 border-t border-border pt-3 first:border-0 first:pt-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {row.hero && <Link to={`/heroes/${row.hero.slug}`} className="font-medium hover:text-accent">{row.hero.name}</Link>}
+                      <span className={`inline-flex items-center gap-1 text-xs font-medium ${BALANCE_TEXT_CLASS[row.kind]}`}><BalanceIcon kind={row.kind} className="h-3.5 w-3.5" />{BALANCE_LABEL[row.kind]}</span>
+                      <span className="text-xs text-text-faint">{dateLabel(row.changed_at)}</span>
                     </div>
+                    {row.reason && <p className="text-sm text-text-muted">{row.reason}</p>}
+                    {(row.skill_changes ?? []).map((skill, index) => (
+                      <div key={index} className="rounded-lg bg-bg-raised p-2 text-sm">
+                        <p className={`text-xs font-medium ${BALANCE_TEXT_CLASS[row.kind]}`}>{skill.slot}{skill.name ? ` · ${skill.name}` : ""}</p>
+                        <p className="break-words">{skill.content}</p>
+                      </div>
+                    ))}
                   </article>
                 ))}
               </CardContent>
