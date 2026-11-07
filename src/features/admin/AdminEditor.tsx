@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useCallback, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
-import { AlertCircle, ChevronDown, ImagePlus, Plus, Trash2, X } from "lucide-react";
+import { AlertCircle, ChevronDown, ImagePlus, Plus, Star, Trash2, X } from "lucide-react";
 import { Chip, LANE_OPTIONS, LaneFilterRow, ROLE_OPTIONS, RoleFilterRow, useFilterIcons, useFilterLabels } from "@/features/heroes/HeroFilters";
 import { RuneSlots, ItemSlots, type RowMove } from "@/features/admin/BuildSlots";
 import { ITEM_TYPE_CHOICES } from "@/features/build/buildView";
@@ -112,6 +112,13 @@ export const TAG_STYLE: Record<Tag["kind"], string> = {
   diff: "border-border bg-bg-surface text-text-faint",
 };
 
+const COUNTER_STRENGTH = [
+  { value: "best", stars: 3, label: "ชนะทางมาก" },
+  { value: "good", stars: 2, label: "ชนะทาง" },
+  { value: "situational", stars: 1, label: "เฉพาะสถานการณ์" },
+] as const;
+const counterStrengthRank = (value: unknown) => COUNTER_STRENGTH.find((o) => o.value === value)?.stars ?? 0;
+
 // หัวข้อ + คำอธิบายย่อ + รูป (ถ้ามี) + ป้ายสรุป ของแถว ตอนพับการ์ด
 export const summary = (cfg: Cfg, row: Row, refs: Record<string, RefOpt[]>, labels: Labels) => {
   const parts = cfg.cols.map((c) => show(c, row[c.k], refs)).filter(Boolean);
@@ -143,6 +150,12 @@ export const summary = (cfg: Cfg, row: Row, refs: Record<string, RefOpt[]>, labe
       tags.push({ text: `${labels.lane(l)}${i === 0 ? " ★" : ""}`, kind: "lane" })
     );
     if (row.difficulty) tags.push({ text: `ความยาก ${DIFFICULTY_TH[row.difficulty] ?? row.difficulty}`, kind: "diff" });
+    const phaseLabel: Record<string, string> = { early: "ต้นเกม", mid: "กลางเกม", late: "ท้ายเกม" };
+    if (row.phase && phaseLabel[row.phase]) tags.push({ text: `ช่วงเกม ${phaseLabel[row.phase]}`, kind: "diff" });
+  }
+  if (cfg.table === "hero_counters" && row.strength) {
+    const stars = counterStrengthRank(row.strength);
+    if (stars > 0) tags.push({ text: "★".repeat(stars), kind: "role" });
   }
   // แท็บไอเทม: โชว์ Tier และประเภทที่หน้าการ์ด (ไม่ต้องกดขยาย)
   if (cfg.table === "items") {
@@ -331,6 +344,30 @@ export function Cell({
           </option>
         ))}
       </select>
+    );
+  if (c.type === "strength")
+    return (
+      <div role="group" aria-label="ระดับการชนะทาง" className="flex flex-wrap gap-2">
+        {COUNTER_STRENGTH.map((o) => {
+          const selected = v === o.value;
+          return (
+            <button
+              key={o.value}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => change(o.value)}
+              className={`inline-flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm transition ${
+                selected ? "border-accent bg-accent/15 font-medium text-accent" : "border-border bg-bg-raised text-text-muted hover:border-text-faint"
+              }`}
+            >
+              <span className="inline-flex items-center gap-0.5" aria-label={`${o.stars} ดาว`}>
+                {Array.from({ length: o.stars }, (_, i) => <Star key={i} className="h-3.5 w-3.5 fill-current" />)}
+              </span>
+              <span>{o.label}</span>
+            </button>
+          );
+        })}
+      </div>
     );
   if (c.type === "multi") return <MultiPicker c={c} v={v} onChange={change} />;
   if (c.type === "choice") return <ChoicePicker c={c} v={v} onChange={change} />;
@@ -743,6 +780,8 @@ export function Editor({
   // ตารางอื่นเรียงตามที่ DB ส่งมา เก็บ i = ตำแหน่งเดิมใน rows ไว้ เพราะการแก้ไขอ้างอิงตำแหน่งนี้
   const view = (() => {
     let list = rows.map((row, i) => ({ row, i, info: summary(cfg, row, refs, labels) }));
+    // เคาน์เตอร์เรียงตามระดับดาวจากมากไปน้อย โดยยังเก็บ index เดิมไว้สำหรับการแก้ไขแถว
+    if (cfg.table === "hero_counters") list.sort((a, b) => counterStrengthRank(b.row.strength) - counterStrengthRank(a.row.strength));
     // แท็บที่อ้างอิงฮีโร่ต้องรอรายชื่อฮีโร่โหลดก่อน ไม่งั้นรายการจะว่างชั่วครู่
     const heroesReady = cfg.table === "heroes" || (refs.hero?.length ?? 0) > 0;
     const laneChip = cfg.heroChips === true;
