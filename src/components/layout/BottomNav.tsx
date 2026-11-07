@@ -1,15 +1,14 @@
 import { NavLink } from "react-router-dom";
-import { Home, ListOrdered, NotebookPen, BarChart3, ScrollText, Menu } from "lucide-react";
+import { Home, ListOrdered, NotebookPen, BarChart3, Menu } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-// Order: Home · Tier List · Draft Assistant · Stats · Patch Notes · More (drawer).
+// Order: Home · Tier List · Draft Assistant · Stats · More (drawer).
 // Heroes stays reachable from the drawer / sidebar and the Home page.
 const ITEMS = [
   { to: "/", label: "หน้าแรก", icon: Home, end: true },
   { to: "/tier-list", label: "Tier List", icon: ListOrdered },
   { to: "/draft", label: "Draft Assistant", icon: NotebookPen },
   { to: "/stats", label: "สถิติ", icon: BarChart3 },
-  { to: "/patch-notes", label: "Patch Notes", icon: ScrollText },
 ];
 
 // "Draft Assistant" is too wide for one line on narrow phones (5 equal columns),
