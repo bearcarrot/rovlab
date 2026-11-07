@@ -30,8 +30,8 @@ export function __resetAccountCountForTests(): void {
   pendingVisitors = null;
 }
 
-// Today's unique visitors (Cloudflare daily uniques by client IP, so approximate; CDN-cached 1h, see api/public-visitors.ts).
-// The Cloudflare day is cut at UTC midnight, i.e. it restarts at 07:00 Bangkok time. 0 is hidden: an empty morning reads as broken.
+// Today's unique visitors (Cloudflare adaptive analytics grouped by client IP over Bangkok's calendar day;
+// approximate due to analytics sampling; CDN-cached 1h, see api/public-visitors.ts). 0 is hidden.
 export function parseVisitorsResponse(v: unknown): number | null {
   const n = (v as { visitors?: unknown } | null)?.visitors;
   return typeof n === "number" && Number.isSafeInteger(n) && n > 0 ? n : null;
