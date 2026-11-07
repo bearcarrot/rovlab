@@ -554,6 +554,8 @@ export function Editor({
   const [showAdd, setShowAdd] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [savingFields, setSavingFields] = useState<Set<string>>(() => new Set());
+  const savingRef = useRef<Set<string>>(new Set());
   // ค่าที่จำไว้ (sessionStorage) รีเฟรชแล้วไม่หาย: ชิปตำแหน่ง/เลน, แรงก์/แพตช์/เลนของ Tier List, ตัวเลือกใน dropdown, Tier/ประเภทไอเทม
   const [roleSaved, setRole] = usePersistedState<HeroRole | null>(`admin:${id}:role`, null);
   const [laneSaved, setLane] = usePersistedState<HeroLane | null>(`admin:${id}:lane`, null);
@@ -634,21 +636,52 @@ export function Editor({
   const edit = (i: number, k: string, v: string) =>
     setRows((rs) => rs.map((r, j) => (j === i ? { ...r, [k]: v } : r)));
 
+  const hasUnsavedChanges = (row: Row) =>
+    cfg.cols.some((c) => norm(c, row[c.k]) !== norm(c, orig.current[row.id]?.[c.k]));
+  const isSavingRow = (rowId: string) =>
+    [...savingFields].some((key) => key.startsWith(`${rowId}:`));
+
+  // เตือนเมื่อปิด/รีเฟรชหน้า ขณะที่ยังมีข้อมูลแก้ไขค้างอยู่หรือกำลังบันทึก
+  useEffect(() => {
+    const hasPending = savingFields.size > 0 || rows.some(hasUnsavedChanges);
+    if (!hasPending) return;
+    const warnBeforeLeave = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warnBeforeLeave);
+    return () => window.removeEventListener("beforeunload", warnBeforeLeave);
+  }, [rows, savingFields, cfg]);
+
   async function commit(row: Row, c: Col, v: string) {
-    if (norm(c, orig.current[row.id]?.[c.k]) === norm(c, v)) return; // ไม่มีอะไรเปลี่ยน
-    const val = clean(c, v, refs, orig.current[row.id]?.[c.k]);
-    const body: Row = { [c.k]: val };
-    if (cfg.table === "heroes") body.updated_at = new Date().toISOString();
-    const { error } = await db.from(cfg.table).update(body).eq("id", row.id);
-    if (error) {
-      err(`บันทึกไม่สำเร็จ (${c.k}): ${error.message}`);
-    } else {
-      orig.current[row.id] = { ...orig.current[row.id], [c.k]: val };
-      // ชื่อ/ไอคอน/ลำดับของตำแหน่ง/เลนถูกแคชไว้ในแอป ล้างเพื่อให้หน้าถัดไปเห็นข้อมูลใหม่
-      if (cfg.table === "hero_roles" || cfg.table === "hero_lanes") clearFilterIconsCache();
-      // สีแท็กสกิลก็ถูกแคชไว้เช่นกัน
-      if (cfg.table === TAG_STYLES_TABLE) clearEffectTagStylesCache();
-      ok(`บันทึก ${c.label ?? c.k} แล้ว`);
+    const key = `${row.id}:${c.k}`;
+    if (savingRef.current.has(key)) return; // ป้องกัน blur/change ซ้ำระหว่างคำขอเดิมยังไม่จบ
+    if (norm(c, orig.current[row.id]?.[c.k]) === norm(c, v)) return;
+    savingRef.current.add(key);
+    setSavingFields((current) => new Set(current).add(key));
+    try {
+      const val = clean(c, v, refs, orig.current[row.id]?.[c.k]);
+      const body: Row = { [c.k]: val };
+      if (cfg.table === "heroes") body.updated_at = new Date().toISOString();
+      const { error } = await db.from(cfg.table).update(body).eq("id", row.id);
+      if (error) {
+        // คงค่าที่แก้ไว้ในหน้าจอ เพื่อให้ลองบันทึกใหม่ได้ ไม่ทิ้งงานที่พิมพ์
+        err(`บันทึกไม่สำเร็จ (${c.label ?? c.k}): ${error.message}`);
+      } else {
+        orig.current[row.id] = { ...orig.current[row.id], [c.k]: val };
+        if (cfg.table === "hero_roles" || cfg.table === "hero_lanes") clearFilterIconsCache();
+        if (cfg.table === TAG_STYLES_TABLE) clearEffectTagStylesCache();
+        ok(`บันทึก ${c.label ?? c.k} แล้ว`);
+      }
+    } catch (error) {
+      err(`บันทึกไม่สำเร็จ (${c.label ?? c.k}): ${(error as Error).message}`);
+    } finally {
+      savingRef.current.delete(key);
+      setSavingFields((current) => {
+        const next = new Set(current);
+        next.delete(key);
+        return next;
+      });
     }
   }
 
@@ -1074,6 +1107,29 @@ export function Editor({
                 type="button"
                 aria-expanded={open}
                 onClick={() => {
+                  const activeRow = rows.find((item) => item.id === openId);
+                  if (activeRow && openId !== row.id) {
+                    if (isSavingRow(activeRow.id)) {
+                      err("กำลังบันทึกรายการนี้ กรุณารอให้เสร็จก่อน");
+                      return;
+                    }
+                    if (hasUnsavedChanges(activeRow)) {
+                      const discard = window.confirm("มีการแก้ไขที่ยังบันทึกไม่สำเร็จ ต้องการทิ้งการแก้ไขแล้วออกจากรายการนี้หรือไม่?");
+                      if (!discard) return;
+                      const original = orig.current[activeRow.id];
+                      if (original) setRows((current) => current.map((item) => item.id === activeRow.id ? { ...original } : item));
+                    }
+                  }
+                  if (open && isSavingRow(row.id)) {
+                    err("กำลังบันทึกรายการนี้ กรุณารอให้เสร็จก่อน");
+                    return;
+                  }
+                  if (open && hasUnsavedChanges(row)) {
+                    const discard = window.confirm("มีการแก้ไขที่ยังบันทึกไม่สำเร็จ ต้องการทิ้งการแก้ไขแล้วปิดรายการนี้หรือไม่?");
+                    if (!discard) return;
+                    const original = orig.current[row.id];
+                    if (original) setRows((current) => current.map((item) => item.id === row.id ? { ...original } : item));
+                  }
                   setOpenId(open ? null : row.id);
                   setConfirmId(null);
                 }}
@@ -1115,6 +1171,12 @@ export function Editor({
 
               {open && (
                 <div className="space-y-4 border-t border-border p-4">
+                  {isSavingRow(row.id) && (
+                    <p role="status" className="text-xs text-text-muted">กำลังบันทึกข้อมูล…</p>
+                  )}
+                  {hasUnsavedChanges(row) && !isSavingRow(row.id) && (
+                    <p role="status" className="text-xs text-loss">มีการแก้ไขที่ยังไม่ได้บันทึกสำเร็จ</p>
+                  )}
                   <div className={fieldGrid}>
                     {cfg.cols.map((c) => (
                       <Field key={c.k} label={c.label ?? c.k} className={fieldSpan(c)}>
