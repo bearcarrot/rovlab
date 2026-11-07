@@ -152,7 +152,7 @@ export function PatchNotes() {
                     className={`relative rounded-md transition-all hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${expandedPatch === group.code && selectedHeroId === row.hero_id ? "ring-2 ring-accent ring-offset-2 ring-offset-bg-surface" : ""}`}
                   >
                     <HeroIcon icon={row.hero!.icon} name={row.hero!.name} className="h-9 w-9 rounded-md" />
-                    <span className={`absolute -right-0.5 -top-0.5 rounded-full bg-bg-surface p-0.5 ${BALANCE_TEXT_CLASS[row.kind]}`}>
+                    <span className={`absolute -bottom-0.5 -right-0.5 rounded-full bg-bg-surface p-0.5 ${BALANCE_TEXT_CLASS[row.kind]}`}>
                       <BalanceIcon kind={row.kind} className="h-3 w-3" />
                     </span>
                   </button>
