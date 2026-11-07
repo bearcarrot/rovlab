@@ -36,7 +36,12 @@ import { ALL_LANES, getCuratedTierLists, type CuratedTierLists } from "@/service
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
-const EMPTY_STAT = { patch: "N/A", rankTier: "N/A", winRate: 0, pickRate: 0, banRate: 0, tier: "C" as Tier, matches: 0, hasStats: false };
+const EMPTY_STAT = {
+  patch: "N/A", rankTier: "N/A", winRate: 0, pickRate: 0, banRate: 0,
+  tier: "C" as Tier, matches: 0,
+  previousWinRateRank: null, previousPickRateRank: null, previousBanRateRank: null,
+  hasStats: false,
+};
 
 // รายการฮีโร่ (HeroSummary) ไม่ใช้ description/strengths/weaknesses (~43 KB ต่อการโหลดหน้า) จึงไม่ดึงมา
 // ต้องคงให้ตรงกับ select ของ get("heroes", …) ใน index.html ทุกตัวอักษร ไม่งั้นผล prefetch ถูกทิ้งและยิงซ้ำ
@@ -93,7 +98,7 @@ async function fetchStatsByHeroId(heroIds: string[] | null, rank: RankBucket, st
   if (strict && !patch) throw new Error("โหลดสถิติฮีโร่ไม่สำเร็จ");
   let query = supabase
     .from("hero_stats")
-    .select("hero_id, rank_tier, win_rate, pick_rate, ban_rate, tier, matches")
+    .select("hero_id, rank_tier, win_rate, pick_rate, ban_rate, tier, matches, previous_win_rate_rank, previous_pick_rate_rank, previous_ban_rate_rank")
     .eq("rank_tier", rank);
   if (heroIds) query = query.in("hero_id", heroIds);
   if (patch) query = query.eq("patch_id", patch.id);
@@ -109,6 +114,9 @@ async function fetchStatsByHeroId(heroIds: string[] | null, rank: RankBucket, st
       banRate: Number(row.ban_rate),
       tier: row.tier as Tier,
       matches: Number(row.matches),
+      previousWinRateRank: row.previous_win_rate_rank == null ? null : Number(row.previous_win_rate_rank),
+      previousPickRateRank: row.previous_pick_rate_rank == null ? null : Number(row.previous_pick_rate_rank),
+      previousBanRateRank: row.previous_ban_rate_rank == null ? null : Number(row.previous_ban_rate_rank),
       hasStats: true,
     });
   }
