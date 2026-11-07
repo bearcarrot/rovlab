@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ScrollText, Search } from "lucide-react";
+import { ChevronDown, ScrollText, Search } from "lucide-react";
 import { useAsync } from "@/hooks/useAsync";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
@@ -52,6 +52,7 @@ const dateLabel = (value: string) => new Date(value + "T00:00:00").toLocaleDateS
 
 export function PatchNotes() {
   const [query, setQuery] = useState("");
+  const [expandedPatch, setExpandedPatch] = useState<string | null>(null);
   const notes = useAsync(() => loadPatchNotes(), []);
   useDocumentMeta({
     title: "Patch Notes — ประวัติการอัปเดต RoV | RoV LAB",
@@ -92,44 +93,74 @@ export function PatchNotes() {
           acc[row.kind] = (acc[row.kind] ?? 0) + 1;
           return acc;
         }, {} as Partial<Record<BalanceKind, number>>);
+        const latestDate = group.rows[0]?.changed_at;
         return (
-          <Card key={group.code}>
-            <CardHeader>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <CardTitle>Patch {group.code}</CardTitle>
-                <span className="text-xs text-text-faint">{group.rows.length} รายการ</span>
+          <Card key={group.code} className="overflow-hidden">
+            <button
+              type="button"
+              aria-expanded={expandedPatch === group.code}
+              onClick={() => setExpandedPatch((current) => current === group.code ? null : group.code)}
+              className="w-full p-4 text-left transition-colors hover:bg-bg-raised/50"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-display text-lg font-semibold">Patch {group.code}</span>
+                    <span className="text-xs text-text-faint">{group.rows.length} รายการ</span>
+                  </div>
+                  {latestDate && <p className="mt-0.5 text-xs text-text-faint">อัปเดต {dateLabel(latestDate)}</p>}
+                </div>
+                <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-accent">
+                  {expandedPatch === group.code ? "ย่อ" : "ดูรายละเอียด"}
+                  <ChevronDown className={`h-4 w-4 transition-transform ${expandedPatch === group.code ? "rotate-180" : ""}`} />
+                </span>
               </div>
-              <div className="flex flex-wrap gap-3 text-xs">
+              <div className="mt-3 flex flex-wrap items-center gap-3">
                 {(["buff", "nerf", "adjust", "rework"] as BalanceKind[]).filter((kind) => counts[kind]).map((kind) => (
-                  <span key={kind} className={BALANCE_TEXT_CLASS[kind]}>{BALANCE_LABEL[kind]} {counts[kind]}</span>
+                  <span key={kind} className={`inline-flex items-center gap-1 text-xs font-medium ${BALANCE_TEXT_CLASS[kind]}`}>
+                    <BalanceIcon kind={kind} className="h-3.5 w-3.5" />{BALANCE_LABEL[kind]} {counts[kind]}
+                  </span>
                 ))}
               </div>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {group.rows.map((row) => (
-                <article key={row.id} className="flex gap-3 border-t border-border pt-3 first:border-0 first:pt-0">
-                  {row.hero ? (
-                    <Link to={`/heroes/${row.hero.slug}`} className="h-12 w-12 shrink-0">
-                      <HeroIcon icon={row.hero.icon} name={row.hero.name} className="h-12 w-12 rounded-lg" />
-                    </Link>
-                  ) : <div className="h-12 w-12 shrink-0 rounded-lg bg-bg-raised" />}
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {row.hero ? <Link to={`/heroes/${row.hero.slug}`} className="font-medium hover:text-accent">{row.hero.name}</Link> : <span className="font-medium">ฮีโร่</span>}
-                      <span className={`inline-flex items-center gap-1 text-xs ${BALANCE_TEXT_CLASS[row.kind]}`}><BalanceIcon kind={row.kind} className="h-3.5 w-3.5" />{BALANCE_LABEL[row.kind]}</span>
-                      <span className="text-xs text-text-faint">{dateLabel(row.changed_at)}</span>
-                    </div>
-                    {row.reason && <p className="text-sm text-text-muted">{row.reason}</p>}
-                    {(row.skill_changes ?? []).map((skill, index) => (
-                      <div key={index} className="rounded-lg bg-bg-raised p-2 text-sm">
-                        <p className="text-xs text-text-faint">{skill.slot}{skill.name ? ` · ${skill.name}` : ""}</p>
-                        <p className="break-words">{skill.content}</p>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {group.rows.slice(0, 12).map((row) => row.hero ? (
+                  <span key={row.id} title={row.hero.name} className="relative">
+                    <HeroIcon icon={row.hero.icon} name={row.hero.name} className="h-9 w-9 rounded-md" />
+                    <span className={`absolute -right-0.5 -top-0.5 rounded-full bg-bg-surface p-0.5 ${BALANCE_TEXT_CLASS[row.kind]}`}>
+                      <BalanceIcon kind={row.kind} className="h-3 w-3" />
+                    </span>
+                  </span>
+                ) : null)}
+                {group.rows.length > 12 && <span className="flex h-9 items-center px-2 text-xs text-text-faint">+{group.rows.length - 12}</span>}
+              </div>
+            </button>
+            {expandedPatch === group.code && (
+              <CardContent className="space-y-3 border-t border-border pt-4">
+                {group.rows.map((row) => (
+                  <article key={row.id} className="flex gap-3 border-t border-border pt-3 first:border-0 first:pt-0">
+                    {row.hero ? (
+                      <Link to={`/heroes/${row.hero.slug}`} className="h-12 w-12 shrink-0">
+                        <HeroIcon icon={row.hero.icon} name={row.hero.name} className="h-12 w-12 rounded-lg" />
+                      </Link>
+                    ) : <div className="h-12 w-12 shrink-0 rounded-lg bg-bg-raised" />}
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {row.hero ? <Link to={`/heroes/${row.hero.slug}`} className="font-medium hover:text-accent">{row.hero.name}</Link> : <span className="font-medium">ฮีโร่</span>}
+                        <span className={`inline-flex items-center gap-1 text-xs font-medium ${BALANCE_TEXT_CLASS[row.kind]}`}><BalanceIcon kind={row.kind} className="h-3.5 w-3.5" />{BALANCE_LABEL[row.kind]}</span>
+                        <span className="text-xs text-text-faint">{dateLabel(row.changed_at)}</span>
                       </div>
-                    ))}
-                  </div>
-                </article>
-              ))}
-            </CardContent>
+                      {row.reason && <p className="text-sm text-text-muted">{row.reason}</p>}
+                      {(row.skill_changes ?? []).map((skill, index) => (
+                        <div key={index} className="rounded-lg bg-bg-raised p-2 text-sm">
+                          <p className={`text-xs font-medium ${BALANCE_TEXT_CLASS[row.kind]}`}>{skill.slot}{skill.name ? ` · ${skill.name}` : ""}</p>
+                          <p className="break-words">{skill.content}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </article>
+                ))}
+              </CardContent>
+            )}
           </Card>
         );
       })}
