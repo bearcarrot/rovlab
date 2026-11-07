@@ -24,13 +24,13 @@ const MODES: [Mode, string][] = [
   ["contact", "ข้อความติดต่อ"],
   ["announce", "ประกาศ"],
   ["sponsors", "ผู้สนับสนุน"],
-  ["maintenance", "บำรุงรักษา"],
+  ["community", "Community"],
+  ["combo", "Combo"],
   ["game", "ฐานข้อมูลเกม"],
   ["build", "บิลด์"],
-  ["combo", "Combo"],
-  ["community", "Community"],
   ["edit", "แก้ไขข้อมูล"],
   ["import", "นำเข้าข้อมูล"],
+  ["maintenance", "บำรุงรักษา"],
 ];
 
 // หน้า /admin: สลับระหว่าง "Dashboard" (ภาพรวมการใช้งาน), "ผู้ใช้" (จัดการผู้ใช้), "รีวิว Coach Ai" (รายงานคำตอบที่ผู้ใช้กดไม่ถูกใจ), "ข้อความติดต่อ" (กล่องจดหมายจากหน้า /contact พร้อม badge จำนวนข้อความใหม่), "ประกาศ" (สร้าง/กำหนดเวลา/เผยแพร่ประกาศที่แสดงบนหน้าเว็บ), "ผู้สนับสนุน" (เพิ่ม/กำหนดเวลา/เผยแพร่ผู้สนับสนุนที่แสดงท้ายหน้าแรก), "บำรุงรักษา" (ตั้งเวลาปิดเว็บทั้งหมดแบบช่วงเวลา พร้อมดูตัวอย่างหน้าปรับปรุง), "ฐานข้อมูลเกม" (ไอเทม/รูน/สกิลชาเลนเจอร์/พลังแฝง พร้อมสถานะการยืนยัน), "บิลด์" (เลือกฮีโร่/บิลด์ครั้งเดียว แล้วแก้ข้อมูลบิลด์/ไอเทม/รูน/สกิลชาเลนเจอร์/พลังแฝงในหน้าเดียว), "Combo" (เพิ่ม Combo แนะนำ / ตั้ง Combo ของ Community เป็นแนะนำ / ซ่อน / แก้ / ลบ), "Community" (ซ่อน/ลบถาวร Community Draft, Community Tier List และ Item Build ที่ผู้ใช้เผยแพร่), "แก้ไขข้อมูล" (แท็บที่เหลือ) และ "นำเข้าข้อมูล" (สถิติแรงก์ / ปรับสมดุล / สกิล — ดึงจากเกมโดยตรงหรือเลือกไฟล์ JSON)
@@ -75,7 +75,7 @@ export function AdminHub() {
               role="tab"
               aria-selected={mode === k}
               onClick={() => setMode(k)}
-              className={`min-h-[44px] flex-1 shrink-0 whitespace-nowrap rounded-md px-3 text-xs transition sm:text-sm ${
+              className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-md px-3 text-xs transition sm:text-sm ${
                 mode === k ? "bg-accent font-medium text-accent-fg" : "text-text-muted hover:text-text"
               }`}
             >
