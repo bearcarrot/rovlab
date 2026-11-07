@@ -1,6 +1,6 @@
 -- นำเข้าสถิติ: ไม่ทับ tier ของแถวเดิม (แอดมินจัดเทียร์เอง) และไม่ทำลาย lane_tip ของเคาน์เตอร์
 -- แถวใหม่ยังได้ tier เริ่มต้นจาก win rate เพราะคอลัมน์ tier เป็น NOT NULL
--- (ถูก apply กับฐานข้อมูลจริงแล้ว เก็บไฟล์นี้ไว้ให้ repo ตรงกับ DB)
+-- อนุญาตให้ import ทับ/ลบเฉพาะ Counter ที่ reason เป็น marker อัตโนมัติเท่านั้น
 create or replace function public.admin_import_rank_list(p_patch uuid, p_rank text, p_rows jsonb, p_counters boolean default false)
 returns jsonb
 language plpgsql
@@ -65,7 +65,7 @@ begin
     join public.heroes w on w.hero_id = p.target
     join public.heroes v on v.hero_id = p.lost_to_target;
 
-    -- อัปเดตเฉพาะแถวที่ระบบสร้างจากสถิติ (คง lane_tip) แถวที่แอดมินเขียนเองไม่แตะ
+    -- อัปเดตเฉพาะแถวอัตโนมัติ (คง lane_tip); reason ที่แอดมินกำหนดเองจะไม่ถูกแตะ
     with ins as (
       insert into public.hero_counters (hero_id, counter_hero_id, strength, reason)
       select pr.victim, pr.winner,
