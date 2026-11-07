@@ -1,0 +1,139 @@
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { ScrollText, Search } from "lucide-react";
+import { useAsync } from "@/hooks/useAsync";
+import { useDocumentMeta } from "@/hooks/useDocumentMeta";
+import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { getHeroes } from "@/services/heroes";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { HeroIcon } from "@/components/HeroIcon";
+import { Skeleton } from "@/components/layout/Skeleton";
+import { ErrorState } from "@/components/layout/ErrorState";
+import { EmptyState } from "@/components/layout/EmptyState";
+import { BalanceIcon, BALANCE_TEXT_CLASS } from "@/features/balance/BalanceIcon";
+import { BALANCE_LABEL, type BalanceKind } from "@/services/balance";
+
+type Row = {
+  id: string;
+  hero_id: string;
+  kind: BalanceKind;
+  tag: string | null;
+  reason: string | null;
+  skill_changes: { slot: string; name?: string; content: string }[] | null;
+  changed_at: string;
+  patches: { code: string } | null;
+};
+
+type PatchGroup = { code: string; rows: (Row & { hero: Awaited<ReturnType<typeof getHeroes>>[number] | null })[] };
+
+async function loadPatchNotes(): Promise<PatchGroup[]> {
+  if (!isSupabaseConfigured) return [];
+  const [{ data, error }, heroes] = await Promise.all([
+    supabase.from("hero_balance_changes")
+      .select("id, hero_id, kind, tag, reason, skill_changes, changed_at, patches(code)")
+      .order("changed_at", { ascending: false })
+      .limit(250),
+    getHeroes(),
+  ]);
+  if (error) throw new Error(error.message);
+  const byId = new Map(heroes.map((hero) => [hero.id, hero]));
+  const groups = new Map<string, PatchGroup>();
+  for (const raw of (data ?? []) as unknown as Row[]) {
+    const code = raw.patches?.code || "ไม่ระบุแพตช์";
+    if (!groups.has(code)) groups.set(code, { code, rows: [] });
+    groups.get(code)!.rows.push({ ...raw, hero: byId.get(raw.hero_id) ?? null });
+  }
+  return Array.from(groups.values());
+}
+
+const dateLabel = (value: string) => new Date(value + "T00:00:00").toLocaleDateString("th-TH", {
+  day: "numeric", month: "short", year: "numeric",
+});
+
+export function PatchNotes() {
+  const [query, setQuery] = useState("");
+  const notes = useAsync(() => loadPatchNotes(), []);
+  useDocumentMeta({
+    title: "Patch Notes — ประวัติการอัปเดต RoV | RoV LAB",
+    description: "รวมประวัติการปรับสมดุลฮีโร่ของ RoV แยกตามแพตช์ พร้อมรายละเอียด Buff, Nerf, Adjust และ Rework",
+    path: "/patch-notes",
+    breadcrumbs: [{ name: "หน้าแรก", path: "/" }, { name: "Patch Notes", path: "/patch-notes" }],
+  });
+
+  const groups = useMemo(() => {
+    if (notes.status !== "success") return [];
+    const q = query.trim().toLowerCase();
+    if (!q) return notes.data;
+    return notes.data.map((group) => ({
+      ...group,
+      rows: group.rows.filter(({ hero, kind, reason, tag }) =>
+        [group.code, hero?.name, hero?.nameTh, kind, reason, tag].some((v) => String(v ?? "").toLowerCase().includes(q))
+      ),
+    })).filter((group) => group.rows.length > 0);
+  }, [notes, query]);
+
+  return (
+    <div className="space-y-5 pb-4">
+      <div>
+        <h1 className="flex items-center gap-2 font-display text-2xl font-semibold"><ScrollText className="h-6 w-6 text-accent" />Patch Notes</h1>
+        <p className="mt-1 text-sm text-text-muted">ประวัติการปรับสมดุลฮีโร่ แยกตามแพตช์</p>
+      </div>
+      <label className="flex h-11 items-center gap-2 rounded-lg border border-border bg-bg-surface px-3">
+        <Search className="h-4 w-4 text-text-faint" />
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ค้นหาแพตช์หรือฮีโร่..." className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
+      </label>
+      {notes.status === "loading" ? <Skeleton className="h-48" /> : null}
+      {notes.status === "error" ? <ErrorState message={notes.message} onRetry={notes.refetch} /> : null}
+      {notes.status === "success" && groups.length === 0 ? (
+        <EmptyState icon={ScrollText} title="ยังไม่พบประวัติแพตช์" description="เมื่อมีการนำเข้าข้อมูลปรับสมดุล รายการจะแสดงที่นี่" />
+      ) : null}
+      {notes.status === "success" && groups.map((group) => {
+        const counts = group.rows.reduce((acc, row) => {
+          acc[row.kind] = (acc[row.kind] ?? 0) + 1;
+          return acc;
+        }, {} as Partial<Record<BalanceKind, number>>);
+        return (
+          <Card key={group.code}>
+            <CardHeader>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <CardTitle>Patch {group.code}</CardTitle>
+                <span className="text-xs text-text-faint">{group.rows.length} รายการ</span>
+              </div>
+              <div className="flex flex-wrap gap-3 text-xs">
+                {(["buff", "nerf", "adjust", "rework"] as BalanceKind[]).filter((kind) => counts[kind]).map((kind) => (
+                  <span key={kind} className={BALANCE_TEXT_CLASS[kind]}>{BALANCE_LABEL[kind]} {counts[kind]}</span>
+                ))}
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {group.rows.map((row) => (
+                <article key={row.id} className="flex gap-3 border-t border-border pt-3 first:border-0 first:pt-0">
+                  {row.hero ? (
+                    <Link to={`/heroes/${row.hero.slug}`} className="h-12 w-12 shrink-0">
+                      <HeroIcon icon={row.hero.icon} name={row.hero.name} className="h-12 w-12 rounded-lg" />
+                    </Link>
+                  ) : <div className="h-12 w-12 shrink-0 rounded-lg bg-bg-raised" />}
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {row.hero ? <Link to={`/heroes/${row.hero.slug}`} className="font-medium hover:text-accent">{row.hero.name}</Link> : <span className="font-medium">ฮีโร่</span>}
+                      <span className={`inline-flex items-center gap-1 text-xs ${BALANCE_TEXT_CLASS[row.kind]}`}><BalanceIcon kind={row.kind} className="h-3.5 w-3.5" />{BALANCE_LABEL[row.kind]}</span>
+                      <span className="text-xs text-text-faint">{dateLabel(row.changed_at)}</span>
+                    </div>
+                    {row.reason && <p className="text-sm text-text-muted">{row.reason}</p>}
+                    {(row.skill_changes ?? []).map((skill, index) => (
+                      <div key={index} className="rounded-lg bg-bg-raised p-2 text-sm">
+                        <p className="text-xs text-text-faint">{skill.slot}{skill.name ? ` · ${skill.name}` : ""}</p>
+                        <p className="break-words">{skill.content}</p>
+                      </div>
+                    ))}
+                  </div>
+                </article>
+              ))}
+            </CardContent>
+          </Card>
+        );
+      })}
+      {notes.status === "success" && notes.data.length >= 250 ? <p className="text-center text-xs text-text-faint">แสดง 250 รายการล่าสุด</p> : null}
+    </div>
+  );
+}
