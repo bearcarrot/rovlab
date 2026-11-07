@@ -100,6 +100,7 @@ export function PatchNotes() {
           return acc;
         }, {} as Partial<Record<BalanceKind, number>>);
         const latestDate = group.rows[0]?.changed_at;
+        const heroRows = Array.from(new Map(group.rows.filter((row) => row.hero).map((row) => [row.hero_id, row])).values());
         return (
           <Card key={group.code} className="overflow-hidden">
             <div className="p-4">
@@ -115,8 +116,13 @@ export function PatchNotes() {
                   type="button"
                   aria-expanded={expandedPatch === group.code}
                   onClick={() => {
-                    setExpandedPatch((current) => current === group.code ? null : group.code);
-                    setSelectedHeroId(null);
+                    if (expandedPatch === group.code) {
+                      setExpandedPatch(null);
+                      setSelectedHeroId(null);
+                    } else {
+                      setExpandedPatch(group.code);
+                      setSelectedHeroId(heroRows[0]?.hero_id ?? null);
+                    }
                   }}
                   className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-accent hover:bg-bg-raised"
                 >
@@ -132,7 +138,7 @@ export function PatchNotes() {
                 ))}
               </div>
               <div className="mt-3 flex flex-wrap gap-1.5">
-                {Array.from(new Map(group.rows.filter((row) => row.hero).map((row) => [row.hero_id, row])).values()).slice(0, 12).map((row) => (
+                {heroRows.slice(0, 12).map((row) => (
                   <button
                     key={row.hero_id}
                     type="button"
@@ -151,7 +157,7 @@ export function PatchNotes() {
                     </span>
                   </button>
                 ))}
-                {new Set(group.rows.map((row) => row.hero_id)).size > 12 && <span className="flex h-9 items-center px-2 text-xs text-text-faint">+{new Set(group.rows.map((row) => row.hero_id)).size - 12}</span>}
+                {heroRows.length > 12 && <span className="flex h-9 items-center px-2 text-xs text-text-faint">+{heroRows.length - 12}</span>}
               </div>
               <p className="mt-2 text-xs text-text-faint">แตะไอคอนฮีโร่เพื่อดูรายละเอียดของตัวนั้น</p>
             </div>
