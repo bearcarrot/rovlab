@@ -5,7 +5,7 @@ import { useAsync } from "@/hooks/useAsync";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { getHeroes } from "@/services/heroes";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { HeroIcon } from "@/components/HeroIcon";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
