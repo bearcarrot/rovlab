@@ -86,10 +86,11 @@ begin
   )
   select
     hs.hero_id,
-    row_number() over (order by hs.win_rate desc, hs.hero_id) as win_rank,
-    row_number() over (order by hs.pick_rate desc, hs.hero_id) as pick_rank,
-    row_number() over (order by hs.ban_rate desc, hs.hero_id) as ban_rank
+    row_number() over (order by hs.win_rate desc, h.name asc, hs.hero_id) as win_rank,
+    row_number() over (order by hs.pick_rate desc, h.name asc, hs.hero_id) as pick_rank,
+    row_number() over (order by hs.ban_rate desc, h.name asc, hs.hero_id) as ban_rank
   from public.hero_stats hs
+  join public.heroes h on h.id = hs.hero_id
   join source_patch sp on sp.id = hs.patch_id
   where hs.rank_tier = p_rank;
 
