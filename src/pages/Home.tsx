@@ -98,7 +98,10 @@ export function Home() {
   const curatedLoading = curated.status === "loading";
 
   const meta = useMemo(() => {
-    if (!data) return { topWinRate: [], topPickRate: [], mostBanned: [], patch: null };
+    if (!data) return {
+      topWinRate: [], topPickRate: [], mostBanned: [], patch: null,
+      hasWinRateBaseline: false, hasPickRateBaseline: false, hasBanRateBaseline: false,
+    };
     const withStats = data.filter((h) => h.stat.hasStats);
     const top = (key: "winRate" | "pickRate" | "banRate") =>
       [...withStats].sort((a, b) => b.stat[key] - a.stat[key]).slice(0, SNAPSHOT_SIZE);
@@ -108,6 +111,9 @@ export function Home() {
       topPickRate: top("pickRate"),
       mostBanned: top("banRate"),
       patch: ref && !PLACEHOLDER_PATCHES.has(ref.patch) ? ref.patch : null,
+      hasWinRateBaseline: withStats.some((h) => h.stat.previousWinRateRank != null),
+      hasPickRateBaseline: withStats.some((h) => h.stat.previousPickRateRank != null),
+      hasBanRateBaseline: withStats.some((h) => h.stat.previousBanRateRank != null),
     };
   }, [data]);
 
@@ -257,6 +263,7 @@ export function Home() {
             heroes={meta.topWinRate}
             metric="winRate"
             tone="success"
+            hasRankBaseline={meta.hasWinRateBaseline}
           />
           <StatSnapshot
             title="Pick Rate สูงสุด"
@@ -264,6 +271,7 @@ export function Home() {
             state={heroes}
             heroes={meta.topPickRate}
             metric="pickRate"
+            hasRankBaseline={meta.hasPickRateBaseline}
           />
           <StatSnapshot
             title="Ban Rate สูงสุด"
@@ -273,6 +281,7 @@ export function Home() {
             heroes={meta.mostBanned}
             metric="banRate"
             tone="danger"
+            hasRankBaseline={meta.hasBanRateBaseline}
           />
         </div>
         {heroes.status === "success" && meta.topWinRate.length > 0 && (
@@ -634,6 +643,7 @@ function StatSnapshot({
   heroes,
   metric,
   tone = "default",
+  hasRankBaseline,
 }: {
   title: string;
   icon: IconType;
@@ -642,6 +652,7 @@ function StatSnapshot({
   heroes: HeroSummary[];
   metric: "winRate" | "pickRate" | "banRate";
   tone?: StatTone;
+  hasRankBaseline: boolean;
 }) {
   return (
     <div
@@ -673,9 +684,25 @@ function StatSnapshot({
       )}
       {state.status === "success" && heroes.length > 0 && (
         <div className="grid gap-2">
-          {heroes.map((h, i) => (
-            <StatBarRow key={h.id} hero={h} metric={h.stat[metric]} tone={tone} rank={i + 1} />
-          ))}
+          {heroes.map((h, i) => {
+            const previousRank =
+              metric === "winRate"
+                ? h.stat.previousWinRateRank
+                : metric === "pickRate"
+                  ? h.stat.previousPickRateRank
+                  : h.stat.previousBanRateRank;
+            return (
+              <StatBarRow
+                key={h.id}
+                hero={h}
+                metric={h.stat[metric]}
+                tone={tone}
+                rank={i + 1}
+                previousRank={previousRank}
+                showNew={hasRankBaseline && previousRank == null}
+              />
+            );
+          })}
         </div>
       )}
     </div>
