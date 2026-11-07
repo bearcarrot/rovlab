@@ -102,15 +102,7 @@ export function PatchNotes() {
         const latestDate = group.rows[0]?.changed_at;
         return (
           <Card key={group.code} className="overflow-hidden">
-            <button
-              type="button"
-              aria-expanded={expandedPatch === group.code}
-              onClick={() => {
-                setExpandedPatch((current) => current === group.code ? null : group.code);
-                setSelectedHeroId(null);
-              }}
-              className="w-full p-4 text-left transition-colors hover:bg-bg-raised/50"
-            >
+            <div className="p-4">
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
@@ -119,10 +111,18 @@ export function PatchNotes() {
                   </div>
                   {latestDate && <p className="mt-0.5 text-xs text-text-faint">อัปเดต {dateLabel(latestDate)}</p>}
                 </div>
-                <span className="flex shrink-0 items-center gap-1 text-xs font-medium text-accent">
+                <button
+                  type="button"
+                  aria-expanded={expandedPatch === group.code}
+                  onClick={() => {
+                    setExpandedPatch((current) => current === group.code ? null : group.code);
+                    setSelectedHeroId(null);
+                  }}
+                  className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-accent hover:bg-bg-raised"
+                >
                   {expandedPatch === group.code ? "ย่อ" : "ดูรายละเอียด"}
                   <ChevronDown className={`h-4 w-4 transition-transform ${expandedPatch === group.code ? "rotate-180" : ""}`} />
-                </span>
+                </button>
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 {(["buff", "nerf", "adjust", "rework"] as BalanceKind[]).filter((kind) => counts[kind]).map((kind) => (
@@ -132,37 +132,33 @@ export function PatchNotes() {
                 ))}
               </div>
               <div className="mt-3 flex flex-wrap gap-1.5">
-                {group.rows.slice(0, 12).map((row) => row.hero ? (
-                  <span key={row.id} title={row.hero.name} className="relative">
-                    <HeroIcon icon={row.hero.icon} name={row.hero.name} className="h-9 w-9 rounded-md" />
+                {Array.from(new Map(group.rows.filter((row) => row.hero).map((row) => [row.hero_id, row])).values()).slice(0, 12).map((row) => (
+                  <button
+                    key={row.hero_id}
+                    type="button"
+                    title={row.hero!.name}
+                    aria-label={`ดูการปรับสมดุล ${row.hero!.name}`}
+                    aria-pressed={expandedPatch === group.code && selectedHeroId === row.hero_id}
+                    onClick={() => {
+                      setExpandedPatch(group.code);
+                      setSelectedHeroId(row.hero_id);
+                    }}
+                    className={`relative rounded-md transition-all hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${expandedPatch === group.code && selectedHeroId === row.hero_id ? "ring-2 ring-accent ring-offset-2 ring-offset-bg-surface" : ""}`}
+                  >
+                    <HeroIcon icon={row.hero!.icon} name={row.hero!.name} className="h-9 w-9 rounded-md" />
                     <span className={`absolute -right-0.5 -top-0.5 rounded-full bg-bg-surface p-0.5 ${BALANCE_TEXT_CLASS[row.kind]}`}>
                       <BalanceIcon kind={row.kind} className="h-3 w-3" />
                     </span>
-                  </span>
-                ) : null)}
-                {group.rows.length > 12 && <span className="flex h-9 items-center px-2 text-xs text-text-faint">+{group.rows.length - 12}</span>}
+                  </button>
+                ))}
+                {new Set(group.rows.map((row) => row.hero_id)).size > 12 && <span className="flex h-9 items-center px-2 text-xs text-text-faint">+{new Set(group.rows.map((row) => row.hero_id)).size - 12}</span>}
               </div>
-            </button>
-            {expandedPatch === group.code && (
+              <p className="mt-2 text-xs text-text-faint">แตะไอคอนฮีโร่เพื่อดูรายละเอียดของตัวนั้น</p>
+            </div>
+            {expandedPatch === group.code && selectedHeroId && (
               <CardContent className="space-y-3 border-t border-border pt-4">
-                <div className="flex flex-wrap gap-2">
-                  {Array.from(new Map(group.rows.filter((row) => row.hero).map((row) => [row.hero_id, row])).values()).map((row) => (
-                    <button
-                      key={row.hero_id}
-                      type="button"
-                      onClick={() => setSelectedHeroId(row.hero_id)}
-                      aria-pressed={selectedHeroId === row.hero_id}
-                      className={`flex items-center gap-2 rounded-lg border px-2 py-1.5 text-xs transition-colors ${selectedHeroId === row.hero_id ? "border-accent bg-accent/10 text-text" : "border-border text-text-muted hover:bg-bg-raised"}`}
-                    >
-                      <HeroIcon icon={row.hero!.icon} name={row.hero!.name} className="h-7 w-7 rounded-md" />
-                      {row.hero!.name}
-                    </button>
-                  ))}
-                </div>
-                {!selectedHeroId ? (
-                  <p className="py-3 text-center text-sm text-text-faint">เลือกฮีโร่เพื่อดูรายละเอียดการปรับสมดุล</p>
-                ) : group.rows.filter((row) => row.hero_id === selectedHeroId).map((row) => (
-                  <article key={row.id} className="space-y-2 border-t border-border pt-3 first:border-0 first:pt-0">
+                {group.rows.filter((row) => row.hero_id === selectedHeroId).map((row) => (
+                  <article key={row.id} className="space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
                       {row.hero && <Link to={`/heroes/${row.hero.slug}`} className="font-medium hover:text-accent">{row.hero.name}</Link>}
                       <span className={`inline-flex items-center gap-1 text-xs font-medium ${BALANCE_TEXT_CLASS[row.kind]}`}><BalanceIcon kind={row.kind} className="h-3.5 w-3.5" />{BALANCE_LABEL[row.kind]}</span>
