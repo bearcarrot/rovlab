@@ -170,7 +170,7 @@ export function DraftAssistant() {
   // โหมดแรงค์ (Single Game แบบ Ranked): แบนทีมละ 5 (รวม 10) แล้วเลือก 1-2-2-2-2-1 — แยกจากโหมดการแข่งขัน ไม่แตะ series/competitive.ts
   // เก็บแค่ธง UI (sessionStorage เหมือน session) ไม่เปลี่ยนรูปแบบข้อมูลที่บันทึก: ใช้ได้เฉพาะเมื่อ series เป็น single เท่านั้น
   // จึงไม่มีทางตีความ Draft การแข่งขัน (BO3/5/7) ที่โหลดมาเป็นแรงค์โดยไม่ตั้งใจ
-  const [rankOn, setRankOn] = usePersistedState<boolean>("rovlab:draft:rank", false);
+  const [rankOn, setRankOn] = usePersistedState<boolean>("rovlab:draft:rank:v2", true);
   const rank = rankOn && ds.series.format === "single";
   // แรงค์ไม่ใช้โหมดจับเวลาการแข่งขัน
   useEffect(() => {
