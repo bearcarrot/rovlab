@@ -21,6 +21,8 @@ export function StatBarRow({
   tone = "default",
   rank,
   balanceKind,
+  previousRank,
+  showNew = false,
 }: {
   hero: HeroSummary;
   metric: number;
@@ -29,6 +31,10 @@ export function StatBarRow({
   rank?: number;
   /** หน้าที่โหลด recent balance ไว้แล้วส่ง kind (หรือ null = ไม่มี) มาให้ แถวจะไม่สร้าง hook ของตัวเอง; ไม่ส่ง (undefined) = แถวโหลดเอง */
   balanceKind?: BalanceKind | null;
+  /** อันดับเดิมจากการนำเข้าครั้งก่อน; null = ไม่มีฮีโร่นี้ในชุดเดิม */
+  previousRank?: number | null;
+  /** แสดง NEW เฉพาะเมื่อมี baseline การนำเข้าครั้งก่อนแล้ว */
+  showNew?: boolean;
 }) {
   const pct = Math.min(100, Math.max(0, metric));
   const styles = TONE_STYLES[tone];
@@ -60,7 +66,39 @@ export function StatBarRow({
       </div>
       <div className="min-w-0 flex-1">
         <div className="mb-1 flex items-center justify-between gap-2">
-          <p className="truncate text-sm font-medium">{hero.nameTh}</p>
+          <div className="flex min-w-0 items-center gap-1.5">
+            <p className="truncate text-sm font-medium">{hero.nameTh}</p>
+            {rank !== undefined && previousRank != null && (
+              <span
+                className={cn(
+                  "shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold leading-none tabular-nums",
+                  previousRank > rank
+                    ? "bg-win/15 text-win"
+                    : previousRank < rank
+                      ? "bg-loss/15 text-loss-fg"
+                      : "bg-bg-raised text-text-faint"
+                )}
+                aria-label={
+                  previousRank > rank
+                    ? `ขึ้น ${previousRank - rank} อันดับ`
+                    : previousRank < rank
+                      ? `ลง ${rank - previousRank} อันดับ`
+                      : "คงที่"
+                }
+              >
+                {previousRank > rank
+                  ? `↑ ${previousRank - rank}`
+                  : previousRank < rank
+                    ? `↓ ${rank - previousRank}`
+                    : "—"}
+              </span>
+            )}
+            {showNew && previousRank == null && (
+              <span className="shrink-0 rounded bg-accent/15 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-accent">
+                NEW
+              </span>
+            )}
+          </div>
           <p className={cn("shrink-0 text-xs", styles.text)}>{metric.toFixed(1)}%</p>
         </div>
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-bg-raised">
