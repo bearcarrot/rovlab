@@ -643,7 +643,9 @@ export function Editor({
 
   // เตือนเมื่อปิด/รีเฟรชหน้า ขณะที่ยังมีข้อมูลแก้ไขค้างอยู่หรือกำลังบันทึก
   useEffect(() => {
-    const hasPending = savingFields.size > 0 || rows.some(hasUnsavedChanges);
+    const hasPending = savingFields.size > 0 || rows.some((row) =>
+      cfg.cols.some((c) => norm(c, row[c.k]) !== norm(c, orig.current[row.id]?.[c.k]))
+    );
     if (!hasPending) return;
     const warnBeforeLeave = (event: BeforeUnloadEvent) => {
       event.preventDefault();
@@ -1177,7 +1179,8 @@ export function Editor({
                   {hasUnsavedChanges(row) && !isSavingRow(row.id) && (
                     <p role="status" className="text-xs text-loss">มีการแก้ไขที่ยังไม่ได้บันทึกสำเร็จ</p>
                   )}
-                  <div className={fieldGrid}>
+                  <fieldset disabled={isSavingRow(row.id)} className="min-w-0">
+                    <div className={fieldGrid}>
                     {cfg.cols.map((c) => (
                       <Field key={c.k} label={c.label ?? c.k} className={fieldSpan(c)}>
                         <Cell
@@ -1191,7 +1194,8 @@ export function Editor({
                         />
                       </Field>
                     ))}
-                  </div>
+                    </div>
+                  </fieldset>
 
                   {!cfg.noDelete && (
                     <div className="border-t border-border pt-4">
