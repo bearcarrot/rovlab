@@ -10,7 +10,7 @@ import type { DraftSessionApi } from "./useDraftSession";
 
 type RecCtx = NonNullable<Parameters<typeof recommendPicks>[2]>;
 
-const SUGGEST_COUNT = 3;
+const SUGGEST_COUNT = 5;
 
 interface Input {
   ds: DraftSessionApi;

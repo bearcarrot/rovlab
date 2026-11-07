@@ -55,19 +55,22 @@ export function BanRow({
         แบน
       </button>
       {suggestions && suggestions.length > 0 && (
-        <div className="flex basis-full items-center gap-2 pt-1">
-          {suggestions.map((h) => (
-            <button
-              key={h.slug}
-              type="button"
-              title={h.nameTh}
-              aria-label={`แบน ${h.nameTh}`}
-              onClick={() => onSuggestionPick?.(h.slug)}
-              className="overflow-hidden rounded-lg border border-border hover:border-accent/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-            >
-              <HeroIcon icon={h.icon} name={h.nameTh} className="h-11 w-11" />
-            </button>
-          ))}
+        <div className="basis-full space-y-1.5 pt-1">
+          <p className="text-xs text-text-muted">แนะนำตัวน่าแบน (แตะเพื่อแบน)</p>
+          <div className="flex flex-wrap items-center gap-2">
+            {suggestions.map((h) => (
+              <button
+                key={h.slug}
+                type="button"
+                title={h.nameTh}
+                aria-label={`แบน ${h.nameTh}`}
+                onClick={() => onSuggestionPick?.(h.slug)}
+                className="overflow-hidden rounded-lg border border-border hover:border-accent/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                <HeroIcon icon={h.icon} name={h.nameTh} className="h-11 w-11" />
+              </button>
+            ))}
+          </div>
         </div>
       )}
     </div>
