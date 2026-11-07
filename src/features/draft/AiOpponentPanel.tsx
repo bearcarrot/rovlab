@@ -46,7 +46,7 @@ interface LastMove {
  * selected rank bucket's stats, draft relations, kits): no extra requests. The decision runs once per AI turn.
  */
 export function AiOpponentPanel(props: Props) {
-  const { compOn, first, turn, ds, forfeited, epoch, suggestBanTurn } = props;
+  const { compOn, first, turn, ds, bySlug, forfeited, epoch, suggestBanTurn } = props;
   const [aiOn, setAiOn] = usePersistedState<boolean>("rovlab:draft:ai-opponent", false);
   const rank = useRank();
   const toast = useToast();
