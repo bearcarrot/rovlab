@@ -1,7 +1,6 @@
 import { NavLink } from "react-router-dom";
 import {
   Home,
-  GitCompareArrows,
   Swords,
   Scale,
   NotebookPen,
@@ -25,48 +24,41 @@ import { useAdminContactCount } from "@/features/auth/useAdminContactCount";
 type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean };
 type NavGroup = { label: string; items: NavItem[] };
 
-// ลำดับเมนูใช้ชุดเดียวกับ MobileDrawer และการ์ดทางลัดในหน้า Home:
-// Draft Assistant → Tier List → Counter Pick → Combo → Matchup → ฮีโร่ทั้งหมด → Item Build → คลังข้อมูลเกม → สถิติ → วิเคราะห์เกม → คู่มือ → รายการโปรด
 const NAV_GROUPS: NavGroup[] = [
   {
-    label: "หลัก",
+    label: "หน้าหลัก",
     items: [{ to: "/", label: "หน้าแรก", icon: Home, end: true }],
   },
   {
-    label: "ดราฟต์",
-    items: [{ to: "/draft", label: "Draft Assistant", icon: NotebookPen }],
-  },
-  {
-    label: "ฮีโร่",
+    label: "เครื่องมือการแข่งขัน",
     items: [
+      { to: "/draft", label: "Draft Assistant", icon: NotebookPen },
       { to: "/tier-list", label: "Tier List", icon: ListOrdered },
       { to: "/counter-pick", label: "Counter Pick", icon: Swords },
       { to: "/combo", label: "Combo", icon: Handshake },
       { to: "/matchup", label: "Matchup", icon: Scale },
-      { to: "/heroes", label: "ฮีโร่ทั้งหมด", icon: HeroHelmetIcon },
     ],
   },
   {
-    label: "บิลด์ & ข้อมูลเกม",
+    label: "ข้อมูลเกม",
     items: [
+      { to: "/heroes", label: "ฮีโร่ทั้งหมด", icon: HeroHelmetIcon },
       { to: "/build", label: "Item Build", icon: Hammer },
       { to: "/game-data", label: "คลังข้อมูลเกม", icon: Library },
       { to: "/patch-notes", label: "Patch Notes", icon: ScrollText },
     ],
   },
   {
-    label: "สถิติ & วิเคราะห์",
+    label: "วิเคราะห์และเรียนรู้",
     items: [
       { to: "/stats", label: "สถิติ", icon: BarChart3 },
       { to: "/matches", label: "วิเคราะห์เกม", icon: ClipboardList },
+      { to: "/learn", label: "คู่มือ", icon: BookOpen },
     ],
   },
   {
-    label: "เรียนรู้",
-    items: [
-      { to: "/learn", label: "คู่มือ", icon: BookOpen },
-      { to: "/favorites", label: "รายการโปรด", icon: Heart },
-    ],
+    label: "ของฉัน",
+    items: [{ to: "/favorites", label: "รายการโปรด", icon: Heart }],
   },
 ];
 
@@ -75,10 +67,10 @@ const ADMIN_ITEM: NavItem = { to: "/admin", label: "แอดมิน", icon: S
 export function Sidebar() {
   const { isAdmin } = useIsAdmin();
   const contactNew = useAdminContactCount();
-  // แอดมินเห็นเมนูแอดมินอยู่ใต้รายการโปรด
-  const groups = NAV_GROUPS.map((g) =>
-    isAdmin && g.label === "เรียนรู้" ? { ...g, items: [...g.items, ADMIN_ITEM] } : g
-  );
+
+  const groups = isAdmin
+    ? [...NAV_GROUPS, { label: "จัดการระบบ", items: [ADMIN_ITEM] }]
+    : NAV_GROUPS;
 
   return (
     <aside className="hidden w-60 shrink-0 border-r border-border bg-bg-surface lg:flex lg:flex-col">
@@ -87,9 +79,9 @@ export function Sidebar() {
         <img src="/v1/logo-64.webp" alt="RoV LAB" width={36} height={36} className="h-9 w-9 shrink-0" />
         <span className="font-display text-lg font-semibold tracking-tight">RoV LAB</span>
       </div>
-      <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-6">
+      <nav aria-label="เมนูหลัก" className="flex-1 space-y-5 overflow-y-auto px-3 pb-6">
         {groups.map((group) => (
-          <div key={group.label}>
+          <section key={group.label}>
             <p className="px-2 pb-1.5 text-xs font-medium text-text-faint">{group.label}</p>
             <ul className="space-y-0.5">
               {group.items.map(({ to, label, icon: Icon, end }) => (
@@ -121,7 +113,7 @@ export function Sidebar() {
                 </li>
               ))}
             </ul>
-          </div>
+          </section>
         ))}
       </nav>
     </aside>
