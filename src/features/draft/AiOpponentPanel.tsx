@@ -1,6 +1,5 @@
 import { useRef, useState } from "react";
-import { Bot, ShieldBan } from "lucide-react";
-import { HeroIcon } from "@/components/HeroIcon";
+import { Bot } from "lucide-react";
 import { Switch } from "@/features/community/Switch";
 import { useToast } from "@/components/ui/toast";
 import { usePersistedState } from "@/hooks/usePersistedState";
@@ -30,7 +29,6 @@ interface Props {
   forfeited: { mine: number; enemy: number } | undefined;
   /** Page `epoch`: changes when a draft is started/loaded. */
   epoch: number;
-  suggestBanTurn: { phase: 1 | 3 } | null;
 }
 
 /** การเคลื่อนไหวล่าสุดของ AI + เหตุผล (ข้อความจาก decide().reason) — ผูกกับ epoch เพื่อไม่ให้ค้างข้ามดราฟต์ */
@@ -46,12 +44,11 @@ interface LastMove {
  * selected rank bucket's stats, draft relations, kits): no extra requests. The decision runs once per AI turn.
  */
 export function AiOpponentPanel(props: Props) {
-  const { compOn, first, turn, ds, bySlug, forfeited, epoch, suggestBanTurn } = props;
+  const { compOn, first, turn, ds, forfeited, epoch } = props;
   const [aiOn, setAiOn] = usePersistedState<boolean>("rovlab:draft:ai-opponent", false);
   const rank = useRank();
   const toast = useToast();
   const [lastMove, setLastMove] = useState<LastMove | null>(null);
-  const [banSuggestions, setBanSuggestions] = useState<{ epoch: number; phase: 1 | 3; key: string; rows: NonNullable<NonNullable<ReturnType<typeof decide>>["alternatives"]> } | null>(null);
   // true = AI หา hero ไม่ได้ในตาล่าสุด → แสดงปุ่มลองใหม่ (ล้างเมื่อ AI ตัดสินใจสำเร็จ)
   const [failed, setFailed] = useState(false);
   // the hook calls act() from a timer: always read the newest props / rank, never a render-time closure
@@ -59,51 +56,6 @@ export function AiOpponentPanel(props: Props) {
   latest.current = props;
   const rankRef = useRef(rank);
   rankRef.current = rank;
-  const currentDraftKey = [ds.game.mine.bans.join(","), ds.game.enemy.bans.join(","), ds.game.mine.picks.join(","), ds.game.enemy.picks.join(",")].join("|");
-
-  const suggestBans = () => {
-    const p = latest.current;
-    const target = p.suggestBanTurn;
-    if (!target) return;
-    const s = p.ds;
-    const game = s.game;
-    const slots = (team: TeamKey) => game[team].picks.map((slug) => (slug ? p.bySlug.get(slug) ?? null : null));
-    const pool = { heroes: p.heroes, series: s.series, gameNumber: s.gameNumber };
-    const rel = indexRelations(p.relations);
-    const d = decide(
-      {
-        kind: "ban", phase: target.phase,
-        me: slots("enemy"), foe: slots("mine"),
-        pool: getAvailableHeroes({ ...pool, team: "enemy" }),
-        foePool: getAvailableHeroes({ ...pool, team: "mine" }),
-        foeBans: game.mine.bans.map((slug) => p.bySlug.get(slug)).filter((h): h is HeroSummary => !!h),
-        minMatches: aiMinMatches(rankRef.current), banAlternatives: 3,
-      },
-      {
-        recommend: (team, candidates, ctx) => recommendPicks(team, candidates, {
-          enemyTeam: ctx.enemyTeam, relations: p.relations, kits: p.kits, limit: ctx.limit, opponentPool: ctx.opponentPool,
-        }),
-        lanesOf: heroLanes,
-        counterLevel: (victim, counter) => rel.counterOf.get(`${victim.id}>${counter.id}`)?.strength ?? null,
-        hasSynergy: (a, b) => rel.synergy.has(`${a.id}|${b.id}`),
-      }
-    );
-    if (!d?.alternatives?.length) {
-      setBanSuggestions(null);
-      toast.error("ยังไม่มีฮีโร่ที่แนะนำให้แบน");
-      return;
-    }
-    setBanSuggestions({ epoch: p.epoch, phase: target.phase, key: [game.mine.bans.join(","), game.enemy.bans.join(","), game.mine.picks.join(","), game.enemy.picks.join(",")].join("|"), rows: d.alternatives });
-  };
-
-  const applyBanSuggestion = (slug: string) => {
-    const p = latest.current;
-    if (!p.suggestBanTurn) return;
-    const legal = getAvailableHeroes({ heroes: p.heroes, series: p.ds.series, gameNumber: p.ds.gameNumber, team: "mine" });
-    if (!legal.some((h) => h.slug === slug)) return;
-    p.ds.addBan("mine", slug);
-    setBanSuggestions(null);
-  };
 
   const act = () => {
     const p = latest.current;
@@ -180,11 +132,6 @@ export function AiOpponentPanel(props: Props) {
     <div className="space-y-2 rounded-card border border-border bg-bg-surface p-3">
       <div className="flex flex-wrap items-center gap-3">
         <Switch checked={aiOn} onChange={setAiOn} label="AI คุมทีมศัตรู" />
-        {suggestBanTurn && (
-          <button type="button" onClick={suggestBans} className={btn}>
-            <ShieldBan className="mr-1.5 inline h-4 w-4" /> แนะนำ Ban
-          </button>
-        )}
         {aiOn && compOn && thinking && (
           <p role="status" className="flex items-center gap-1.5 text-sm text-text-muted">
             <Bot className="h-4 w-4 animate-pulse text-accent" />
@@ -205,30 +152,6 @@ export function AiOpponentPanel(props: Props) {
           </button>
         )}
       </div>
-      {banSuggestions?.epoch === epoch && banSuggestions.key === currentDraftKey && suggestBanTurn && (
-        <div className="space-y-2 border-t border-border pt-3">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-sm font-medium">ฮีโร่ที่แนะนำให้แบน</p>
-            <span className="text-xs text-text-faint">คำนวณจากข้อมูลที่โหลดอยู่</span>
-          </div>
-          <div className="grid gap-2 sm:grid-cols-3">
-            {banSuggestions.rows.map((row, index) => {
-              const hero = bySlug.get(row.slug);
-              if (!hero) return null;
-              return (
-                <button key={row.slug} type="button" onClick={() => applyBanSuggestion(row.slug)}
-                  className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-bg p-2 text-left hover:border-accent/50">
-                  <HeroIcon icon={hero.icon} name={hero.nameTh} className="h-10 w-10" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">{index + 1}. {hero.nameTh}</span>
-                    <span className="mt-0.5 block text-xs text-text-muted">{row.reason}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
       {aiOn && compOn && move && (
         <p role="status" className="text-sm text-text-muted">
           <span className="font-medium text-text">
