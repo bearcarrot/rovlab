@@ -12,6 +12,7 @@ import {
   ListOrdered,
   NotebookPen,
   Scale,
+  ScrollText,
   Sparkles,
   Swords,
   Trophy,
@@ -64,6 +65,7 @@ const TOOLS: { to: string; title: string; desc: string; icon: IconType }[] = [
   { to: "/heroes", title: "ฮีโร่ทั้งหมด", desc: "ค้นหาและกรองตาม Role / Lane ดูจุดแข็งจุดอ่อน", icon: HeroHelmetIcon },
   { to: "/build", title: "Item Build", desc: "เลือกฮีโร่เพื่อดูบิลด์แนะนำพร้อมเหตุผล", icon: Hammer },
   { to: "/game-data", title: "คลังข้อมูลเกม", desc: "รวมไอเทม รูน และข้อมูลเกมให้ค้นหาได้", icon: Library },
+  { to: "/patch-notes", title: "Patch Notes", desc: "ดูประวัติการปรับสมดุลฮีโร่ในแต่ละแพตช์", icon: ScrollText },
 ];
 
 const DRAFT_POINTS = [
