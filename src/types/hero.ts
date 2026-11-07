@@ -15,6 +15,10 @@ export interface HeroStatSnapshot {
   banRate: number;
   tier: Tier;
   matches: number;
+  /** อันดับก่อนนำเข้าสถิติครั้งล่าสุด (คำนวณแยก WR/PR/BR) */
+  previousWinRateRank: number | null;
+  previousPickRateRank: number | null;
+  previousBanRateRank: number | null;
   // false when no hero_stats row exists yet for this hero (e.g. before Admin
   // panel seeds it) — UI must show "N/A" instead of treating 0 as a real stat.
   hasStats: boolean;
