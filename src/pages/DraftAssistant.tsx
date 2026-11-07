@@ -388,6 +388,9 @@ export function DraftAssistant() {
   // แรงค์: ตาปัจจุบันคำนวณจากแบน/พิคที่มีอยู่ (ไม่เก็บซ้ำ) จึงถูกต้องหลัง Undo/Redo/Reset เสมอ; AI เห็นเฉพาะตา Pick (ช่วงแบน = null)
   const rankTurn = useMemo(() => (rank ? getRankTurn(ds.game, comp.first) : null), [rank, ds.game, comp.first]);
   const aiTurn = useMemo(() => (rank ? rankAiTurn(rankTurn) : turn), [rank, rankTurn, turn]);
+  const suggestBanTurn = rank
+    ? rankTurn?.kind === "ban" && ds.game.mine.bans.length < RANK_BANS_PER_TEAM ? { phase: 1 as const } : null
+    : turn?.kind === "ban" && turn.team === "mine" ? { phase: turn.phase as 1 | 3 } : null;
   // โหมดแข่งขัน: ให้ช่องที่กำลังเลือก/แบนตามตาปัจจุบันเสมอ (ไม่เลือก/แบนแทนผู้ใช้ — แค่ชี้ให้ถูกทีม)
   useEffect(() => {
     if (!comp.on) return;
@@ -738,6 +741,7 @@ export function DraftAssistant() {
             kits={kits}
             forfeited={forfeited}
             epoch={epoch}
+            suggestBanTurn={suggestBanTurn}
           />
 
           {isGlobalRuleActive(ds.series, ds.gameNumber) && (

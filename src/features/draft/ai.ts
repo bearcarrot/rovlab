@@ -54,6 +54,8 @@ export interface AiContext {
   depth?: number;
   /** Candidates kept for lookahead. */
   beam?: number;
+  /** Return ranked legal ban alternatives for the manual Suggest Ban UI. */
+  banAlternatives?: number;
 }
 
 export interface AiDecision {
@@ -64,6 +66,8 @@ export interface AiDecision {
   reason: string;
   /** Number of distinct (memoised) scorer calls: the work done, for benchmarks. */
   calls: number;
+  /** Optional ranked alternatives; only populated when requested by the caller. */
+  alternatives?: { slug: string; kind: "ban"; score: number; reason: string }[];
 }
 
 export const DEFAULT_DEPTH = 2;
@@ -294,8 +298,11 @@ export function decide(c: AiContext, d: AiDeps): AiDecision | null {
     // The recommender's meta-demand bonus (ban/pick rate) is removed: bans score those rates themselves below.
     const threat = new Map(rec("f", foe, me).map((r) => [r.hero.slug, r.score - (r.metaBonus ?? 0)] as const));
     let best: { h: HeroSummary; score: number; why: string } | null = null;
+    const ranked: { h: HeroSummary; score: number; why: string }[] = [];
     const consider = (h: HeroSummary, score: number, why: string) => {
-      if (!best || score > best.score || (score === best.score && h.slug < best.h.slug)) best = { h, score, why };
+      const row = { h, score, why };
+      ranked.push(row);
+      if (!best || score > best.score || (score === best.score && h.slug < best.h.slug)) best = row;
     };
 
     if (c.phase === 1) {
@@ -318,7 +325,19 @@ export function decide(c: AiContext, d: AiDeps): AiDecision | null {
         w.pts !== null
           ? `อัตราแบน ${w.h.stat.banRate.toFixed(1)}% (สถิติที่เลือก) · อัตราเลือก ${w.h.stat.pickRate.toFixed(1)}%`
           : "ไม่มีสถิติ ประเมินจากความเสี่ยงต่อทีมเรา";
-      return { slug: w.h.slug, kind: "ban", score: (w.pts ?? 0) + 0.1 * w.t, reason: why, calls };
+      const alternatives = c.banAlternatives
+        ? [w, ...rows.filter((r) => r.h.slug !== w.h.slug).sort((a, b) => (b.pts ?? 0) - (a.pts ?? 0) || b.t - a.t || bySlug(a.h, b.h))]
+            .slice(0, Math.max(1, Math.trunc(c.banAlternatives)))
+            .map((r) => ({
+              slug: r.h.slug,
+              kind: "ban" as const,
+              score: (r.pts ?? 0) + 0.1 * r.t,
+              reason: r.pts !== null
+                ? `อัตราแบน ${r.h.stat.banRate.toFixed(1)}% (สถิติที่เลือก) · อัตราเลือก ${r.h.stat.pickRate.toFixed(1)}%`
+                : "ไม่มีสถิติ ประเมินจากความเสี่ยงต่อทีมเรา",
+            }))
+        : undefined;
+      return { slug: w.h.slug, kind: "ban", score: (w.pts ?? 0) + 0.1 * w.t, reason: why, calls, ...(alternatives ? { alternatives } : {}) };
     } else {
       // Ban phase 2: deny the user's best completion, i.e. heroes that fill the user's open lanes (scarce ones first),
       // beat our team, or combo with theirs. Ban rate only counts half so we do not just ban the most popular hero.
@@ -362,7 +381,13 @@ export function decide(c: AiContext, d: AiDeps): AiDecision | null {
       }
     }
     const b = best as { h: HeroSummary; score: number; why: string } | null;
-    return b ? { slug: b.h.slug, kind: "ban", score: b.score, reason: b.why, calls } : null;
+    if (!b) return null;
+    const alternatives = c.banAlternatives
+      ? [b, ...ranked.filter((r) => r.h.slug !== b.h.slug).sort((x, y) => y.score - x.score || bySlug(x.h, y.h))]
+          .slice(0, Math.max(1, Math.trunc(c.banAlternatives)))
+          .map((r) => ({ slug: r.h.slug, kind: "ban" as const, score: r.score, reason: r.why }))
+      : undefined;
+    return { slug: b.h.slug, kind: "ban", score: b.score, reason: b.why, calls, ...(alternatives ? { alternatives } : {}) };
   }
 
   // ---------------- picks ----------------
