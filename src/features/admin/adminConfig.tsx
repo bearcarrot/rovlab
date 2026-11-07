@@ -33,7 +33,7 @@ export type RefOpt = {
 export type Col = {
   k: string;
   label?: string;
-  type?: "text" | "num" | "date" | "sel" | "area" | "arr" | "img" | "multi" | "choice" | "tags" | "color" | RefType;
+  type?: "text" | "num" | "date" | "sel" | "area" | "arr" | "img" | "multi" | "choice" | "tags" | "color" | "strength" | RefType;
   // multi: รายการสำรองใช้เมื่อยังโหลด hero_roles / hero_lanes ไม่ได้ (ปกติรหัส/ชื่อ/ไอคอน/ลำดับมาจาก DB)
   opts?: string[];
   // choice: รายการ {ค่าที่บันทึก, ชื่อที่แสดง}; multiChoice = คอลัมน์อาร์เรย์เลือกได้หลายค่า; num = แปลงเป็นตัวเลขก่อนบันทึก
@@ -230,7 +230,7 @@ export const CFG: Record<string, Cfg> = {
     filter: heroFilter("hero_id"),
     cols: [
       { k: "counter_hero_id", label: "ฮีโร่ที่ชนะทาง", type: "hero" },
-      { k: "strength", type: "sel", opts: ["best", "good", "situational"] },
+      { k: "strength", label: "ระดับการชนะทาง", type: "strength" },
       { k: "reason", type: "area" },
       { k: "lane_tip", type: "area" },
     ],
