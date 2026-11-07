@@ -10,11 +10,16 @@ const dateTh = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("
 // ใช้ร่วมกันระหว่างหน้า Item Build และการ์ดบิลด์ในหน้ารายละเอียดฮีโร่; บิลด์ที่เผยแพร่แล้ว (และไม่ถูกซ่อน) มีปุ่ม ถูกใจ/ไม่ถูกใจ
 export function BuildCard({ b, showHero }: { b: UserBuild; showHero: boolean }) {
   const who = b.author ? (b.author.displayName ?? `@${b.author.handle}`) : null;
+  const avatar = <Thumb src={b.author?.avatarUrl ?? b.hero.icon} label={who ?? b.hero.nameTh} round className="h-11 w-11 shrink-0" />;
   return (
     <article className="overflow-hidden rounded-card border border-border bg-bg-surface">
       <div className="flex items-center justify-between gap-2 p-3">
         <div className="flex min-w-0 items-center gap-2.5">
-          <Thumb src={b.author?.avatarUrl ?? b.hero.icon} label={who ?? b.hero.nameTh} round className="h-11 w-11 shrink-0" />
+          {b.author?.handle ? (
+            <Link to={`/u/${b.author.handle}`} aria-label={`ดูโปรไฟล์ ${who}`} className="shrink-0 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+              {avatar}
+            </Link>
+          ) : avatar}
           <div className="min-w-0">
             <Link to={`/build/view/${b.id}`} className="block truncate font-display text-base font-semibold leading-tight hover:text-accent">{b.name}</Link>
             <p className="truncate text-xs text-text-faint">
