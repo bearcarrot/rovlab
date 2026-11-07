@@ -25,22 +25,43 @@ import { InstallAppButton } from "@/features/pwa/InstallApp";
 
 type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean };
 
-// ลำดับเดียวกันกับ Sidebar และการ์ดทางลัดในหน้า Home
-const ALL_ITEMS: NavItem[] = [
-  { to: "/", label: "หน้าแรก", icon: Home, end: true },
-  { to: "/draft", label: "Draft Assistant", icon: NotebookPen },
-  { to: "/tier-list", label: "Tier List", icon: ListOrdered },
-  { to: "/counter-pick", label: "Counter Pick", icon: Swords },
-  { to: "/combo", label: "Combo", icon: Handshake },
-  { to: "/matchup", label: "Matchup", icon: Scale },
-  { to: "/heroes", label: "ฮีโร่ทั้งหมด", icon: HeroHelmetIcon },
-  { to: "/build", label: "Item Build", icon: Hammer },
-  { to: "/game-data", label: "คลังข้อมูลเกม", icon: Library },
-  { to: "/patch-notes", label: "Patch Notes", icon: ScrollText },
-  { to: "/stats", label: "สถิติ", icon: BarChart3 },
-  { to: "/matches", label: "วิเคราะห์เกม", icon: ClipboardList },
-  { to: "/learn", label: "คู่มือ", icon: BookOpen },
-  { to: "/favorites", label: "รายการโปรด", icon: Heart },
+// จัดกลุ่มเมนูตามลักษณะการใช้งาน โดยคงปลายทางและไอคอนเดิมทั้งหมด
+const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
+  {
+    label: "หน้าหลัก",
+    items: [{ to: "/", label: "หน้าแรก", icon: Home, end: true }],
+  },
+  {
+    label: "เครื่องมือการแข่งขัน",
+    items: [
+      { to: "/draft", label: "Draft Assistant", icon: NotebookPen },
+      { to: "/tier-list", label: "Tier List", icon: ListOrdered },
+      { to: "/counter-pick", label: "Counter Pick", icon: Swords },
+      { to: "/combo", label: "Combo", icon: Handshake },
+      { to: "/matchup", label: "Matchup", icon: Scale },
+    ],
+  },
+  {
+    label: "ข้อมูลเกม",
+    items: [
+      { to: "/heroes", label: "ฮีโร่ทั้งหมด", icon: HeroHelmetIcon },
+      { to: "/build", label: "Item Build", icon: Hammer },
+      { to: "/game-data", label: "คลังข้อมูลเกม", icon: Library },
+      { to: "/patch-notes", label: "Patch Notes", icon: ScrollText },
+    ],
+  },
+  {
+    label: "วิเคราะห์และเรียนรู้",
+    items: [
+      { to: "/stats", label: "สถิติ", icon: BarChart3 },
+      { to: "/matches", label: "วิเคราะห์เกม", icon: ClipboardList },
+      { to: "/learn", label: "คู่มือ", icon: BookOpen },
+    ],
+  },
+  {
+    label: "ของฉัน",
+    items: [{ to: "/favorites", label: "รายการโปรด", icon: Heart }],
+  },
 ];
 
 const ADMIN_ITEM: NavItem = { to: "/admin", label: "แอดมิน", icon: ShieldCheck };
@@ -48,7 +69,6 @@ const ADMIN_ITEM: NavItem = { to: "/admin", label: "แอดมิน", icon: S
 export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { isAdmin } = useIsAdmin();
   const contactNew = useAdminContactCount();
-  const items = isAdmin ? [...ALL_ITEMS, ADMIN_ITEM] : ALL_ITEMS;
 
   return (
     // PSI/axe (aria-hidden-focus): ไม่ใช้ aria-hidden กับ wrapper ที่มีลิงก์/ปุ่มข้างใน
@@ -87,35 +107,64 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
             <X className="h-5 w-5" />
           </button>
         </div>
-        <nav className="space-y-0.5 px-3 pb-6">
-          {items.map(({ to, label, icon: Icon, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              onClick={onClose}
-              className={({ isActive }) =>
-                cn(
-                  "flex items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-sm text-text-muted",
-                  isActive && "bg-bg-raised text-text font-medium"
-                )
-              }
-            >
-              <Icon className="h-4 w-4" strokeWidth={2} />
-              {label}
-              {to === "/admin" && contactNew > 0 && (
-                <>
-                  <span
-                    aria-hidden="true"
-                    className="ml-auto flex h-4 min-w-4 items-center justify-center rounded-full bg-loss px-1 text-[10px] font-semibold leading-none text-white"
+        <nav aria-label="เมนูหลัก" className="space-y-4 px-3 pb-6">
+          {NAV_GROUPS.map((group) => (
+            <section key={group.label}>
+              <h2 className="px-2.5 pb-1 text-[10px] font-semibold tracking-wider text-text-faint">
+                {group.label}
+              </h2>
+              <div className="space-y-0.5">
+                {group.items.map(({ to, label, icon: Icon, end }) => (
+                  <NavLink
+                    key={to}
+                    to={to}
+                    end={end}
+                    onClick={onClose}
+                    className={({ isActive }) =>
+                      cn(
+                        "flex items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-sm text-text-muted",
+                        isActive && "bg-bg-raised text-text font-medium"
+                      )
+                    }
                   >
-                    {contactNew > 99 ? "99+" : contactNew}
-                  </span>
-                  <span className="sr-only">มีข้อความติดต่อใหม่ {contactNew} รายการ</span>
-                </>
-              )}
-            </NavLink>
+                    <Icon className="h-4 w-4" strokeWidth={2} />
+                    {label}
+                  </NavLink>
+                ))}
+              </div>
+            </section>
           ))}
+          {isAdmin && (
+            <section>
+              <h2 className="px-2.5 pb-1 text-[10px] font-semibold tracking-wider text-text-faint">
+                จัดการระบบ
+              </h2>
+              <NavLink
+                to={ADMIN_ITEM.to}
+                onClick={onClose}
+                className={({ isActive }) =>
+                  cn(
+                    "flex items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-sm text-text-muted",
+                    isActive && "bg-bg-raised text-text font-medium"
+                  )
+                }
+              >
+                <ADMIN_ITEM.icon className="h-4 w-4" strokeWidth={2} />
+                {ADMIN_ITEM.label}
+                {contactNew > 0 && (
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className="ml-auto flex h-4 min-w-4 items-center justify-center rounded-full bg-loss px-1 text-[10px] font-semibold leading-none text-white"
+                    >
+                      {contactNew > 99 ? "99+" : contactNew}
+                    </span>
+                    <span className="sr-only">มีข้อความติดต่อใหม่ {contactNew} รายการ</span>
+                  </>
+                )}
+              </NavLink>
+            </section>
+          )}
         </nav>
         {/* ติดตั้งเป็นแอป: แยกจากเมนูนำทางด้วยเส้นคั่น; ซ่อนเองเมื่อติดตั้งแล้ว (standalone) */}
         <InstallAppButton onClose={onClose} />
