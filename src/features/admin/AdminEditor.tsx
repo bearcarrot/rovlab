@@ -4,7 +4,7 @@ import { AlertCircle, ChevronDown, ImagePlus, Plus, Star, Trash2, X } from "luci
 import { Chip, LANE_OPTIONS, LaneFilterRow, ROLE_OPTIONS, RoleFilterRow, useFilterIcons, useFilterLabels } from "@/features/heroes/HeroFilters";
 import { RuneSlots, ItemSlots, type RowMove } from "@/features/admin/BuildSlots";
 import { ITEM_TYPE_CHOICES } from "@/features/build/buildView";
-import { ImageSelect } from "@/features/admin/ImageSelect";
+import { ImageSelect, Thumb } from "@/features/admin/ImageSelect";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { uploadCatalogImage } from "@/lib/r2Upload";
 import { EFFECT_COLOR_PRESETS, safeHex, tagColor, tagNames } from "@/lib/effectTags";
@@ -290,16 +290,7 @@ export function MultiPicker({ c, v, onChange }: { c: Col; v: unknown; onChange: 
             }`}
           >
             {icon ? (
-              <img
-                src={icon}
-                alt=""
-                loading="lazy"
-                referrerPolicy="no-referrer"
-                className="h-5 w-5 shrink-0 object-contain"
-                onError={(e) => {
-                  e.currentTarget.style.display = "none";
-                }}
-              />
+              <Thumb src={icon} label={labelOf(code)} bare className="h-5 w-5" />
             ) : null}
             <span>
               {labelOf(code)}
@@ -470,12 +461,11 @@ export function Cell({
       <div className="space-y-2">
         <div className="flex items-center gap-2">
           {v ? (
-            <img
+            <Thumb
               src={v}
-              alt=""
-              className={`h-11 w-11 shrink-0 border object-cover ${c.gold ? "border-accent" : "border-border"} ${
-                c.round ? ROUND : "rounded-lg"
-              }`}
+              label={String(c.label ?? "รูป")}
+              round={c.round}
+              className={`h-11 w-11 border ${c.gold ? "border-accent" : "border-border"}`}
             />
           ) : null}
           <input
@@ -1097,12 +1087,11 @@ export function Editor({
                   />
                 ) : null}
                 {img ? (
-                  <img
+                  <Thumb
                     src={img}
-                    alt=""
-                    className={`h-9 w-9 shrink-0 border object-cover ${gold ? "border-accent" : "border-border"} ${
-                      round ? ROUND : "rounded-lg"
-                    }`}
+                    label={title}
+                    round={round}
+                    className={`h-9 w-9 border ${gold ? "border-accent" : "border-border"}`}
                   />
                 ) : null}
                 <span className="min-w-0 flex-1">
