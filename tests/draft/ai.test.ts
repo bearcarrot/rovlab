@@ -25,6 +25,15 @@ const ctx = (o: Partial<AiContext> & Pick<AiContext, "kind" | "phase">): AiConte
 
 // ---------- ban phase 1 ----------
 
+test("ban alternatives: returns up to three legal candidates with the current best first", () => {
+  const foePool = [mk("a", { banRate: 10 }), mk("b", { banRate: 45 }), mk("c", { banRate: 30 }), mk("d", { banRate: 5 })];
+  const d = decide(ctx({ kind: "ban", phase: 1, foePool, banAlternatives: 3 }), deps())!;
+  assert.equal(d.slug, "b");
+  assert.deepEqual(d.alternatives?.map((x) => x.slug), ["b", "c", "a"]);
+  assert.ok(d.alternatives?.every((x) => foePool.some((h) => h.slug === x.slug)));
+  assert.equal(decide(ctx({ kind: "ban", phase: 1, foePool }), deps())?.alternatives, undefined);
+});
+
 test("ban 1: highest ban rate wins", () => {
   const foePool = [mk("a", { banRate: 10 }), mk("b", { banRate: 45 }), mk("c", { banRate: 30 })];
   assert.equal(decide(ctx({ kind: "ban", phase: 1, foePool }), deps())!.slug, "b");

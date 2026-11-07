@@ -1,4 +1,5 @@
 import { Plus, X } from "lucide-react";
+import { HeroIcon } from "@/components/HeroIcon";
 import type { HeroSummary } from "@/types/hero";
 import { cn } from "@/lib/utils";
 import { MiniHero } from "./MiniHero";
@@ -10,6 +11,8 @@ export function BanRow({
   max,
   onStart,
   onRemove,
+  suggestions,
+  onSuggestionPick,
 }: {
   label: string;
   bans: { slug: string; hero?: HeroSummary }[];
@@ -17,6 +20,9 @@ export function BanRow({
   max: number;
   onStart: () => void;
   onRemove: (slug: string) => void;
+  /** ฮีโร่ที่แนะนำให้แบน (แสดงเป็นไอคอนใต้ปุ่ม + แบน) */
+  suggestions?: HeroSummary[];
+  onSuggestionPick?: (slug: string) => void;
 }) {
   return (
     <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -48,6 +54,25 @@ export function BanRow({
         <Plus className="h-3.5 w-3.5" />
         แบน
       </button>
+      {suggestions && suggestions.length > 0 && (
+        <div className="basis-full space-y-1.5 pt-1">
+          <p className="text-xs text-text-muted">แนะนำตัวน่าแบน (แตะเพื่อแบน)</p>
+          <div className="flex flex-wrap items-center gap-2">
+            {suggestions.map((h) => (
+              <button
+                key={h.slug}
+                type="button"
+                title={h.nameTh}
+                aria-label={`แบน ${h.nameTh}`}
+                onClick={() => onSuggestionPick?.(h.slug)}
+                className="overflow-hidden rounded-lg border border-border hover:border-accent/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              >
+                <HeroIcon icon={h.icon} name={h.nameTh} className="h-11 w-11" />
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
