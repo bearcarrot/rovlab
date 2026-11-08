@@ -8,7 +8,7 @@ const EXT: Record<Mime, string> = { "image/jpeg": "jpg", "image/png": "png", "im
 // Folder names = the admin table names the old Supabase uploads used under the hero-icons bucket.
 export const CATALOG_FOLDERS = new Set([
   "heroes", "hero_roles", "hero_lanes", "hero_abilities", "items", "rune", "guides",
-  "challenger_spells", "enchantments", "enchantment_trees",
+  "challenger_spells", "enchantments", "enchantment_trees", "rank",
 ]);
 // shortcut: Vercel functions cap request bodies at ~4.5 MB, so catalog images stop at 4 MB; move to presigned PUT if larger files are needed.
 export const MAX_CATALOG_BYTES = 4_000_000;
@@ -114,7 +114,9 @@ export async function handleUpload(req: Request, d: Deps): Promise<Response> {
   const ext = EXT[claimed];
   const key =
     kind === "catalog"
-      ? `hero-icons/${folder}/${d.now()}-${safeStem(q.get("name"))}.${ext}` // same folder + <timestamp>-<name> scheme the Supabase bucket used
+      ? folder === "rank"
+        ? `rank/${d.now()}-${safeStem(q.get("name"))}.${ext}`
+        : `hero-icons/${folder}/${d.now()}-${safeStem(q.get("name"))}.${ext}` // legacy catalog folders
       : `announcements/${d.uuid()}.${ext}`;
 
   if (!(await d.put(key, bytes, claimed).catch(() => false))) return fail("UPLOAD_FAILED"); // never return a URL for an object that is not there
