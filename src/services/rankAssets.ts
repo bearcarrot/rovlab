@@ -93,3 +93,21 @@ export async function deleteRankAsset(rankCode: string): Promise<void> {
   }
   invalidateRankAssetsCache();
 }
+
+
+/** Ranks below the configured high-rank threshold are self-selectable. */
+export function requiresRankVerification(asset: RankAsset): boolean {
+  return asset.sortOrder >= 10;
+}
+
+export async function getMyRankCode(): Promise<string | null> {
+  const { data, error } = await supabase.from("profiles").select("rank_code").single();
+  if (error) throw new Error(error.message || "โหลดแรงค์ของฉันไม่สำเร็จ");
+  return (data?.rank_code as string | null) ?? null;
+}
+
+export async function setMyRankCode(rankCode: string | null): Promise<void> {
+  const { error } = await supabase.rpc("set_my_rank", { p_rank: rankCode });
+  if (error) throw new Error(error.message || "ตั้งแรงค์ไม่สำเร็จ");
+  invalidateRankAssetsCache();
+}
