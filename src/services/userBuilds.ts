@@ -13,6 +13,9 @@ export interface BuildAuthor {
   handle: string;
   displayName: string | null;
   avatarUrl: string | null;
+  verifiedCategory: string | null;
+  verifiedRank: string | null;
+  rankCode: string | null;
 }
 
 export interface UserBuild {
@@ -100,7 +103,7 @@ async function withAuthors(list: UserBuild[]): Promise<UserBuild[]> {
   if (ids.length === 0) return list;
   const { data } = await db.rpc("get_public_authors", { p_ids: ids });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const byId = new Map<string, BuildAuthor>(((data ?? []) as any[]).map((a) => [a.id, { id: a.id, handle: a.handle, displayName: a.display_name, avatarUrl: a.avatar_url }]));
+  const byId = new Map<string, BuildAuthor>(((data ?? []) as any[]).map((a) => [a.id, { id: a.id, handle: a.handle, displayName: a.display_name, avatarUrl: a.avatar_url, verifiedCategory: a.verified_category ?? null, verifiedRank: a.verified_rank ?? null, rankCode: a.rank_code ?? null }]));
   return list.map((b) => ({ ...b, author: byId.get(b.ownerId) ?? null }));
 }
 
