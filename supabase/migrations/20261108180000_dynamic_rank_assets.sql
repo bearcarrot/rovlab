@@ -28,7 +28,7 @@ alter table public.rank_assets enable row level security;
 drop policy if exists "active ranks are public" on public.rank_assets;
 create policy "active ranks are public"
   on public.rank_assets for select to anon, authenticated
-  using (is_active = true or (select public.is_admin()));
+  using (true);
 drop policy if exists "admins manage rank assets" on public.rank_assets;
 create policy "admins manage rank assets"
   on public.rank_assets for all to authenticated
