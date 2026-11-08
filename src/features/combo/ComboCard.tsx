@@ -2,6 +2,7 @@ import { Fragment, useState } from "react";
 import { Link } from "react-router-dom";
 import { Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import { HeroIcon } from "@/components/HeroIcon";
+import { VerifiedRankBadge } from "@/components/VerifiedRankBadge";
 import { ReactionButtons } from "@/features/community/ReactionButtons";
 import { Switch } from "@/features/community/Switch";
 import { cn } from "@/lib/utils";
@@ -119,6 +120,7 @@ export function ComboCard({
             ) : combo.author ? (
               <span>โดย {combo.author}</span>
             ) : null}
+            <VerifiedRankBadge rank={combo.authorVerifiedRank} />
             {combo.author && metaDate ? <span className="text-text-faint">·</span> : null}
             {metaDate && <span className="text-text-faint">{metaDate}</span>}
           </p>
