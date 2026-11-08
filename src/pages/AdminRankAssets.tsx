@@ -131,7 +131,7 @@ export function AdminRankAssets() {
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="block text-xs text-text-muted">รหัสแรงค์ (rank_code)
-            <input value={form.rankCode} onChange={(e) => setForm((v) => ({ ...v, rankCode: e.target.value }))} placeholder="เช่น challenger" maxLength={64} className="mt-1 h-11 w-full rounded-lg border border-border bg-bg px-3 text-sm" />
+            <input value={form.rankCode} disabled={!!editing} onChange={(e) => setForm((v) => ({ ...v, rankCode: e.target.value }))} placeholder="เช่น challenger" maxLength={64} className="mt-1 h-11 w-full rounded-lg border border-border bg-bg px-3 text-sm" />
           </label>
           <label className="block text-xs text-text-muted">ชื่อที่แสดง
             <input value={form.name} onChange={(e) => setForm((v) => ({ ...v, name: e.target.value }))} placeholder="เช่น Challenger" maxLength={80} className="mt-1 h-11 w-full rounded-lg border border-border bg-bg px-3 text-sm" />
