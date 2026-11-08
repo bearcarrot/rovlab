@@ -12,6 +12,7 @@ import { DraftPreviewPanel } from "@/features/draft/DraftPreviewPanel";
 import { TeamGaps } from "@/features/draft/TeamGaps";
 import { TeamMeters } from "@/features/draft/TeamMeters";
 import { HeroIcon } from "@/components/HeroIcon";
+import { CreatorIdentity } from "@/components/CreatorIdentity";
 import { cn } from "@/lib/utils";
 import type { HeroSummary } from "@/types/hero";
 
@@ -26,6 +27,11 @@ interface TopDraft {
   likes: number;
   format: SeriesFormat;
   author: string;
+  ownerId: string;
+  handle: string | null;
+  avatarUrl: string | null;
+  verifiedCategory: string | null;
+  verifiedRank: string | null;
   mine: HeroKey[];
   enemy: HeroKey[];
 }
@@ -61,6 +67,11 @@ async function fetchTopLikedDraft(): Promise<TopDraft | null> {
     likes,
     format: series.format,
     author: typeof r.author_name === "string" ? r.author_name : "",
+    ownerId: r.owner_id,
+    handle: r.handle ?? null,
+    avatarUrl: r.avatar_url ?? null,
+    verifiedCategory: r.verified_category ?? null,
+    verifiedRank: r.verified_rank ?? null,
     mine,
     enemy: keep(game.enemy.picks),
   };
@@ -159,13 +170,7 @@ export default function CommunityDraftSpotlight({ heroes }: { heroes: HeroSummar
   if (!top) return <DraftPreviewPanel />;
 
   return (
-    <Link
-      to={`/draft/${top.id}`}
-      className={cn(
-        "flex flex-col gap-3 rounded-card border border-border bg-bg-surface p-4 hover:border-accent/40",
-        FOCUS
-      )}
-    >
+    <section className={cn("flex flex-col gap-3 rounded-card border border-border bg-bg-surface p-4", FOCUS)}>
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-medium text-accent">ดราฟต์ยอดนิยมจากชุมชน</p>
         <span className="flex items-center gap-1 text-xs text-text-muted">
@@ -173,11 +178,12 @@ export default function CommunityDraftSpotlight({ heroes }: { heroes: HeroSummar
           <span aria-label={`${top.likes} ถูกใจ`}>{top.likes.toLocaleString("th-TH")}</span>
         </span>
       </div>
-      <div>
-        <p className="truncate font-display text-sm font-medium">{top.title || "ดราฟต์ไม่มีชื่อ"}</p>
-        <p className="truncate text-[11px] text-text-faint">
-          {FORMAT_LABEL[top.format]} · เกมที่ 1{top.author ? ` · โดย ${top.author}` : ""}
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">
+          <Link to={`/draft/${top.id}`} className="truncate font-display text-sm font-medium hover:text-accent">{top.title || "ดราฟต์ไม่มีชื่อ"}</Link>
+          <p className="truncate text-[11px] text-text-faint">{FORMAT_LABEL[top.format]} · เกมที่ 1</p>
+        </div>
+        <CreatorIdentity userId={top.ownerId} handle={top.handle} name={top.author} avatarUrl={top.avatarUrl} verifiedCategory={top.verifiedCategory} verifiedRank={top.verifiedRank} compact />
       </div>
       <div className="space-y-2">
         <TeamRow label="ทีมเรา" slugs={top.mine} bySlug={bySlug} />
@@ -190,6 +196,6 @@ export default function CommunityDraftSpotlight({ heroes }: { heroes: HeroSummar
           <TeamMeters analysis={teamStats.analysis} />
         </div>
       )}
-    </Link>
+    </section>
   );
 }
