@@ -214,7 +214,6 @@ Deno.serve(async (req) => {
   }
 
   const ai = await analyzeEvidence(bytes, image.mime, openid, rank as Rank, apiKey, model);
-  if (!ai.analysis) await admin.rpc("refund_rank_verification_quota", { p_user: user.id });
 
   const { data: inserted, error: insertError } = await admin
     .from("rank_verification_requests")
@@ -233,7 +232,7 @@ Deno.serve(async (req) => {
 
   if (insertError || !inserted?.id) {
     await r2Fetch(r2, "DELETE", evidenceKey).catch(() => null);
-    if (ai.analysis) await admin.rpc("refund_rank_verification_quota", { p_user: user.id });
+    await admin.rpc("refund_rank_verification_quota", { p_user: user.id });
     if (insertError?.code === "23505") return json({ error: "PENDING_EXISTS", message: "คุณมีคำขอที่รอการตรวจสอบอยู่แล้ว" }, 409);
     console.error("rank-verification request insert failed", insertError?.code);
     return json({ error: "SUBMIT_FAILED", message: "บันทึกคำขอไม่สำเร็จ กรุณาลองใหม่" }, 503);
