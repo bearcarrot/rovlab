@@ -18,8 +18,8 @@ test("Verified Rank evidence is private and streamed only after Admin authorizat
   const submit = read("../../supabase/functions/rank-verification-submit/index.ts");
   const evidence = read("../../supabase/functions/rank-verification-evidence/index.ts");
   assert.match(submit, /R2_RANK_EVIDENCE_BUCKET/);
-  assert.match(submit, /R2_RANK_ACCESS_KEY_ID/);
-  assert.match(submit, /R2_RANK_SECRET_ACCESS_KEY/);
+  assert.match(submit, /R2_ACCESS_KEY_ID/);
+  assert.match(submit, /R2_SECRET_ACCESS_KEY/);
   assert.match(submit, /rank-verification\/\$\{user\.id\}/);
   assert.match(evidence, /userClient\.rpc\("is_admin"\)/);
   assert.match(evidence, /Cache-Control.*private, no-store/i);
