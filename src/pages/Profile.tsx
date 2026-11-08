@@ -54,6 +54,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
     profile.preferredHeroes.filter((id) => heroes.some((h) => h.id === id))
   );
   const [avatarUrl, setAvatarUrl] = useState<string | null>(profile.avatarUrl);
+  const [rankCode, setRankCode] = useState<string | null>(profile.rankCode ?? null);
 
   const [saving, setSaving] = useState(false);
   const [avatarBusy, setAvatarBusy] = useState<"upload" | "remove" | null>(null);
@@ -127,7 +128,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
             <p className="flex min-w-0 items-center gap-1.5 font-display text-lg font-semibold">
               <span className="truncate">{shownName}</span>
               <VerifiedBadge category={profile.verifiedCategory} />
-              <RankBadge rank={profile.rankCode} className="h-5 w-5" />
+              <RankBadge rank={rankCode} className="h-5 w-5" />
             </p>
             <p className="truncate text-xs text-text-faint">{email}</p>
           </div>
@@ -166,7 +167,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
 
       <HandleCard userId={profile.id} />
 
-      <VerifiedRankRequestCard />
+      <VerifiedRankRequestCard onRankChange={setRankCode} />
 
       <div className="space-y-4 rounded-card border border-border bg-bg-surface p-4">
         {nameFromEmail && (
