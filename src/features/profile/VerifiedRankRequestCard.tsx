@@ -2,12 +2,8 @@ import { useEffect, useState } from "react";
 import { useToast } from "@/components/ui/toast";
 import { fileToRankProfileBase64 } from "@/lib/image";
 import { getMyRankRequest, submitRankRequest, type MyRankRequest, type VerifiedRank } from "@/services/verifiedRank";
+import { listRankAssets, type RankAsset } from "@/services/rankAssets";
 
-const RANKS: { value: VerifiedRank; label: string }[] = [
-  { value: "supreme", label: "Supreme" },
-  { value: "immortal", label: "Immortal" },
-  { value: "glorious_ruler", label: "Glorious Ruler" },
-];
 const STATUS: Record<string, { label: string; className: string }> = {
   pending: { label: "รอตรวจสอบ", className: "border-accent/40 bg-accent/10 text-accent" },
   approved: { label: "ยืนยันแล้ว", className: "border-win/40 bg-win/10 text-win" },
@@ -18,15 +14,24 @@ const STATUS: Record<string, { label: string; className: string }> = {
 export function VerifiedRankRequestCard() {
   const toast = useToast();
   const [request, setRequest] = useState<MyRankRequest | null>(null);
+  const [ranks, setRanks] = useState<RankAsset[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [openid, setOpenid] = useState("");
-  const [rank, setRank] = useState<VerifiedRank>("supreme");
+  const [rank, setRank] = useState<VerifiedRank>("");
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function refresh() {
     try {
-      setRequest(await getMyRankRequest());
+      const [nextRequest, assets] = await Promise.all([
+        getMyRankRequest(),
+        listRankAssets({ refresh: true }),
+      ]);
+      setRequest(nextRequest);
+      setRanks(assets.filter((asset) => asset.isActive));
+      setRank((current) => current && assets.some((asset) => asset.isActive && asset.rankCode === current)
+        ? current
+        : assets.find((asset) => asset.isActive)?.rankCode ?? "");
     } catch {
       toast.error("โหลดสถานะ Verified Rank ไม่สำเร็จ");
     } finally {
@@ -37,7 +42,7 @@ export function VerifiedRankRequestCard() {
   useEffect(() => { void refresh(); }, []);
 
   async function submit() {
-    if (!openid.trim() || openid.trim().length > 128 || !file || busy || request?.status === "pending") return;
+    if (!openid.trim() || openid.trim().length > 128 || !rank || !file || busy || request?.status === "pending") return;
     setBusy(true);
     try {
       const image = await fileToRankProfileBase64(file);
@@ -60,6 +65,7 @@ export function VerifiedRankRequestCard() {
 
   const pending = request?.status === "pending";
   const status = request ? STATUS[request.status] : null;
+  const requestedRankName = ranks.find((item) => item.rankCode === request?.requestedRank)?.name ?? request?.requestedRank;
 
   return (
     <section className="space-y-3 rounded-card border border-border bg-bg-surface p-4">
@@ -74,7 +80,7 @@ export function VerifiedRankRequestCard() {
         <div className="space-y-1 rounded-lg border border-border bg-bg-raised p-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className={`rounded-full border px-2 py-0.5 text-xs ${status.className}`}>{status.label}</span>
-            <span className="text-xs text-text-muted">{RANKS.find((r) => r.value === request.requestedRank)?.label}</span>
+            <span className="text-xs text-text-muted">{requestedRankName}</span>
             <span className="ml-auto text-[11px] text-text-faint">
               {new Date(request.createdAt).toLocaleDateString("th-TH")}
             </span>
@@ -100,12 +106,13 @@ export function VerifiedRankRequestCard() {
         <select
           id="verified-rank-select"
           value={rank}
-          onChange={(e) => setRank(e.target.value as VerifiedRank)}
-          disabled={pending || busy}
+          onChange={(e) => setRank(e.target.value)}
+          disabled={pending || busy || ranks.length === 0}
           className="w-full rounded-lg border border-border bg-bg px-3 py-2.5 text-sm disabled:opacity-60"
         >
-          {RANKS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
+          {ranks.map((item) => <option key={item.rankCode} value={item.rankCode}>{item.name}</option>)}
         </select>
+        {ranks.length === 0 && <p className="text-xs text-text-faint">ขณะนี้ยังไม่มีแรงค์ที่เปิดรับการยืนยัน</p>}
         <label className="block text-xs font-medium text-text-muted" htmlFor="verified-rank-image">ภาพหน้าโปรไฟล์ในเกม</label>
         <input
           id="verified-rank-image"
@@ -124,7 +131,7 @@ export function VerifiedRankRequestCard() {
       <button
         type="button"
         onClick={() => void submit()}
-        disabled={busy || pending || !openid.trim() || openid.trim().length > 128 || !file}
+        disabled={busy || pending || !openid.trim() || openid.trim().length > 128 || !rank || ranks.length === 0 || !file}
         className="min-h-10 w-full rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg disabled:opacity-50"
       >
         {busy ? "กำลังส่งและตรวจภาพ..." : "ส่งคำขอยืนยันแรงค์"}
