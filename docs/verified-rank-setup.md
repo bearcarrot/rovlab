@@ -25,7 +25,7 @@ Supabase provides `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROL
 - `RANK_VERIFY_GLOBAL_DAILY_LIMIT` (optional; default: `100`)
 - `RANK_VERIFY_COOLDOWN_SECONDS` (optional; default: `30`)
 
-The feature uses its own quota tables/functions. It does not consume or alter the existing scoreboard OCR quota.
+The feature uses its own quota tables/functions. It does not consume or alter the existing scoreboard OCR quota. Quota counts accepted submissions (not only successful OCR); it is refunded only when upload or request persistence fails.
 
 ## Edge Functions
 
