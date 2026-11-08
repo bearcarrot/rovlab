@@ -26,6 +26,7 @@ export interface Profile {
   contactLinks: ContactLink[]; // official social links — shown to signed-in users only
   verifiedCategory?: string | null; // Verified Creator category (set by admins only; independent of system role)
   verifiedRank?: string | null; // Active RoV rank verification (separate from Verified Creator)
+  rankCode?: string | null; // Public selected rank shown in profile and Community
 }
 
 export interface PublicProfile extends Profile {
