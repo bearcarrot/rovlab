@@ -32,6 +32,7 @@ export interface CommunityDraftSummary {
   handle: string | null;
   avatarUrl: string | null;
   verifiedCategory: string | null; // Verified Creator badge for the author (null = not verified)
+  verifiedRank: string | null; // Active RoV rank badge
   title: string;
   description: string;
   format: SeriesFormat;
@@ -154,6 +155,7 @@ const toCommunity = (r: any): CommunityDraftSummary => ({
   handle: r.handle ?? null,
   avatarUrl: r.avatar_url ?? null,
   verifiedCategory: r.verified_category ?? null,
+  verifiedRank: r.verified_rank ?? null,
   title: r.title,
   description: r.description ?? "",
   format: asFormat(r.format),

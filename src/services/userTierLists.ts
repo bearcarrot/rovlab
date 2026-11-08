@@ -37,6 +37,7 @@ export interface CommunityTierListSummary {
   authorName: string;
   handle: string | null;
   verifiedCategory: string | null; // Verified Creator badge for the author (null = not verified)
+  verifiedRank: string | null; // Active RoV rank badge
   title: string;
   description: string;
   patch: string;
@@ -162,6 +163,7 @@ const toCommunity = (r: any): CommunityTierListSummary => ({
   authorName: r.author_name ?? "",
   handle: r.handle ?? null,
   verifiedCategory: r.verified_category ?? null,
+  verifiedRank: r.verified_rank ?? null,
   title: r.title,
   description: r.description ?? "",
   patch: r.patch ?? "",

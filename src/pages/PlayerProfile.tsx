@@ -11,6 +11,7 @@ import { ErrorState } from "@/components/layout/ErrorState";
 import { HeroIcon } from "@/components/HeroIcon";
 import { UserAvatar } from "@/components/UserAvatar";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { VerifiedRankBadge } from "@/components/VerifiedRankBadge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
 import { FollowButton } from "@/features/community/FollowButton";
@@ -91,6 +92,7 @@ export function PlayerProfile() {
           <h1 className="flex min-w-0 items-center gap-1.5 font-display text-xl font-semibold">
             <span className="truncate">{name}</span>
             <VerifiedBadge category={p.verifiedCategory} className="[&>svg]:h-5 [&>svg]:w-5" />
+            <VerifiedRankBadge rank={p.verifiedRank} className="[&>svg]:h-5 [&>svg]:w-5" />
           </h1>
           {p.verifiedCategory && <p className="text-xs text-text-muted">{creatorLabel(p.verifiedCategory)}</p>}
           {sinceText && <p className="text-xs text-text-faint">สมาชิกตั้งแต่ {sinceText}</p>}

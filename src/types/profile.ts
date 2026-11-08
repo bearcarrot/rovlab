@@ -25,6 +25,7 @@ export interface Profile {
   contact: string | null; // legacy free-text contact: no longer shown or editable (replaced by contactLinks)
   contactLinks: ContactLink[]; // official social links — shown to signed-in users only
   verifiedCategory?: string | null; // Verified Creator category (set by admins only; independent of system role)
+  verifiedRank?: string | null; // Active RoV rank verification (separate from Verified Creator)
 }
 
 export interface PublicProfile extends Profile {

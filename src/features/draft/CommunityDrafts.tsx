@@ -9,6 +9,7 @@ import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { HeroIcon } from "@/components/HeroIcon";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { VerifiedRankBadge } from "@/components/VerifiedRankBadge";
 import { Modal } from "@/features/community/Modal";
 import { ReactionButtons } from "@/features/community/ReactionButtons";
 import { useCommunityList } from "@/features/community/useCommunityList";
@@ -163,6 +164,7 @@ export function CommunityDrafts({
                     <span>{it.authorName || "ผู้ใช้"}</span>
                   )}
                   <VerifiedBadge category={it.verifiedCategory} />
+                  <VerifiedRankBadge rank={it.verifiedRank} />
                 </span>
                 {it.handle && it.authorName && <span className="text-text-faint">@{it.handle}</span>}
               </p>
