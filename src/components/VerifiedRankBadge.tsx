@@ -4,6 +4,7 @@ import { listRankAssets, type RankAsset } from "@/services/rankAssets";
 
 export function VerifiedRankBadge({ rank, className = "" }: { rank?: string | null; className?: string }) {
   const [asset, setAsset] = useState<RankAsset | null>(null);
+  const [imageFailed, setImageFailed] = useState(false);
   useEffect(() => {
     let alive = true;
     if (!rank) { setAsset(null); return; }
@@ -12,6 +13,7 @@ export function VerifiedRankBadge({ rank, className = "" }: { rank?: string | nu
     });
     return () => { alive = false; };
   }, [rank]);
+  useEffect(() => setImageFailed(false), [asset?.imageUrl]);
 
   if (!rank) return null;
   const label = asset?.name ?? rank;
