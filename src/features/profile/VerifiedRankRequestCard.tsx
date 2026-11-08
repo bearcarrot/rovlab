@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Check, ChevronDown, ShieldCheck, Upload } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { RankBadge } from "@/components/RankBadge";
+import { RankProofExample } from "@/features/profile/RankProofExample";
 import { fileToRankProfileBase64 } from "@/lib/image";
 import { getMyRankRequest, submitRankRequest, type MyRankRequest, type VerifiedRank } from "@/services/verifiedRank";
 import { getMyRankCode, listRankAssets, requiresRankVerification, setMyRankCode, type RankAsset } from "@/services/rankAssets";
@@ -166,7 +167,7 @@ export function VerifiedRankRequestCard({ onRankChange }: { onRankChange?: (rank
               <ShieldCheck className="h-4 w-4 shrink-0 text-accent" />
               แรงค์นี้ต้องยืนยันด้วยภาพหน้าโปรไฟล์ในเกม และรอแอดมินอนุมัติก่อนแสดงเป็นแรงค์ที่ยืนยันแล้ว
             </div>
-            <label className="block text-xs font-medium text-text-muted" htmlFor="verified-rank-openid">OpenID ในเกม</label>
+            <label className="block text-xs font-medium text-text-muted" htmlFor="verified-rank-openid">UID (OpenID) ในเกม</label>
             <input
               id="verified-rank-openid"
               value={openid}
@@ -174,7 +175,7 @@ export function VerifiedRankRequestCard({ onRankChange }: { onRankChange?: (rank
               maxLength={128}
               autoComplete="off"
               disabled={pending || busy}
-              placeholder="กรอก OpenID ตามที่แสดงในเกม"
+              placeholder="กรอก UID ตามที่แสดงที่ขอบล่างของหน้าแรงค์"
               className="w-full rounded-lg border border-border bg-bg px-3 py-2.5 text-base outline-none focus:border-accent/60 disabled:opacity-60 sm:text-sm"
             />
             <label className="block text-xs font-medium text-text-muted" htmlFor="verified-rank-image">ภาพหน้าโปรไฟล์ในเกม</label>
@@ -194,6 +195,7 @@ export function VerifiedRankRequestCard({ onRankChange }: { onRankChange?: (rank
             <p className="text-[11px] leading-relaxed text-text-faint">
               ใช้ภาพเต็มหน้าที่เห็นชื่อแรงค์และ UID บริเวณด้านล่างชัดเจน อย่าตัดขอบล่างหรือปิดทับข้อมูล ระบบจะอ่านข้อมูลเพื่อช่วยจัดคิวเท่านั้น แอดมินเป็นผู้ตัดสินทุกคำขอ
             </p>
+            <RankProofExample />
             <button
               type="button"
               onClick={() => void submit()}
