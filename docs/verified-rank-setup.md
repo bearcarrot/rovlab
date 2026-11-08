@@ -29,7 +29,7 @@ The feature uses its own quota tables/functions. It does not consume or alter th
 
 ## Edge Functions
 
-Deploy only after both Verified Rank migrations are applied successfully to the test branch:
+Deploy only after all three Verified Rank migrations are applied successfully to the test branch:
 
 - `rank-verification-submit` — authenticated member submission, private R2 upload, one Gemini OCR attempt in Shadow Mode, request insert.
 - `rank-verification-evidence` — authenticated Admin-only streaming of a private evidence object.
@@ -40,7 +40,7 @@ Both functions verify the caller in their own code. Keep JWT verification enable
 
 Use test accounts and test evidence only.
 
-1. Run migrations `20261108_verified_rank_db`, `20261108_verified_rank_quota`, and `20261108_verified_rank_community_badges` on the disposable database in chronological order.
+1. Run migrations `20261108_verified_rank_db.sql`, `20261108b_verified_rank_quota.sql`, and `20261108c_verified_rank_community_badges.sql` on the disposable database in chronological order.
 2. Confirm new request/event/quota tables have RLS enabled and no direct `anon`/`authenticated` table grants.
 3. Confirm an ordinary member cannot call any `admin_*` rank RPC, read another member's request, read an evidence object, or change `profiles.verified_rank*`.
 4. Submit a clear profile screenshot whose bottom UID exactly matches the supplied OpenID. Confirm the request stays `pending`, the OCR recommendation is `likely_match`, and no badge is granted automatically.
