@@ -145,6 +145,29 @@ language sql stable security definer set search_path to '' as $
   limit least(greatest(p_limit, 1), 51) offset greatest(p_offset, 0)
 $;
 
+-- Combo Community metadata also uses the shared display rank without adding per-card queries.
+create or replace function public.get_user_combo_meta(p_ids uuid[])
+returns table (
+  combo_id uuid, like_count integer, dislike_count integer, my_value smallint,
+  author_handle text, author_name text, author_verified_rank text)
+language sql stable security definer set search_path = '' as $fn$
+  select c.id,
+         (count(*) filter (where r.value = 1))::int,
+         (count(*) filter (where r.value = -1))::int,
+         max(r.value) filter (where r.user_id = (select auth.uid())),
+         max(p.handle),
+         max(p.display_name),
+         max(case when p.verified_rank_expires_at > now() then p.verified_rank
+                  when p.rank_code is distinct from p.verified_rank then p.rank_code else null end)
+  from public.user_combos c
+  left join public.user_combo_reactions r on r.combo_id = c.id
+  left join public.profiles p on p.id = c.owner_id
+  where c.id = any (p_ids)
+    and ((c.is_public and not c.hidden) or c.owner_id = (select auth.uid()))
+  group by c.id
+  limit 100
+$fn$;
+
 -- Public profile returns the shared display rank; active verified rank takes precedence.
 drop function if exists public.get_public_profile(uuid);
 create function public.get_public_profile(p_id uuid)
