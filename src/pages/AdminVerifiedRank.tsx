@@ -13,13 +13,9 @@ import {
   type AdminRankRequest,
   type RankRequestStatus,
 } from "@/services/verifiedRank";
+import { listRankAssets } from "@/services/rankAssets";
 
 const PAGE = 20;
-const RANK_LABEL: Record<string, string> = {
-  supreme: "Supreme",
-  immortal: "Immortal",
-  glorious_ruler: "Glorious Ruler",
-};
 const STATUS: Record<string, { label: string; className: string }> = {
   pending: { label: "รอตรวจสอบ", className: "border-accent/40 bg-accent/10 text-accent" },
   approved: { label: "ยืนยันแล้ว", className: "border-win/40 bg-win/10 text-win" },
@@ -31,7 +27,7 @@ const fmt = (value?: string | null) => value
   : "—";
 const dateValue = (iso?: string | null) => iso ? new Date(iso).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" }) : "";
 
-function RequestCard({ row, onChanged }: { row: AdminRankRequest; onChanged: () => void }) {
+function RequestCard({ row, onChanged, rankLabels }: { row: AdminRankRequest; onChanged: () => void; rankLabels: Record<string, string> }) {
   const toast = useToast();
   const [evidenceUrl, setEvidenceUrl] = useState<string | null>(null);
   const [evidenceBusy, setEvidenceBusy] = useState(false);
@@ -124,7 +120,7 @@ function RequestCard({ row, onChanged }: { row: AdminRankRequest; onChanged: () 
         <span className={`rounded-full border px-2 py-0.5 text-[11px] ${STATUS[row.status]?.className ?? STATUS.pending.className}`}>
           {STATUS[row.status]?.label ?? row.status}
         </span>
-        <span className="text-sm font-semibold">{RANK_LABEL[row.requestedRank] ?? row.requestedRank}</span>
+        <span className="text-sm font-semibold">{rankLabels[row.requestedRank] ?? row.requestedRank}</span>
         <span className="ml-auto text-[11px] text-text-faint">{fmt(row.createdAt)}</span>
       </div>
 
@@ -145,7 +141,7 @@ function RequestCard({ row, onChanged }: { row: AdminRankRequest; onChanged: () 
             <div><span className="text-text-faint">UID อ่านได้</span><p>{ai.uid_readable ? "ได้" : "ไม่ชัด"}</p></div>
             <div><span className="text-text-faint">UID ตรงกัน</span><p>{ai.uid_match ? "ตรง" : ai.uid_readable ? "ไม่ตรง" : "ยืนยันไม่ได้"}</p></div>
             <div><span className="text-text-faint">UID จากภาพ</span><p className="break-all font-mono">{ai.detected_uid || "อ่านไม่ได้"}</p></div>
-            <div><span className="text-text-faint">แรงค์จากภาพ</span><p>{RANK_LABEL[ai.detected_rank ?? ""] ?? "อ่านไม่ได้"}</p></div>
+            <div><span className="text-text-faint">แรงค์จากภาพ</span><p>{rankLabels[ai.detected_rank ?? ""] ?? ai.detected_rank ?? "อ่านไม่ได้"}</p></div>
             <div><span className="text-text-faint">แรงค์ตรงกัน</span><p>{ai.rank_match ? "ตรง" : ai.rank_readable ? "ไม่ตรง" : "ยืนยันไม่ได้"}</p></div>
             <div><span className="text-text-faint">คุณภาพภาพ</span><p>{ai.image_quality ?? "ไม่ทราบ"}</p></div>
           </div>
@@ -202,6 +198,7 @@ export function AdminVerifiedRank() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [rankLabels, setRankLabels] = useState<Record<string, string>>({});
 
   async function refresh() {
     setLoading(true);
@@ -218,6 +215,11 @@ export function AdminVerifiedRank() {
   }
 
   useEffect(() => { void refresh(); }, [status, page]);
+  useEffect(() => {
+    void listRankAssets({ includeInactive: true }).then((assets) => {
+      setRankLabels(Object.fromEntries(assets.map((asset) => [asset.rankCode, asset.name])));
+    }).catch(() => undefined);
+  }, []);
 
   const pages = Math.max(1, Math.ceil(total / PAGE));
   return (
@@ -242,7 +244,7 @@ export function AdminVerifiedRank() {
       {!loading && !error && rows.length > 0 && (
         <>
           <p className="text-xs text-text-muted">{total.toLocaleString()} รายการ · หน้า {page + 1}/{pages}</p>
-          <ul className="space-y-3">{rows.map((row) => <RequestCard key={row.id} row={row} onChanged={() => void refresh()} />)}</ul>
+          <ul className="space-y-3">{rows.map((row) => <RequestCard key={row.id} row={row} rankLabels={rankLabels} onChanged={() => void refresh()} />)}</ul>
           <div className="flex items-center justify-between gap-2">
             <button type="button" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))} className="min-h-10 rounded-lg border border-border px-3 text-xs disabled:opacity-50">ก่อนหน้า</button>
             <button type="button" disabled={(page + 1) * PAGE >= total} onClick={() => setPage((p) => p + 1)} className="min-h-10 rounded-lg border border-border px-3 text-xs disabled:opacity-50">ถัดไป</button>
