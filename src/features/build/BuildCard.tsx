@@ -9,11 +9,11 @@ const dateTh = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("
 // Community และ Build ของฉันใช้การ์ดเดียวกันแบบหน้าจอบิลด์ในเกม: หัวการ์ด (รูป+ชื่อผู้สร้าง กดไปหน้ารายละเอียดเพื่อแก้ไข-จัดการ) + แถวไอเทม/พลังแฝง/รูน
 // ใช้ร่วมกันระหว่างหน้า Item Build และการ์ดบิลด์ในหน้ารายละเอียดฮีโร่; บิลด์ที่เผยแพร่แล้ว (และไม่ถูกซ่อน) มีปุ่ม ถูกใจ/ไม่ถูกใจ
 export function BuildCard({ b, showHero }: { b: UserBuild; showHero: boolean }) {
-  const who = b.author?.displayName ?? null;
   return (
     <article className="overflow-hidden rounded-card border border-border bg-bg-surface">
       <div className="flex items-center justify-between gap-2 p-3">
-        <div className="flex min-w-0 items-center gap-2.5">
+        <div className="min-w-0 flex-1">
+          <Link to={`/build/view/${b.id}`} className="block truncate font-display text-base font-semibold leading-tight hover:text-accent">{b.name}</Link>
           {b.author ? (
             <CreatorIdentity
               userId={b.author.id}
@@ -24,13 +24,10 @@ export function BuildCard({ b, showHero }: { b: UserBuild; showHero: boolean }) 
               verifiedRank={b.author.verifiedRank}
               rankCode={b.author.rankCode}
               compact
-              className="min-w-0"
+              className="mt-1"
             />
-          ) : <span className="text-xs text-text-faint">ผู้เล่นนิรนาม</span>}
-          <div className="min-w-0">
-            <Link to={`/build/view/${b.id}`} className="block truncate font-display text-base font-semibold leading-tight hover:text-accent">{b.name}</Link>
-            <p className="truncate text-xs text-text-faint">{showHero ? `${b.hero.nameTh} · ` : ""}{dateTh(b.isPublic ? b.publishedAt : b.updatedAt)}</p>
-          </div>
+          ) : <p className="mt-1 text-xs text-text-faint">ผู้เล่นนิรนาม</p>}
+          <p className="mt-1 truncate text-xs text-text-faint">{showHero ? `${b.hero.nameTh} · ` : ""}{dateTh(b.isPublic ? b.publishedAt : b.updatedAt)}</p>
         </div>
         {showHero && (
           <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${b.hidden ? "border-loss/40 text-loss" : b.isPublic ? "border-win/40 text-win" : "border-border text-text-faint"}`}>
