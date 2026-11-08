@@ -13,9 +13,8 @@ const json = (body: unknown, status = 200) =>
   });
 
 const MAX_BYTES = 1_500_000;
-const PROMPT_VERSION = "rank-uid-shadow-v1";
-const RANKS = ["supreme", "immortal", "glorious_ruler"] as const;
-type Rank = typeof RANKS[number];
+const PROMPT_VERSION = "rank-uid-shadow-v2";
+type Rank = string;
 
 function sniffImage(bytes: Uint8Array): { mime: string; ext: string } | null {
   if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return { mime: "image/jpeg", ext: "jpg" };
@@ -40,20 +39,22 @@ type Analysis = {
   uid_readable: boolean;
   detected_uid: string;
   rank_readable: boolean;
-  detected_rank: "supreme" | "immortal" | "glorious_ruler" | "unknown";
+  detected_rank: string;
   image_quality: "clear" | "blurry" | "cropped" | "unknown";
 };
 
-async function analyzeEvidence(bytes: Uint8Array, mime: string, openid: string, requestedRank: Rank, apiKey: string, model: string) {
+async function analyzeEvidence(bytes: Uint8Array, mime: string, openid: string, requestedRank: Rank, rankCatalog: { rank_code: string; name: string; aliases: string[] | null }[], apiKey: string, model: string) {
   const started = Date.now();
   let binary = "";
   for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   const b64 = btoa(binary);
+  const rankCodes = rankCatalog.map((item) => item.rank_code);
+  const rankGuide = rankCatalog.map((item) => ({ code: item.rank_code, title: item.name, aliases: item.aliases ?? [] }));
   const prompt =
     "You are an OCR assistant for a RoV LAB rank-verification queue. This is an image submitted as a screenshot of an Arena of Valor (RoV) in-game profile. " +
     "Read the UID printed near the bottom of the screenshot exactly as visible, preserving every leading zero and character. Do not convert it to a number. " +
     "Read the actual rank title shown in the profile, not a medal icon, season badge, or decorative label. " +
-    "Map only a clearly readable rank title to one of: supreme, immortal, glorious_ruler. Otherwise use unknown. " +
+    "Map a clearly readable rank title to exactly one matching code in this catalog: " + JSON.stringify(rankGuide) + ". Use aliases only to recognize the title; return its code. Otherwise use unknown. " +
     "Do not infer missing characters, do not repair uncertain OCR, and do not claim that the screenshot is authentic or unedited. " +
     "If UID or rank is obscured, cropped, too small, or uncertain, mark its readable flag false. " +
     "Return only the required JSON fields. Do not infer missing data from context.";
@@ -63,7 +64,7 @@ async function analyzeEvidence(bytes: Uint8Array, mime: string, openid: string, 
       uid_readable: { type: "BOOLEAN" },
       detected_uid: { type: "STRING" },
       rank_readable: { type: "BOOLEAN" },
-      detected_rank: { type: "STRING", enum: ["supreme", "immortal", "glorious_ruler", "unknown"] },
+      detected_rank: { type: "STRING", enum: [...rankCodes, "unknown"] },
       image_quality: { type: "STRING", enum: ["clear", "blurry", "cropped", "unknown"] },
     },
     required: ["uid_readable", "detected_uid", "rank_readable", "detected_rank", "image_quality"],
@@ -92,7 +93,7 @@ async function analyzeEvidence(bytes: Uint8Array, mime: string, openid: string, 
     const raw = JSON.parse(text);
     const detectedUid = typeof raw.detected_uid === "string" ? raw.detected_uid.trim().slice(0, 128) : "";
     const uidReadable = raw.uid_readable === true && detectedUid.length > 0;
-    const detectedRank = RANKS.includes(raw.detected_rank) ? raw.detected_rank : "unknown";
+    const detectedRank = typeof raw.detected_rank === "string" && rankCodes.includes(raw.detected_rank) ? raw.detected_rank : "unknown";
     const rankReadable = raw.rank_readable === true && detectedRank !== "unknown";
     const uidMatch = uidReadable && detectedUid === openid; // string comparison: preserve leading zeroes
     const rankMatch = rankReadable && detectedRank === requestedRank;
@@ -175,7 +176,15 @@ Deno.serve(async (req) => {
   const openid = typeof body.openid === "string" ? body.openid.trim() : "";
   const rank = body.rank;
   if (!openid || openid.length > 128) return json({ error: "BAD_OPENID", message: "กรุณากรอก OpenID (ไม่เกิน 128 ตัวอักษร)" }, 400);
-  if (typeof rank !== "string" || !RANKS.includes(rank as Rank)) return json({ error: "BAD_RANK", message: "แรงค์ที่เลือกไม่ถูกต้อง" }, 400);
+  if (typeof rank !== "string" || !/^[a-z][a-z0-9_]{1,63}$/.test(rank)) return json({ error: "BAD_RANK", message: "แรงค์ที่เลือกไม่ถูกต้อง" }, 400);
+  const { data: rankCatalog, error: rankCatalogError } = await userClient
+    .from("rank_assets")
+    .select("rank_code,name,aliases")
+    .eq("is_active", true)
+    .order("sort_order");
+  if (rankCatalogError || !rankCatalog?.some((item: { rank_code: string }) => item.rank_code === rank)) {
+    return json({ error: "BAD_RANK", message: "แรงค์นี้ไม่ได้เปิดให้ยืนยันแล้ว" }, 400);
+  }
   if (typeof body.image !== "string") return json({ error: "BAD_IMAGE", message: "กรุณาแนบภาพโปรไฟล์ในเกม" }, 400);
 
   const bytes = decodeImage(body.image);
@@ -232,7 +241,7 @@ Deno.serve(async (req) => {
     return json({ error: "EVIDENCE_UPLOAD_FAILED", message: "อัปโหลดหลักฐานไม่สำเร็จ" }, 502);
   }
 
-  const ai = await analyzeEvidence(bytes, image.mime, openid, rank as Rank, apiKey, model);
+  const ai = await analyzeEvidence(bytes, image.mime, openid, rank as Rank, rankCatalog, apiKey, model);
 
   const { data: inserted, error: insertError } = await admin
     .from("rank_verification_requests")
