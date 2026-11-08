@@ -1,6 +1,6 @@
 # Verified Rank setup and test plan
 
-The three database migrations are already applied to the Production Supabase project. Edge Functions remain undeployed until the private R2 credentials and Gemini secret are configured.
+The three database migrations are applied to the Production Supabase project. Both Verified Rank Edge Functions are deployed with JWT verification enabled, and the member/Admin UI is live in the Production deployment.
 
 ## Required R2 setup
 
@@ -58,11 +58,12 @@ Gemini is OCR assistance only. It does not establish screenshot authenticity and
 
 ## Current rollout state
 
-- Production database schema and public RPCs are applied.
-- The private R2 bucket exists; `r2.dev` is disabled and no custom domain is attached. Existing All Buckets credentials are reused; no bucket-scoped token is required.
-- `R2_RANK_EVIDENCE_BUCKET` is configured in Supabase and Vercel Production.
-- Edge Functions are not deployed. The member form/Admin tab remain in Draft PRs and are not live.
-- `GEMINI_API_KEY` must be present in Supabase before enabling submission; confirm it without exposing its value.
+- Production database schema, RLS, least-privilege grants, and public RPCs are applied.
+- The private R2 bucket exists in APAC; `r2.dev` is disabled and no custom domain is attached.
+- `R2_RANK_EVIDENCE_BUCKET=rovlab-rank-evidence` is configured in Supabase and Vercel Production. Existing All Buckets credentials are reused; no additional token is needed.
+- `rank-verification-submit` and `rank-verification-evidence` are deployed and active with JWT verification enabled.
+- The Verified Rank member form and Admin review UI are included in the Production deployment.
+- Submission requires the existing Supabase `GEMINI_API_KEY` secret used by the scoreboard OCR function; no separate key is required.
 
 ## Evidence retention
 
