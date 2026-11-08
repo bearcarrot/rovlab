@@ -150,7 +150,9 @@ Deno.serve(async (req) => {
 
   let body: { openid?: unknown; rank?: unknown; image?: unknown };
   try {
-    body = await req.json();
+    const rawBody = await req.text();
+    if (rawBody.length > 2_100_000) return json({ error: "TOO_LARGE", message: "รูปมีขนาดใหญ่เกินไป" }, 413);
+    body = JSON.parse(rawBody);
   } catch {
     return json({ error: "BAD_REQUEST", message: "ข้อมูลคำขอไม่ถูกต้อง" }, 400);
   }
@@ -213,7 +215,6 @@ Deno.serve(async (req) => {
 
   const ai = await analyzeEvidence(bytes, image.mime, openid, rank as Rank, apiKey, model);
   if (!ai.analysis) await admin.rpc("refund_rank_verification_quota", { p_user: user.id });
-  console.log("rank-verification analysis", JSON.stringify({ model, ok: !!ai.analysis, status: ai.status, ms: ai.ms }));
 
   const { data: inserted, error: insertError } = await admin
     .from("rank_verification_requests")
