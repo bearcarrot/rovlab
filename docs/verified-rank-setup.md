@@ -4,7 +4,7 @@ The three database migrations are already applied to the Production Supabase pro
 
 ## Required R2 setup
 
-The separate bucket `rovlab-rank-evidence` has been created in APAC. Its `r2.dev` public endpoint is disabled and it has no custom domains. Do not use `rovlab-assets` or enable public bucket access.
+The separate bucket `rovlab-rank-evidence` exists in APAC. Its `r2.dev` public endpoint is disabled and it has no custom domains. The Vercel Production environment and Supabase Edge Function secrets are configured with `R2_RANK_EVIDENCE_BUCKET=rovlab-rank-evidence`. Do not use `rovlab-assets` or enable public bucket access.
 
 Reuse the existing Supabase Edge Function secrets `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, and `R2_SECRET_ACCESS_KEY`. The existing API token is configured for All Buckets, so no new token or duplicate credentials are needed. Add only:
 
