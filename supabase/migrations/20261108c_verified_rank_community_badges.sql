@@ -11,7 +11,7 @@ returns table (
   title text, description text, format text, global_ban_pick boolean, game7_rule text,
   version integer, like_count integer, dislike_count integer, my_value smallint,
   published_at timestamptz, updated_at timestamptz, series jsonb,
-  verified_rank text)
+  verified_category text, verified_rank text)
 language sql stable security definer set search_path to '' as $$
   select c.id, c.owner_id, p.display_name, p.handle, p.avatar_url,
          c.title, c.description, c.format, c.global_ban_pick, c.game7_rule,
@@ -19,6 +19,7 @@ language sql stable security definer set search_path to '' as $$
          (select r.value from public.community_draft_reactions r where r.draft_id = c.id and r.user_id = auth.uid()),
          c.published_at, c.updated_at,
          case when p_only_id is not null then c.series end,
+         p.verified_category,
          case when p.verified_rank_expires_at > now() then p.verified_rank else null end
   from public.community_drafts c
   join public.profiles p on p.id = c.owner_id
@@ -49,7 +50,7 @@ returns table (
   title text, description text, patch text, version integer, hero_count integer, preview jsonb,
   like_count integer, dislike_count integer, my_value smallint,
   published_at timestamptz, updated_at timestamptz, data jsonb,
-  verified_rank text)
+  verified_category text, verified_rank text)
 language sql stable security definer set search_path to '' as $$
   select c.id, c.owner_id, p.display_name, p.handle, p.avatar_url,
          c.title, c.description, c.patch, c.version, public.tier_hero_count(c.data), public.tier_preview(c.data, 6),
@@ -57,6 +58,7 @@ language sql stable security definer set search_path to '' as $$
          (select r.value from public.community_tier_list_reactions r where r.list_id = c.id and r.user_id = auth.uid()),
          c.published_at, c.updated_at,
          case when p_only_id is not null then c.data end,
+         p.verified_category,
          case when p.verified_rank_expires_at > now() then p.verified_rank else null end
   from public.community_tier_lists c
   join public.profiles p on p.id = c.owner_id
