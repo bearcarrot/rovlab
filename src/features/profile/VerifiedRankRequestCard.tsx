@@ -112,7 +112,7 @@ export function VerifiedRankRequestCard() {
           type="file"
           accept="image/jpeg,image/png,image/webp"
           disabled={pending || busy}
-          onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+          onChange={(e) => { setFile(e.target.files?.[0] ?? null); e.currentTarget.value = ""; }}
           className="block w-full text-sm text-text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-bg-raised file:px-3 file:py-2 file:text-xs file:text-text"
         />
         {file && <p className="break-all text-[11px] text-text-faint">{file.name} · {(file.size / 1024).toFixed(0)} KB</p>}
