@@ -83,8 +83,8 @@ export function Matches() {
   // The saved-matches list is shown 20 at a time; the analytics above it still use every loaded match.
   const [page, setPage] = useState(1);
   const listRef = useRef<HTMLElement>(null);
-  // Opt-in to the anonymous community item statistics, asked per match and never pre-ticked.
-  const [shareItems, setShareItems] = useState(false);
+  // Sharing verified items is preselected for each match; users can opt out before saving.
+  const [shareItems, setShareItems] = useState(true);
   // every blob: URL made for the review preview, so leaving the page frees them all
   const blobUrls = useRef<string[]>([]);
   useEffect(() => () => blobUrls.current.forEach((u) => URL.revokeObjectURL(u)), []);
@@ -160,7 +160,7 @@ export function Matches() {
         setPhase({ kind: "idle" });
         return;
       }
-      setShareItems(false);
+      setShareItems(true);
       setPhase({ kind: "review", items, index: 0, remaining: res.remaining });
     } catch (err) {
       prepared.forEach(() => void trackActivity("match_analysis_attempted", { ok: false }));
@@ -173,7 +173,7 @@ export function Matches() {
   function advance() {
     setDup(null);
     setShowExisting(false);
-    setShareItems(false); // consent is asked again for every match
+    setShareItems(true); // start each match with sharing selected; users can untick it
     if (current?.imageUrl) {
       URL.revokeObjectURL(current.imageUrl); // done with this picture
       blobUrls.current = blobUrls.current.filter((u) => u !== current.imageUrl);
