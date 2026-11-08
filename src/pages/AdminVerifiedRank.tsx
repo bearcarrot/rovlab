@@ -1,0 +1,254 @@
+import { useEffect, useState } from "react";
+import { ExternalLink, RefreshCw, ShieldCheck } from "lucide-react";
+import { useToast } from "@/components/ui/toast";
+import { EmptyState } from "@/components/layout/EmptyState";
+import { ErrorState } from "@/components/layout/ErrorState";
+import { Skeleton } from "@/components/layout/Skeleton";
+import {
+  getRankEvidenceObjectUrl,
+  listAdminRankRequests,
+  reviewRankRequest,
+  revokeVerifiedRank,
+  setVerifiedRankExpiry,
+  type AdminRankRequest,
+  type RankRequestStatus,
+} from "@/services/verifiedRank";
+
+const PAGE = 20;
+const RANK_LABEL: Record<string, string> = {
+  supreme: "Supreme",
+  immortal: "Immortal",
+  glorious_ruler: "Glorious Ruler",
+};
+const STATUS: Record<string, { label: string; className: string }> = {
+  pending: { label: "รอตรวจสอบ", className: "border-accent/40 bg-accent/10 text-accent" },
+  approved: { label: "ยืนยันแล้ว", className: "border-win/40 bg-win/10 text-win" },
+  rejected: { label: "ไม่ผ่าน", className: "border-loss/40 bg-loss/10 text-loss" },
+  revoked: { label: "ถอดป้ายแล้ว", className: "border-border bg-bg-raised text-text-muted" },
+};
+const fmt = (value?: string | null) => value
+  ? new Date(value).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" })
+  : "—";
+const dateValue = (iso?: string | null) => iso ? new Date(iso).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" }) : "";
+
+function RequestCard({ row, onChanged }: { row: AdminRankRequest; onChanged: () => void }) {
+  const toast = useToast();
+  const [evidenceUrl, setEvidenceUrl] = useState<string | null>(null);
+  const [evidenceBusy, setEvidenceBusy] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [reason, setReason] = useState("");
+  const [expiry, setExpiry] = useState("");
+  const [expiryReason, setExpiryReason] = useState("");
+  const [newExpiry, setNewExpiry] = useState(dateValue(row.expiresAt));
+  const ai = row.aiResult;
+  const recommendation = ai?.recommendation ?? "manual_review";
+
+  useEffect(() => () => {
+    if (evidenceUrl) URL.revokeObjectURL(evidenceUrl);
+  }, [evidenceUrl]);
+
+  async function showEvidence() {
+    if (evidenceUrl) {
+      window.open(evidenceUrl, "_blank", "noopener,noreferrer");
+      return;
+    }
+    setEvidenceBusy(true);
+    try {
+      setEvidenceUrl(await getRankEvidenceObjectUrl(row.id));
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "เปิดหลักฐานไม่สำเร็จ");
+    } finally {
+      setEvidenceBusy(false);
+    }
+  }
+
+  async function decide(decision: "approve" | "reject") {
+    if (decision === "reject" && !reason.trim()) {
+      toast.error("กรุณาระบุเหตุผลที่ไม่อนุมัติ");
+      return;
+    }
+    if (decision === "approve" && !expiry) {
+      toast.error("กรุณากำหนดวันหมดอายุ");
+      return;
+    }
+    setBusy(true);
+    try {
+      const expiresAt = decision === "approve" ? new Date(`${expiry}T23:59:59+07:00`).toISOString() : undefined;
+      await reviewRankRequest({ id: row.id, decision, reason, expiresAt });
+      toast.success(decision === "approve" ? "อนุมัติ Verified Rank แล้ว" : "ปฏิเสธคำขอแล้ว");
+      onChanged();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "บันทึกผลไม่สำเร็จ");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function revoke() {
+    if (!reason.trim()) {
+      toast.error("กรุณาระบุเหตุผลก่อนถอดป้าย");
+      return;
+    }
+    setBusy(true);
+    try {
+      await revokeVerifiedRank(row.userId, reason);
+      toast.success("ถอด Verified Rank แล้ว");
+      onChanged();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "ถอดป้ายไม่สำเร็จ");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function updateExpiry() {
+    if (!newExpiry || !expiryReason.trim()) {
+      toast.error("กรุณาระบุวันหมดอายุและเหตุผล");
+      return;
+    }
+    setBusy(true);
+    try {
+      await setVerifiedRankExpiry(row.userId, new Date(`${newExpiry}T23:59:59+07:00`).toISOString(), expiryReason);
+      toast.success("ปรับวันหมดอายุแล้ว");
+      onChanged();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "ปรับวันหมดอายุไม่สำเร็จ");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <li className="space-y-3 rounded-card border border-border bg-bg-surface p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={`rounded-full border px-2 py-0.5 text-[11px] ${STATUS[row.status]?.className ?? STATUS.pending.className}`}>
+          {STATUS[row.status]?.label ?? row.status}
+        </span>
+        <span className="text-sm font-semibold">{RANK_LABEL[row.requestedRank] ?? row.requestedRank}</span>
+        <span className="ml-auto text-[11px] text-text-faint">{fmt(row.createdAt)}</span>
+      </div>
+
+      <div className="grid gap-2 text-sm sm:grid-cols-2">
+        <div><span className="text-xs text-text-faint">ผู้สมัคร</span><p className="break-words">{row.displayName || "ผู้ใช้"} {row.handle ? `@${row.handle}` : ""}</p></div>
+        <div><span className="text-xs text-text-faint">OpenID ที่แจ้ง</span><p className="break-all font-mono">{row.openid}</p></div>
+      </div>
+
+      <div className="rounded-lg border border-border bg-bg-raised p-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs font-semibold">Gemini Shadow Analysis</p>
+          <span className="rounded-full border border-border px-2 py-0.5 text-[10px] text-text-muted">
+            {recommendation === "likely_match" ? "อ่านตรงกัน · รอตรวจมือ" : recommendation === "mismatch" ? "พบข้อมูลไม่ตรง · รอตรวจมือ" : "ต้องตรวจด้วยตนเอง"}
+          </span>
+        </div>
+        {ai ? (
+          <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
+            <div><span className="text-text-faint">UID อ่านได้</span><p>{ai.uid_readable ? "ได้" : "ไม่ชัด"}</p></div>
+            <div><span className="text-text-faint">UID ตรงกัน</span><p>{ai.uid_match ? "ตรง" : ai.uid_readable ? "ไม่ตรง" : "ยืนยันไม่ได้"}</p></div>
+            <div><span className="text-text-faint">UID จากภาพ</span><p className="break-all font-mono">{ai.detected_uid || "อ่านไม่ได้"}</p></div>
+            <div><span className="text-text-faint">แรงค์จากภาพ</span><p>{RANK_LABEL[ai.detected_rank ?? ""] ?? "อ่านไม่ได้"}</p></div>
+            <div><span className="text-text-faint">แรงค์ตรงกัน</span><p>{ai.rank_match ? "ตรง" : ai.rank_readable ? "ไม่ตรง" : "ยืนยันไม่ได้"}</p></div>
+            <div><span className="text-text-faint">คุณภาพภาพ</span><p>{ai.image_quality ?? "ไม่ทราบ"}</p></div>
+          </div>
+        ) : <p className="mt-2 text-xs text-text-muted">AI วิเคราะห์ไม่สำเร็จหรือไม่ได้ใช้งาน — ตรวจหลักฐานด้วยตนเอง</p>}
+        <p className="mt-2 text-[10px] text-text-faint">AI เป็นเพียง OCR ช่วยอ่านข้อมูล ไม่ได้ตรวจสอบความแท้หรือการตัดต่อของภาพ และไม่มีสิทธิ์อนุมัติ</p>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" disabled={evidenceBusy} onClick={() => void showEvidence()} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border px-3 text-xs hover:bg-bg-raised disabled:opacity-50">
+          <ExternalLink className="h-3.5 w-3.5" /> {evidenceBusy ? "กำลังโหลด..." : evidenceUrl ? "เปิดหลักฐานอีกครั้ง" : "ดูหลักฐานส่วนตัว"}
+        </button>
+        {row.expiresAt && <span className="text-[11px] text-text-faint">หมดอายุ {fmt(row.expiresAt)}</span>}
+      </div>
+      {evidenceUrl && (
+        <div className="rounded-lg border border-border bg-bg-raised p-2">
+          <img src={evidenceUrl} alt="หลักฐานภาพโปรไฟล์ RoV" className="mx-auto max-h-[480px] max-w-full object-contain" />
+        </div>
+      )}
+
+      {row.status === "pending" && (
+        <div className="space-y-2 border-t border-border pt-3">
+          <label className="block text-xs text-text-muted" htmlFor={`rank-reason-${row.id}`}>เหตุผล (จำเป็นเมื่อปฏิเสธ)</label>
+          <textarea id={`rank-reason-${row.id}`} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} rows={2} className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm" />
+          <label className="block text-xs text-text-muted" htmlFor={`rank-expiry-${row.id}`}>วันหมดอายุ (จำเป็นเมื่ออนุมัติ)</label>
+          <input id={`rank-expiry-${row.id}`} type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)} min={new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" })} className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm" />
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={busy || !expiry} onClick={() => void decide("approve")} className="min-h-10 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-fg disabled:opacity-50">อนุมัติ</button>
+            <button type="button" disabled={busy || !reason.trim()} onClick={() => void decide("reject")} className="min-h-10 rounded-lg border border-loss/40 px-3 text-xs text-loss disabled:opacity-50">ปฏิเสธ</button>
+          </div>
+        </div>
+      )}
+
+      {row.status === "approved" && (
+        <div className="space-y-2 border-t border-border pt-3">
+          <label className="block text-xs text-text-muted" htmlFor={`rank-new-expiry-${row.id}`}>ปรับวันหมดอายุ</label>
+          <input id={`rank-new-expiry-${row.id}`} type="date" value={newExpiry} onChange={(e) => setNewExpiry(e.target.value)} min={new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" })} className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm" />
+          <input value={expiryReason} onChange={(e) => setExpiryReason(e.target.value)} maxLength={500} placeholder="เหตุผลที่ปรับวันหมดอายุ" className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm" />
+          <label className="block text-xs text-text-muted" htmlFor={`rank-revoke-reason-${row.id}`}>เหตุผลถอดป้าย</label>
+          <textarea id={`rank-revoke-reason-${row.id}`} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} rows={2} className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm" />
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={busy || !newExpiry || !expiryReason.trim()} onClick={() => void updateExpiry()} className="min-h-10 rounded-lg border border-border px-3 text-xs disabled:opacity-50">บันทึกวันหมดอายุ</button>
+            <button type="button" disabled={busy || !reason.trim()} onClick={() => void revoke()} className="min-h-10 rounded-lg border border-loss/40 px-3 text-xs text-loss disabled:opacity-50">ถอดป้าย</button>
+          </div>
+        </div>
+      )}
+    </li>
+  );
+}
+
+export function AdminVerifiedRank() {
+  const [status, setStatus] = useState<RankRequestStatus | "all">("pending");
+  const [page, setPage] = useState(0);
+  const [rows, setRows] = useState<AdminRankRequest[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  async function refresh() {
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await listAdminRankRequests(status, page * PAGE, PAGE);
+      setRows(result.rows);
+      setTotal(result.total);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "โหลดรายการไม่สำเร็จ");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => { void refresh(); }, [status, page]);
+
+  const pages = Math.max(1, Math.ceil(total / PAGE));
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <h1 className="flex items-center gap-2 font-display text-xl font-semibold"><ShieldCheck className="h-5 w-5 text-accent" /> Verified Rank</h1>
+          <p className="mt-1 text-xs text-text-faint">ตรวจหลักฐานและกำหนดวันหมดอายุด้วยตนเอง · Gemini เป็นเพียงตัวช่วย OCR</p>
+        </div>
+        <button type="button" onClick={() => void refresh()} aria-label="รีเฟรชรายการ" className="flex h-10 w-10 items-center justify-center rounded-lg border border-border text-text-muted hover:text-text"><RefreshCw className="h-4 w-4" /></button>
+      </div>
+
+      <div className="flex flex-wrap gap-1.5">
+        {([["pending", "รอตรวจ"], ["approved", "อนุมัติแล้ว"], ["rejected", "ปฏิเสธ"], ["revoked", "ถอดป้าย"], ["all", "ทั้งหมด"]] as const).map(([value, label]) => (
+          <button key={value} type="button" onClick={() => { setStatus(value); setPage(0); }} className={`min-h-9 rounded-full border px-3 text-xs ${status === value ? "border-accent bg-accent/10 text-accent" : "border-border text-text-muted"}`}>{label}</button>
+        ))}
+      </div>
+
+      {loading && <div className="space-y-2">{[0, 1].map((i) => <Skeleton key={i} className="h-48" />)}</div>}
+      {!loading && error && <ErrorState message={error} onRetry={() => void refresh()} />}
+      {!loading && !error && rows.length === 0 && <EmptyState icon={ShieldCheck} title="ไม่มีคำขอ" description="เมื่อมีผู้ใช้ส่งคำขอยืนยันแรงค์ รายการจะแสดงที่นี่" />}
+      {!loading && !error && rows.length > 0 && (
+        <>
+          <p className="text-xs text-text-muted">{total.toLocaleString()} รายการ · หน้า {page + 1}/{pages}</p>
+          <ul className="space-y-3">{rows.map((row) => <RequestCard key={row.id} row={row} onChanged={() => void refresh()} />)}</ul>
+          <div className="flex items-center justify-between gap-2">
+            <button type="button" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))} className="min-h-10 rounded-lg border border-border px-3 text-xs disabled:opacity-50">ก่อนหน้า</button>
+            <button type="button" disabled={(page + 1) * PAGE >= total} onClick={() => setPage((p) => p + 1)} className="min-h-10 rounded-lg border border-border px-3 text-xs disabled:opacity-50">ถัดไป</button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

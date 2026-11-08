@@ -88,3 +88,43 @@ export async function fileToScoreboardBase64(file: File): Promise<string> {
 
   return blobToBase64(blob);
 }
+
+/**
+ * Prepares an in-game profile screenshot for Verified Rank OCR.
+ * Keeps the full frame (especially the UID printed at the bottom), caps the long side at 1600px,
+ * and re-encodes to JPEG to strip EXIF metadata such as GPS coordinates.
+ */
+export async function fileToRankProfileBase64(file: File): Promise<string> {
+  if (!file.type.startsWith("image/")) throw new Error("ไฟล์ต้องเป็นรูปภาพ");
+  if (file.size > 15 * 1024 * 1024) throw new Error("ไฟล์ใหญ่เกินไป (สูงสุด 15 MB)");
+
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    throw new Error("อ่านไฟล์รูปไม่ได้ ลองใช้ไฟล์ JPEG หรือ PNG");
+  }
+
+  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+  const width = Math.max(1, Math.round(bitmap.width * scale));
+  const height = Math.max(1, Math.round(bitmap.height * scale));
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    bitmap.close();
+    throw new Error("เบราว์เซอร์ไม่รองรับการประมวลผลรูป");
+  }
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, width, height);
+  ctx.drawImage(bitmap, 0, 0, width, height);
+  bitmap.close();
+
+  for (const quality of [0.9, 0.86, 0.82]) {
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+    if (!blob) throw new Error("แปลงรูปไม่สำเร็จ");
+    if (blob.size <= 1_500_000) return blobToBase64(blob);
+  }
+  throw new Error("รูปยังมีขนาดใหญ่เกินไป กรุณาใช้ภาพที่มีความละเอียดต่ำลง");
+}
