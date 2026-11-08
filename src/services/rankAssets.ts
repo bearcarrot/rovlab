@@ -82,7 +82,6 @@ export async function saveRankAsset(input: {
     ? await supabase.from("rank_assets").update(payload).eq("rank_code", originalCode)
     : await supabase.from("rank_assets").upsert(payload, { onConflict: "rank_code" });
   if (error) throw new Error(error.message || "บันทึกแรงค์ไม่สำเร็จ");
-  invalidateRankAssetsCache();
 }
 
 export async function deleteRankAsset(rankCode: string): Promise<void> {
@@ -92,4 +91,21 @@ export async function deleteRankAsset(rankCode: string): Promise<void> {
     throw new Error(error.message || "ลบแรงค์ไม่สำเร็จ");
   }
   invalidateRankAssetsCache();
+}
+
+
+/** Ranks below the configured high-rank threshold are self-selectable. */
+export function requiresRankVerification(asset: RankAsset): boolean {
+  return asset.sortOrder >= 10;
+}
+
+export async function getMyRankCode(): Promise<string | null> {
+  const { data, error } = await supabase.from("profiles").select("rank_code").single();
+  if (error) throw new Error(error.message || "โหลดแรงค์ของฉันไม่สำเร็จ");
+  return (data?.rank_code as string | null) ?? null;
+}
+
+export async function setMyRankCode(rankCode: string | null): Promise<void> {
+  const { error } = await supabase.rpc("set_my_rank", { p_rank: rankCode });
+  if (error) throw new Error(error.message || "ตั้งแรงค์ไม่สำเร็จ");
 }

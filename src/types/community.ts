@@ -27,6 +27,7 @@ export interface CommentRow {
   avatarUrl: string | null;
   isAdmin: boolean;
   verifiedCategory?: string | null; // Verified Creator category (independent of isAdmin)
+  rankCode?: string | null;
   replyToName: string | null;
   replyToHandle: string | null;
   body: string;
@@ -63,6 +64,7 @@ export interface HandleSuggestion {
   displayName: string | null;
   avatarUrl: string | null;
   verifiedCategory?: string | null;
+  rankCode?: string | null;
 }
 
 export interface FeedItem {
@@ -76,4 +78,5 @@ export interface FeedItem {
   handle: string;
   avatarUrl: string | null;
   verifiedCategory?: string | null;
+  rankCode?: string | null;
 }

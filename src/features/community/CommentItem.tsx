@@ -19,6 +19,7 @@ import { useAuth } from "@/features/auth/AuthContext";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { UserAvatar } from "@/components/UserAvatar";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { RankBadge } from "@/components/RankBadge";
 import { useToast } from "@/components/ui/toast";
 import { CommentComposer } from "./CommentComposer";
 import { MentionText } from "./MentionText";
@@ -242,6 +243,7 @@ export function CommentItem({
               {mine && <span className="ml-1.5 text-[11px] font-normal text-accent">(คุณ)</span>}
             </Link>
             <VerifiedBadge category={c.verifiedCategory} />
+            <RankBadge rank={c.rankCode} className={isReply ? "h-4 w-4" : "h-5 w-5"} />
           </span>
           <span className="text-text-faint">@{c.handle}</span>
           {c.isAdmin && <span className="rounded bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-accent-fg">แอดมิน</span>}
