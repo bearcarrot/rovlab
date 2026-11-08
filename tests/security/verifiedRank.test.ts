@@ -46,8 +46,8 @@ test("Profile screenshot resizing preserves the bottom UID and strips EXIF throu
 
 test("Public Community RPCs expose only active rank and preserve Verified Creator metadata", () => {
   const migration = read("../../supabase/migrations/20261108c_verified_rank_community_badges.sql");
-  assert.equal((migration.match(/verified_category text/g) ?? []).length, 2);
-  assert.equal((migration.match(/verified_rank text/g) ?? []).length, 3);
+  assert.equal((migration.match(/^\s*verified_category text/gm) ?? []).length, 3);
+  assert.equal((migration.match(/^\s*verified_rank text/gm) ?? []).length, 3);
   assert.equal((migration.match(/verified_rank_expires_at > now\(\)/g) ?? []).length, 4);
   assert.match(migration, /author_verified_rank text/);
 });
