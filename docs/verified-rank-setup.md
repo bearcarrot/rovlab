@@ -9,11 +9,9 @@ The separate bucket `rovlab-rank-evidence` has been created in APAC. Its `r2.dev
 Create an R2 API token scoped to this one bucket with only object read/write permissions. Configure these Edge Function secrets:
 
 - `R2_ACCOUNT_ID`
-- `R2_RANK_ACCESS_KEY_ID`
-- `R2_RANK_SECRET_ACCESS_KEY`
 - `R2_RANK_EVIDENCE_BUCKET` — exact private bucket name
 
-The token must not have access to the public asset bucket or unrelated buckets.
+The existing `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` credentials are reused. Since the current token is configured for All Buckets, no additional token is required. Keep the evidence bucket private and do not expose it through a public domain.
 
 ## Required Supabase Edge Function secrets
 
