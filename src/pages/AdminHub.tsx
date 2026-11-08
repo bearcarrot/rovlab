@@ -11,15 +11,17 @@ import { AdminImportData } from "@/pages/AdminImportData";
 import { AdminMaintenance } from "@/pages/AdminMaintenance";
 import { AdminSponsors } from "@/pages/AdminSponsors";
 import { AdminUsers } from "@/pages/AdminUsers";
+import { AdminVerifiedRank } from "@/pages/AdminVerifiedRank";
 import { useIsAdmin } from "@/features/auth/useIsAdmin";
 import { useIsSuperAdmin } from "@/features/auth/useIsSuperAdmin";
 import { useAdminContactCount } from "@/features/auth/useAdminContactCount";
 import { usePersistedState } from "@/hooks/usePersistedState";
 
-type Mode = "dashboard" | "users" | "coach" | "contact" | "announce" | "sponsors" | "maintenance" | "game" | "build" | "combo" | "community" | "edit" | "import";
+type Mode = "dashboard" | "users" | "coach" | "contact" | "announce" | "sponsors" | "maintenance" | "game" | "build" | "combo" | "community" | "edit" | "import" | "rank";
 const MODES: [Mode, string][] = [
   ["dashboard", "Dashboard"],
   ["users", "ผู้ใช้"],
+  ["rank", "Verified Rank"],
   ["coach", "รีวิว Coach Ai"],
   ["contact", "ข้อความติดต่อ"],
   ["announce", "ประกาศ"],
