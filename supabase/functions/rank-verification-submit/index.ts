@@ -150,9 +150,24 @@ Deno.serve(async (req) => {
 
   let body: { openid?: unknown; rank?: unknown; image?: unknown };
   try {
-    const rawBody = await req.text();
-    if (rawBody.length > 2_100_000) return json({ error: "TOO_LARGE", message: "รูปมีขนาดใหญ่เกินไป" }, 413);
-    body = JSON.parse(rawBody);
+    const reader = req.body?.getReader();
+    if (!reader) return json({ error: "BAD_REQUEST", message: "ข้อมูลคำขอไม่ถูกต้อง" }, 400);
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      total += part.value.length;
+      if (total > 2_100_000) {
+        await reader.cancel();
+        return json({ error: "TOO_LARGE", message: "รูปมีขนาดใหญ่เกินไป" }, 413);
+      }
+      chunks.push(part.value);
+    }
+    const bytes = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.length; }
+    body = JSON.parse(new TextDecoder().decode(bytes));
   } catch {
     return json({ error: "BAD_REQUEST", message: "ข้อมูลคำขอไม่ถูกต้อง" }, 400);
   }
