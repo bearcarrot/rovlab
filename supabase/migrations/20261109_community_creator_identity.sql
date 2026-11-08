@@ -16,6 +16,9 @@ language sql stable security definer set search_path = '' as $fn$
       p.id = (select auth.uid())
       or exists (select 1 from public.user_builds b where b.owner_id = p.id and b.is_public and not b.hidden)
       or exists (select 1 from public.guides g where g.author_id = p.id and g.status = 'published')
+      or exists (select 1 from public.community_drafts d where d.owner_id = p.id and not d.hidden)
+      or exists (select 1 from public.community_tier_lists t where t.owner_id = p.id and not t.hidden)
+      or exists (select 1 from public.user_combos c where c.owner_id = p.id and c.is_public and not c.hidden)
     )
   limit 100
 $fn$;
