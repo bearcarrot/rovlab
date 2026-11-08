@@ -249,6 +249,7 @@ export async function getFollowingFeed(limit = 30): Promise<FeedItem[]> {
     handle: r.handle,
     avatarUrl: r.avatar_url,
     verifiedCategory: r.verified_category ?? null,
+    rankCode: r.rank_code ?? null,
   }));
 }
 
