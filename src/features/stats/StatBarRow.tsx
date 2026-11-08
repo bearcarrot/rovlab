@@ -72,29 +72,21 @@ export function StatBarRow({
         <div className="mb-1 flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-1.5">
             <p className="truncate text-sm font-medium">{hero.nameTh}</p>
-            {rank !== undefined && previousRank != null && (
+            {comparisonRank !== undefined && previousRank != null && previousRank !== comparisonRank && (
               <span
                 className={cn(
                   "shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold leading-none tabular-nums",
-                  previousRank > comparisonRank
-                    ? "bg-win/15 text-win"
-                    : previousRank < comparisonRank
-                      ? "bg-loss/15 text-loss-fg"
-                      : "bg-bg-raised text-text-faint"
+                  previousRank > comparisonRank ? "bg-win/15 text-win" : "bg-loss/15 text-loss-fg"
                 )}
                 aria-label={
                   previousRank > comparisonRank
                     ? `ขึ้น ${previousRank - comparisonRank} อันดับ`
-                    : previousRank < comparisonRank
-                      ? `ลง ${comparisonRank - previousRank} อันดับ`
-                      : "คงที่"
+                    : `ลง ${comparisonRank - previousRank} อันดับ`
                 }
               >
                 {previousRank > comparisonRank
                   ? `↑ ${previousRank - comparisonRank}`
-                  : previousRank < comparisonRank
-                    ? `↓ ${comparisonRank - previousRank}`
-                    : "—"}
+                  : `↓ ${comparisonRank - previousRank}`}
               </span>
             )}
             {showNew && previousRank == null && (
