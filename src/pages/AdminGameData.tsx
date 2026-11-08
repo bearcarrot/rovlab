@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { uploadCatalogImage } from "@/lib/r2Upload";
 import { useToast } from "@/components/ui/toast";
 import { usePersistedState } from "@/hooks/usePersistedState";
+import { deleteRankAsset, listRankAssets, saveRankAsset, type RankAsset } from "@/services/rankAssets";
 import {
   ENCH_CATEGORIES, ITEM_TYPES, RUNE_COLORS, STATUSES, TABLE, VERIFY_LABEL,
   explainDbError, toForm, toPayload, validate, verifyState,
@@ -16,11 +17,15 @@ const db: any = supabase;
 type Row = Record<string, any>;
 const PAGE = 20;
 
-const KINDS: [CatalogKind, string][] = [
+// "rank" ใช้ตาราง rank_assets + service เดิม (ไม่ผ่าน config catalogAdmin) จึงแยกจาก CatalogKind
+type GameTab = CatalogKind | "rank";
+
+const KINDS: [GameTab, string][] = [
   ["items", "ไอเทม"],
   ["rune", "รูน"],
   ["spells", "สกิลชาเลนเจอร์"],
   ["enchantments", "พลังแฝง"],
+  ["rank", "แรงค์"],
 ];
 
 const SORTS: Record<CatalogKind, { label: string; col: string; asc: boolean }[]> = {
@@ -85,10 +90,11 @@ function Field({ label, error, hint, children, wide }: { label: string; error?: 
   );
 }
 
-function Icon({ url, round, size = 40 }: { url?: string | null; round?: boolean; size?: number }) {
+// contain = รูปที่ไม่ควรถูกครอบ (เช่น ตราแรงค์) ใช้ object-contain แทน object-cover
+function Icon({ url, round, size = 40, contain }: { url?: string | null; round?: boolean; size?: number; contain?: boolean }) {
   const [bad, setBad] = useState(false);
   useEffect(() => setBad(false), [url]);
-  const cls = `shrink-0 border border-border bg-bg-raised object-cover ${round ? "rounded-[50%]" : "rounded-lg"}`;
+  const cls = `shrink-0 border border-border bg-bg-raised ${contain ? "object-contain" : "object-cover"} ${round ? "rounded-[50%]" : "rounded-lg"}`;
   if (!url || bad) {
     return (
       <span className={`${cls} flex items-center justify-center text-[10px] text-text-faint`} style={{ width: size, height: size }}>
@@ -515,10 +521,245 @@ function Catalog({ kind }: { kind: CatalogKind }) {
   );
 }
 
+// ---------- แรงค์ (rank_assets) ----------
+// ใช้ service rankAssets เดิม (validate รหัส/HTTPS ใน saveRankAsset, ป้องกันลบถ้ามีการใช้งานด้วย FK ใน DB)
+// รายการแรงค์มีไม่กี่แถวและโหลดครั้งเดียวผ่าน service จึงค้นหา/กรอง/แบ่งหน้าฝั่ง client ไม่ยิง query เพิ่ม
+
+const RANK_SORTS: { label: string; cmp: (a: RankAsset, b: RankAsset) => number }[] = [
+  { label: "ลำดับที่ตั้งไว้", cmp: (a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name) },
+  { label: "ชื่อ A→Z", cmp: (a, b) => a.name.localeCompare(b.name) },
+];
+
+function RankEditorModal({ row, nextOrder, onClose, onSaved }: { row: RankAsset | null; nextOrder: number; onClose: () => void; onSaved: () => void }) {
+  const toast = useToast();
+  const isNew = !row;
+  const [f, setF] = useState(() => ({
+    rankCode: row?.rankCode ?? "",
+    name: row?.name ?? "",
+    aliases: row?.aliases.join(", ") ?? "",
+    imageUrl: row?.imageUrl ?? "",
+    sortOrder: String(row?.sortOrder ?? nextOrder),
+    active: row ? (row.isActive ? "1" : "0") : "1",
+  }));
+  const [busy, setBusy] = useState(false);
+  const [confirmDel, setConfirmDel] = useState(false);
+  const set = (k: keyof typeof f, v: string) => setF((x) => ({ ...x, [k]: v }));
+
+  async function run(fn: () => Promise<void>, okMsg: string, failMsg: string) {
+    setBusy(true);
+    try {
+      await fn();
+      toast.success(okMsg);
+      onSaved();
+    } catch (e) {
+      toast.error(`${failMsg}: ${(e as Error).message}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const save = () =>
+    run(
+      () => saveRankAsset({
+        rankCode: f.rankCode,
+        name: f.name,
+        aliases: f.aliases.split(","),
+        imageUrl: f.imageUrl.trim() || null,
+        sortOrder: Number(f.sortOrder) || 0,
+        isActive: f.active === "1",
+      }, row?.rankCode),
+      isNew ? "เพิ่มแล้ว" : "บันทึกแล้ว",
+      isNew ? "เพิ่มไม่สำเร็จ" : "บันทึกไม่สำเร็จ",
+    );
+  // ปิดการใช้งานด้วยค่าที่บันทึกไว้ (ไม่เอาค่าที่ยังแก้ค้างในฟอร์ม)
+  const deactivate = () =>
+    run(
+      () => saveRankAsset({ rankCode: row!.rankCode, name: row!.name, aliases: row!.aliases, imageUrl: row!.imageUrl, sortOrder: row!.sortOrder, isActive: false }, row!.rankCode),
+      "ปิดการใช้งานแล้ว",
+      "ปิดการใช้งานไม่สำเร็จ",
+    );
+  const del = () => run(() => deleteRankAsset(row!.rankCode), "ลบแล้ว", "ลบไม่สำเร็จ");
+
+  return (
+    <Modal title={isNew ? "เพิ่มแรงค์" : `แก้ไข: ${row!.name}`} onClose={onClose}>
+      <div className="space-y-4">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="รหัสแรงค์ (rank_code)" hint={isNew ? "a-z 0-9 และ _ ขึ้นต้นด้วยตัวอักษร เปลี่ยนไม่ได้หลังสร้าง" : "เปลี่ยนรหัสไม่ได้หลังสร้าง"}>
+            <input className={inp} value={f.rankCode} disabled={!isNew} maxLength={64} placeholder="เช่น challenger" onChange={(e) => set("rankCode", e.target.value)} />
+          </Field>
+          <Field label="ชื่อที่แสดง">
+            <input className={inp} value={f.name} maxLength={80} placeholder="เช่น Challenger" onChange={(e) => set("name", e.target.value)} />
+          </Field>
+          <Field label="ชื่ออื่น / คำที่ OCR ใช้เทียบ (คั่นด้วย ,)" wide>
+            <input className={inp} value={f.aliases} placeholder="เช่น Challenger, ชาเลนเจอร์" onChange={(e) => set("aliases", e.target.value)} />
+          </Field>
+          <Field label="ลำดับแสดง">
+            <input className={inp} type="number" inputMode="numeric" min={0} value={f.sortOrder} onChange={(e) => set("sortOrder", e.target.value)} />
+          </Field>
+          <Field label="สถานะ">
+            <select className={inp} value={f.active} onChange={(e) => set("active", e.target.value)}>
+              <option value="1">เปิดใช้งาน</option>
+              <option value="0">ปิดใช้งาน</option>
+            </select>
+          </Field>
+          <Field label="ไอคอน" wide>
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <Icon url={f.imageUrl.trim() || null} contain size={56} />
+                <input className={inp} placeholder="วาง URL รูป (HTTPS)" value={f.imageUrl} onChange={(e) => set("imageUrl", e.target.value)} />
+              </div>
+              <label className={`${btnSecondary} w-full cursor-pointer sm:w-auto`}>
+                อัปโหลดรูป
+                <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden onChange={async (e) => {
+                  const input = e.target;
+                  const file = input.files?.[0];
+                  if (!file) return;
+                  try { set("imageUrl", await uploadCatalogImage(file, "rank")); } catch (er) { toast.error(`อัปโหลดไม่สำเร็จ: ${(er as Error).message}`); }
+                  input.value = "";
+                }} />
+              </label>
+            </div>
+          </Field>
+        </div>
+
+        <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
+          <button type="button" className={btnSecondary} onClick={onClose}>ยกเลิก</button>
+          <button type="button" className={btnPrimary} disabled={busy || !f.rankCode.trim() || !f.name.trim()} onClick={() => void save()}>
+            {busy && <Loader2 className="h-4 w-4 animate-spin" />} บันทึก
+          </button>
+        </div>
+
+        {!isNew && (
+          <div className="space-y-2 border-t border-border pt-4">
+            {confirmDel ? (
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                <span className="text-sm text-text-muted sm:mr-auto">ลบแรงค์นี้ถาวร? หากมีสมาชิกหรือคำขอใช้งานอยู่ ระบบจะไม่ให้ลบ</span>
+                <button type="button" className={btnSecondary} onClick={() => setConfirmDel(false)}>ยกเลิก</button>
+                <button type="button" className={btnDangerSolid} disabled={busy} onClick={() => void del()}><Trash2 className="h-4 w-4" />ยืนยันลบ</button>
+              </div>
+            ) : (
+              <div className="flex flex-col gap-2 sm:flex-row">
+                {row!.isActive && <button type="button" className={btnSecondary} disabled={busy} onClick={() => void deactivate()}>ปิดการใช้งาน (แนะนำแทนการลบ)</button>}
+                <button type="button" className={btnDanger} disabled={busy} onClick={() => setConfirmDel(true)}><Trash2 className="h-4 w-4" />ลบ</button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
+function RankCatalog() {
+  const toast = useToast();
+  const [rows, setRows] = useState<RankAsset[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [tick, setTick] = useState(0);
+  const [q, setQ] = useState("");
+  const [status, setStatus] = useState("");
+  const [sortIdx, setSortIdx] = useState(0);
+  const [page, setPage] = useState(0);
+  const [editing, setEditing] = useState<RankAsset | "new" | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    setLoading(true);
+    setError("");
+    listRankAssets({ includeInactive: true, refresh: true })
+      .then((r) => { if (alive) setRows(r); })
+      .catch((e: unknown) => { if (alive) setError(e instanceof Error ? e.message : "โหลดแรงค์ไม่สำเร็จ"); })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, [tick, toast]);
+
+  const filtered = useMemo(() => {
+    const s = q.trim().toLowerCase();
+    return rows
+      .filter((r) => (!status || (status === "active") === r.isActive))
+      .filter((r) => !s || r.name.toLowerCase().includes(s) || r.rankCode.includes(s) || r.aliases.some((a) => a.toLowerCase().includes(s)))
+      .sort(RANK_SORTS[sortIdx].cmp);
+  }, [rows, q, status, sortIdx]);
+
+  const pages = Math.max(1, Math.ceil(filtered.length / PAGE));
+  const cur = Math.min(page, pages - 1);
+  const view = filtered.slice(cur * PAGE, cur * PAGE + PAGE);
+  const nextOrder = rows.length ? Math.max(...rows.map((r) => r.sortOrder)) + 10 : 10;
+
+  return (
+    <div className="space-y-4 pb-24">
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+        <div className="relative sm:w-72">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-faint" />
+          <input type="search" className={`${inp} pl-9`} placeholder="ค้นหาชื่อ / รหัสแรงค์..." value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} />
+        </div>
+        <select aria-label="สถานะ" className={`${inp} sm:w-auto sm:min-w-[9rem]`} value={status} onChange={(e) => { setStatus(e.target.value); setPage(0); }}>
+          <option value="">สถานะ: ทั้งหมด</option>
+          <option value="active">เปิดใช้งาน</option>
+          <option value="inactive">ปิดใช้งาน</option>
+        </select>
+        <select aria-label="เรียงตาม" className={`${inp} sm:w-auto`} value={sortIdx} onChange={(e) => { setSortIdx(Number(e.target.value)); setPage(0); }}>
+          {RANK_SORTS.map((s, i) => <option key={s.label} value={i}>เรียง: {s.label}</option>)}
+        </select>
+        <button type="button" className={`${btnPrimary} sm:ml-auto`} onClick={() => setEditing("new")}><Plus className="h-4 w-4" />เพิ่ม</button>
+      </div>
+
+      <p className="text-xs text-text-faint">แรงค์และรูปที่ใช้ใน Verified Rank · อัปโหลดรูปเข้า R2 หรือวาง HTTPS URL ได้ · รหัสแรงค์เปลี่ยนไม่ได้หลังสร้าง</p>
+
+      {error ? (
+        <div className="flex items-start gap-2 rounded-card border border-loss/40 bg-loss/5 p-4 text-sm text-loss">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span className="flex-1">โหลดข้อมูลไม่สำเร็จ: {error}</span>
+          <button type="button" className="underline" onClick={() => setTick((n) => n + 1)}>ลองอีกครั้ง</button>
+        </div>
+      ) : loading && rows.length === 0 ? (
+        <div className="flex items-center gap-2 p-6 text-sm text-text-muted"><Loader2 className="h-4 w-4 animate-spin" />กำลังโหลด...</div>
+      ) : view.length === 0 ? (
+        <p className="rounded-card border border-dashed border-border p-6 text-center text-sm text-text-muted">
+          {rows.length === 0 ? "ยังไม่มีข้อมูลแรงค์" : "ไม่พบรายการที่ตรงกับตัวกรองหรือคำค้นหา"}
+        </p>
+      ) : (
+        <div className={`grid gap-2 lg:grid-cols-2 ${loading ? "opacity-60" : ""}`}>
+          {view.map((row) => (
+            <button key={row.rankCode} type="button" onClick={() => setEditing(row)} className="flex min-w-0 items-center gap-3 rounded-card border border-border bg-bg-surface p-3 text-left shadow-card transition hover:border-accent/40">
+              <Icon url={row.imageUrl} contain size={48} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium">{row.name}</span>
+                <span className="block truncate text-xs text-text-muted">{row.rankCode} · ลำดับ {row.sortOrder}</span>
+                <span className="mt-1.5 flex flex-wrap gap-1">
+                  <span className={`rounded-full border px-2 py-0.5 text-[11px] leading-none ${STATUS_BADGE[row.isActive ? "active" : "inactive"]}`}>{row.isActive ? "เปิดใช้งาน" : "ปิดใช้งาน"}</span>
+                  {!row.imageUrl && <span className="rounded-full border border-border px-2 py-0.5 text-[11px] leading-none text-text-faint">ไม่มีไอคอน</span>}
+                </span>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      <div className="flex items-center justify-between text-sm text-text-muted">
+        <span>{filtered.length} รายการ · หน้า {cur + 1}/{pages}</span>
+        <div className="flex gap-2">
+          <button type="button" className={btnSecondary} disabled={cur === 0 || loading} onClick={() => setPage(cur - 1)} aria-label="หน้าก่อนหน้า"><ChevronLeft className="h-4 w-4" /></button>
+          <button type="button" className={btnSecondary} disabled={cur + 1 >= pages || loading} onClick={() => setPage(cur + 1)} aria-label="หน้าถัดไป"><ChevronRight className="h-4 w-4" /></button>
+        </div>
+      </div>
+
+      {editing && (
+        <RankEditorModal
+          row={editing === "new" ? null : editing}
+          nextOrder={nextOrder}
+          onClose={() => setEditing(null)}
+          onSaved={() => { setEditing(null); setTick((n) => n + 1); }}
+        />
+      )}
+    </div>
+  );
+}
+
 // แท็บ "ฐานข้อมูลเกม" ใน /admin — สิทธิ์ตรวจที่ AdminHub (UI) และบังคับจริงที่ RLS (is_admin())
 export function AdminGameData() {
-  const [kind, setKind] = usePersistedState<CatalogKind>("admin:game:kind", "items");
-  const k: CatalogKind = KINDS.some(([x]) => x === kind) ? kind : "items";
+  const [kind, setKind] = usePersistedState<GameTab>("admin:game:kind", "items");
+  const k: GameTab = KINDS.some(([x]) => x === kind) ? kind : "items";
   return (
     <div className="space-y-4">
       <div role="tablist" aria-label="ฐานข้อมูลเกม" className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -529,7 +770,7 @@ export function AdminGameData() {
           </button>
         ))}
       </div>
-      <Catalog key={k} kind={k} />
+      {k === "rank" ? <RankCatalog /> : <Catalog key={k} kind={k} />}
     </div>
   );
 }
