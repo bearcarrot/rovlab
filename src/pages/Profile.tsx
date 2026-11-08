@@ -14,6 +14,7 @@ import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { VerifiedRankBadge } from "@/components/VerifiedRankBadge";
 import { useToast } from "@/components/ui/toast";
 import { HandleCard } from "@/features/community/HandleCard";
+import { VerifiedRankRequestCard } from "@/features/profile/VerifiedRankRequestCard";
 import { FavoriteHeroesPicker } from "@/features/profile/FavoriteHeroesPicker";
 import { ContactLinksEditor } from "@/features/profile/ContactLinksEditor";
 import { RoleMultiSelect } from "@/features/profile/RoleChips";
@@ -164,6 +165,8 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
       </Link>
 
       <HandleCard userId={profile.id} />
+
+      <VerifiedRankRequestCard />
 
       <div className="space-y-4 rounded-card border border-border bg-bg-surface p-4">
         {nameFromEmail && (
