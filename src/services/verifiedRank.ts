@@ -1,7 +1,7 @@
 import { supabase } from "@/lib/supabase";
 import { functionErrorMessage } from "@/lib/functionError";
 
-export type VerifiedRank = "supreme" | "immortal" | "glorious_ruler";
+export type VerifiedRank = string;
 export type RankRequestStatus = "pending" | "approved" | "rejected" | "revoked";
 
 export interface MyRankRequest {
