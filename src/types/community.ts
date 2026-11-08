@@ -64,6 +64,7 @@ export interface HandleSuggestion {
   displayName: string | null;
   avatarUrl: string | null;
   verifiedCategory?: string | null;
+  rankCode?: string | null;
 }
 
 export interface FeedItem {
