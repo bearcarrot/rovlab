@@ -25,7 +25,7 @@ set name = excluded.name,
     sort_order = excluded.sort_order;
 
 alter table public.rank_assets enable row level security;
-drop policy if exists "active ranks are public" on public.rank_assets;
+drop policy if exists "rank metadata is public" on public.rank_assets;
 create policy "active ranks are public"
   on public.rank_assets for select to anon, authenticated
   using (true);
