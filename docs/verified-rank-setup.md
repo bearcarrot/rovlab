@@ -1,10 +1,10 @@
 # Verified Rank setup and test plan
 
-This feature is intentionally staged. Do not deploy either Edge Function or apply its migrations to Production until the database tests below pass on a disposable Supabase branch or staging project.
+The three database migrations are already applied to the Production Supabase project. Edge Functions remain undeployed until the private R2 credentials and Gemini secret are configured.
 
 ## Required R2 setup
 
-Create a **separate private R2 bucket** for rank evidence. Do not use `rovlab-assets`, do not attach a public custom domain, and do not enable public bucket access.
+The separate bucket `rovlab-rank-evidence` has been created in APAC. Its `r2.dev` public endpoint is disabled and it has no custom domains. Do not use `rovlab-assets` or enable public bucket access.
 
 Create an R2 API token scoped to this one bucket with only object read/write permissions. Configure these Edge Function secrets:
 
@@ -29,7 +29,7 @@ The feature uses its own quota tables/functions. It does not consume or alter th
 
 ## Edge Functions
 
-Deploy only after all three Verified Rank migrations are applied successfully to the test branch:
+The database migrations have already been applied to Production. Deploy these functions only after the bucket-scoped token and required secrets are configured:
 
 - `rank-verification-submit` — authenticated member submission, private R2 upload, one Gemini OCR attempt in Shadow Mode, request insert.
 - `rank-verification-evidence` — authenticated Admin-only streaming of a private evidence object.
@@ -40,9 +40,9 @@ Both functions verify the caller in their own code. Keep JWT verification enable
 
 Use test accounts and test evidence only.
 
-1. Run migrations `20261108_verified_rank_db.sql`, `20261108b_verified_rank_quota.sql`, and `20261108c_verified_rank_community_badges.sql` on the disposable database in chronological order.
-2. Confirm new request/event/quota tables have RLS enabled and no direct `anon`/`authenticated` table grants.
-3. Confirm an ordinary member cannot call any `admin_*` rank RPC, read another member's request, read an evidence object, or change `profiles.verified_rank*`.
+1. Production migrations `verified_rank_db`, `verified_rank_quota`, and `verified_rank_community_badges` are applied. Schema smoke tests passed.
+2. Confirm new request/event/quota tables have RLS enabled and no direct `anon`/`authenticated` table grants (verified in Production).
+3. Confirm an ordinary member cannot call any `admin_*` rank RPC, read another member's request, read an evidence object, or change `profiles.verified_rank*`. Admin RPCs include internal `is_admin()` checks.
 4. Submit a clear profile screenshot whose bottom UID exactly matches the supplied OpenID. Confirm the request stays `pending`, the OCR recommendation is `likely_match`, and no badge is granted automatically.
 5. Submit a screenshot with a clearly different UID. Confirm the request still stays `pending` and the OCR recommendation is `mismatch`; Admin must make the final decision.
 6. Submit an image where the UID or rank is unreadable. Confirm the recommendation is `manual_review` and Admin can still view the evidence.
@@ -59,6 +59,6 @@ Use test accounts and test evidence only.
 
 Gemini is OCR assistance only. It does not establish screenshot authenticity and never approves/rejects a request. All requests remain pending until an Admin reviews the actual private screenshot.
 
-## Evidence retention
+## Current rollout state\n\n- Production database schema and public RPCs are in place. Draft and Tier List list RPCs were smoke-tested successfully.\n- Private R2 bucket exists and public endpoints are disabled. A bucket-scoped API token still needs to be created in Cloudflare and configured in Supabase secrets.\n- Edge Functions are not deployed. The member form/Admin tab remain in Draft PRs and are not live.\n\n## Evidence retention
 
 A retention period has not been selected yet. Do not add a bucket-wide expiry rule until the policy is decided, because approved evidence may need to remain available while a badge is active. Decide how long to retain rejected evidence and how long to retain approved evidence after expiry/revocation before enabling lifecycle cleanup.
