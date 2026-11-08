@@ -219,12 +219,16 @@ Deno.serve(async (req) => {
       headers: { "content-type": image.mime, "cache-control": "private, no-store", "if-none-match": "*" },
     });
     if (!upload.ok) {
+      const errorText = await upload.text().catch(() => "");
+      const errorCode = /<Code>([^<]{1,100})<\\/Code>/i.exec(errorText)?.[1] ?? "unknown";
+      const errorMessage = /<Message>([^<]{1,240})<\\/Message>/i.exec(errorText)?.[1] ?? "";
       await admin.rpc("refund_rank_verification_quota", { p_user: user.id });
-      console.error("rank-verification evidence upload failed", upload.status);
+      console.error("rank-verification evidence upload failed", upload.status, errorCode, errorMessage);
       return json({ error: "EVIDENCE_UPLOAD_FAILED", message: "อัปโหลดหลักฐานไม่สำเร็จ" }, 502);
     }
-  } catch {
+  } catch (error) {
     await admin.rpc("refund_rank_verification_quota", { p_user: user.id });
+    console.error("rank-verification evidence upload exception", error instanceof Error ? error.name : "unknown");
     return json({ error: "EVIDENCE_UPLOAD_FAILED", message: "อัปโหลดหลักฐานไม่สำเร็จ" }, 502);
   }
 
