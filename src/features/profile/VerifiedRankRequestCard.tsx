@@ -13,7 +13,7 @@ const STATUS: Record<string, { label: string; className: string }> = {
   revoked: { label: "ถูกถอดการยืนยัน", className: "border-border bg-bg-raised text-text-muted" },
 };
 
-export function VerifiedRankRequestCard() {
+export function VerifiedRankRequestCard({ onRankChange }: { onRankChange?: (rankCode: string) => void }) {
   const toast = useToast();
   const [request, setRequest] = useState<MyRankRequest | null>(null);
   const [ranks, setRanks] = useState<RankAsset[]>([]);
@@ -59,6 +59,7 @@ export function VerifiedRankRequestCard() {
     setSavingRank(true);
     try {
       await setMyRankCode(next.rankCode);
+      onRankChange?.(next.rankCode);
       toast.success("ตั้งแรงค์แล้ว แสดงในโปรไฟล์และ Community ทันที");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "ตั้งแรงค์ไม่สำเร็จ");
