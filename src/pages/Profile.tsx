@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { UserAvatar } from "@/components/UserAvatar";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { VerifiedRankBadge } from "@/components/VerifiedRankBadge";
 import { useToast } from "@/components/ui/toast";
 import { HandleCard } from "@/features/community/HandleCard";
 import { FavoriteHeroesPicker } from "@/features/profile/FavoriteHeroesPicker";
@@ -125,6 +126,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
             <p className="flex min-w-0 items-center gap-1.5 font-display text-lg font-semibold">
               <span className="truncate">{shownName}</span>
               <VerifiedBadge category={profile.verifiedCategory} />
+              <VerifiedRankBadge rank={profile.verifiedRank} />
             </p>
             <p className="truncate text-xs text-text-faint">{email}</p>
           </div>
