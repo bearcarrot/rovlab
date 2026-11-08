@@ -6,12 +6,11 @@ The three database migrations are already applied to the Production Supabase pro
 
 The separate bucket `rovlab-rank-evidence` has been created in APAC. Its `r2.dev` public endpoint is disabled and it has no custom domains. Do not use `rovlab-assets` or enable public bucket access.
 
-Create an R2 API token scoped to this one bucket with only object read/write permissions. Configure these Edge Function secrets:
+Reuse the existing Supabase Edge Function secrets `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, and `R2_SECRET_ACCESS_KEY`. The existing API token is configured for All Buckets, so no new token or duplicate credentials are needed. Add only:
 
-- `R2_ACCOUNT_ID`
-- `R2_RANK_EVIDENCE_BUCKET` — exact private bucket name
+- `R2_RANK_EVIDENCE_BUCKET` — exact private bucket name (`rovlab-rank-evidence`)
 
-The existing `R2_ACCESS_KEY_ID` and `R2_SECRET_ACCESS_KEY` credentials are reused. Since the current token is configured for All Buckets, no additional token is required. Keep the evidence bucket private and do not expose it through a public domain.
+Keep the evidence bucket private and do not expose it through a public domain.
 
 ## Required Supabase Edge Function secrets
 
@@ -27,7 +26,7 @@ The feature uses its own quota tables/functions. It does not consume or alter th
 
 ## Edge Functions
 
-The database migrations have already been applied to Production. Deploy these functions only after the bucket-scoped token and required secrets are configured:
+The database migrations have already been applied to Production. Deploy these functions after confirming the existing R2 secrets, the `R2_RANK_EVIDENCE_BUCKET` name, and `GEMINI_API_KEY` are present in Supabase:
 
 - `rank-verification-submit` — authenticated member submission, private R2 upload, one Gemini OCR attempt in Shadow Mode, request insert.
 - `rank-verification-evidence` — authenticated Admin-only streaming of a private evidence object.
