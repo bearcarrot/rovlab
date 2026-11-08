@@ -1,3 +1,5 @@
+import type { PublicAuthor } from "@/services/publicAuthors";
+
 export type GuideDifficulty = "easy" | "medium" | "hard";
 
 export interface GuideCategory {
@@ -16,6 +18,7 @@ export interface GuideSummary {
   sortId?: number; // ลำดับที่แอดมินตั้ง (เล็ก = ก่อน) ไม่มี/0 = เรียงตามระดับความยาก
   source?: "official" | "community";
   authorId?: string | null;
+  author?: PublicAuthor | null;
   coverUrl?: string | null;
   patchCode?: string | null;
   publishedAt?: string | null;
