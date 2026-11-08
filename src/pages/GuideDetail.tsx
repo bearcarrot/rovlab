@@ -1,7 +1,8 @@
 import { useParams, Link } from "react-router-dom";
 import { Clock, BookOpen } from "lucide-react";
 import { getGuideBySlug } from "@/services/guides";
-import { getPublicProfile } from "@/services/profile";
+import { getPublicAuthors } from "@/services/publicAuthors";
+import { CreatorIdentity } from "@/components/CreatorIdentity";
 import { useAsync } from "@/hooks/useAsync";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 import { Skeleton } from "@/components/layout/Skeleton";
@@ -19,7 +20,7 @@ export function GuideDetail() {
   // SEO: title/description/canonical/breadcrumb รายบทความ (ต้องเรียกก่อน early return ทั้งหมด)
   const loaded = guide.status === "success" ? guide.data : null;
   const authorQ = useAsync(
-    () => loaded?.authorId ? getPublicProfile(loaded.authorId) : Promise.resolve(null),
+    () => loaded?.authorId ? getPublicAuthors([loaded.authorId]) : Promise.resolve([]),
     [loaded?.authorId],
   );
   useDocumentMeta(
@@ -65,10 +66,17 @@ export function GuideDetail() {
           {g.patchCode && <span className="text-xs text-text-faint">Patch {g.patchCode}</span>}
         </div>
         <h1 className="font-display text-xl font-semibold leading-snug">{g.title}</h1>
-        {g.source === "community" && g.authorId && authorQ.status === "success" && authorQ.data && (
-          <p className="text-xs text-text-muted">
-            โดย <Link to={`/players/${g.authorId}`} className="text-accent underline">{authorQ.data.displayName || "ผู้เขียน"}</Link>
-          </p>
+        {g.source === "community" && g.authorId && authorQ.status === "success" && authorQ.data[0] && (
+          <CreatorIdentity
+            userId={authorQ.data[0].id}
+            handle={authorQ.data[0].handle}
+            name={authorQ.data[0].displayName}
+            avatarUrl={authorQ.data[0].avatarUrl}
+            verifiedCategory={authorQ.data[0].verifiedCategory}
+            verifiedRank={authorQ.data[0].verifiedRank}
+            rankCode={authorQ.data[0].rankCode}
+            compact
+          />
         )}
       </div>
 
