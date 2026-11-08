@@ -149,6 +149,7 @@ export function VerifiedRankRequestCard({ onRankChange }: { onRankChange?: (rank
                     onClick={() => void chooseRank(item)}
                     className={`flex w-full items-center gap-2 rounded-md px-3 py-2.5 text-left text-sm hover:bg-bg-raised ${selected ? "bg-bg-raised" : ""}`}
                   >
+                    <RankBadge rank={item.rankCode} className="h-5 w-5" />
                     <span className="min-w-0 flex-1 truncate">{item.name}</span>
                     <span className="text-[10px] text-text-faint">{high ? "แนบหลักฐาน" : "เลือกได้เลย"}</span>
                     {selected && <Check className="h-4 w-4 text-accent" />}
