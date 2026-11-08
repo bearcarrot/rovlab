@@ -1,7 +1,6 @@
 import { useParams, Link } from "react-router-dom";
 import { Clock, BookOpen } from "lucide-react";
 import { getGuideBySlug } from "@/services/guides";
-import { getPublicAuthors } from "@/services/publicAuthors";
 import { CreatorIdentity } from "@/components/CreatorIdentity";
 import { useAsync } from "@/hooks/useAsync";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
@@ -19,10 +18,6 @@ export function GuideDetail() {
 
   // SEO: title/description/canonical/breadcrumb รายบทความ (ต้องเรียกก่อน early return ทั้งหมด)
   const loaded = guide.status === "success" ? guide.data : null;
-  const authorQ = useAsync(
-    () => loaded?.authorId ? getPublicAuthors([loaded.authorId]) : Promise.resolve([]),
-    [loaded?.authorId],
-  );
   useDocumentMeta(
     loaded
       ? {
@@ -66,15 +61,15 @@ export function GuideDetail() {
           {g.patchCode && <span className="text-xs text-text-faint">Patch {g.patchCode}</span>}
         </div>
         <h1 className="font-display text-xl font-semibold leading-snug">{g.title}</h1>
-        {g.source === "community" && g.authorId && authorQ.status === "success" && authorQ.data[0] && (
+        {g.source === "community" && g.author && (
           <CreatorIdentity
-            userId={authorQ.data[0].id}
-            handle={authorQ.data[0].handle}
-            name={authorQ.data[0].displayName}
-            avatarUrl={authorQ.data[0].avatarUrl}
-            verifiedCategory={authorQ.data[0].verifiedCategory}
-            verifiedRank={authorQ.data[0].verifiedRank}
-            rankCode={authorQ.data[0].rankCode}
+            userId={g.author.id}
+            handle={g.author.handle}
+            name={g.author.displayName}
+            avatarUrl={g.author.avatarUrl}
+            verifiedCategory={g.author.verifiedCategory}
+            verifiedRank={g.author.verifiedRank}
+            rankCode={g.author.rankCode}
             compact
           />
         )}
