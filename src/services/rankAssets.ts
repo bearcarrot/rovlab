@@ -30,7 +30,7 @@ export async function listRankAssets(options: { includeInactive?: boolean; refre
   if (!options.refresh && rankAssetsRequest) return rankAssetsRequest;
 
   const request = (async () => {
-    let query = supabase.from("rank_assets").select("rank_code,name,aliases,image_url,sort_order,is_active");
+    const query = supabase.from("rank_assets").select("rank_code,name,aliases,image_url,sort_order,is_active");
     // Rank metadata is public; inactive ranks remain readable for existing verified profiles.
     const { data, error } = await query.order("sort_order").order("name");
     if (error) throw new Error(error.message || "โหลดรายการแรงค์ไม่สำเร็จ");
@@ -61,6 +61,7 @@ export async function saveRankAsset(input: {
   isActive: boolean;
 }, originalCode?: string): Promise<void> {
   const rankCode = input.rankCode.trim().toLowerCase();
+  if (originalCode && originalCode !== rankCode) throw new Error("ไม่สามารถเปลี่ยนรหัสแรงค์ที่สร้างแล้วได้");
   if (!/^[a-z][a-z0-9_]{1,63}$/.test(rankCode)) {
     throw new Error("รหัสแรงค์ต้องขึ้นต้นด้วย a-z และใช้ได้เฉพาะ a-z, 0-9, _ (2–64 ตัว)");
   }
