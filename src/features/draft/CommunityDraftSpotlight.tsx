@@ -32,6 +32,7 @@ interface TopDraft {
   avatarUrl: string | null;
   verifiedCategory: string | null;
   verifiedRank: string | null;
+  rankCode: string | null;
   mine: HeroKey[];
   enemy: HeroKey[];
 }
@@ -72,6 +73,7 @@ async function fetchTopLikedDraft(): Promise<TopDraft | null> {
     avatarUrl: r.avatar_url ?? null,
     verifiedCategory: r.verified_category ?? null,
     verifiedRank: r.verified_rank ?? null,
+    rankCode: r.rank_code ?? null,
     mine,
     enemy: keep(game.enemy.picks),
   };
@@ -183,7 +185,7 @@ export default function CommunityDraftSpotlight({ heroes }: { heroes: HeroSummar
           <Link to={`/draft/${top.id}`} className={cn("truncate font-display text-sm font-medium hover:text-accent", FOCUS)}>{top.title || "ดราฟต์ไม่มีชื่อ"}</Link>
           <p className="truncate text-[11px] text-text-faint">{FORMAT_LABEL[top.format]} · เกมที่ 1</p>
         </div>
-        <CreatorIdentity userId={top.ownerId} handle={top.handle} name={top.author} avatarUrl={top.avatarUrl} verifiedCategory={top.verifiedCategory} verifiedRank={top.verifiedRank} compact />
+        <CreatorIdentity userId={top.ownerId} handle={top.handle} name={top.author} avatarUrl={top.avatarUrl} verifiedCategory={top.verifiedCategory} verifiedRank={top.verifiedRank} rankCode={top.rankCode} compact />
       </div>
       <div className="space-y-2">
         <TeamRow label="ทีมเรา" slugs={top.mine} bySlug={bySlug} />
