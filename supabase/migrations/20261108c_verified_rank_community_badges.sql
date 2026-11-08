@@ -121,3 +121,39 @@ language sql stable security definer set search_path = '' as $fn$
 $fn$;
 revoke all on function public.get_user_combo_meta(uuid[]) from public;
 grant execute on function public.get_user_combo_meta(uuid[]) to anon, authenticated;
+
+
+-- Keep request-level review metadata consistent when an Admin revokes an active/expired badge.
+create or replace function public.admin_revoke_rank(p_user uuid, p_reason text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v_old text;
+  v_req uuid;
+  v_reason text := nullif(btrim(coalesce(p_reason, '')), '');
+begin
+  if not public.is_admin() then
+    raise exception using message = 'คุณไม่มีสิทธิ์ทำรายการนี้', detail = 'FORBIDDEN', errcode = 'P0001';
+  end if;
+  if v_reason is null or length(v_reason) > 500 then
+    raise exception using message = 'ต้องระบุเหตุผล (ไม่เกิน 500 ตัวอักษร)', detail = 'REASON_REQUIRED', errcode = 'P0001';
+  end if;
+  select p.verified_rank into v_old from public.profiles p where p.id = p_user for update;
+  if not found then
+    raise exception using message = 'ไม่พบผู้ใช้', detail = 'NOT_FOUND', errcode = 'P0001';
+  end if;
+  if v_old is null then return; end if;
+
+  update public.profiles
+     set verified_rank = null, verified_rank_expires_at = null, verified_openid = null
+   where id = p_user;
+
+  select q.id into v_req from public.rank_verification_requests q
+   where q.user_id = p_user and q.status = 'approved' order by q.reviewed_at desc limit 1;
+  if v_req is not null then
+    update public.rank_verification_requests
+       set status = 'revoked', decision_reason = v_reason, reviewed_by = auth.uid(), reviewed_at = now()
+     where id = v_req;
+  end if;
+  insert into public.rank_verification_events (request_id, user_id, actor_id, action, meta)
+  values (v_req, p_user, auth.uid(), 'revoke', jsonb_build_object('from', v_old, 'reason', v_reason));
+end $$;
