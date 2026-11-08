@@ -20,11 +20,6 @@ export function RankProofExample() {
         decoding="async"
         className="h-auto w-full rounded-lg border border-border"
       />
-      <ul className="space-y-1 text-[11px] leading-relaxed text-text-muted">
-        <li>ต้องเห็นชื่อแรงค์และดาว บนป้ายแรงค์ด้านขวา</li>
-        <li>ต้องเห็น UID ที่ขอบล่างของหน้าจอ (ตัวอักษรจาง อย่า crop ออก) ภาพตัวอย่างปิดตัวเลขไว้ แต่ภาพจริงที่ส่งต้องเห็นครบ</li>
-        <li>แคปทั้งหน้าจอจากหน้าแรงค์ที่มีปุ่ม "เกมจัดอันดับ"</li>
-      </ul>
     </figure>
   );
 }
