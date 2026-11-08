@@ -14,9 +14,11 @@ alter table public.profiles add column if not exists verified_openid text; -- st
 alter table public.profiles drop constraint if exists profiles_verified_rank_check;
 alter table public.profiles add constraint profiles_verified_rank_check
   check (verified_rank is null or verified_rank in ('supreme', 'immortal', 'glorious_ruler'));
+-- OpenID format is intentionally not restricted to digits or a guessed length.
+-- Keep it as text; trim outer spaces at the input boundary and cap storage length only.
 alter table public.profiles drop constraint if exists profiles_verified_openid_check;
 alter table public.profiles add constraint profiles_verified_openid_check
-  check (verified_openid is null or verified_openid ~ '^[0-9]{5,32}$');
+  check (verified_openid is null or (verified_openid = btrim(verified_openid) and char_length(verified_openid) between 1 and 128));
 -- rank, expiry and OpenID are always set and cleared together
 alter table public.profiles drop constraint if exists profiles_verified_rank_consistent;
 alter table public.profiles add constraint profiles_verified_rank_consistent
@@ -29,26 +31,27 @@ create unique index if not exists profiles_verified_openid_key
 
 -- Only trusted roles (SECURITY DEFINER owner / service) may touch these columns.
 -- Not SECURITY DEFINER on purpose: current_user is then the real caller (same trick as trg_profiles_protect).
-create or replace function public.trg_profiles_protect_rank()
-returns trigger language plpgsql set search_path = '' as $$
+-- Extend the existing Verified Creator protection trigger instead of adding a second trigger.
+-- Keep its current account_status / verified_category protection unchanged.
+create or replace function public.trg_profiles_protect()
+returns trigger language plpgsql set search_path = '' as $
 begin
   if current_user in ('anon', 'authenticated') then
     if tg_op = 'INSERT' then
-      if new.verified_rank is not null or new.verified_rank_expires_at is not null or new.verified_openid is not null then
+      if new.verified_category is not null or new.account_status <> 'active'
+         or new.verified_rank is not null or new.verified_rank_expires_at is not null or new.verified_openid is not null then
         raise exception using message = 'ไม่อนุญาตให้ตั้งค่าฟิลด์นี้', detail = 'PROTECTED_COLUMN', errcode = 'P0001';
       end if;
-    elsif new.verified_rank is distinct from old.verified_rank
+    elsif new.verified_category is distinct from old.verified_category
+       or new.account_status is distinct from old.account_status
+       or new.verified_rank is distinct from old.verified_rank
        or new.verified_rank_expires_at is distinct from old.verified_rank_expires_at
        or new.verified_openid is distinct from old.verified_openid then
       raise exception using message = 'ไม่อนุญาตให้แก้ไขฟิลด์นี้', detail = 'PROTECTED_COLUMN', errcode = 'P0001';
     end if;
   end if;
   return new;
-end $$;
-
-drop trigger if exists profiles_protect_rank on public.profiles;
-create trigger profiles_protect_rank before insert or update on public.profiles
-  for each row execute function public.trg_profiles_protect_rank();
+end $;
 
 -- belt and braces (the trigger above is the real gate)
 revoke insert (verified_rank, verified_rank_expires_at, verified_openid) on public.profiles from authenticated, anon;
@@ -58,7 +61,7 @@ revoke update (verified_rank, verified_rank_expires_at, verified_openid) on publ
 create table if not exists public.rank_verification_requests (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.profiles(id) on delete cascade,
-  openid text not null check (openid ~ '^[0-9]{5,32}$'),
+  openid text not null check (openid = btrim(openid) and char_length(openid) between 1 and 128),
   requested_rank text not null check (requested_rank in ('supreme', 'immortal', 'glorious_ruler')),
   evidence_key text not null,                 -- object key in the PRIVATE R2 bucket (never a URL)
   status text not null default 'pending' check (status in ('pending', 'approved', 'rejected', 'revoked')),
