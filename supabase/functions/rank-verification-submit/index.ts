@@ -133,8 +133,8 @@ Deno.serve(async (req) => {
   const apiKey = Deno.env.get("GEMINI_API_KEY")?.trim() ?? "";
   const model = (Deno.env.get("GEMINI_RANK_MODEL") ?? "gemini-3.1-flash-lite").trim().replace(/^models\//, "");
   const accountId = Deno.env.get("R2_ACCOUNT_ID") ?? "";
-  const accessKeyId = Deno.env.get("R2_ACCESS_KEY_ID") ?? "";
-  const secretAccessKey = Deno.env.get("R2_SECRET_ACCESS_KEY") ?? "";
+  const accessKeyId = Deno.env.get("R2_RANK_ACCESS_KEY_ID") ?? "";
+  const secretAccessKey = Deno.env.get("R2_RANK_SECRET_ACCESS_KEY") ?? "";
   const bucket = Deno.env.get("R2_RANK_EVIDENCE_BUCKET") ?? "";
 
   if (!url || !anon || !service || !apiKey || !model || !accountId || !accessKeyId || !secretAccessKey || !bucket) {
