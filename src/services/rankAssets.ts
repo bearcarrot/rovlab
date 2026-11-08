@@ -25,26 +25,26 @@ function mapRankAsset(row: any): RankAsset {
 
 export async function listRankAssets(options: { includeInactive?: boolean; refresh?: boolean } = {}): Promise<RankAsset[]> {
   const includeInactive = options.includeInactive === true;
-  if (!includeInactive && !options.refresh && rankAssetsCache && rankAssetsCache.expiresAt > Date.now()) {
+  if (!options.refresh && rankAssetsCache && rankAssetsCache.expiresAt > Date.now()) {
     return rankAssetsCache.rows;
   }
-  if (!includeInactive && !options.refresh && rankAssetsRequest) return rankAssetsRequest;
+  if (!options.refresh && rankAssetsRequest) return rankAssetsRequest;
 
   const request = (async () => {
     let query = supabase.from("rank_assets").select("rank_code,name,aliases,image_url,sort_order,is_active");
-    if (!includeInactive) query = query.eq("is_active", true);
+    // Rank metadata is public; inactive ranks remain readable for existing verified profiles.
     const { data, error } = await query.order("sort_order").order("name");
     if (error) throw new Error(error.message || "โหลดรายการแรงค์ไม่สำเร็จ");
     const rows = (data ?? []).map(mapRankAsset);
-    if (!includeInactive) rankAssetsCache = { rows, expiresAt: Date.now() + 60_000 };
+    rankAssetsCache = { rows, expiresAt: Date.now() + 60_000 };
     return rows;
   })();
 
-  if (!includeInactive) rankAssetsRequest = request;
+  rankAssetsRequest = request;
   try {
     return await request;
   } finally {
-    if (!includeInactive) rankAssetsRequest = null;
+    rankAssetsRequest = null;
   }
 }
 
