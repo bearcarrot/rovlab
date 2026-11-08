@@ -46,7 +46,9 @@ type Analysis = {
 
 async function analyzeEvidence(bytes: Uint8Array, mime: string, openid: string, requestedRank: Rank, apiKey: string, model: string) {
   const started = Date.now();
-  let binary = "";\n  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));\n  const b64 = btoa(binary);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  const b64 = btoa(binary);
   const prompt =
     "You are an OCR assistant for a RoV LAB rank-verification queue. This is an image submitted as a screenshot of an Arena of Valor (RoV) in-game profile. " +
     "Read the UID printed near the bottom of the screenshot exactly as visible, preserving every leading zero and character. Do not convert it to a number. " +
