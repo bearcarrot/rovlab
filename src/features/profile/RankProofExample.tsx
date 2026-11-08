@@ -1,6 +1,6 @@
 // Example screenshot for high-rank verification, served from R2 (long browser cache).
 // To replace it, upload a new file under a NEW name and change this URL; never overwrite the old one.
-const EXAMPLE_SRC = "https://assets.rovlab.app/rank/1794143010421-IMG_7400.png";
+const EXAMPLE_SRC = "https://assets.rovlab.app/rank/rank-proof-example.webp";
 
 /**
  * Always-visible example of the in-game screenshot needed for high-rank verification.
@@ -13,8 +13,8 @@ export function RankProofExample() {
       <img
         src={EXAMPLE_SRC}
         alt="ตัวอย่างภาพหน้าแรงค์ในเกมที่เห็นชื่อแรงค์และ UID ที่ขอบล่าง"
-        width={2778}
-        height={1284}
+        width={960}
+        height={444}
         loading="lazy"
         decoding="async"
         className="h-auto w-full rounded-lg border border-border"
