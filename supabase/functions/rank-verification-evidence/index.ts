@@ -25,8 +25,8 @@ Deno.serve(async (req) => {
   const anon = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
   const accountId = Deno.env.get("R2_ACCOUNT_ID") ?? "";
-  const accessKeyId = Deno.env.get("R2_ACCESS_KEY_ID") ?? "";
-  const secretAccessKey = Deno.env.get("R2_SECRET_ACCESS_KEY") ?? "";
+  const accessKeyId = Deno.env.get("R2_RANK_ACCESS_KEY_ID") ?? "";
+  const secretAccessKey = Deno.env.get("R2_RANK_SECRET_ACCESS_KEY") ?? "";
   const bucket = Deno.env.get("R2_RANK_EVIDENCE_BUCKET") ?? "";
   if (!url || !anon || !service || !accountId || !accessKeyId || !secretAccessKey || !bucket) {
     return json({ error: "NOT_CONFIGURED" }, 503);
