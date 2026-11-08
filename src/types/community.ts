@@ -78,4 +78,5 @@ export interface FeedItem {
   handle: string;
   avatarUrl: string | null;
   verifiedCategory?: string | null;
+  rankCode?: string | null;
 }
