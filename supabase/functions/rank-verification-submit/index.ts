@@ -56,7 +56,7 @@ async function analyzeEvidence(bytes: Uint8Array, mime: string, openid: string, 
     "Map only a clearly readable rank title to one of: supreme, immortal, glorious_ruler. Otherwise use unknown. " +
     "Do not infer missing characters, do not repair uncertain OCR, and do not claim that the screenshot is authentic or unedited. " +
     "If UID or rank is obscured, cropped, too small, or uncertain, mark its readable flag false. " +
-    "Return only the required JSON fields. The claimed OpenID and selected rank are compared by the server after OCR; do not infer them from context.";
+    "Return only the required JSON fields. Do not infer missing data from context.";
   const schema = {
     type: "OBJECT",
     properties: {
