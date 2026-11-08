@@ -2,20 +2,12 @@ import { useEffect, useState } from "react";
 import { ShieldCheck } from "lucide-react";
 import { listRankAssets, type RankAsset } from "@/services/rankAssets";
 
-let rankLookup: Promise<Map<string, RankAsset>> | null = null;
-function getRankLookup() {
-  if (!rankLookup) {
-    rankLookup = listRankAssets({ includeInactive: true }).then((rows) => new Map(rows.map((row) => [row.rankCode, row])));
-  }
-  return rankLookup;
-}
-
 export function VerifiedRankBadge({ rank, className = "" }: { rank?: string | null; className?: string }) {
   const [asset, setAsset] = useState<RankAsset | null>(null);
   useEffect(() => {
     let alive = true;
     if (!rank) { setAsset(null); return; }
-    void getRankLookup().then((map) => { if (alive) setAsset(map.get(rank) ?? null); }).catch(() => {
+    void listRankAssets({ includeInactive: true }).then((rows) => { if (alive) setAsset(rows.find((row) => row.rankCode === rank) ?? null); }).catch(() => {
       if (alive) setAsset(null);
     });
     return () => { alive = false; };
