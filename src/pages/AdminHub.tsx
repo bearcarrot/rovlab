@@ -121,6 +121,8 @@ export function AdminHub() {
         <AdminCommunity />
       ) : mode === "edit" ? (
         <Admin group="rest" />
+      ) : mode === "rank" ? (
+        <AdminVerifiedRank />
       ) : isSuperAdmin ? (
         <AdminImportData />
       ) : (
