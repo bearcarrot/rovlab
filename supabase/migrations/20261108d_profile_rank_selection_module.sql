@@ -68,6 +68,83 @@ end $$;
 revoke all on function public.set_my_rank(text) from public, anon;
 grant execute on function public.set_my_rank(text) to authenticated;
 
+-- Keep the existing Community Draft and Tier List RPC contracts, but expose the shared display rank
+-- through their existing verified_rank field so older clients remain compatible.
+create or replace function public.list_community_drafts(
+  p_sort text default 'new', p_q text default null,
+  p_limit integer default 20, p_offset integer default 0, p_only_id uuid default null)
+returns table (
+  id uuid, owner_id uuid, author_name text, handle text, avatar_url text,
+  title text, description text, format text, global_ban_pick boolean, game7_rule text,
+  version integer, like_count integer, dislike_count integer, my_value smallint,
+  published_at timestamptz, updated_at timestamptz, series jsonb,
+  verified_category text, verified_rank text)
+language sql stable security definer set search_path to '' as $
+  select c.id, c.owner_id, p.display_name, p.handle, p.avatar_url,
+         c.title, c.description, c.format, c.global_ban_pick, c.game7_rule,
+         c.version, c.like_count, c.dislike_count,
+         (select r.value from public.community_draft_reactions r where r.draft_id = c.id and r.user_id = auth.uid()),
+         c.published_at, c.updated_at,
+         case when p_only_id is not null then c.series end,
+         p.verified_category,
+         case when p.verified_rank_expires_at > now() then p.verified_rank
+              when p.rank_code is distinct from p.verified_rank then p.rank_code else null end
+  from public.community_drafts c
+  join public.profiles p on p.id = c.owner_id
+  where (p_only_id is null or c.id = p_only_id)
+    and (c.hidden = false or c.owner_id = auth.uid() or public.is_admin())
+    and not exists (select 1 from public.user_blocks b where b.blocker_id = auth.uid() and b.blocked_id = c.owner_id)
+    and (
+      p_q is null or btrim(p_q) = ''
+      or c.title ilike '%' || replace(replace(replace(btrim(p_q), '\', '\\'), '%', '\%'), '_', '\_') || '%'
+      or coalesce(c.description, '') ilike '%' || replace(replace(replace(btrim(p_q), '\', '\\'), '%', '\%'), '_', '\_') || '%'
+      or coalesce(p.handle, '') ilike '%' || replace(replace(replace(btrim(p_q), '\', '\\'), '%', '\%'), '_', '\_') || '%'
+    )
+  order by
+    case when p_sort = 'liked' then c.like_count end desc nulls last,
+    case when p_sort = 'popular' then c.like_count - c.dislike_count end desc nulls last,
+    c.published_at desc
+  limit least(greatest(p_limit, 1), 51) offset greatest(p_offset, 0)
+$;
+
+create or replace function public.list_community_tier_lists(
+  p_sort text default 'new', p_q text default null,
+  p_limit integer default 20, p_offset integer default 0, p_only_id uuid default null)
+returns table (
+  id uuid, owner_id uuid, author_name text, handle text, avatar_url text,
+  title text, description text, patch text, version integer, hero_count integer, preview jsonb,
+  like_count integer, dislike_count integer, my_value smallint,
+  published_at timestamptz, updated_at timestamptz, data jsonb,
+  verified_category text, verified_rank text)
+language sql stable security definer set search_path to '' as $
+  select c.id, c.owner_id, p.display_name, p.handle, p.avatar_url,
+         c.title, c.description, c.patch, c.version, public.tier_hero_count(c.data), public.tier_preview(c.data, 6),
+         c.like_count, c.dislike_count,
+         (select r.value from public.community_tier_list_reactions r where r.list_id = c.id and r.user_id = auth.uid()),
+         c.published_at, c.updated_at,
+         case when p_only_id is not null then c.data end,
+         p.verified_category,
+         case when p.verified_rank_expires_at > now() then p.verified_rank
+              when p.rank_code is distinct from p.verified_rank then p.rank_code else null end
+  from public.community_tier_lists c
+  join public.profiles p on p.id = c.owner_id
+  where (p_only_id is null or c.id = p_only_id)
+    and (c.hidden = false or c.owner_id = auth.uid() or public.is_admin())
+    and not exists (select 1 from public.user_blocks b where b.blocker_id = auth.uid() and b.blocked_id = c.owner_id)
+    and (
+      p_q is null or btrim(p_q) = ''
+      or c.title ilike '%' || replace(replace(replace(btrim(p_q), '\', '\\'), '%', '\%'), '_', '\_') || '%'
+      or coalesce(c.description, '') ilike '%' || replace(replace(replace(btrim(p_q), '\', '\\'), '%', '\%'), '_', '\_') || '%'
+      or c.patch ilike '%' || replace(replace(replace(btrim(p_q), '\', '\\'), '%', '\%'), '_', '\_') || '%'
+      or coalesce(p.handle, '') ilike '%' || replace(replace(replace(btrim(p_q), '\', '\\'), '%', '\%'), '_', '\_') || '%'
+    )
+  order by
+    case when p_sort = 'liked' then c.like_count end desc nulls last,
+    case when p_sort = 'popular' then c.like_count - c.dislike_count end desc nulls last,
+    c.published_at desc
+  limit least(greatest(p_limit, 1), 51) offset greatest(p_offset, 0)
+$;
+
 -- Public profile returns the shared display rank; active verified rank takes precedence.
 drop function if exists public.get_public_profile(uuid);
 create function public.get_public_profile(p_id uuid)
