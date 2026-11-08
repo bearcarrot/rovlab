@@ -82,7 +82,6 @@ export async function saveRankAsset(input: {
     ? await supabase.from("rank_assets").update(payload).eq("rank_code", originalCode)
     : await supabase.from("rank_assets").upsert(payload, { onConflict: "rank_code" });
   if (error) throw new Error(error.message || "บันทึกแรงค์ไม่สำเร็จ");
-  invalidateRankAssetsCache();
 }
 
 export async function deleteRankAsset(rankCode: string): Promise<void> {
@@ -109,5 +108,4 @@ export async function getMyRankCode(): Promise<string | null> {
 export async function setMyRankCode(rankCode: string | null): Promise<void> {
   const { error } = await supabase.rpc("set_my_rank", { p_rank: rankCode });
   if (error) throw new Error(error.message || "ตั้งแรงค์ไม่สำเร็จ");
-  invalidateRankAssetsCache();
 }
