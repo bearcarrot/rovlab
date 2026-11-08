@@ -120,7 +120,8 @@ language sql stable security definer set search_path = '' as $$
 $$;
 grant execute on function public.list_comments(text, uuid, text, integer, integer, uuid) to public, anon, authenticated;
 
-create or replace function public.following_feed(p_limit integer default 20, p_offset integer default 0)
+drop function if exists public.following_feed(integer, integer);
+create function public.following_feed(p_limit integer default 20, p_offset integer default 0)
 returns table(id uuid, hero_slug text, body text, created_at timestamptz, parent_id uuid, user_id uuid,
   author_name text, handle text, avatar_url text, verified_category text, rank_code text)
 language sql stable security definer set search_path = '' as $$
