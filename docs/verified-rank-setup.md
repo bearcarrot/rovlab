@@ -56,6 +56,14 @@ Use test accounts and test evidence only.
 
 Gemini is OCR assistance only. It does not establish screenshot authenticity and never approves/rejects a request. All requests remain pending until an Admin reviews the actual private screenshot.
 
-## Current rollout state\n\n- Production database schema and public RPCs are in place. Draft and Tier List list RPCs were smoke-tested successfully.\n- Private R2 bucket exists and public endpoints are disabled. A bucket-scoped API token still needs to be created in Cloudflare and configured in Supabase secrets.\n- Edge Functions are not deployed. The member form/Admin tab remain in Draft PRs and are not live.\n\n## Evidence retention
+## Current rollout state
+
+- Production database schema and public RPCs are applied.
+- The private R2 bucket exists; `r2.dev` is disabled and no custom domain is attached. Existing All Buckets credentials are reused; no bucket-scoped token is required.
+- `R2_RANK_EVIDENCE_BUCKET` is configured in Supabase and Vercel Production.
+- Edge Functions are not deployed. The member form/Admin tab remain in Draft PRs and are not live.
+- `GEMINI_API_KEY` must be present in Supabase before enabling submission; confirm it without exposing its value.
+
+## Evidence retention
 
 A retention period has not been selected yet. Do not add a bucket-wide expiry rule until the policy is decided, because approved evidence may need to remain available while a badge is active. Decide how long to retain rejected evidence and how long to retain approved evidence after expiry/revocation before enabling lifecycle cleanup.
