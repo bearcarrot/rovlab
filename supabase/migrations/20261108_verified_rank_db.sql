@@ -35,7 +35,7 @@ create unique index if not exists profiles_verified_openid_key
 -- Extend the existing Verified Creator protection trigger instead of adding a second trigger.
 -- Keep its current account_status / verified_category protection unchanged.
 create or replace function public.trg_profiles_protect()
-returns trigger language plpgsql set search_path = '' as $
+returns trigger language plpgsql set search_path = '' as $$
 begin
   if current_user in ('anon', 'authenticated') then
     if tg_op = 'INSERT' then
@@ -52,7 +52,7 @@ begin
     end if;
   end if;
   return new;
-end $;
+end $$;
 
 -- belt and braces (the trigger above is the real gate)
 revoke insert (verified_rank, verified_rank_expires_at, verified_openid) on public.profiles from authenticated, anon;
