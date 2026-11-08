@@ -27,6 +27,7 @@ export interface CommentRow {
   avatarUrl: string | null;
   isAdmin: boolean;
   verifiedCategory?: string | null; // Verified Creator category (independent of isAdmin)
+  rankCode?: string | null;
   replyToName: string | null;
   replyToHandle: string | null;
   body: string;
