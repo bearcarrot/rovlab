@@ -170,7 +170,7 @@ export default function CommunityDraftSpotlight({ heroes }: { heroes: HeroSummar
   if (!top) return <DraftPreviewPanel />;
 
   return (
-    <section className={cn("flex flex-col gap-3 rounded-card border border-border bg-bg-surface p-4", FOCUS)}>
+    <section className="flex flex-col gap-3 rounded-card border border-border bg-bg-surface p-4">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-medium text-accent">ดราฟต์ยอดนิยมจากชุมชน</p>
         <span className="flex items-center gap-1 text-xs text-text-muted">
@@ -180,7 +180,7 @@ export default function CommunityDraftSpotlight({ heroes }: { heroes: HeroSummar
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <Link to={`/draft/${top.id}`} className="truncate font-display text-sm font-medium hover:text-accent">{top.title || "ดราฟต์ไม่มีชื่อ"}</Link>
+          <Link to={`/draft/${top.id}`} className={cn("truncate font-display text-sm font-medium hover:text-accent", FOCUS)}>{top.title || "ดราฟต์ไม่มีชื่อ"}</Link>
           <p className="truncate text-[11px] text-text-faint">{FORMAT_LABEL[top.format]} · เกมที่ 1</p>
         </div>
         <CreatorIdentity userId={top.ownerId} handle={top.handle} name={top.author} avatarUrl={top.avatarUrl} verifiedCategory={top.verifiedCategory} verifiedRank={top.verifiedRank} compact />
