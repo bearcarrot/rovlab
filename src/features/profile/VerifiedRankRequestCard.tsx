@@ -28,10 +28,12 @@ export function VerifiedRankRequestCard() {
         listRankAssets({ refresh: true }),
       ]);
       setRequest(nextRequest);
-      setRanks(assets.filter((asset) => asset.isActive));
-      setRank((current) => current && assets.some((asset) => asset.isActive && asset.rankCode === current)
+      const activeRanks = assets.filter((asset) => asset.isActive);
+      const verificationRanks = activeRanks.filter((asset) => asset.sortOrder >= 10);
+      setRanks(activeRanks);
+      setRank((current) => current && verificationRanks.some((asset) => asset.rankCode === current)
         ? current
-        : assets.find((asset) => asset.isActive)?.rankCode ?? "");
+        : verificationRanks[0]?.rankCode ?? "");
     } catch {
       toast.error("โหลดสถานะ Verified Rank ไม่สำเร็จ");
     } finally {
@@ -64,6 +66,7 @@ export function VerifiedRankRequestCard() {
   }
 
   const pending = request?.status === "pending";
+  const verificationRanks = ranks.filter((item) => item.sortOrder >= 10);
   const status = request ? STATUS[request.status] : null;
   const requestedRankName = ranks.find((item) => item.rankCode === request?.requestedRank)?.name ?? request?.requestedRank;
 
@@ -107,12 +110,12 @@ export function VerifiedRankRequestCard() {
           id="verified-rank-select"
           value={rank}
           onChange={(e) => setRank(e.target.value)}
-          disabled={pending || busy || ranks.length === 0}
+          disabled={pending || busy || verificationRanks.length === 0}
           className="w-full rounded-lg border border-border bg-bg px-3 py-2.5 text-sm disabled:opacity-60"
         >
-          {ranks.map((item) => <option key={item.rankCode} value={item.rankCode}>{item.name}</option>)}
+          {verificationRanks.map((item) => <option key={item.rankCode} value={item.rankCode}>{item.name}</option>)}
         </select>
-        {ranks.length === 0 && <p className="text-xs text-text-faint">ขณะนี้ยังไม่มีแรงค์ที่เปิดรับการยืนยัน</p>}
+        {verificationRanks.length === 0 && <p className="text-xs text-text-faint">เปิดยืนยันเฉพาะแรงค์ที่มีลำดับ 10 ขึ้นไป ขณะนี้ยังไม่มีแรงค์ระดับสูงที่เปิดรับการยืนยัน</p>}
         <label className="block text-xs font-medium text-text-muted" htmlFor="verified-rank-image">ภาพหน้าโปรไฟล์ในเกม</label>
         <input
           id="verified-rank-image"
@@ -131,7 +134,7 @@ export function VerifiedRankRequestCard() {
       <button
         type="button"
         onClick={() => void submit()}
-        disabled={busy || pending || !openid.trim() || openid.trim().length > 128 || !rank || ranks.length === 0 || !file}
+        disabled={busy || pending || !openid.trim() || openid.trim().length > 128 || !rank || verificationRanks.length === 0 || !file}
         className="min-h-10 w-full rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg disabled:opacity-50"
       >
         {busy ? "กำลังส่งและตรวจภาพ..." : "ส่งคำขอยืนยันแรงค์"}

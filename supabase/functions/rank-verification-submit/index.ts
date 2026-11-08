@@ -179,11 +179,16 @@ Deno.serve(async (req) => {
   if (typeof rank !== "string" || !/^[a-z][a-z0-9_]{1,63}$/.test(rank)) return json({ error: "BAD_RANK", message: "แรงค์ที่เลือกไม่ถูกต้อง" }, 400);
   const { data: rankCatalog, error: rankCatalogError } = await userClient
     .from("rank_assets")
-    .select("rank_code,name,aliases")
+    .select("rank_code,name,aliases,sort_order")
     .eq("is_active", true)
     .order("sort_order");
-  if (rankCatalogError || !rankCatalog?.some((item: { rank_code: string }) => item.rank_code === rank)) {
+  const requestedRankAsset = rankCatalog?.find((item: { rank_code: string }) => item.rank_code === rank);
+  if (rankCatalogError || !requestedRankAsset) {
     return json({ error: "BAD_RANK", message: "แรงค์นี้ไม่ได้เปิดให้ยืนยันแล้ว" }, 400);
+  }
+  // Only high ranks (our configured sort_order >= 10) require evidence and admin review.
+  if (Number(requestedRankAsset.sort_order) < 10) {
+    return json({ error: "RANK_VERIFICATION_NOT_REQUIRED", message: "แรงค์นี้ไม่จำเป็นต้องส่งยืนยัน เปิดยืนยันเฉพาะแรงค์ลำดับ 10 ขึ้นไป" }, 400);
   }
   if (typeof body.image !== "string") return json({ error: "BAD_IMAGE", message: "กรุณาแนบภาพโปรไฟล์ในเกม" }, 400);
 
