@@ -17,6 +17,8 @@ type ProfileRow = {
   contact_links?: unknown;
   created_at?: string;
   verified_category?: string | null;
+  verified_rank?: string | null;
+  verified_rank_expires_at?: string | null;
 };
 
 function toProfile(row: ProfileRow): Profile {
@@ -31,6 +33,7 @@ function toProfile(row: ProfileRow): Profile {
     contact: row.contact ?? null,
     contactLinks: parseContactLinks(row.contact_links),
     verifiedCategory: row.verified_category ?? null,
+    verifiedRank: row.verified_rank && (!row.verified_rank_expires_at || Date.parse(row.verified_rank_expires_at) > Date.now()) ? row.verified_rank : null,
   };
 }
 
