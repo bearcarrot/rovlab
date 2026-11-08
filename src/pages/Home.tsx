@@ -263,6 +263,7 @@ export function Home() {
             icon={Trophy}
             state={heroes}
             heroes={meta.topWinRate}
+            allHeroes={data ?? []}
             metric="winRate"
             tone="success"
             hasRankBaseline={meta.hasWinRateBaseline}
@@ -272,6 +273,7 @@ export function Home() {
             icon={Flame}
             state={heroes}
             heroes={meta.topPickRate}
+            allHeroes={data ?? []}
             metric="pickRate"
             hasRankBaseline={meta.hasPickRateBaseline}
           />
@@ -281,6 +283,7 @@ export function Home() {
             hint="ควรแบน"
             state={heroes}
             heroes={meta.mostBanned}
+            allHeroes={data ?? []}
             metric="banRate"
             tone="danger"
             hasRankBaseline={meta.hasBanRateBaseline}
@@ -656,6 +659,7 @@ function StatSnapshot({
   hint,
   state,
   heroes,
+  allHeroes,
   metric,
   tone = "default",
   hasRankBaseline,
@@ -665,10 +669,24 @@ function StatSnapshot({
   hint?: string;
   state: FetchState;
   heroes: HeroSummary[];
+  allHeroes: HeroSummary[];
   metric: "winRate" | "pickRate" | "banRate";
   tone?: StatTone;
   hasRankBaseline: boolean;
 }) {
+  // Calculate movement against the complete ranked set; only the visible rows are Top 6.
+  // The source list is name-ordered, so stable sorting keeps the database tie-break.
+  const currentRankByHeroId = useMemo(
+    () =>
+      new Map(
+        allHeroes
+          .filter((hero) => hero.stat.hasStats)
+          .sort((a, b) => b.stat[metric] - a.stat[metric])
+          .map((hero, index) => [hero.id, index + 1])
+      ),
+    [allHeroes, metric]
+  );
+
   return (
     <div
       className="relative overflow-hidden rounded-2xl border border-border bg-bg-surface p-4"
@@ -713,6 +731,7 @@ function StatSnapshot({
                 metric={h.stat[metric]}
                 tone={tone}
                 rank={i + 1}
+                movementRank={currentRankByHeroId.get(h.id)}
                 previousRank={previousRank}
                 showNew={hasRankBaseline && previousRank == null}
               />

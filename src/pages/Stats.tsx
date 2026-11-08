@@ -49,6 +49,17 @@ export function Stats() {
     void trackActivity("stats_viewed", { rank }, { once: true });
   }, [rank]);
 
+  // Global rank is calculated before search/role/lane filters so movement stays consistent.
+  const movementRanks = useMemo(() => {
+    if (heroesQ.status !== "success") return new Map<string, number>();
+    return new Map(
+      heroesQ.data
+        .filter((hero) => hero.stat.hasStats)
+        .sort((a, b) => b.stat[metric] - a.stat[metric])
+        .map((hero, index) => [hero.id, index + 1])
+    );
+  }, [heroesQ, metric]);
+
   const sorted = useMemo(() => {
     if (heroesQ.status !== "success") return [];
     // ฮีโร่ที่ไปได้หลายตำแหน่ง/เลนต้องขึ้นในทุกตัวกรองที่ตรง (ใช้ roles/lanes ทั้งอาร์เรย์)
@@ -126,6 +137,14 @@ export function Stats() {
               hero={h}
               metric={h.stat[metric]}
               tone={METRIC_TONE[metric]}
+              previousRank={
+                metric === "winRate"
+                  ? h.stat.previousWinRateRank
+                  : metric === "pickRate"
+                    ? h.stat.previousPickRateRank
+                    : h.stat.previousBanRateRank
+              }
+              movementRank={movementRanks.get(h.id)}
               balanceKind={recentBalance?.get(h.id) ?? null}
             />
           ))}

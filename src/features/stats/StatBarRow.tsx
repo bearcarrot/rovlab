@@ -22,6 +22,7 @@ export function StatBarRow({
   rank,
   balanceKind,
   previousRank,
+  movementRank,
   showNew = false,
 }: {
   hero: HeroSummary;
@@ -33,10 +34,13 @@ export function StatBarRow({
   balanceKind?: BalanceKind | null;
   /** อันดับเดิมจากการนำเข้าครั้งก่อน; null = ไม่มีฮีโร่นี้ในชุดเดิม */
   previousRank?: number | null;
+  /** อันดับปัจจุบันจากฮีโร่ทั้งหมด ใช้คำนวณ movement โดยไม่เปลี่ยนเลขที่แสดง */
+  movementRank?: number;
   /** แสดง NEW เฉพาะเมื่อมี baseline การนำเข้าครั้งก่อนแล้ว */
   showNew?: boolean;
 }) {
   const pct = Math.min(100, Math.max(0, metric));
+  const comparisonRank = movementRank ?? rank;
   const styles = TONE_STYLES[tone];
   return (
     <Link
@@ -68,29 +72,21 @@ export function StatBarRow({
         <div className="mb-1 flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-1.5">
             <p className="truncate text-sm font-medium">{hero.nameTh}</p>
-            {rank !== undefined && previousRank != null && (
+            {comparisonRank !== undefined && previousRank != null && previousRank !== comparisonRank && (
               <span
                 className={cn(
                   "shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold leading-none tabular-nums",
-                  previousRank > rank
-                    ? "bg-win/15 text-win"
-                    : previousRank < rank
-                      ? "bg-loss/15 text-loss-fg"
-                      : "bg-bg-raised text-text-faint"
+                  previousRank > comparisonRank ? "bg-win/15 text-win" : "bg-loss/15 text-loss-fg"
                 )}
                 aria-label={
-                  previousRank > rank
-                    ? `ขึ้น ${previousRank - rank} อันดับ`
-                    : previousRank < rank
-                      ? `ลง ${rank - previousRank} อันดับ`
-                      : "คงที่"
+                  previousRank > comparisonRank
+                    ? `ขึ้น ${previousRank - comparisonRank} อันดับ`
+                    : `ลง ${comparisonRank - previousRank} อันดับ`
                 }
               >
-                {previousRank > rank
-                  ? `↑ ${previousRank - rank}`
-                  : previousRank < rank
-                    ? `↓ ${rank - previousRank}`
-                    : "—"}
+                {previousRank > comparisonRank
+                  ? `↑ ${previousRank - comparisonRank}`
+                  : `↓ ${comparisonRank - previousRank}`}
               </span>
             )}
             {showNew && previousRank == null && (
