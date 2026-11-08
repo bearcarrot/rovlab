@@ -183,12 +183,12 @@ function RequestCard({ row, onChanged }: { row: AdminRankRequest; onChanged: () 
           <label className="block text-xs text-text-muted" htmlFor={`rank-new-expiry-${row.id}`}>ปรับวันหมดอายุ</label>
           <input id={`rank-new-expiry-${row.id}`} type="date" value={newExpiry} onChange={(e) => setNewExpiry(e.target.value)} min={new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" })} className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm" />
           <input value={expiryReason} onChange={(e) => setExpiryReason(e.target.value)} maxLength={500} placeholder="เหตุผลที่ปรับวันหมดอายุ" className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm" />
-          <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={busy || !newExpiry || !expiryReason.trim()} onClick={() => void updateExpiry()} className="min-h-10 rounded-lg border border-border px-3 text-xs disabled:opacity-50">บันทึกวันหมดอายุ</button>
-            <button type="button" disabled={busy || !reason.trim()} onClick={() => void revoke()} className="min-h-10 rounded-lg border border-loss/40 px-3 text-xs text-loss disabled:opacity-50">ถอดป้าย · ใส่เหตุผลด้านบน</button>
-          </div>
           <label className="block text-xs text-text-muted" htmlFor={`rank-revoke-reason-${row.id}`}>เหตุผลถอดป้าย</label>
           <textarea id={`rank-revoke-reason-${row.id}`} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} rows={2} className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm" />
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={busy || !newExpiry || !expiryReason.trim()} onClick={() => void updateExpiry()} className="min-h-10 rounded-lg border border-border px-3 text-xs disabled:opacity-50">บันทึกวันหมดอายุ</button>
+            <button type="button" disabled={busy || !reason.trim()} onClick={() => void revoke()} className="min-h-10 rounded-lg border border-loss/40 px-3 text-xs text-loss disabled:opacity-50">ถอดป้าย</button>
+          </div>
         </div>
       )}
     </li>
