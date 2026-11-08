@@ -122,7 +122,10 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "METHOD_NOT_ALLOWED" }, 405);
 
-  const declaredLength = Number(req.headers.get("content-length") ?? 0);\n  if (declaredLength > 2_100_000) return json({ error: "TOO_LARGE", message: "รูปมีขนาดใหญ่เกินไป" }, 413);\n\n  const authHeader = req.headers.get("Authorization") ?? "";
+  const declaredLength = Number(req.headers.get("content-length") ?? 0);
+  if (declaredLength > 2_100_000) return json({ error: "TOO_LARGE", message: "รูปมีขนาดใหญ่เกินไป" }, 413);
+
+  const authHeader = req.headers.get("Authorization") ?? "";
   const token = /^Bearer\s+(\S+)$/i.exec(authHeader)?.[1];
   if (!token) return json({ error: "UNAUTHENTICATED", message: "กรุณาเข้าสู่ระบบก่อน" }, 401);
 
