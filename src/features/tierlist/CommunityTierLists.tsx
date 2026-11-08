@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import { Search, Users } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useToast } from "@/components/ui/toast";
@@ -7,8 +6,7 @@ import { useAsync } from "@/hooks/useAsync";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
-import { VerifiedBadge } from "@/components/VerifiedBadge";
-import { VerifiedRankBadge } from "@/components/VerifiedRankBadge";
+import { CreatorIdentity } from "@/components/CreatorIdentity";
 import { Modal } from "@/features/community/Modal";
 import { ReactionButtons } from "@/features/community/ReactionButtons";
 import { useCommunityList } from "@/features/community/useCommunityList";
@@ -170,21 +168,7 @@ export function CommunityTierLists({
                 {it.heroCount} ฮีโร่ · เผยแพร่ {timeAgo(it.publishedAt)}
                 {it.version > 1 ? ` · อัปเดต v${it.version}` : ""}
               </p>
-              <p className="flex flex-wrap items-center gap-x-1.5 text-xs text-text-muted">
-                <span>โดย</span>
-                <span className="inline-flex min-w-0 items-center gap-1">
-                  {it.handle ? (
-                    <Link to={`/u/${it.handle}`} className="truncate text-accent hover:underline">
-                      {it.authorName || `@${it.handle}`}
-                    </Link>
-                  ) : (
-                    <span>{it.authorName || "ผู้ใช้"}</span>
-                  )}
-                  <VerifiedBadge category={it.verifiedCategory} />
-                  <VerifiedRankBadge rank={it.verifiedRank} />
-                </span>
-                {it.handle && it.authorName && <span className="text-text-faint">@{it.handle}</span>}
-              </p>
+              <CreatorIdentity userId={it.ownerId} handle={it.handle} name={it.authorName} avatarUrl={it.avatarUrl} verifiedCategory={it.verifiedCategory} verifiedRank={it.verifiedRank} compact />
               {it.description && <p className="mt-1 line-clamp-2 text-xs text-text-muted">{it.description}</p>}
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                 <ReactionButtons likes={it.likes} dislikes={it.dislikes} value={it.myValue} disabled={pending.has(it.id)} onChange={(n) => void setReaction(it, n)} />
@@ -255,10 +239,10 @@ function TierViewModal({
       {state.status === "error" && <ErrorState message="ไม่สามารถโหลด Tier List ได้" onRetry={state.refetch} />}
       {state.status === "success" && (
         <div className="space-y-4">
-          <p className="text-xs text-text-faint">
-            โดย {state.data.authorName || (state.data.handle ? `@${state.data.handle}` : "ผู้ใช้")}
-            {state.data.patch ? ` · Patch ${state.data.patch}` : ""}
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CreatorIdentity userId={state.data.ownerId} handle={state.data.handle} name={state.data.authorName} avatarUrl={state.data.avatarUrl} verifiedCategory={state.data.verifiedCategory} verifiedRank={state.data.verifiedRank} compact />
+            {state.data.patch && <span className="text-xs text-text-faint">Patch {state.data.patch}</span>}
+          </div>
           {state.data.description && <p className="text-sm text-text-muted">{state.data.description}</p>}
           <TierLaneView data={state.data.data} byId={byId} lanes={state.data.lanes} />
           <div className="flex flex-wrap items-center justify-between gap-2">
