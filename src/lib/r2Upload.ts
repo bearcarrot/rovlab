@@ -31,7 +31,7 @@ async function post(kind: "catalog" | "announcement", file: File, folder?: strin
   return j.url;
 }
 
-// Admin catalog icons (hero-icons/<folder>/...). folder = admin table name.
+// Admin catalog icons (hero-icons/<folder>/...). The special "rank" folder maps to the R2 root rank/ path.
 export const uploadCatalogImage = (file: File, folder: string) => post("catalog", file, folder);
 export const uploadAnnouncementFile = (file: File) => post("announcement", file);
 
