@@ -1,5 +1,6 @@
 -- Verified Rank, phase 1: database + security only. NOT APPLIED to any database.
--- Additive: no existing table, function, policy, trigger or constraint is changed.
+-- Additive schema changes. Reuses the existing profiles_protect trigger/function by extending its guard;
+-- does not replace existing tables, policies, or trigger wiring.
 -- Same model as Verified Creator (20261010_admin_roles_creator_verification.sql) but a separate badge:
 --   * active verification lives on profiles (so list RPCs can append it later with no extra query)
 --   * request history is private (RLS false, no grants); only SECURITY DEFINER RPCs touch it
