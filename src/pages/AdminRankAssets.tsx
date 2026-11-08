@@ -144,7 +144,7 @@ export function AdminRankAssets() {
           </label>
           <label className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border border-border px-3 text-sm hover:bg-bg-raised sm:col-span-2">
             <ImagePlus className="h-4 w-4" /> {busy ? "กำลังอัปโหลด..." : "อัปโหลดรูปเข้า R2 /rank"}
-            <input type="file" accept="image/png,image/jpeg,image/webp,image/avif" disabled={busy} className="hidden" onChange={(e) => { void upload(e.target.files?.[0]); e.currentTarget.value = ""; }} />
+            <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" disabled={busy} className="hidden" onChange={(e) => { void upload(e.target.files?.[0]); e.currentTarget.value = ""; }} />
           </label>
           {form.imageUrl && <div className="flex items-center gap-3 sm:col-span-2"><img src={form.imageUrl} alt="ตัวอย่างรูปแรงค์" className="h-16 w-16 rounded-lg border border-border bg-bg-raised object-contain" /><span className="min-w-0 break-all text-[11px] text-text-faint">{form.imageUrl}</span></div>}
           <label className="block text-xs text-text-muted">ลำดับแสดง
