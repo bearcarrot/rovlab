@@ -45,7 +45,7 @@ alter table public.profiles drop constraint if exists profiles_verified_rank_fke
 alter table public.profiles
   add constraint profiles_verified_rank_fkey
   foreign key (verified_rank) references public.rank_assets(rank_code)
-  on update cascade on delete restrict;
+  on update restrict on delete restrict;
 
 alter table public.rank_verification_requests drop constraint if exists rank_verification_requests_requested_rank_check;
 alter table public.rank_verification_requests drop constraint if exists rank_verification_requests_requested_rank_fkey;
