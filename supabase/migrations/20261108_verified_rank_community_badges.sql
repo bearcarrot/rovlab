@@ -27,9 +27,9 @@ language sql stable security definer set search_path to '' as $$
     and not exists (select 1 from public.user_blocks b where b.blocker_id = auth.uid() and b.blocked_id = c.owner_id)
     and (
       p_q is null or btrim(p_q) = ''
-      or c.title ilike '%' || replace(replace(replace(btrim(p_q), '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%'
-      or coalesce(c.description, '') ilike '%' || replace(replace(replace(btrim(p_q), '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%'
-      or coalesce(p.handle, '') ilike '%' || replace(replace(replace(btrim(p_q), '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%'
+      or c.title ilike '%' || replace(replace(replace(btrim(p_q), '\', '\\'), '%', '\%'), '_', '\_') || '%'
+      or coalesce(c.description, '') ilike '%' || replace(replace(replace(btrim(p_q), '\', '\\'), '%', '\%'), '_', '\_') || '%'
+      or coalesce(p.handle, '') ilike '%' || replace(replace(replace(btrim(p_q), '\', '\\'), '%', '\%'), '_', '\_') || '%'
     )
   order by
     case when p_sort = 'liked' then c.like_count end desc nulls last,
@@ -65,10 +65,10 @@ language sql stable security definer set search_path to '' as $$
     and not exists (select 1 from public.user_blocks b where b.blocker_id = auth.uid() and b.blocked_id = c.owner_id)
     and (
       p_q is null or btrim(p_q) = ''
-      or c.title ilike '%' || replace(replace(replace(btrim(p_q), '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%'
-      or coalesce(c.description, '') ilike '%' || replace(replace(replace(btrim(p_q), '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%'
-      or c.patch ilike '%' || replace(replace(replace(btrim(p_q), '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%'
-      or coalesce(p.handle, '') ilike '%' || replace(replace(replace(btrim(p_q), '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%'
+      or c.title ilike '%' || replace(replace(replace(btrim(p_q), '\', '\\'), '%', '\%'), '_', '\_') || '%'
+      or coalesce(c.description, '') ilike '%' || replace(replace(replace(btrim(p_q), '\', '\\'), '%', '\%'), '_', '\_') || '%'
+      or c.patch ilike '%' || replace(replace(replace(btrim(p_q), '\', '\\'), '%', '\%'), '_', '\_') || '%'
+      or coalesce(p.handle, '') ilike '%' || replace(replace(replace(btrim(p_q), '\', '\\'), '%', '\%'), '_', '\_') || '%'
     )
   order by
     case when p_sort = 'liked' then c.like_count end desc nulls last,
