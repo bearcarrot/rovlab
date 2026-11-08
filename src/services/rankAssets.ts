@@ -24,7 +24,6 @@ function mapRankAsset(row: any): RankAsset {
 }
 
 export async function listRankAssets(options: { includeInactive?: boolean; refresh?: boolean } = {}): Promise<RankAsset[]> {
-  const includeInactive = options.includeInactive === true;
   if (!options.refresh && rankAssetsCache && rankAssetsCache.expiresAt > Date.now()) {
     return rankAssetsCache.rows;
   }
