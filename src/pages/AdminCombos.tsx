@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
-import { Handshake, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Handshake, Pencil, Plus, Search, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
 import { getHeroes } from "@/services/heroes";
 import { comboError, deleteCombo, listAllCombos, setComboFlags, type Combo } from "@/services/combos";
+import { RATIO_MIN_VOTES, sortByReactions, type ModerationSort } from "@/services/adminModeration";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useAsync } from "@/hooks/useAsync";
 import { useToast } from "@/components/ui/toast";
@@ -30,17 +31,24 @@ const MATCH: Record<Filter, (c: Combo) => boolean> = {
   private: (c) => !c.isPublic,
   hidden: (c) => c.hidden,
 };
+const SORTS: [ModerationSort, string][] = [
+  ["newest", "ล่าสุด"],
+  ["dislikes", "ไม่ถูกใจมากสุด"],
+  ["ratio", "สัดส่วนไม่ถูกใจสูงสุด"],
+];
 
 const ICON_BTN = "flex h-10 w-10 items-center justify-center rounded-lg border border-border text-text-muted hover:text-text disabled:opacity-60";
 
 // แท็บ Combo ในหน้าแอดมิน: เพิ่ม Combo แนะนำ (ฮีโร่ 2–5 ตัว) · ตั้ง Combo ของ Community เป็นแนะนำ · ซ่อนของที่ไม่เหมาะสม · แก้/ลบ
 // สิทธิ์บังคับที่ RLS + trigger (เฉพาะแอดมินเปลี่ยน is_featured / hidden ได้)
+// การเรียงตามไม่ถูกใจ/สัดส่วนทำฝั่งหน้าจากรายการที่โหลดมา (≤ 200) — ตัวเลขถูกใจ/ไม่ถูกใจมาจาก RPC admin_content_reaction_stats
 export function AdminCombos() {
   const heroesQ = useAsync(() => getHeroes(), []);
   const { user } = useAuth();
   const toast = useToast();
   const q = useAsync(() => listAllCombos(), []);
   const [filter, setFilter] = useState<Filter>("all");
+  const [sort, setSort] = useState<ModerationSort>("newest");
   const [query, setQuery] = useState("");
   const [editor, setEditor] = useState<{ combo: Combo | null } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -50,14 +58,15 @@ export function AdminCombos() {
 
   const shown = useMemo(() => {
     if (q.status !== "success") return [];
-    return q.data.filter(
+    const filtered = q.data.filter(
       (c) =>
         MATCH[filter](c) &&
         (query.trim() === "" ||
           c.name.toLowerCase().includes(query.trim().toLowerCase()) ||
           c.heroIds.some((id) => { const h = heroById.get(id); return !!h && heroMatchesQuery(h, query); }))
     );
-  }, [q, filter, query, heroById]);
+    return sortByReactions(filtered, sort);
+  }, [q, filter, sort, query, heroById]);
 
   async function flags(c: Combo, patch: { is_featured?: boolean; hidden?: boolean }, okMsg: string) {
     setBusyId(c.id);
@@ -123,6 +132,17 @@ export function AdminCombos() {
         ))}
       </div>
 
+      <div>
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0" role="group" aria-label="เรียงตาม">
+          {SORTS.map(([k, label]) => (
+            <Chip key={k} active={sort === k} onClick={() => setSort(k)} label={label} />
+          ))}
+        </div>
+        {sort === "ratio" && (
+          <p className="mt-1.5 text-xs text-text-faint">นับเฉพาะรายการที่มีโหวตอย่างน้อย {RATIO_MIN_VOTES} ครั้ง</p>
+        )}
+      </div>
+
       {heroesQ.status === "error" && <ErrorState message={heroesQ.message} onRetry={heroesQ.refetch} />}
       {(q.status === "loading" || heroesQ.status === "loading") && (
         <div className="grid gap-3 md:grid-cols-2">
@@ -142,6 +162,18 @@ export function AdminCombos() {
                 <div key={c.id} className="space-y-1.5">
                   <ComboCard combo={c} heroes={heroById} featured={c.isFeatured} />
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-border bg-bg-surface px-3 py-2">
+                    {c.likes + c.dislikes > 0 && (
+                      <p className="flex items-center gap-3 text-xs text-text-muted">
+                        <span className="inline-flex items-center gap-1" aria-label={`ถูกใจ ${c.likes}`}>
+                          <ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" />
+                          {c.likes}
+                        </span>
+                        <span className="inline-flex items-center gap-1" aria-label={`ไม่ถูกใจ ${c.dislikes}`}>
+                          <ThumbsDown className="h-3.5 w-3.5" aria-hidden="true" />
+                          {c.dislikes}
+                        </span>
+                      </p>
+                    )}
                     <Switch
                       checked={c.isFeatured}
                       disabled={busyId === c.id || (!c.isFeatured && !c.isPublic)}

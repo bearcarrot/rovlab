@@ -7,6 +7,7 @@ import {
   MODERATION_LIMIT,
   RATIO_MIN_VOTES,
   setCommunityHidden,
+  sortByReactions,
   type ModerationKind,
   type ModerationSort,
 } from "@/services/adminModeration";
@@ -55,7 +56,7 @@ interface Row {
   author: PublicAuthor | null;
   sub: string;
   hidden: boolean;
-  /** แสดงเฉพาะเมื่อมีคนโหวตอย่างน้อย 1 ครั้ง (draft / tier list เท่านั้น) */
+  /** แสดงเฉพาะเมื่อมีคนโหวตอย่างน้อย 1 ครั้ง (draft / tier list / item build) */
   votes?: { likes: number; dislikes: number };
 }
 
@@ -65,15 +66,16 @@ async function loadRows(tab: Tab, search: string, sort: ModerationSort): Promise
   if (tab === "build") {
     const needle = search.trim().toLowerCase();
     const list = await listPublishedBuilds();
-    const rows = list
-      .filter((b) => needle === "" || b.name.toLowerCase().includes(needle) || b.heroName.toLowerCase().includes(needle))
-      .map((b) => ({
-        id: b.id,
-        title: b.name,
-        author: b.author,
-        sub: [b.heroName, b.publishedAt ? `เผยแพร่ ${timeAgo(b.publishedAt)}` : ""].filter(Boolean).join(" · "),
-        hidden: b.hidden,
-      }));
+    const filtered = list.filter((b) => needle === "" || b.name.toLowerCase().includes(needle) || b.heroName.toLowerCase().includes(needle));
+    // Item Build โหลดมาทั้งชุด (≤ 200) แล้วเรียงฝั่งหน้า — ต่างจาก Draft/Tier List ที่เรียงที่ SQL
+    const rows = sortByReactions(filtered, sort).map((b) => ({
+      id: b.id,
+      title: b.name,
+      author: b.author,
+      sub: [b.heroName, b.publishedAt ? `เผยแพร่ ${timeAgo(b.publishedAt)}` : ""].filter(Boolean).join(" · "),
+      hidden: b.hidden,
+      votes: b.likes + b.dislikes > 0 ? { likes: b.likes, dislikes: b.dislikes } : undefined,
+    }));
     return { rows, capped: list.length >= 200 };
   }
   const list = await listCommunityContent(tab, search, sort);
@@ -118,7 +120,7 @@ export function AdminCommunity({ initialTab = "draft" }: { initialTab?: Communit
   );
 }
 
-// การเรียง (ล่าสุด / ไม่ถูกใจมากสุด / สัดส่วนไม่ถูกใจ) ทำที่ SQL เพราะลิสต์ถูกจำกัด 100 รายการ — ไม่ใช้ในแท็บ Item Build
+// การเรียง (ล่าสุด / ไม่ถูกใจมากสุด / สัดส่วนไม่ถูกใจ): Draft / Tier List ทำที่ SQL เพราะลิสต์ถูกจำกัด 100 รายการ · Item Build เรียงฝั่งหน้าจากที่โหลดมา (≤ 200)
 function ModerationPanel({ tab }: { tab: Tab }) {
   const toast = useToast();
   const [query, setQuery] = useState("");
@@ -126,9 +128,7 @@ function ModerationPanel({ tab }: { tab: Tab }) {
   const [sort, setSort] = useState<ModerationSort>("newest");
   const [onlyHidden, setOnlyHidden] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
-  // แท็บ Item Build ไม่มีการเรียง — ใช้ "newest" เสมอ และไม่ให้ค่าเรียงของแท็บอื่นทำให้โหลดซ้ำ
-  const effectiveSort: ModerationSort = tab === "build" ? "newest" : sort;
-  const q = useAsync(() => loadRows(tab, search, effectiveSort), [tab, search, effectiveSort]);
+  const q = useAsync(() => loadRows(tab, search, sort), [tab, search, sort]);
 
   const shown = useMemo(() => {
     if (q.status !== "success") return [];
@@ -171,9 +171,9 @@ function ModerationPanel({ tab }: { tab: Tab }) {
 
   const emptyTitle = search.trim()
     ? "ไม่พบรายการที่ตรงกับคำค้น"
-    : effectiveSort === "dislikes"
+    : sort === "dislikes"
       ? "ยังไม่มีรายการที่ถูกกดไม่ถูกใจ"
-      : effectiveSort === "ratio"
+      : sort === "ratio"
         ? `ยังไม่มีรายการที่มีโหวตครบ ${RATIO_MIN_VOTES} ครั้งขึ้นไป`
         : `ยังไม่มี ${NOUN[tab]} ที่เผยแพร่`;
 
@@ -195,18 +195,16 @@ function ModerationPanel({ tab }: { tab: Tab }) {
         <Chip active={onlyHidden} onClick={() => setOnlyHidden((v) => !v)} label="ซ่อนอยู่" />
       </div>
 
-      {tab !== "build" && (
-        <div>
-          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0" role="group" aria-label="เรียงตาม">
-            {SORTS.map(([k, label]) => (
-              <Chip key={k} active={sort === k} onClick={() => setSort(k)} label={label} />
-            ))}
-          </div>
-          {sort === "ratio" && (
-            <p className="mt-1.5 text-xs text-text-faint">นับเฉพาะรายการที่มีโหวตอย่างน้อย {RATIO_MIN_VOTES} ครั้ง</p>
-          )}
+      <div>
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0" role="group" aria-label="เรียงตาม">
+          {SORTS.map(([k, label]) => (
+            <Chip key={k} active={sort === k} onClick={() => setSort(k)} label={label} />
+          ))}
         </div>
-      )}
+        {sort === "ratio" && (
+          <p className="mt-1.5 text-xs text-text-faint">นับเฉพาะรายการที่มีโหวตอย่างน้อย {RATIO_MIN_VOTES} ครั้ง</p>
+        )}
+      </div>
 
       {q.status === "loading" && (
         <div className="space-y-2">
