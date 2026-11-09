@@ -11,7 +11,6 @@ import {
   Layers3,
   Link2,
   LogIn,
-  MessageCircle,
   Sparkles,
   Swords,
   UserRound,
