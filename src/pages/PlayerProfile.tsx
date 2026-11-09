@@ -365,11 +365,12 @@ export function PlayerProfile() {
                   <div className="grid gap-2 sm:grid-cols-2">
                     {works.builds.map((item) => (
                       <Link key={item.id} to={"/build/view/" + item.id} className="group flex min-w-0 items-center gap-3 rounded-xl border border-border bg-bg-raised/60 p-3 transition-colors hover:border-accent/40">
-                        {item.heroIcon ? (
-                          <img src={item.heroIcon} alt="" loading="lazy" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
-                        ) : (
-                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-bg-surface text-accent"><Hammer className="h-5 w-5" /></div>
-                        )}
+                        <HeroIcon
+                          icon={item.heroIcon}
+                          name={item.heroName || item.name}
+                          className="h-12 w-12 shrink-0 rounded-lg"
+                          decorative
+                        />
                         <div className="min-w-0">
                           <p className="break-words text-sm font-medium group-hover:text-accent">{item.name}</p>
                           <p className="mt-0.5 text-xs text-text-muted">{item.heroName || "Hero Build"}</p>
