@@ -17,6 +17,8 @@ const CUSTOM_TABS: Record<string, { label: string; after: string; render: () => 
 };
 // กลุ่มแท็บ: "build" = หน้า Build Management (บิลด์ + 4 ตัวแก้ไขในบิลด์) / "rest" = แท็บที่เหลือในโหมด "แก้ไขข้อมูล"
 const BUILD_TAB_KEYS = ["builds", "buildItems", "buildRune", "buildSpell", "buildEnchant"];
+// ชิป "บิลด์" (Build Management) ในโหมด "แก้ไขข้อมูล": ใช้บ่อยที่สุดจึงอยู่ชิปแรก (ไม่ใช่ตาราง CFG)
+const BUILD_MGMT_KEY = "buildMgmt";
 // ไอเทม/รูน แก้ได้ที่โหมด "ฐานข้อมูลเกม" แล้ว จึงไม่แสดงเป็นชิปในโหมด "แก้ไขข้อมูล" (ยังใช้ CFG ตัวเดิมเป็นข้อมูลอ้างอิงให้หน้าบิลด์)
 // synergies (ซินเนอร์จี้ 2 ตัว) ได้ถูกแทนที่ด้วยโหมด "Combo" (user_combos รองรับ 2–5 ตัว) และหน้าฮีโร่อ่านจาก Combo แล้ว — ซ่อนไว้กันแก้ผิดที่
 // (ตาราง hero_synergies ยังเก็บไว้เป็นข้อมูลสำรอง)
@@ -37,7 +39,33 @@ export function Admin({ group = "rest" }: { group?: "build" | "rest" }) {
   const { isAdmin, checking, error } = useIsAdmin();
   const toast = useToast();
   // แท็บที่เปิดอยู่จำไว้ด้วย รีเฟรชแล้วกลับมาที่แท็บเดิมพร้อมตัวกรองที่เลือกไว้
-  const keys = useMemo(() => TAB_KEYS.filter((k) => !HIDDEN_TAB_KEYS.includes(k) && BUILD_TAB_KEYS.includes(k) === (group === "build")), [group]);
+  // กลุ่ม "rest": ชิป "บิลด์" มาก่อน ตามด้วยตารางที่เหลือ
+  const keys = useMemo(() => {
+    const base = TAB_KEYS.filter((k) => !HIDDEN_TAB_KEYS.includes(k) && BUILD_TAB_KEYS.includes(k) === (group === "build"));
+    if (group === "build") return base;
+
+    // เรียงตามงานที่แอดมินใช้บ่อย: บิลด์และข้อมูลฮีโร่/เมต้าไว้ด้านหน้า
+    // แท็บที่เพิ่มภายหลังแต่ยังไม่อยู่ในลำดับนี้จะต่อท้ายตามลำดับ CFG อัตโนมัติ
+    const priority = [
+      BUILD_MGMT_KEY,
+      "heroes",
+      "stats",
+      "tiers",
+      "counters",
+      "abilities",
+      "matchups",
+      "guides",
+      "patches",
+      "effectTags",
+      "roleIcons",
+      "laneIcons",
+      "guideCats",
+    ];
+    const order = new Map(priority.map((key, index) => [key, index]));
+    return [BUILD_MGMT_KEY, ...base].sort(
+      (a, b) => (order.get(a) ?? priority.length) - (order.get(b) ?? priority.length)
+    );
+  }, [group]);
   const [savedTab, setTab] = usePersistedState<string>(group === "build" ? "admin:tab:build" : "admin:tab", keys[0]);
   const tab = keys.includes(savedTab) ? savedTab : keys[0];
   const [refs, setRefs] = useState<Record<string, RefOpt[]>>({});
@@ -200,14 +228,20 @@ export function Admin({ group = "rest" }: { group?: "build" | "rest" }) {
                   : "border-border bg-bg-surface text-text-muted hover:border-text-faint hover:text-text"
               }`}
             >
-              {isCustomTab(k) ? CUSTOM_TABS[k].label : CFG[k].label}
+              {k === BUILD_MGMT_KEY ? "บิลด์" : isCustomTab(k) ? CUSTOM_TABS[k].label : CFG[k].label}
             </button>
           ))}
         </div>
       </nav>
       )}
 
-      {group === "build" ? <BuildManagementView refs={refs} /> : isCustomTab(tab) ? <div key={tab}>{CUSTOM_TABS[tab].render()}</div> : <Editor key={tab} id={tab} cfg={CFG[tab]} refs={refs} />}
+      {group === "build" || tab === BUILD_MGMT_KEY ? (
+        <BuildManagementView refs={refs} />
+      ) : isCustomTab(tab) ? (
+        <div key={tab}>{CUSTOM_TABS[tab].render()}</div>
+      ) : (
+        <Editor key={tab} id={tab} cfg={CFG[tab]} refs={refs} />
+      )}
     </div>
   );
 }
