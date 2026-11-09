@@ -250,7 +250,7 @@ function ModerationPanel({ tab }: { tab: Tab }) {
                   <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-2">
                     <Switch
                       checked={r.hidden}
-                      disabled={busyId === r.id}
+                      busy={busyId === r.id}
                       onChange={(v) => void toggleHidden(r, v)}
                       label="ซ่อน"
                     />
