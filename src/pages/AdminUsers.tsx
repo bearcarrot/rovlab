@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, Download, RefreshCw, Search, ShieldCheck, Users } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Crown, Download, RefreshCw, Search, ShieldCheck, UserCog, Users } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useAsync } from "@/hooks/useAsync";
 import { Chip } from "@/features/heroes/HeroFilters";
@@ -148,9 +148,10 @@ function exportUsersCsv(rows: AdminUserRow[]) {
 
 function RoleBadge({ role }: { role: SystemRole }) {
   if (role === "member") return null;
+  const RoleIcon = role === "moderator" ? UserCog : role === "super_admin" ? Crown : ShieldCheck;
   return (
     <span className="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-[11px] leading-none text-accent">
-      <ShieldCheck className="h-3 w-3" aria-hidden /> {ROLE_LABEL[role]}
+      <RoleIcon className="h-3 w-3" aria-hidden /> {ROLE_LABEL[role]}
     </span>
   );
 }
@@ -358,16 +359,12 @@ function UserList({ onOpen }: { onOpen: (id: string) => void }) {
                       </span>
                       {u.handle && <span className="truncate text-xs text-text-faint">@{u.handle}</span>}
                       {u.verifiedRank ? (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-accent/30 bg-accent/10 px-1.5 py-0.5 text-[10px] text-accent">
+                        <span className="inline-flex items-center gap-1 text-[10px] text-accent">
                           <RankBadge rank={u.verifiedRank} className="h-4 w-4" /> ยืนยันแล้ว
                         </span>
                       ) : u.rankCode ? (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-border bg-bg-raised px-1.5 py-0.5 text-[10px] text-text-muted">
-                          <RankBadge rank={u.rankCode} className="h-4 w-4" />
-                        </span>
-                      ) : (
-                        <span className="text-[10px] text-text-faint">ยังไม่ระบุแรงค์</span>
-                      )}
+                        <RankBadge rank={u.rankCode} className="h-4 w-4" />
+                      ) : null}
                       <RoleBadge role={u.role} />
                       {u.accountStatus === "suspended" && <SuspendedBadge />}
                       {u.reportCount > 0 && (
