@@ -46,7 +46,7 @@ export function AdminCombos() {
   const heroesQ = useAsync(() => getHeroes(), []);
   const { user } = useAuth();
   const toast = useToast();
-  const q = useAsync(() => listAllCombos(), []);
+  const q = useAsync(() => listAllCombos(), [], { keepPreviousDataOnRefetch: true });
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<ModerationSort>("newest");
   const [query, setQuery] = useState("");
