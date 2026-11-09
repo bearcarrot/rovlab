@@ -99,7 +99,7 @@ export function VerifiedRankRequestCard({ onRankChange }: { onRankChange?: (rank
   return (
     <section className="space-y-3">
       <div>
-        <h2 className="font-display text-base font-semibold">แรงค์ของคุณ</h2>
+        <label className="text-sm font-medium">แรงค์ของคุณ</label>
       </div>
 
       {loaded && request && status && (
