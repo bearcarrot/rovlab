@@ -42,7 +42,29 @@ export function Admin({ group = "rest" }: { group?: "build" | "rest" }) {
   // กลุ่ม "rest": ชิป "บิลด์" มาก่อน ตามด้วยตารางที่เหลือ
   const keys = useMemo(() => {
     const base = TAB_KEYS.filter((k) => !HIDDEN_TAB_KEYS.includes(k) && BUILD_TAB_KEYS.includes(k) === (group === "build"));
-    return group === "build" ? base : [BUILD_MGMT_KEY, ...base];
+    if (group === "build") return base;
+
+    // เรียงตามงานที่แอดมินใช้บ่อย: บิลด์และข้อมูลฮีโร่/เมต้าไว้ด้านหน้า
+    // แท็บที่เพิ่มภายหลังแต่ยังไม่อยู่ในลำดับนี้จะต่อท้ายตามลำดับ CFG อัตโนมัติ
+    const priority = [
+      BUILD_MGMT_KEY,
+      "heroes",
+      "stats",
+      "tiers",
+      "counters",
+      "abilities",
+      "matchups",
+      "guides",
+      "patches",
+      "effectTags",
+      "roleIcons",
+      "laneIcons",
+      "guideCats",
+    ];
+    const order = new Map(priority.map((key, index) => [key, index]));
+    return [BUILD_MGMT_KEY, ...base].sort(
+      (a, b) => (order.get(a) ?? priority.length) - (order.get(b) ?? priority.length)
+    );
   }, [group]);
   const [savedTab, setTab] = usePersistedState<string>(group === "build" ? "admin:tab:build" : "admin:tab", keys[0]);
   const tab = keys.includes(savedTab) ? savedTab : keys[0];
