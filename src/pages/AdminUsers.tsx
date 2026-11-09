@@ -5,6 +5,7 @@ import { useAsync } from "@/hooks/useAsync";
 import { Chip } from "@/features/heroes/HeroFilters";
 import { UserAvatar } from "@/components/UserAvatar";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { RankBadge } from "@/components/RankBadge";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
@@ -356,6 +357,17 @@ function UserList({ onOpen }: { onOpen: (id: string) => void }) {
                         <VerifiedBadge category={u.verifiedCategory} />
                       </span>
                       {u.handle && <span className="truncate text-xs text-text-faint">@{u.handle}</span>}
+                      {u.verifiedRank ? (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-accent/30 bg-accent/10 px-1.5 py-0.5 text-[10px] text-accent">
+                          <RankBadge rank={u.verifiedRank} className="h-4 w-4" /> ยืนยันแล้ว
+                        </span>
+                      ) : u.rankCode ? (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-border bg-bg-raised px-1.5 py-0.5 text-[10px] text-text-muted">
+                          <RankBadge rank={u.rankCode} className="h-4 w-4" />
+                        </span>
+                      ) : (
+                        <span className="text-[10px] text-text-faint">ยังไม่ระบุแรงค์</span>
+                      )}
                       <RoleBadge role={u.role} />
                       {u.accountStatus === "suspended" && <SuspendedBadge />}
                       {u.reportCount > 0 && (
