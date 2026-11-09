@@ -76,7 +76,11 @@ export function AdminCombos() {
       ...(patch.is_featured !== undefined ? { isFeatured: c.isFeatured } : {}),
       ...(patch.hidden !== undefined ? { hidden: c.hidden } : {}),
     };
-    setFlagOverrides((current) => ({ ...current, [c.id]: { ...current[c.id], ...patch } }));
+    const optimisticPatch = {
+      ...(patch.is_featured !== undefined ? { isFeatured: patch.is_featured } : {}),
+      ...(patch.hidden !== undefined ? { hidden: patch.hidden } : {}),
+    };
+    setFlagOverrides((current) => ({ ...current, [c.id]: { ...current[c.id], ...optimisticPatch } }));
     setBusyId(c.id);
     try {
       await setComboFlags(c.id, patch);
