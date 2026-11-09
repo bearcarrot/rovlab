@@ -35,6 +35,9 @@ export interface AdminUserRow {
   isAdmin: boolean;
   role: SystemRole;
   verifiedCategory: string | null;
+  rankCode: string | null;
+  verifiedRank: string | null;
+  verifiedRankExpiresAt: string | null;
   accountStatus: AccountStatus;
   lastActiveAt: string | null;
   draftCount: number;
@@ -158,6 +161,9 @@ const toRow = (r: any): AdminUserRow => ({
   isAdmin: r.is_admin === true,
   role: role(r.role),
   verifiedCategory: str(r.verified_category),
+  rankCode: str(r.rank_code),
+  verifiedRank: str(r.verified_rank),
+  verifiedRankExpiresAt: str(r.verified_rank_expires_at),
   accountStatus: status(r.account_status),
   lastActiveAt: r.last_active_at ?? null,
   draftCount: num(r.draft_count),
