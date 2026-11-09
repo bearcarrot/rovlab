@@ -76,7 +76,7 @@ export function Stats() {
   const activeStat = heroesQ.status === "success" ? heroesQ.data.find((h) => h.stat.hasStats)?.stat : undefined;
   const patchLabel = activeStat?.patch ?? "—";
   const gameUpdatedAtLabel = activeStat?.gameUpdatedAt
-    ? new Date(`${activeStat.gameUpdatedAt}T00:00:00`).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" })
+    ? new Date(`${activeStat.gameUpdatedAt}T00:00:00`).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" })
     : null;
 
   return (
@@ -88,7 +88,7 @@ export function Stats() {
       {gameUpdatedAtLabel && (
         <p className="flex items-center gap-1.5 text-[11px] text-text-faint">
           <CalendarDays className="h-3.5 w-3.5" />
-          อัปเดตข้อมูลเกม: {gameUpdatedAtLabel}
+          อัปเดตล่าสุด: {gameUpdatedAtLabel}
         </p>
       )}
 
