@@ -30,10 +30,16 @@ export function CreatorIdentity({
   const displayName = name?.trim() || "ผู้เล่นนิรนาม";
   const profilePath = handle ? `/u/${handle}` : userId ? `/players/${userId}` : null;
   const rank = verifiedRank || rankCode || null;
-  const avatar = <UserAvatar name={displayName} url={avatarUrl} className={compact ? "h-8 w-8 text-xs" : "h-10 w-10 text-sm"} />;
+  const avatar = (
+    <UserAvatar
+      name={displayName}
+      url={avatarUrl}
+      className={compact ? "h-7 w-7 text-[10px]" : "h-8 w-8 text-xs"}
+    />
+  );
 
   return (
-    <div className={`flex min-w-0 items-center gap-2 ${className}`}>
+    <div className={`flex min-w-0 items-center gap-1.5 ${className}`}>
       {profilePath ? (
         <Link to={profilePath} aria-label={`ดูโปรไฟล์ ${displayName}`} className="shrink-0 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
           {avatar}
@@ -42,14 +48,19 @@ export function CreatorIdentity({
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 flex-wrap items-center gap-x-1 gap-y-0.5">
           {profilePath ? (
-            <Link to={profilePath} className="truncate font-medium text-text hover:text-accent hover:underline">
+            <Link
+              to={profilePath}
+              className={`truncate font-medium text-accent hover:underline ${compact ? "text-[11px]" : "text-xs"}`}
+            >
               {displayName}
             </Link>
           ) : (
-            <span className="truncate font-medium text-text">{displayName}</span>
+            <span className={`truncate font-medium text-accent ${compact ? "text-[11px]" : "text-xs"}`}>
+              {displayName}
+            </span>
           )}
           <VerifiedBadge category={verifiedCategory} />
-          <RankBadge rank={rank} className={compact ? "h-4 w-4" : "h-5 w-5"} />
+          <RankBadge rank={rank} className={compact ? "h-3.5 w-3.5" : "h-4 w-4"} />
         </div>
       </div>
     </div>
