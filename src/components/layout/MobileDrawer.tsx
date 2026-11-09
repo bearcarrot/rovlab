@@ -89,7 +89,7 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
       />
       <div
         className={cn(
-          "absolute inset-y-0 left-0 w-72 max-w-[80vw] overflow-y-auto border-r border-border bg-bg-surface transition-transform duration-200",
+          "absolute inset-y-0 left-0 w-64 max-w-[85vw] overflow-y-auto border-r border-border bg-bg-surface transition-transform duration-200",
           open ? "translate-x-0" : "-translate-x-full"
         )}
         style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
