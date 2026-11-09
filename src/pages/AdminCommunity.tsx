@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ExternalLink, ShieldCheck, Search, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
 import {
   deleteCommunityContent,
@@ -13,6 +13,7 @@ import {
 } from "@/services/adminModeration";
 import { buildError, deleteBuild, setBuildHidden } from "@/services/userBuilds";
 import { useAsync } from "@/hooks/useAsync";
+import { usePersistedState } from "@/hooks/usePersistedState";
 import { useToast } from "@/components/ui/toast";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
@@ -99,7 +100,7 @@ async function loadRows(tab: Tab, search: string, sort: ModerationSort): Promise
 // แท็บ Community ในหน้าแอดมิน: ซ่อน / ลบถาวร Community Draft, Community Tier List และ Item Build ที่ผู้ใช้เผยแพร่ + จัดการ Combo (ชิป "Combo" → AdminCombos)
 // สิทธิ์บังคับที่ DB: RPC ตรวจ is_admin() / RLS + trigger ของ user_builds / user_combos
 export function AdminCommunity({ initialTab = "draft" }: { initialTab?: CommunityTab }) {
-  const [tab, setTab] = useState<CommunityTab>(initialTab);
+  const [tab, setTab] = usePersistedState<CommunityTab>("admin:community:tab", initialTab);\n  useEffect(() => { if (initialTab) setTab(initialTab); }, [initialTab, setTab]);
   return (
     <div className="space-y-4 pb-4">
       <div>
