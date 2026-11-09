@@ -1,3 +1,4 @@
+import { FilterIcon } from "@/components/FilterIcon";
 import { Chip, ROLE_OPTIONS, useFilterIcons } from "@/features/heroes/HeroFilters";
 import { sortByOrder } from "@/services/filterIcons";
 import { cn } from "@/lib/utils";
@@ -21,7 +22,7 @@ export function RoleMultiSelect({ value, onToggle }: { value: string[]; onToggle
   );
 }
 
-// Read-only badges for the public profile.
+// Read-only badges for the public profile. Uses the shared role/lane icon renderer.
 export function RoleBadges({ roles }: { roles: string[] }) {
   const icons = useFilterIcons();
   const shown = sortByOrder(
@@ -40,18 +41,7 @@ export function RoleBadges({ roles }: { roles: string[] }) {
               icon ? "px-2.5" : "px-3"
             )}
           >
-            {icon && (
-              <img
-                src={icon}
-                alt=""
-                loading="lazy"
-                referrerPolicy="no-referrer"
-                className="h-5 w-5 shrink-0 object-contain"
-                onError={(e) => {
-                  e.currentTarget.style.display = "none";
-                }}
-              />
-            )}
+            <FilterIcon icon={icon} label={icons.roleLabels[r.value] ?? r.label} className="h-5 w-5" />
             {icons.roleLabels[r.value] ?? r.label}
           </span>
         );

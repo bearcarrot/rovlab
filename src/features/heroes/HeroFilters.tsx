@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { FilterIcon } from "@/components/FilterIcon";
 import { cn } from "@/lib/utils";
 import { getFilterIcons, sortByOrder, type FilterIcons } from "@/services/filterIcons";
 import type { HeroLane, HeroRole, Tier } from "@/types/hero";
@@ -87,16 +88,7 @@ export function Chip({
         active ? "border-accent bg-accent text-accent-fg" : "border-border bg-bg-surface text-text-muted hover:text-text"
       )}
     >
-      {showIcon && (
-        <img
-          src={icon}
-          alt=""
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          className="h-5 w-5 shrink-0 object-contain"
-          onError={() => setFailed(true)}
-        />
-      )}
+      {showIcon && <FilterIcon icon={icon} label={label} onError={() => setFailed(true)} />}
       <span className={showIcon && !showLabel ? "hidden sm:inline" : undefined}>{label}</span>
     </button>
   );
