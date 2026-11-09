@@ -95,7 +95,7 @@ export function InstallAppButton({ onClose = () => {} }: { onClose?: () => void 
         />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold leading-5 text-text">RoV LAB</span>
-          <span className="mt-0.5 block whitespace-normal break-words text-xs leading-4 text-text-muted">เครื่องมือช่วยวิเคราะห์ RoV</span>
+          <span className={`mt-0.5 block text-xs leading-4 text-text-muted ${truncateDescription ? "truncate" : "whitespace-nowrap"}`}>เครื่องมือช่วยวิเคราะห์ RoV</span>
         </span>
         <span className="shrink-0 rounded-full bg-accent px-3 py-1.5 text-xs font-bold text-accent-fg shadow-sm transition-colors group-hover:bg-accent/90">
           ติดตั้ง
