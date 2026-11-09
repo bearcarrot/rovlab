@@ -129,7 +129,7 @@ export function PlayerProfile() {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-5 pb-6 sm:space-y-6">
       <section className="relative overflow-hidden rounded-2xl border border-border bg-bg-surface">
-        <div className="relative h-28 overflow-hidden bg-[radial-gradient(ellipse_at_85%_15%,rgba(232,163,61,0.24),transparent_48%),linear-gradient(120deg,#17191f,#22252d_55%,#17191f)] sm:h-36">
+        <div className="relative z-0 h-28 overflow-hidden bg-[radial-gradient(ellipse_at_85%_15%,rgba(232,163,61,0.24),transparent_48%),linear-gradient(120deg,#17191f,#22252d_55%,#17191f)] sm:h-36">
           <div className="absolute inset-0 opacity-30 [background-image:linear-gradient(rgba(255,255,255,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.045)_1px,transparent_1px)] [background-size:24px_24px]" />
           <div className="absolute -right-8 -top-16 h-48 w-48 rounded-full border border-accent/15" />
           <div className="absolute -right-2 -top-10 h-36 w-36 rounded-full border border-accent/10" />
@@ -140,7 +140,7 @@ export function PlayerProfile() {
         </div>
 
         <div className="px-4 pb-4 sm:px-6 sm:pb-6">
-          <div className="-mt-11 flex flex-wrap items-end justify-between gap-3 sm:-mt-14">
+          <div className="relative z-10 -mt-11 flex flex-wrap items-end justify-between gap-3 sm:-mt-14">
             <div className="rounded-full bg-bg-surface p-1.5">
               <UserAvatar name={name} url={p.avatarUrl} eager className="h-20 w-20 text-2xl sm:h-28 sm:w-28 sm:text-3xl" />
             </div>
@@ -163,7 +163,6 @@ export function PlayerProfile() {
               <h1 className="max-w-full break-words font-display text-2xl font-bold tracking-tight text-text sm:text-3xl">
                 {name}
               </h1>
-              <VerifiedBadge category={p.verifiedCategory} className="[&>svg]:h-5 [&>svg]:w-5" />
               <RankBadge rank={p.rankCode} className="h-6 w-6" />
             </div>
             {p.verifiedCategory && (
