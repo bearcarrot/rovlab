@@ -48,9 +48,9 @@ export function AdminCombos() {
   const { user } = useAuth();
   const toast = useToast();
   const q = useAsync(() => listAllCombos(), [], { keepPreviousDataOnRefetch: true });
-  const [filter, setFilter] = useState<Filter>("all");
-  const [sort, setSort] = useState<ModerationSort>("newest");
-  const [query, setQuery] = useState("");
+  const [filter, setFilter] = usePersistedState<Filter>("admin:community:combo:filter", "all");
+  const [sort, setSort] = usePersistedState<ModerationSort>("admin:community:combo:sort", "newest");
+  const [query, setQuery] = usePersistedState<string>("admin:community:combo:query", "");
   const [editor, setEditor] = useState<{ combo: Combo | null } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
