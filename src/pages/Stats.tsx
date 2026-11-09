@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BarChart3, Search } from "lucide-react";
+import { BarChart3, CalendarDays, Search } from "lucide-react";
 import { getHeroesForStats } from "@/services/heroes";
 import { trackActivity } from "@/services/activity";
 import { useAsync } from "@/hooks/useAsync";
@@ -73,7 +73,11 @@ export function Stats() {
     return [...filtered].sort((a, b) => b.stat[metric] - a.stat[metric]);
   }, [heroesQ, query, role, lane, metric]);
 
-  const patchLabel = heroesQ.status === "success" ? heroesQ.data.find((h) => h.stat.hasStats)?.stat.patch ?? "—" : "—";
+  const activeStat = heroesQ.status === "success" ? heroesQ.data.find((h) => h.stat.hasStats)?.stat : undefined;
+  const patchLabel = activeStat?.patch ?? "—";
+  const gameUpdatedAtLabel = activeStat?.gameUpdatedAt
+    ? new Date(`${activeStat.gameUpdatedAt}T00:00:00`).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" })
+    : null;
 
   return (
     <div className="space-y-4">
@@ -81,6 +85,12 @@ export function Stats() {
         <h1 className="font-display text-xl font-semibold">สถิติ</h1>
         <span className="text-xs text-text-faint">Patch {patchLabel} · {RANK_LABEL[rank]}</span>
       </div>
+      {gameUpdatedAtLabel && (
+        <p className="flex items-center gap-1.5 text-[11px] text-text-faint">
+          <CalendarDays className="h-3.5 w-3.5" />
+          อัปเดตข้อมูลเกม: {gameUpdatedAtLabel}
+        </p>
+      )}
 
       <div className="flex items-center gap-2 rounded-lg border border-border bg-bg-surface px-3 py-2.5 md:max-w-md">
         <Search className="h-4 w-4 shrink-0 text-text-faint" />
