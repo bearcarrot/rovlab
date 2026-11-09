@@ -118,7 +118,7 @@ export function PlayerProfile() {
   const profileQ = useAsync(() => (valid ? getPublicProfile(id) : Promise.resolve(null)), [id]);
   const profileReady = profileQ.status === "success" && !!profileQ.data;
   // Load tab-specific data only while its tab is active.
-  const heroIds = profileReady && profileQ.data ? profileQ.data.preferredHeroes : [];
+  const heroIds = profileQ.status === "success" && profileQ.data ? profileQ.data.preferredHeroes : [];
   const heroIdsKey = heroIds.join(",");
   const heroesQ = useAsync(
     () => (profileReady && activeTab === "style" ? getHeroChipsByIds(heroIds) : Promise.resolve([])),
