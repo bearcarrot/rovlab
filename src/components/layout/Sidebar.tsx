@@ -20,6 +20,7 @@ import { HeroHelmetIcon } from "@/components/HeroHelmetIcon";
 import { cn } from "@/lib/utils";
 import { useIsAdmin } from "@/features/auth/useIsAdmin";
 import { useAdminContactCount } from "@/features/auth/useAdminContactCount";
+import { InstallAppButton } from "@/features/pwa/InstallApp";
 
 type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean };
 type NavGroup = { label: string; items: NavItem[] };
@@ -116,6 +117,7 @@ export function Sidebar() {
           </section>
         ))}
       </nav>
+      <InstallAppButton />
     </aside>
   );
 }
