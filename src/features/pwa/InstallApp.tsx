@@ -1,6 +1,6 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useState, type ReactNode } from "react";
-import { Download, Share } from "lucide-react";
+import { Share } from "lucide-react";
 import { detectInstallEnv } from "./platform";
 
 // ปุ่ม "ติดตั้ง RoV LAB" ใน Sidebar และ MobileDrawer + กล่องคำแนะนำ
