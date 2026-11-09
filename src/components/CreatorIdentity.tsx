@@ -27,7 +27,7 @@ export function CreatorIdentity({
   compact = false,
   className = "",
 }: CreatorIdentityProps) {
-  const displayName = name?.trim() || (handle ? `@${handle}` : "ผู้เล่นนิรนาม");
+  const displayName = name?.trim() || "ผู้เล่นนิรนาม";
   const profilePath = handle ? `/u/${handle}` : userId ? `/players/${userId}` : null;
   const rank = verifiedRank || rankCode || null;
   const avatar = <UserAvatar name={displayName} url={avatarUrl} className={compact ? "h-8 w-8 text-xs" : "h-10 w-10 text-sm"} />;
@@ -51,7 +51,6 @@ export function CreatorIdentity({
           <VerifiedBadge category={verifiedCategory} />
           <RankBadge rank={rank} className={compact ? "h-4 w-4" : "h-5 w-5"} />
         </div>
-        {handle && name?.trim() && <p className="truncate text-[11px] text-text-faint">@{handle}</p>}
       </div>
     </div>
   );
