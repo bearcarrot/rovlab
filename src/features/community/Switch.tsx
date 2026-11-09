@@ -22,6 +22,7 @@ export function Switch({
       role="switch"
       aria-checked={checked}
       aria-disabled={disabled || busy}
+      aria-busy={busy || undefined}
       disabled={disabled}
       onClick={() => {
         if (!disabled && !busy) onChange(!checked);
