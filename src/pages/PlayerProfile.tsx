@@ -362,19 +362,24 @@ export function PlayerProfile() {
                     <h3 className="flex items-center gap-2 text-sm font-semibold"><Hammer className="h-4 w-4 text-accent" /> Item Build</h3>
                     <span className="text-xs text-text-faint">{works.builds.length} รายการล่าสุด</span>
                   </div>
-                  <div className="grid gap-2 sm:grid-cols-2">
+                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3">
                     {works.builds.map((item) => (
-                      <Link key={item.id} to={"/build/view/" + item.id} className="group flex min-w-0 items-center gap-3 rounded-xl border border-border bg-bg-raised/60 p-3 transition-colors hover:border-accent/40">
-                        <HeroIcon
-                          icon={item.heroIcon}
-                          name={item.heroName || item.name}
-                          className="h-12 w-12 shrink-0 rounded-lg"
-                          decorative
-                        />
-                        <div className="min-w-0">
-                          <p className="break-words text-sm font-medium group-hover:text-accent">{item.name}</p>
-                          <p className="mt-0.5 text-xs text-text-muted">{item.heroName || "Hero Build"}</p>
-                          {item.note && <p className="mt-1 line-clamp-2 text-xs text-text-faint">{item.note}</p>}
+                      <Link
+                        key={item.id}
+                        to={"/build/view/" + item.id}
+                        className="group flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-bg-raised transition-colors hover:border-accent/50"
+                      >
+                        <div className="flex aspect-square items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_50%_35%,rgba(232,163,61,0.13),transparent_65%)] p-2">
+                          <HeroIcon
+                            icon={item.heroIcon}
+                            name={item.heroName || item.name}
+                            className="h-full w-full rounded-lg object-cover transition-transform duration-200 group-hover:scale-105"
+                            decorative
+                          />
+                        </div>
+                        <div className="min-w-0 border-t border-border/70 px-2 py-2 text-center">
+                          <p className="truncate text-xs font-medium text-text transition-colors group-hover:text-accent sm:text-sm">{item.name}</p>
+                          <p className="mt-0.5 truncate text-[11px] text-text-muted">{item.heroName || "Hero Build"}</p>
                         </div>
                       </Link>
                     ))}
