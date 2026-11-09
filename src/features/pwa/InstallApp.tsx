@@ -34,7 +34,7 @@ function isStandalone(): boolean {
   );
 }
 
-export function InstallAppButton({ onClose = () => {} }: { onClose?: () => void } = {}) {
+export function InstallAppButton({ onClose = () => {}, truncateDescription = true }: { onClose?: () => void; truncateDescription?: boolean } = {}) {
   const [installed, setInstalled] = useState(isStandalone);
   const [prompt, setPrompt] = useState<BeforeInstallPromptEvent | null>(captured);
   const [open, setOpen] = useState(false);
