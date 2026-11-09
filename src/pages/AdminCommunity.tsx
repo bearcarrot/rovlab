@@ -130,23 +130,30 @@ function ModerationPanel({ tab }: { tab: Tab }) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const q = useAsync(() => loadRows(tab, search, sort), [tab, search, sort], { keepPreviousDataOnRefetch: true });
 
+  // Keep moderation changes local after a successful save; the next normal load remains the source of truth.
+  const [hiddenOverrides, setHiddenOverrides] = useState<Record<string, boolean>>({});
   const shown = useMemo(() => {
     if (q.status !== "success") return [];
-    return onlyHidden ? q.data.rows.filter((r) => r.hidden) : q.data.rows;
-  }, [q, onlyHidden]);
+    const rows = q.data.rows.map((r) =>
+      hiddenOverrides[r.id] === undefined ? r : { ...r, hidden: hiddenOverrides[r.id] }
+    );
+    return onlyHidden ? rows.filter((r) => r.hidden) : rows;
+  }, [q, onlyHidden, hiddenOverrides]);
 
   async function fail(e: unknown, fallback: string) {
     toast.error(tab === "build" ? buildError(e, fallback) : e instanceof Error ? e.message : fallback);
   }
 
   async function toggleHidden(r: Row, hidden: boolean) {
+    const previousHidden = r.hidden;
+    setHiddenOverrides((current) => ({ ...current, [r.id]: hidden }));
     setBusyId(r.id);
     try {
       if (tab === "build") await setBuildHidden(r.id, hidden);
       else await setCommunityHidden(tab, r.id, hidden);
       toast.success(hidden ? "ซ่อนแล้ว" : "เลิกซ่อนแล้ว");
-      q.refetch();
     } catch (e) {
+      setHiddenOverrides((current) => ({ ...current, [r.id]: previousHidden }));
       await fail(e, "ทำรายการไม่สำเร็จ");
     } finally {
       setBusyId(null);
