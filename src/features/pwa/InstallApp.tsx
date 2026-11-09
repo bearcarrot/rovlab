@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Download, Share } from "lucide-react";
 import { detectInstallEnv } from "./platform";
 
-// ปุ่ม "ติดตั้ง RoV LAB" ใน MobileDrawer + กล่องคำแนะนำ
+// ปุ่ม "ติดตั้ง RoV LAB" ใน Sidebar และ MobileDrawer + กล่องคำแนะนำ
 // ไม่มีคำขอเครือข่าย/service worker/localStorage — ใช้เฉพาะ API ของเบราว์เซอร์
 // หมายเหตุ: ตั้งใจไม่ใช้ navigator.share() บน iOS — เมนูแชร์ที่เว็บเปิดเองจะไม่มีรายการ "เพิ่มไปยังหน้าจอโฮม"
 // (ทดสอบบน iPhone แล้ว: มีแต่เมนูแชร์ลิงก์ทั่วไป) ผู้ใช้ต้องกดปุ่มแชร์ของ Safari เอง
@@ -34,7 +34,7 @@ function isStandalone(): boolean {
   );
 }
 
-export function InstallAppButton({ onClose }: { onClose: () => void }) {
+export function InstallAppButton({ onClose = () => {} }: { onClose?: () => void } = {}) {
   const [installed, setInstalled] = useState(isStandalone);
   const [prompt, setPrompt] = useState<BeforeInstallPromptEvent | null>(captured);
   const [open, setOpen] = useState(false);
@@ -79,14 +79,22 @@ export function InstallAppButton({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="border-t border-border px-3 pb-6 pt-3">
+    <div className="border-t border-border px-3 pb-5 pt-3">
       <button
         type="button"
         onClick={handleClick}
-        className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-sm text-text-muted hover:bg-bg-raised hover:text-text"
+        className="group flex w-full items-center gap-3 rounded-xl border border-accent/25 bg-gradient-to-br from-accent/10 via-bg-raised to-bg-raised px-3 py-3 text-left shadow-sm transition-all hover:border-accent/45 hover:from-accent/15 hover:to-bg-raised active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg-surface"
       >
-        <Download className="h-4 w-4 text-accent" strokeWidth={2} />
-        ติดตั้ง RoV LAB
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent ring-1 ring-inset ring-accent/20 transition-colors group-hover:bg-accent/20">
+          <Download className="h-5 w-5" strokeWidth={2.2} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-semibold leading-5 text-text">ติดตั้ง RoV LAB</span>
+          <span className="mt-0.5 block text-xs leading-4 text-text-muted">เพิ่มไว้บนหน้าจอ เข้าใช้งานได้เร็วขึ้น</span>
+        </span>
+        <span className="shrink-0 rounded-md border border-accent/25 bg-accent/10 px-1.5 py-1 text-[10px] font-semibold tracking-wide text-accent">
+          APP
+        </span>
       </button>
       <InstallGuide open={open} onOpenChange={setOpen} />
     </div>
