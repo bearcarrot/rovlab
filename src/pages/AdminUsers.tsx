@@ -359,11 +359,11 @@ function UserList({ onOpen }: { onOpen: (id: string) => void }) {
                       {u.handle && <span className="truncate text-xs text-text-faint">@{u.handle}</span>}
                       {u.verifiedRank ? (
                         <span className="inline-flex items-center gap-1 rounded-full border border-accent/30 bg-accent/10 px-1.5 py-0.5 text-[10px] text-accent">
-                          <RankBadge rank={u.verifiedRank} className="h-4 w-4" /> ยืนยันแล้ว
+                          <RankBadge rank={u.verifiedRank} className="h-4 w-4" showName /> ยืนยันแล้ว
                         </span>
                       ) : u.rankCode ? (
                         <span className="inline-flex items-center gap-1 rounded-full border border-border bg-bg-raised px-1.5 py-0.5 text-[10px] text-text-muted">
-                          <RankBadge rank={u.rankCode} className="h-4 w-4" />
+                          <RankBadge rank={u.rankCode} className="h-4 w-4" showName />
                         </span>
                       ) : (
                         <span className="text-[10px] text-text-faint">ยังไม่ระบุแรงค์</span>
