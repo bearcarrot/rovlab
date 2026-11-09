@@ -83,17 +83,22 @@ export function InstallAppButton({ onClose = () => {} }: { onClose?: () => void 
       <button
         type="button"
         onClick={handleClick}
-        className="group flex w-full items-center gap-3 rounded-xl border border-accent/25 bg-gradient-to-br from-accent/10 via-bg-raised to-bg-raised px-3 py-3 text-left shadow-sm transition-all hover:border-accent/45 hover:from-accent/15 hover:to-bg-raised active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg-surface"
+        aria-label="ติดตั้ง RoV LAB"
+        className="group flex w-full items-center gap-2.5 rounded-xl px-1.5 py-2 text-left transition-colors hover:bg-bg-raised/70 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent ring-1 ring-inset ring-accent/20 transition-colors group-hover:bg-accent/20">
-          <Download className="h-5 w-5" strokeWidth={2.2} />
-        </span>
+        <img
+          src="/v1/logo-64.webp"
+          alt=""
+          width={44}
+          height={44}
+          className="h-11 w-11 shrink-0 rounded-[12px] object-cover shadow-sm ring-1 ring-border"
+        />
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-semibold leading-5 text-text">ติดตั้ง RoV LAB</span>
-          <span className="mt-0.5 block text-xs leading-4 text-text-muted">เพิ่มไว้บนหน้าจอ เข้าใช้งานได้เร็วขึ้น</span>
+          <span className="block truncate text-sm font-semibold leading-5 text-text">RoV LAB</span>
+          <span className="mt-0.5 block truncate text-xs leading-4 text-text-muted">เครื่องมือช่วยวิเคราะห์ RoV</span>
         </span>
-        <span className="shrink-0 rounded-md border border-accent/25 bg-accent/10 px-1.5 py-1 text-[10px] font-semibold tracking-wide text-accent">
-          APP
+        <span className="shrink-0 rounded-full bg-accent px-4 py-1.5 text-xs font-bold text-accent-fg shadow-sm transition-colors group-hover:bg-accent/90">
+          ติดตั้ง
         </span>
       </button>
       <InstallGuide open={open} onOpenChange={setOpen} />
