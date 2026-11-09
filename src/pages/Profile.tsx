@@ -154,41 +154,6 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
           </div>
         </div>
       </section>
-        <UserAvatar name={shownName} url={avatarUrl} className="h-20 w-20 text-2xl" />
-        <div className="min-w-0 flex-1 space-y-2">
-          <div>
-            <p className="flex min-w-0 items-center gap-1.5 font-display text-lg font-semibold">
-              <span className="truncate">{shownName}</span>
-              <VerifiedBadge category={profile.verifiedCategory} />
-              <RankBadge rank={rankCode} className="h-5 w-5" />
-            </p>
-            <p className="truncate text-xs text-text-faint">{email}</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onPickFile} />
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              disabled={avatarBusy !== null}
-              className="flex min-h-10 items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm hover:bg-bg-raised disabled:opacity-50"
-            >
-              <ImagePlus className="h-3.5 w-3.5" />
-              {avatarBusy === "upload" ? "กำลังตรวจสอบรูป..." : "เปลี่ยนรูป"}
-            </button>
-            {avatarUrl && (
-              <button
-                type="button"
-                onClick={onRemoveAvatar}
-                disabled={avatarBusy !== null}
-                className="flex min-h-10 items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm text-loss hover:bg-bg-raised disabled:opacity-50"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                ลบรูป
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
       <p className="text-[11px] text-text-faint">
         รูปจะถูกตรวจสอบอัตโนมัติก่อนแสดง ไม่รับรูปโป๊ รุนแรง หรือไม่เหมาะสม (ระบบตรวจด้วย AI อาจผิดพลาดได้)
       </p>
