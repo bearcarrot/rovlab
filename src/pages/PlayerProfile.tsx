@@ -4,7 +4,10 @@ import {
   BookOpen,
   CalendarDays,
   Check,
+  ClipboardList,
   Copy,
+  FolderOpen,
+  Hammer,
   Layers3,
   Link2,
   LogIn,
@@ -27,9 +30,12 @@ import { RankBadge } from "@/components/RankBadge";
 import { useToast } from "@/components/ui/toast";
 import { FollowButton } from "@/features/community/FollowButton";
 import { ContactLinksView } from "@/features/profile/ContactLinksView";
+import { uuidToShortId } from "@/features/share/shareId";
 import { RoleBadges } from "@/features/profile/RoleChips";
 import {
+  listPublicProfileBuilds,
   listPublicProfileCombos,
+  listPublicProfileDrafts,
   listPublicProfileGuides,
   listPublicProfileTierLists,
 } from "@/services/publicProfileWorks";
@@ -38,7 +44,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 type ProfileTab = "works" | "style" | "contact";
 
-const EMPTY_WORKS = { tierLists: [], combos: [], guides: [] };
+const EMPTY_WORKS = { tierLists: [], combos: [], guides: [], drafts: [], builds: [] };
 
 function formatPublishedDate(value: string | null | undefined): string {
   if (!value) return "";
@@ -130,7 +136,9 @@ export function PlayerProfile() {
           listPublicProfileTierLists(id),
           listPublicProfileCombos(id),
           listPublicProfileGuides(id),
-        ]).then(([tierLists, combos, guides]) => ({ tierLists, combos, guides }))
+          listPublicProfileDrafts(id),
+          listPublicProfileBuilds(id),
+        ]).then(([tierLists, combos, guides, drafts, builds]) => ({ tierLists, combos, guides, drafts, builds }))
       : Promise.resolve(EMPTY_WORKS),
     [id, profileReady, activeTab]
   );
@@ -154,7 +162,7 @@ export function PlayerProfile() {
   const mine = user?.id === p.id;
   const favHeroes = heroesQ.status === "success" ? heroesQ.data : [];
   const works = worksQ.status === "success" ? worksQ.data : EMPTY_WORKS;
-  const hasWorks = works.tierLists.length + works.combos.length + works.guides.length > 0;
+  const hasWorks = works.tierLists.length + works.combos.length + works.guides.length + works.drafts.length + works.builds.length > 0;
   const since = p.createdAt ? new Date(p.createdAt) : null;
   const sinceText =
     since && !Number.isNaN(since.getTime())
@@ -217,7 +225,7 @@ export function PlayerProfile() {
       <section className="rounded-2xl border border-border bg-bg-surface p-1.5 sm:p-2">
         <div className="grid grid-cols-3 gap-1" role="tablist" aria-label="ข้อมูลโปรไฟล์">
           {([
-            ["works", "ผลงาน", Layers3],
+            ["works", "ผลงาน", FolderOpen],
             ["style", "สไตล์การเล่น", Swords],
             ["contact", "ช่องทางติดต่อ", Link2],
           ] as const).map(([tab, label, Icon]) => (
@@ -242,7 +250,7 @@ export function PlayerProfile() {
 
       {activeTab === "works" && (
         <section className="rounded-2xl border border-border bg-bg-surface p-4 sm:p-5" role="tabpanel">
-          <SectionHeading eyebrow="CREATOR WORKS" title="ผลงาน" icon={Layers3} />
+          <SectionHeading eyebrow="CREATOR WORKS" title="ผลงาน" icon={FolderOpen} />
           <p className="-mt-2 mb-4 text-xs text-text-faint">แสดงเฉพาะผลงานที่เผยแพร่แล้ว · ล่าสุดประเภทละ 3 รายการ</p>
           {worksQ.status === "loading" && (
             <div className="grid gap-3 sm:grid-cols-2">
@@ -324,6 +332,53 @@ export function PlayerProfile() {
                   </div>
                 </div>
               )}
+              
+              {works.drafts.length > 0 && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="flex items-center gap-2 text-sm font-semibold"><ClipboardList className="h-4 w-4 text-accent" /> Draft Assistant</h3>
+                    <span className="text-xs text-text-faint">{works.drafts.length} รายการล่าสุด</span>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {works.drafts.map((item) => (
+                      <Link key={item.id} to={"/draft/" + uuidToShortId(item.id)} className="group rounded-xl border border-border bg-bg-raised/60 p-3 transition-colors hover:border-accent/40">
+                        <p className="break-words text-sm font-medium group-hover:text-accent">{item.title}</p>
+                        {item.description && <p className="mt-1 line-clamp-2 text-xs text-text-muted">{item.description}</p>}
+                        <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-text-faint">
+                          <span>{item.format.toUpperCase()}</span>
+                          <span>v{item.version}</span>
+                          {formatPublishedDate(item.publishedAt) && <span>{formatPublishedDate(item.publishedAt)}</span>}
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {works.builds.length > 0 && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="flex items-center gap-2 text-sm font-semibold"><Hammer className="h-4 w-4 text-accent" /> Item Build</h3>
+                    <span className="text-xs text-text-faint">{works.builds.length} รายการล่าสุด</span>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {works.builds.map((item) => (
+                      <Link key={item.id} to={"/build/view/" + item.id} className="group flex min-w-0 items-center gap-3 rounded-xl border border-border bg-bg-raised/60 p-3 transition-colors hover:border-accent/40">
+                        {item.heroIcon ? (
+                          <img src={item.heroIcon} alt="" loading="lazy" className="h-12 w-12 shrink-0 rounded-lg object-cover" />
+                        ) : (
+                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-bg-surface text-accent"><Hammer className="h-5 w-5" /></div>
+                        )}
+                        <div className="min-w-0">
+                          <p className="break-words text-sm font-medium group-hover:text-accent">{item.name}</p>
+                          <p className="mt-0.5 text-xs text-text-muted">{item.heroName || "Hero Build"}</p>
+                          {item.note && <p className="mt-1 line-clamp-2 text-xs text-text-faint">{item.note}</p>}
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </section>
@@ -331,7 +386,7 @@ export function PlayerProfile() {
 
       {activeTab === "style" && (
         <section className="rounded-2xl border border-border bg-bg-surface p-4 sm:p-5" role="tabpanel">
-          <SectionHeading eyebrow="PLAYER STYLE" title="สไตล์การเล่น" icon={Sparkles} />
+          <SectionHeading eyebrow="PLAYER STYLE" title="สไตล์การเล่น" icon={Swords} />
           {!hasPlayStyle && heroesQ.status !== "loading" ? (
             <p className="rounded-xl border border-dashed border-border px-4 py-5 text-center text-sm text-text-faint">
               ผู้เล่นยังไม่ได้ระบุ Role หรือฮีโร่ที่ถนัด
@@ -386,7 +441,7 @@ export function PlayerProfile() {
 
       {activeTab === "contact" && (
         <section className="rounded-2xl border border-border bg-bg-surface p-4 sm:p-5" role="tabpanel">
-          <SectionHeading eyebrow="CONTACT" title="ช่องทางติดต่อ" icon={MessageCircle} />
+          <SectionHeading eyebrow="CONTACT" title="ช่องทางติดต่อ" icon={Link2} />
           {!user ? (
             <div className="flex flex-col gap-3 rounded-xl border border-border bg-bg-raised/60 p-4 sm:flex-row sm:items-center sm:justify-between">
               <p className="flex items-start gap-2 text-sm leading-5 text-text-muted">
