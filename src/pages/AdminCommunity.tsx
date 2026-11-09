@@ -23,12 +23,16 @@ import { Switch } from "@/features/community/Switch";
 import { ConfirmHost, confirmDialog } from "@/features/community/confirm";
 import { useDebounced } from "@/features/community/useDebounced";
 import { timeAgo } from "@/features/community/format";
+import { AdminCombos } from "@/pages/AdminCombos";
 
+// แท็บที่ใช้ตารางรายการร่วมกัน (ซ่อน/ลบ) — Combo มีหน้าจอของตัวเอง (AdminCombos) จึงแยกเป็นชนิดของชิปด้านนอกอย่างเดียว
 type Tab = ModerationKind | "build";
-const TABS: [Tab, string][] = [
+export type CommunityTab = Tab | "combo";
+const TABS: [CommunityTab, string][] = [
   ["draft", "Draft"],
   ["tier_list", "Tier List"],
   ["build", "Item Build"],
+  ["combo", "Combo"],
 ];
 const SORTS: [ModerationSort, string][] = [
   ["newest", "ล่าสุด"],
@@ -90,12 +94,33 @@ async function loadRows(tab: Tab, search: string, sort: ModerationSort): Promise
   return { rows, capped: list.length >= MODERATION_LIMIT };
 }
 
-// แท็บ Community ในหน้าแอดมิน: ซ่อน / ลบถาวร Community Draft, Community Tier List และ Item Build ที่ผู้ใช้เผยแพร่
-// (Combo อยู่ที่แท็บ Combo) — สิทธิ์บังคับที่ DB: RPC ตรวจ is_admin() / RLS + trigger ของ user_builds
+// แท็บ Community ในหน้าแอดมิน: ซ่อน / ลบถาวร Community Draft, Community Tier List และ Item Build ที่ผู้ใช้เผยแพร่ + จัดการ Combo (ชิป "Combo" → AdminCombos)
+// สิทธิ์บังคับที่ DB: RPC ตรวจ is_admin() / RLS + trigger ของ user_builds / user_combos
+export function AdminCommunity({ initialTab = "draft" }: { initialTab?: CommunityTab }) {
+  const [tab, setTab] = useState<CommunityTab>(initialTab);
+  return (
+    <div className="space-y-4 pb-4">
+      <div>
+        <h2 className="font-display text-lg font-semibold">Community</h2>
+        <p className="mt-1 text-sm text-text-muted">
+          “ซ่อน” = ไม่แสดงให้ใครนอกจากเจ้าของและแอดมิน (เลิกซ่อนได้) · “ลบถาวร” = กู้คืนไม่ได้
+        </p>
+      </div>
+
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0" role="group" aria-label="ประเภทเนื้อหา">
+        {TABS.map(([k, label]) => (
+          <Chip key={k} active={tab === k} onClick={() => setTab(k)} label={label} />
+        ))}
+      </div>
+
+      {tab === "combo" ? <AdminCombos /> : <ModerationPanel tab={tab} />}
+    </div>
+  );
+}
+
 // การเรียง (ล่าสุด / ไม่ถูกใจมากสุด / สัดส่วนไม่ถูกใจ) ทำที่ SQL เพราะลิสต์ถูกจำกัด 100 รายการ — ไม่ใช้ในแท็บ Item Build
-export function AdminCommunity() {
+function ModerationPanel({ tab }: { tab: Tab }) {
   const toast = useToast();
-  const [tab, setTab] = useState<Tab>("draft");
   const [query, setQuery] = useState("");
   const search = useDebounced(query, 300);
   const [sort, setSort] = useState<ModerationSort>("newest");
@@ -153,20 +178,8 @@ export function AdminCommunity() {
         : `ยังไม่มี ${NOUN[tab]} ที่เผยแพร่`;
 
   return (
-    <div className="space-y-4 pb-4">
+    <div className="space-y-4">
       <ConfirmHost />
-      <div>
-        <h2 className="font-display text-lg font-semibold">Community</h2>
-        <p className="mt-1 text-sm text-text-muted">
-          “ซ่อน” = ไม่แสดงให้ใครนอกจากเจ้าของและแอดมิน (เลิกซ่อนได้) · “ลบถาวร” = กู้คืนไม่ได้ · Combo จัดการที่แท็บ Combo
-        </p>
-      </div>
-
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0" role="group" aria-label="ประเภทเนื้อหา">
-        {TABS.map(([k, label]) => (
-          <Chip key={k} active={tab === k} onClick={() => setTab(k)} label={label} />
-        ))}
-      </div>
 
       <div className="flex flex-col gap-2 sm:flex-row">
         <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-border bg-bg-surface px-3 py-2.5">
