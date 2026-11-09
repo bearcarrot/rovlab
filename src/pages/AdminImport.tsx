@@ -184,11 +184,16 @@ export function AdminImport() {
   async function runImport() {
     if (!parsed || !patchId) return;
     setBusy(true);
-    const { data, error: e } = await db.rpc("admin_import_rank_list", {
+    // Keep the source game's calendar date (not the local import time).
+    const gameUpdatedAt = parsed.updated
+      ? `${parsed.updated.getFullYear()}-${String(parsed.updated.getMonth() + 1).padStart(2, "0")}-${String(parsed.updated.getDate()).padStart(2, "0")}`
+      : null;
+    const { data, error: e } = await db.rpc("admin_import_rank_list_with_game_date", {
       p_patch: patchId,
       p_rank: rank,
       p_rows: parsed.rows,
       p_counters: counters,
+      p_game_updated_at: gameUpdatedAt,
     });
     setBusy(false);
     setConfirming(false);
