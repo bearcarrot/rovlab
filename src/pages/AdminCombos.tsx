@@ -56,9 +56,12 @@ export function AdminCombos() {
   const heroes = heroesQ.status === "success" ? heroesQ.data : [];
   const heroById = useMemo(() => new Map(heroes.map((h) => [h.id, h])), [heroes]);
 
+  // Optimistic flag state avoids a full list reload for simple moderation switches.
+  const [flagOverrides, setFlagOverrides] = useState<Record<string, Partial<Pick<Combo, "hidden" | "isFeatured">>>>({});
   const shown = useMemo(() => {
     if (q.status !== "success") return [];
-    const filtered = q.data.filter(
+    const combos = q.data.map((c) => flagOverrides[c.id] ? { ...c, ...flagOverrides[c.id] } : c);
+    const filtered = combos.filter(
       (c) =>
         MATCH[filter](c) &&
         (query.trim() === "" ||
@@ -66,15 +69,20 @@ export function AdminCombos() {
           c.heroIds.some((id) => { const h = heroById.get(id); return !!h && heroMatchesQuery(h, query); }))
     );
     return sortByReactions(filtered, sort);
-  }, [q, filter, sort, query, heroById]);
+  }, [q, filter, sort, query, heroById, flagOverrides]);
 
   async function flags(c: Combo, patch: { is_featured?: boolean; hidden?: boolean }, okMsg: string) {
+    const previous = {
+      ...(patch.is_featured !== undefined ? { isFeatured: c.isFeatured } : {}),
+      ...(patch.hidden !== undefined ? { hidden: c.hidden } : {}),
+    };
+    setFlagOverrides((current) => ({ ...current, [c.id]: { ...current[c.id], ...patch } }));
     setBusyId(c.id);
     try {
       await setComboFlags(c.id, patch);
       toast.success(okMsg);
-      q.refetch();
     } catch (e) {
+      setFlagOverrides((current) => ({ ...current, [c.id]: { ...current[c.id], ...previous } }));
       toast.error(comboError(e));
     } finally {
       setBusyId(null);
