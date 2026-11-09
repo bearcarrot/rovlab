@@ -19,7 +19,9 @@ import { usePersistedState } from "@/hooks/usePersistedState";
 type Mode = "dashboard" | "users" | "coach" | "contact" | "settings" | "game" | "community" | "edit" | "import" | "rank";
 type SettingsTab = "announce" | "sponsors" | "maintenance";
 const SETTINGS_TABS: [SettingsTab, string][] = [
-  ["settings", "ตั้งค่า"],
+  ["announce", "ประกาศ"],
+  ["sponsors", "ผู้สนับสนุน"],
+  ["maintenance", "บำรุงรักษา"],
 ];
 const MODES: [Mode, string][] = [
   ["dashboard", "Dashboard"],
@@ -27,13 +29,11 @@ const MODES: [Mode, string][] = [
   ["rank", "Verified Rank"],
   ["coach", "รีวิว Coach Ai"],
   ["contact", "ข้อความติดต่อ"],
-  ["announce", "ประกาศ"],
-  ["sponsors", "ผู้สนับสนุน"],
+  ["settings", "ตั้งค่า"],
   ["community", "Community"],
   ["game", "ฐานข้อมูลเกม"],
   ["edit", "แก้ไขข้อมูล"],
   ["import", "นำเข้าข้อมูล"],
-  ["maintenance", "บำรุงรักษา"],
 ];
 
 // หน้า /admin: สลับระหว่าง "Dashboard", "ผู้ใช้", "Verified Rank", "รีวิว Coach Ai", "ข้อความติดต่อ", "ตั้งค่า" (ประกาศ/ผู้สนับสนุน/บำรุงรักษา), "ฐานข้อมูลเกม" (ไอเทม/รูน/สกิลชาเลนเจอร์/พลังแฝง พร้อมสถานะการยืนยัน และแรงค์ — จัดการรูป/ชื่อ/ลำดับของแรงค์ที่ใช้ใน Verified Rank), "Community" (ซ่อน/ลบถาวร Community Draft, Community Tier List และ Item Build ที่ผู้ใช้เผยแพร่ + ชิปย่อย "Combo": เพิ่ม Combo แนะนำ / ตั้ง Combo ของ Community เป็นแนะนำ / ซ่อน / แก้ / ลบ), "แก้ไขข้อมูล" (ชิป "บิลด์" อยู่แรก — เลือกฮีโร่/บิลด์ครั้งเดียว แล้วแก้ข้อมูลบิลด์/ไอเทม/รูน/สกิลชาเลนเจอร์/พลังแฝงในหน้าเดียว ตามด้วยตารางที่เหลือ) และ "นำเข้าข้อมูล" (สถิติแรงก์ / ปรับสมดุล / สกิล — ดึงจากเกมโดยตรงหรือเลือกไฟล์ JSON)
