@@ -1,12 +1,16 @@
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
+  BookOpen,
   CalendarDays,
   Check,
   Copy,
+  Layers3,
+  Link2,
   LogIn,
   MessageCircle,
   Sparkles,
+  Swords,
   UserRound,
 } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -24,8 +28,25 @@ import { useToast } from "@/components/ui/toast";
 import { FollowButton } from "@/features/community/FollowButton";
 import { ContactLinksView } from "@/features/profile/ContactLinksView";
 import { RoleBadges } from "@/features/profile/RoleChips";
+import {
+  listPublicProfileCombos,
+  listPublicProfileGuides,
+  listPublicProfileTierLists,
+} from "@/services/publicProfileWorks";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+type ProfileTab = "works" | "style" | "contact";
+
+const EMPTY_WORKS = { tierLists: [], combos: [], guides: [] };
+
+function formatPublishedDate(value: string | null | undefined): string {
+  if (!value) return "";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? ""
+    : date.toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" });
+}
 
 function CopyRow({ label, value }: { label: string; value: string }) {
   const toast = useToast();
@@ -92,12 +113,27 @@ function SectionHeading({
 export function PlayerProfile() {
   const { id = "" } = useParams();
   const { user } = useAuth();
+  const [activeTab, setActiveTab] = useState<ProfileTab>("works");
   const valid = UUID_RE.test(id);
   const profileQ = useAsync(() => (valid ? getPublicProfile(id) : Promise.resolve(null)), [id]);
-  // Fetch only the selected favourite heroes; never load the full hero catalogue for a public profile.
-  const heroIds = profileQ.status === "success" && profileQ.data ? profileQ.data.preferredHeroes : [];
+  const profileReady = profileQ.status === "success" && !!profileQ.data;
+  // Load tab-specific data only while its tab is active.
+  const heroIds = profileReady && profileQ.data ? profileQ.data.preferredHeroes : [];
   const heroIdsKey = heroIds.join(",");
-  const heroesQ = useAsync(() => getHeroChipsByIds(heroIds), [heroIdsKey]);
+  const heroesQ = useAsync(
+    () => (profileReady && activeTab === "style" ? getHeroChipsByIds(heroIds) : Promise.resolve([])),
+    [profileReady, activeTab, heroIdsKey]
+  );
+  const worksQ = useAsync(
+    () => activeTab === "works" && profileReady
+      ? Promise.all([
+          listPublicProfileTierLists(id),
+          listPublicProfileCombos(id),
+          listPublicProfileGuides(id),
+        ]).then(([tierLists, combos, guides]) => ({ tierLists, combos, guides }))
+      : Promise.resolve(EMPTY_WORKS),
+    [id, profileReady, activeTab]
+  );
 
   if (profileQ.status === "loading") {
     return (
@@ -117,6 +153,8 @@ export function PlayerProfile() {
   const name = p.displayName?.trim() || "ผู้เล่นนิรนาม";
   const mine = user?.id === p.id;
   const favHeroes = heroesQ.status === "success" ? heroesQ.data : [];
+  const works = worksQ.status === "success" ? worksQ.data : EMPTY_WORKS;
+  const hasWorks = works.tierLists.length + works.combos.length + works.guides.length > 0;
   const since = p.createdAt ? new Date(p.createdAt) : null;
   const sinceText =
     since && !Number.isNaN(since.getTime())
@@ -176,88 +214,202 @@ export function PlayerProfile() {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
-        <SectionHeading eyebrow="PLAYER STYLE" title="สไตล์การเล่น" icon={Sparkles} />
-        {!hasPlayStyle && heroesQ.status !== "loading" ? (
-          <p className="rounded-xl border border-dashed border-border px-4 py-5 text-center text-sm text-text-faint">
-            ผู้เล่นยังไม่ได้ระบุ Role หรือฮีโร่ที่ถนัด
-          </p>
-        ) : (
-          <div className="space-y-5">
-            {p.preferredRoles.length > 0 && (
-              <div>
-                <p className="mb-2.5 text-xs font-medium text-text-faint">ROLE ที่ถนัด</p>
-                <RoleBadges roles={p.preferredRoles} />
-              </div>
-            )}
-            <div>
-              <div className="mb-2.5 flex items-center justify-between gap-2">
-                <p className="text-xs font-medium text-text-faint">ฮีโร่ประจำตัว</p>
-                {favHeroes.length > 0 && <span className="text-[11px] text-text-faint">{favHeroes.length} ฮีโร่</span>}
-              </div>
-              {heroesQ.status === "loading" && heroIds.length > 0 && (
-                <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3">
-                  {heroIds.slice(0, 4).map((heroId) => <Skeleton key={heroId} className="aspect-[4/5] rounded-xl" />)}
-                </div>
-              )}
-              {heroesQ.status === "error" && (
-                <p className="text-sm text-text-faint">โหลดข้อมูลฮีโร่ไม่สำเร็จ</p>
-              )}
-              {favHeroes.length > 0 && (
-                <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3">
-                  {favHeroes.map((h, index) => (
-                    <Link
-                      key={h.id}
-                      to={`/heroes/${h.slug}`}
-                      className="group relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-bg-raised transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/50 hover:shadow-[0_8px_24px_rgba(0,0,0,0.18)]"
-                    >
-                      <div className="relative flex aspect-[4/4.4] items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_50%_35%,rgba(232,163,61,0.13),transparent_65%)] p-2">
-                        <span className="absolute left-2 top-2 z-[1] text-[10px] font-semibold tabular-nums text-text-faint">
-                          {String(index + 1).padStart(2, "0")}
-                        </span>
-                        <HeroIcon icon={h.icon} name={h.name} className="h-full w-full transition-transform duration-200 group-hover:scale-105" />
-                      </div>
-                      <div className="border-t border-border/70 px-2 py-2 text-center">
-                        <span className="block truncate text-xs font-medium text-text transition-colors group-hover:text-accent sm:text-sm">
-                          {h.name}
-                        </span>
-                      </div>
-                    </Link>
-                  ))}
-                </div>
-              )}
-              {heroIds.length === 0 && <p className="text-sm text-text-faint">ยังไม่ได้ระบุฮีโร่ที่ถนัด</p>}
-              {heroesQ.status === "success" && heroIds.length > 0 && favHeroes.length === 0 && (
-                <p className="text-sm text-text-faint">ไม่พบข้อมูลฮีโร่ที่เลือกไว้</p>
-              )}
-            </div>
-          </div>
-        )}
+      <section className="rounded-2xl border border-border bg-bg-surface p-1.5 sm:p-2">
+        <div className="grid grid-cols-3 gap-1" role="tablist" aria-label="ข้อมูลโปรไฟล์">
+          {([
+            ["works", "ผลงาน", Layers3],
+            ["style", "สไตล์การเล่น", Swords],
+            ["contact", "ช่องทางติดต่อ", Link2],
+          ] as const).map(([tab, label, Icon]) => (
+            <button
+              key={tab}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === tab}
+              onClick={() => setActiveTab(tab)}
+              className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-medium transition-colors sm:gap-2 sm:text-sm ${
+                activeTab === tab
+                  ? "bg-accent/10 text-accent"
+                  : "text-text-muted hover:bg-bg-raised hover:text-text"
+              }`}
+            >
+              <Icon className="h-4 w-4 shrink-0" />
+              <span className="truncate">{label}</span>
+            </button>
+          ))}
+        </div>
       </section>
 
-      <section className="rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
-        <SectionHeading eyebrow="CONTACT" title="ช่องทางติดต่อ" icon={MessageCircle} />
-        {!user ? (
-          <div className="flex flex-col gap-3 rounded-xl border border-border bg-bg-raised/60 p-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="flex items-start gap-2 text-sm leading-5 text-text-muted">
-              <LogIn className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-              เข้าสู่ระบบเพื่อดูชื่อในเกมและช่องทางติดต่อ
+      {activeTab === "works" && (
+        <section className="rounded-2xl border border-border bg-bg-surface p-4 sm:p-5" role="tabpanel">
+          <SectionHeading eyebrow="CREATOR WORKS" title="ผลงาน" icon={Layers3} />
+          <p className="-mt-2 mb-4 text-xs text-text-faint">แสดงเฉพาะผลงานที่เผยแพร่แล้ว · ล่าสุดประเภทละ 3 รายการ</p>
+          {worksQ.status === "loading" && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {[0, 1, 2].map((i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
+            </div>
+          )}
+          {worksQ.status === "error" && <ErrorState message={worksQ.message} onRetry={worksQ.refetch} />}
+          {worksQ.status === "success" && !hasWorks && (
+            <p className="rounded-xl border border-dashed border-border px-4 py-7 text-center text-sm text-text-faint">
+              ยังไม่มีผลงานที่เผยแพร่
             </p>
-            <Link to="/login" className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg bg-accent px-4 text-sm font-semibold text-accent-fg">
-              เข้าสู่ระบบ
-            </Link>
-          </div>
-        ) : !p.gameName && p.contactLinks.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-border px-4 py-5 text-center text-sm text-text-faint">
-            ผู้เล่นยังไม่ได้ระบุชื่อในเกมหรือช่องทางติดต่อ
-          </p>
-        ) : (
-          <div className="space-y-3">
-            {p.gameName && <CopyRow label="ชื่อในเกม RoV" value={p.gameName} />}
-            <ContactLinksView links={p.contactLinks} />
-          </div>
-        )}
-      </section>
+          )}
+          {worksQ.status === "success" && hasWorks && (
+            <div className="space-y-5">
+              {works.tierLists.length > 0 && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="flex items-center gap-2 text-sm font-semibold"><Layers3 className="h-4 w-4 text-accent" /> Tier List</h3>
+                    <span className="text-xs text-text-faint">{works.tierLists.length} รายการล่าสุด</span>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {works.tierLists.map((item) => (
+                      <Link key={item.id} to={`/tier-list/${item.id}`} className="group rounded-xl border border-border bg-bg-raised/60 p-3 transition-colors hover:border-accent/40">
+                        <p className="break-words text-sm font-medium group-hover:text-accent">{item.title}</p>
+                        <p className="mt-1 line-clamp-2 text-xs text-text-muted">{item.description || "Community Tier List"}</p>
+                        <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-text-faint">
+                          {item.patch && <span>Patch {item.patch}</span>}
+                          <span>v{item.version}</span>
+                          {formatPublishedDate(item.publishedAt) && <span>{formatPublishedDate(item.publishedAt)}</span>}
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {works.combos.length > 0 && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="flex items-center gap-2 text-sm font-semibold"><Swords className="h-4 w-4 text-accent" /> Combo</h3>
+                    <span className="text-xs text-text-faint">{works.combos.length} รายการล่าสุด</span>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {works.combos.map((item) => (
+                      <article key={item.id} className="rounded-xl border border-border bg-bg-raised/60 p-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="break-words text-sm font-medium">{item.name}</p>
+                          <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-[10px] text-text-faint">{item.heroCount} ฮีโร่</span>
+                        </div>
+                        {item.note && <p className="mt-1 line-clamp-3 whitespace-pre-line text-xs leading-relaxed text-text-muted">{item.note}</p>}
+                        {formatPublishedDate(item.publishedAt) && <p className="mt-2 text-[11px] text-text-faint">{formatPublishedDate(item.publishedAt)}</p>}
+                      </article>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {works.guides.length > 0 && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <h3 className="flex items-center gap-2 text-sm font-semibold"><BookOpen className="h-4 w-4 text-accent" /> Guide</h3>
+                    <span className="text-xs text-text-faint">{works.guides.length} รายการล่าสุด</span>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {works.guides.map((item) => (
+                      <Link key={item.id} to={`/learn/${item.slug}`} className="group flex min-w-0 gap-3 rounded-xl border border-border bg-bg-raised/60 p-3 transition-colors hover:border-accent/40">
+                        {item.coverUrl ? (
+                          <img src={item.coverUrl} alt="" loading="lazy" className="h-16 w-20 shrink-0 rounded-lg object-cover" />
+                        ) : (
+                          <div className="flex h-16 w-20 shrink-0 items-center justify-center rounded-lg bg-bg-surface text-accent"><BookOpen className="h-5 w-5" /></div>
+                        )}
+                        <div className="min-w-0">
+                          <p className="line-clamp-2 break-words text-sm font-medium group-hover:text-accent">{item.title}</p>
+                          {item.excerpt && <p className="mt-1 line-clamp-2 text-xs text-text-muted">{item.excerpt}</p>}
+                          {formatPublishedDate(item.publishedAt) && <p className="mt-1 text-[11px] text-text-faint">{formatPublishedDate(item.publishedAt)}</p>}
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+
+      {activeTab === "style" && (
+        <section className="rounded-2xl border border-border bg-bg-surface p-4 sm:p-5" role="tabpanel">
+          <SectionHeading eyebrow="PLAYER STYLE" title="สไตล์การเล่น" icon={Sparkles} />
+          {!hasPlayStyle && heroesQ.status !== "loading" ? (
+            <p className="rounded-xl border border-dashed border-border px-4 py-5 text-center text-sm text-text-faint">
+              ผู้เล่นยังไม่ได้ระบุ Role หรือฮีโร่ที่ถนัด
+            </p>
+          ) : (
+            <div className="space-y-5">
+              {p.preferredRoles.length > 0 && (
+                <div>
+                  <p className="mb-2.5 text-xs font-medium text-text-faint">ROLE ที่ถนัด</p>
+                  <RoleBadges roles={p.preferredRoles} />
+                </div>
+              )}
+              <div>
+                <div className="mb-2.5 flex items-center justify-between gap-2">
+                  <p className="text-xs font-medium text-text-faint">ฮีโร่ประจำตัว</p>
+                  {favHeroes.length > 0 && <span className="text-[11px] text-text-faint">{favHeroes.length} ฮีโร่</span>}
+                </div>
+                {heroesQ.status === "loading" && heroIds.length > 0 && (
+                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3">
+                    {heroIds.slice(0, 4).map((heroId) => <Skeleton key={heroId} className="aspect-[4/5] rounded-xl" />)}
+                  </div>
+                )}
+                {heroesQ.status === "error" && <ErrorState message={heroesQ.message} onRetry={heroesQ.refetch} />}
+                {favHeroes.length > 0 && (
+                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3">
+                    {favHeroes.map((h, index) => (
+                      <Link
+                        key={h.id}
+                        to={`/heroes/${h.slug}`}
+                        className="group relative flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-bg-raised transition-all duration-200 hover:-translate-y-0.5 hover:border-accent/50 hover:shadow-[0_8px_24px_rgba(0,0,0,0.18)]"
+                      >
+                        <div className="relative flex aspect-[4/4.4] items-center justify-center overflow-hidden bg-[radial-gradient(ellipse_at_50%_35%,rgba(232,163,61,0.13),transparent_65%)] p-2">
+                          <span className="absolute left-2 top-2 z-[1] text-[10px] font-semibold tabular-nums text-text-faint">{String(index + 1).padStart(2, "0")}</span>
+                          <HeroIcon icon={h.icon} name={h.name} className="h-full w-full transition-transform duration-200 group-hover:scale-105" />
+                        </div>
+                        <div className="border-t border-border/70 px-2 py-2 text-center">
+                          <span className="block truncate text-xs font-medium text-text transition-colors group-hover:text-accent sm:text-sm">{h.name}</span>
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+                {heroIds.length === 0 && <p className="text-sm text-text-faint">ยังไม่ได้ระบุฮีโร่ที่ถนัด</p>}
+                {heroesQ.status === "success" && heroIds.length > 0 && favHeroes.length === 0 && (
+                  <p className="text-sm text-text-faint">ไม่พบข้อมูลฮีโร่ที่เลือกไว้</p>
+                )}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
+      {activeTab === "contact" && (
+        <section className="rounded-2xl border border-border bg-bg-surface p-4 sm:p-5" role="tabpanel">
+          <SectionHeading eyebrow="CONTACT" title="ช่องทางติดต่อ" icon={MessageCircle} />
+          {!user ? (
+            <div className="flex flex-col gap-3 rounded-xl border border-border bg-bg-raised/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="flex items-start gap-2 text-sm leading-5 text-text-muted">
+                <LogIn className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
+                เข้าสู่ระบบเพื่อดูชื่อในเกมและช่องทางติดต่อ
+              </p>
+              <Link to="/login" className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg bg-accent px-4 text-sm font-semibold text-accent-fg">
+                เข้าสู่ระบบ
+              </Link>
+            </div>
+          ) : !p.gameName && p.contactLinks.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-border px-4 py-5 text-center text-sm text-text-faint">
+              ผู้เล่นยังไม่ได้ระบุชื่อในเกมหรือช่องทางติดต่อ
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {p.gameName && <CopyRow label="ชื่อในเกม RoV" value={p.gameName} />}
+              <ContactLinksView links={p.contactLinks} />
+            </div>
+          )}
+        </section>
+      )}
+
     </div>
   );
 }
