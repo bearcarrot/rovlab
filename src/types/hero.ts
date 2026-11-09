@@ -9,6 +9,8 @@ export type Tier = "S+" | "S" | "A" | "B" | "C";
 
 export interface HeroStatSnapshot {
   patch: string;
+  /** วันที่ข้อมูลสถิติถูกอัปเดตจากเกม (แยกตามแรงก์) */
+  gameUpdatedAt: string | null;
   rankTier: string;
   winRate: number;
   pickRate: number;
