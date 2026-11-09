@@ -16,7 +16,11 @@ import { useIsSuperAdmin } from "@/features/auth/useIsSuperAdmin";
 import { useAdminContactCount } from "@/features/auth/useAdminContactCount";
 import { usePersistedState } from "@/hooks/usePersistedState";
 
-type Mode = "dashboard" | "users" | "coach" | "contact" | "announce" | "sponsors" | "maintenance" | "game" | "community" | "edit" | "import" | "rank";
+type Mode = "dashboard" | "users" | "coach" | "contact" | "settings" | "game" | "community" | "edit" | "import" | "rank";
+type SettingsTab = "announce" | "sponsors" | "maintenance";
+const SETTINGS_TABS: [SettingsTab, string][] = [
+  ["settings", "ตั้งค่า"],
+];
 const MODES: [Mode, string][] = [
   ["dashboard", "Dashboard"],
   ["users", "ผู้ใช้"],
@@ -32,7 +36,7 @@ const MODES: [Mode, string][] = [
   ["maintenance", "บำรุงรักษา"],
 ];
 
-// หน้า /admin: สลับระหว่าง "Dashboard" (ภาพรวมการใช้งาน), "ผู้ใช้" (จัดการผู้ใช้), "รีวิว Coach Ai" (รายงานคำตอบที่ผู้ใช้กดไม่ถูกใจ), "ข้อความติดต่อ" (กล่องจดหมายจากหน้า /contact พร้อม badge จำนวนข้อความใหม่), "ประกาศ" (สร้าง/กำหนดเวลา/เผยแพร่ประกาศที่แสดงบนหน้าเว็บ), "ผู้สนับสนุน" (เพิ่ม/กำหนดเวลา/เผยแพร่ผู้สนับสนุนที่แสดงท้ายหน้าแรก), "บำรุงรักษา" (ตั้งเวลาปิดเว็บทั้งหมดแบบช่วงเวลา พร้อมดูตัวอย่างหน้าปรับปรุง), "ฐานข้อมูลเกม" (ไอเทม/รูน/สกิลชาเลนเจอร์/พลังแฝง พร้อมสถานะการยืนยัน และแรงค์ — จัดการรูป/ชื่อ/ลำดับของแรงค์ที่ใช้ใน Verified Rank), "Community" (ซ่อน/ลบถาวร Community Draft, Community Tier List และ Item Build ที่ผู้ใช้เผยแพร่ + ชิปย่อย "Combo": เพิ่ม Combo แนะนำ / ตั้ง Combo ของ Community เป็นแนะนำ / ซ่อน / แก้ / ลบ), "แก้ไขข้อมูล" (ชิป "บิลด์" อยู่แรก — เลือกฮีโร่/บิลด์ครั้งเดียว แล้วแก้ข้อมูลบิลด์/ไอเทม/รูน/สกิลชาเลนเจอร์/พลังแฝงในหน้าเดียว ตามด้วยตารางที่เหลือ) และ "นำเข้าข้อมูล" (สถิติแรงก์ / ปรับสมดุล / สกิล — ดึงจากเกมโดยตรงหรือเลือกไฟล์ JSON)
+// หน้า /admin: สลับระหว่าง "Dashboard", "ผู้ใช้", "Verified Rank", "รีวิว Coach Ai", "ข้อความติดต่อ", "ตั้งค่า" (ประกาศ/ผู้สนับสนุน/บำรุงรักษา), "ฐานข้อมูลเกม" (ไอเทม/รูน/สกิลชาเลนเจอร์/พลังแฝง พร้อมสถานะการยืนยัน และแรงค์ — จัดการรูป/ชื่อ/ลำดับของแรงค์ที่ใช้ใน Verified Rank), "Community" (ซ่อน/ลบถาวร Community Draft, Community Tier List และ Item Build ที่ผู้ใช้เผยแพร่ + ชิปย่อย "Combo": เพิ่ม Combo แนะนำ / ตั้ง Combo ของ Community เป็นแนะนำ / ซ่อน / แก้ / ลบ), "แก้ไขข้อมูล" (ชิป "บิลด์" อยู่แรก — เลือกฮีโร่/บิลด์ครั้งเดียว แล้วแก้ข้อมูลบิลด์/ไอเทม/รูน/สกิลชาเลนเจอร์/พลังแฝงในหน้าเดียว ตามด้วยตารางที่เหลือ) และ "นำเข้าข้อมูล" (สถิติแรงก์ / ปรับสมดุล / สกิล — ดึงจากเกมโดยตรงหรือเลือกไฟล์ JSON)
 // แท็บนำเข้าข้อมูลแสดงเฉพาะ Super Admin (แอดมินธรรมดาไม่เห็น) — ซ่อนแท็บฝั่งหน้าเท่านั้น การดึงจากเกมบังคับที่ Edge Function game-fetch
 // คนที่ไม่ใช่แอดมินจะเห็นข้อความไม่มีสิทธิ์จาก <Admin /> เหมือนเดิม
 // โหมดที่เปิดอยู่จำไว้ (sessionStorage) รีเฟรชแล้วกลับมาที่โหมดเดิม
@@ -43,8 +47,12 @@ export function AdminHub() {
   const [saved, setMode] = usePersistedState<Mode>("admin:mode", "dashboard");
   // เปิด Community จากการ์ด "Combo ที่ซ่อนอยู่" ใน Dashboard ให้เริ่มที่ชิป Combo เลย (กดแท็บโหมดเองจะกลับไปเริ่มที่ Draft)
   const [communityStart, setCommunityStart] = useState<CommunityTab | undefined>(undefined);
-  // "balance" เคยเป็นแท็บแยก (รวมเข้ากับ "import" แล้ว), "rankAssets" (จัดการแรงค์) ย้ายไปอยู่ในแท็บ "ฐานข้อมูลเกม", "combo" ย้ายไปอยู่ในแท็บ "Community" และ "build" (บิลด์) ย้ายไปเป็นชิปแรกในแท็บ "แก้ไขข้อมูล" — ค่าที่จำไว้เดิมให้ไปแท็บใหม่
   const savedRaw = saved as string;
+  const [settingsTab, setSettingsTab] = usePersistedState<SettingsTab>(
+    "admin:settings-tab",
+    savedRaw === "sponsors" ? "sponsors" : savedRaw === "maintenance" ? "maintenance" : "announce"
+  );
+  // "balance" เคยเป็นแท็บแยก (รวมเข้ากับ "import" แล้ว), "rankAssets" (จัดการแรงค์) ย้ายไปอยู่ในแท็บ "ฐานข้อมูลเกม", "combo" ย้ายไปอยู่ในแท็บ "Community" และ "build" (บิลด์) ย้ายไปเป็นชิปแรกในแท็บ "แก้ไขข้อมูล" — ค่าที่จำไว้เดิมให้ไปแท็บใหม่
   const restored: Mode =
     savedRaw === "balance"
       ? "import"
@@ -54,7 +62,9 @@ export function AdminHub() {
           ? "community"
           : savedRaw === "build"
             ? "edit"
-            : saved;
+            : savedRaw === "announce" || savedRaw === "sponsors" || savedRaw === "maintenance"
+              ? "settings"
+              : saved;
   // แท็บนำเข้าข้อมูลเห็นเฉพาะ Super Admin
   const modes = MODES.filter(([k]) => k !== "import" || isSuperAdmin);
   // ระหว่างตรวจสิทธิ์ไม่เด้งไป Dashboard (กันหน้ากระพริบและยิงข้อมูลเกิน) คนที่ไม่ใช่ Super Admin จะถูกพาไป Dashboard
@@ -126,12 +136,33 @@ export function AdminHub() {
         <AdminCoachFeedback />
       ) : mode === "contact" ? (
         <AdminContact />
-      ) : mode === "announce" ? (
-        <AdminAnnouncements />
-      ) : mode === "sponsors" ? (
-        <AdminSponsors />
-      ) : mode === "maintenance" ? (
-        <AdminMaintenance />
+      ) : mode === "settings" ? (
+        <div className="space-y-4">
+          <nav aria-label="ตั้งค่า" className="flex flex-wrap gap-2">
+            {SETTINGS_TABS.map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setSettingsTab(key)}
+                aria-current={settingsTab === key ? "page" : undefined}
+                className={`min-h-10 rounded-full border px-4 text-sm transition ${
+                  settingsTab === key
+                    ? "border-accent bg-accent font-medium text-accent-fg"
+                    : "border-border bg-bg-surface text-text-muted hover:border-text-faint hover:text-text"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+          {settingsTab === "announce" ? (
+            <AdminAnnouncements />
+          ) : settingsTab === "sponsors" ? (
+            <AdminSponsors />
+          ) : (
+            <AdminMaintenance />
+          )}
+        </div>
       ) : mode === "game" ? (
         <AdminGameData />
       ) : mode === "community" ? (
