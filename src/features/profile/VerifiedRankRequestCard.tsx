@@ -158,7 +158,7 @@ export function VerifiedRankRequestCard({ onRankChange }: { onRankChange?: (rank
             </div>
           )}
         </div>
-        {needsVerification ? (
+        {needsVerification && (
           <>
             <div className="flex items-center gap-2 rounded-lg border border-accent/30 bg-accent/5 p-3 text-xs text-text-muted">
               <ShieldCheck className="h-4 w-4 shrink-0 text-accent" />
@@ -203,8 +203,7 @@ export function VerifiedRankRequestCard({ onRankChange }: { onRankChange?: (rank
             </button>
             <p className="text-[11px] text-text-faint">หลักฐานจะถูกเก็บเป็นไฟล์ส่วนตัว เฉพาะผู้ดูแลที่มีสิทธิ์เท่านั้นที่เปิดดูได้</p>
           </>
-        ) : selectedRank ? (
-        ) : null}
+        )}
       </div>
     </section>
   );
