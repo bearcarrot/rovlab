@@ -176,13 +176,14 @@ export function AdminCombos() {
                     )}
                     <Switch
                       checked={c.isFeatured}
-                      disabled={busyId === c.id || (!c.isFeatured && !c.isPublic)}
+                      disabled={!c.isFeatured && !c.isPublic}
+                      busy={busyId === c.id}
                       onChange={(v) => void flags(c, { is_featured: v }, v ? "ตั้งเป็น Combo แนะนำแล้ว" : "เอาออกจาก Combo แนะนำแล้ว")}
                       label="แนะนำ"
                     />
                     <Switch
                       checked={c.hidden}
-                      disabled={busyId === c.id}
+                      busy={busyId === c.id}
                       onChange={(v) => void flags(c, { hidden: v }, v ? "ซ่อนแล้ว" : "เลิกซ่อนแล้ว")}
                       label="ซ่อน"
                     />
