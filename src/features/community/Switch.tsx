@@ -6,12 +6,14 @@ export function Switch({
   onChange,
   label,
   disabled,
+  busy = false,
   className,
 }: {
   checked: boolean;
   onChange: (next: boolean) => void;
   label?: React.ReactNode;
   disabled?: boolean;
+  busy?: boolean;
   className?: string;
 }) {
   return (
@@ -19,9 +21,13 @@ export function Switch({
       type="button"
       role="switch"
       aria-checked={checked}
+      aria-disabled={disabled || busy}
+      aria-busy={busy || undefined}
       disabled={disabled}
-      onClick={() => onChange(!checked)}
-      className={cn("flex items-center gap-2 text-sm disabled:opacity-60", className)}
+      onClick={() => {
+        if (!disabled && !busy) onChange(!checked);
+      }}
+      className={cn("flex items-center gap-2 text-sm disabled:opacity-60", busy && "opacity-60", className)}
     >
       <span
         aria-hidden

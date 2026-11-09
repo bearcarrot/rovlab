@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import { toReaction, type Reaction } from "@/features/community/reactions";
+import { getAdminReactionStats } from "@/services/adminModeration";
 
 // Combo = ฮีโร่ 2–5 ตัวที่เล่นคู่กันแล้วเสริมกัน (ตาราง user_combos)
 // แนะนำ = is_featured (ทีมงานคัด) · ของฉัน = owner_id ตัวเอง · Community = เผยแพร่แล้วและไม่ถูกซ่อน
@@ -109,12 +110,15 @@ export const listCommunityCombos = () =>
 
 export const listMyCombos = (userId: string) => list((q) => q.eq("owner_id", userId).order("updated_at", { ascending: false }));
 
-// แอดมิน: ทุก Combo รวมที่ซ่อน/ส่วนตัว (RLS ให้แอดมินอ่านได้หมด; ไม่ดึงสถิติไลก์เพราะ RPC คืนเฉพาะที่ผู้ใช้ทั่วไปเห็น)
+// แอดมิน: ทุก Combo รวมที่ซ่อน/ส่วนตัว (RLS ให้แอดมินอ่านได้หมด)
+// จำนวนถูกใจ/ไม่ถูกใจดึงผ่าน RPC admin_content_reaction_stats (get_user_combo_meta คืนเฉพาะที่ผู้ใช้ทั่วไปเห็น) — ถ้าเรียกไม่สำเร็จจะนับเป็น 0
 export async function listAllCombos(): Promise<Combo[]> {
   const { data, error } = await db.from("user_combos").select(COLS).order("updated_at", { ascending: false }).limit(200);
   if (error) throw new Error(error.message);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (data ?? []).map((r: any) => map(r));
+  const combos: Combo[] = (data ?? []).map((r: any) => map(r));
+  const stats = await getAdminReactionStats("combo", combos.map((c) => c.id));
+  return combos.map((c) => ({ ...c, likes: stats.get(c.id)?.likes ?? 0, dislikes: stats.get(c.id)?.dislikes ?? 0 }));
 }
 
 export interface SaveComboArgs {

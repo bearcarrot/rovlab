@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ExternalLink, ShieldCheck, Search, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
 import {
   deleteCommunityContent,
@@ -7,11 +7,13 @@ import {
   MODERATION_LIMIT,
   RATIO_MIN_VOTES,
   setCommunityHidden,
+  sortByReactions,
   type ModerationKind,
   type ModerationSort,
 } from "@/services/adminModeration";
 import { buildError, deleteBuild, setBuildHidden } from "@/services/userBuilds";
 import { useAsync } from "@/hooks/useAsync";
+import { usePersistedState } from "@/hooks/usePersistedState";
 import { useToast } from "@/components/ui/toast";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
@@ -23,12 +25,16 @@ import { Switch } from "@/features/community/Switch";
 import { ConfirmHost, confirmDialog } from "@/features/community/confirm";
 import { useDebounced } from "@/features/community/useDebounced";
 import { timeAgo } from "@/features/community/format";
+import { AdminCombos } from "@/pages/AdminCombos";
 
+// แท็บที่ใช้ตารางรายการร่วมกัน (ซ่อน/ลบ) — Combo มีหน้าจอของตัวเอง (AdminCombos) จึงแยกเป็นชนิดของชิปด้านนอกอย่างเดียว
 type Tab = ModerationKind | "build";
-const TABS: [Tab, string][] = [
+export type CommunityTab = Tab | "combo";
+const TABS: [CommunityTab, string][] = [
   ["draft", "Draft"],
   ["tier_list", "Tier List"],
   ["build", "Item Build"],
+  ["combo", "Combo"],
 ];
 const SORTS: [ModerationSort, string][] = [
   ["newest", "ล่าสุด"],
@@ -51,7 +57,7 @@ interface Row {
   author: PublicAuthor | null;
   sub: string;
   hidden: boolean;
-  /** แสดงเฉพาะเมื่อมีคนโหวตอย่างน้อย 1 ครั้ง (draft / tier list เท่านั้น) */
+  /** แสดงเฉพาะเมื่อมีคนโหวตอย่างน้อย 1 ครั้ง (draft / tier list / item build) */
   votes?: { likes: number; dislikes: number };
 }
 
@@ -61,15 +67,16 @@ async function loadRows(tab: Tab, search: string, sort: ModerationSort): Promise
   if (tab === "build") {
     const needle = search.trim().toLowerCase();
     const list = await listPublishedBuilds();
-    const rows = list
-      .filter((b) => needle === "" || b.name.toLowerCase().includes(needle) || b.heroName.toLowerCase().includes(needle))
-      .map((b) => ({
-        id: b.id,
-        title: b.name,
-        author: b.author,
-        sub: [b.heroName, b.publishedAt ? `เผยแพร่ ${timeAgo(b.publishedAt)}` : ""].filter(Boolean).join(" · "),
-        hidden: b.hidden,
-      }));
+    const filtered = list.filter((b) => needle === "" || b.name.toLowerCase().includes(needle) || b.heroName.toLowerCase().includes(needle));
+    // Item Build โหลดมาทั้งชุด (≤ 200) แล้วเรียงฝั่งหน้า — ต่างจาก Draft/Tier List ที่เรียงที่ SQL
+    const rows = sortByReactions(filtered, sort).map((b) => ({
+      id: b.id,
+      title: b.name,
+      author: b.author,
+      sub: [b.heroName, b.publishedAt ? `เผยแพร่ ${timeAgo(b.publishedAt)}` : ""].filter(Boolean).join(" · "),
+      hidden: b.hidden,
+      votes: b.likes + b.dislikes > 0 ? { likes: b.likes, dislikes: b.dislikes } : undefined,
+    }));
     return { rows, capped: list.length >= 200 };
   }
   const list = await listCommunityContent(tab, search, sort);
@@ -90,38 +97,65 @@ async function loadRows(tab: Tab, search: string, sort: ModerationSort): Promise
   return { rows, capped: list.length >= MODERATION_LIMIT };
 }
 
-// แท็บ Community ในหน้าแอดมิน: ซ่อน / ลบถาวร Community Draft, Community Tier List และ Item Build ที่ผู้ใช้เผยแพร่
-// (Combo อยู่ที่แท็บ Combo) — สิทธิ์บังคับที่ DB: RPC ตรวจ is_admin() / RLS + trigger ของ user_builds
-// การเรียง (ล่าสุด / ไม่ถูกใจมากสุด / สัดส่วนไม่ถูกใจ) ทำที่ SQL เพราะลิสต์ถูกจำกัด 100 รายการ — ไม่ใช้ในแท็บ Item Build
-export function AdminCommunity() {
-  const toast = useToast();
-  const [tab, setTab] = useState<Tab>("draft");
-  const [query, setQuery] = useState("");
-  const search = useDebounced(query, 300);
-  const [sort, setSort] = useState<ModerationSort>("newest");
-  const [onlyHidden, setOnlyHidden] = useState(false);
-  const [busyId, setBusyId] = useState<string | null>(null);
-  // แท็บ Item Build ไม่มีการเรียง — ใช้ "newest" เสมอ และไม่ให้ค่าเรียงของแท็บอื่นทำให้โหลดซ้ำ
-  const effectiveSort: ModerationSort = tab === "build" ? "newest" : sort;
-  const q = useAsync(() => loadRows(tab, search, effectiveSort), [tab, search, effectiveSort]);
+// แท็บ Community ในหน้าแอดมิน: ซ่อน / ลบถาวร Community Draft, Community Tier List และ Item Build ที่ผู้ใช้เผยแพร่ + จัดการ Combo (ชิป "Combo" → AdminCombos)
+// สิทธิ์บังคับที่ DB: RPC ตรวจ is_admin() / RLS + trigger ของ user_builds / user_combos
+export function AdminCommunity({ initialTab }: { initialTab?: CommunityTab }) {
+  const [tab, setTab] = usePersistedState<CommunityTab>("admin:community:tab", initialTab ?? "draft");
+  useEffect(() => { if (initialTab !== undefined) setTab(initialTab); }, [initialTab, setTab]);
+  return (
+    <div className="space-y-4 pb-4">
+      <div>
+        <h2 className="font-display text-lg font-semibold">Community</h2>
+        <p className="mt-1 text-sm text-text-muted">
+          “ซ่อน” = ไม่แสดงให้ใครนอกจากเจ้าของและแอดมิน (เลิกซ่อนได้) · “ลบถาวร” = กู้คืนไม่ได้
+        </p>
+      </div>
 
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0" role="group" aria-label="ประเภทเนื้อหา">
+        {TABS.map(([k, label]) => (
+          <Chip key={k} active={tab === k} onClick={() => setTab(k)} label={label} />
+        ))}
+      </div>
+
+      {tab === "combo" ? <AdminCombos /> : <ModerationPanel tab={tab} />}
+    </div>
+  );
+}
+
+// การเรียง (ล่าสุด / ไม่ถูกใจมากสุด / สัดส่วนไม่ถูกใจ): Draft / Tier List ทำที่ SQL เพราะลิสต์ถูกจำกัด 100 รายการ · Item Build เรียงฝั่งหน้าจากที่โหลดมา (≤ 200)
+function ModerationPanel({ tab }: { tab: Tab }) {
+  const toast = useToast();
+  const [query, setQuery] = usePersistedState<string>(`admin:community:${tab}:query`, "");
+  const search = useDebounced(query, 300);
+  const [sort, setSort] = usePersistedState<ModerationSort>(`admin:community:${tab}:sort`, "newest");
+  const [onlyHidden, setOnlyHidden] = usePersistedState<boolean>(`admin:community:${tab}:hidden`, false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const q = useAsync(() => loadRows(tab, search, sort), [tab, search, sort], { keepPreviousDataOnRefetch: true });
+
+  // Keep moderation changes local after a successful save; the next normal load remains the source of truth.
+  const [hiddenOverrides, setHiddenOverrides] = useState<Record<string, boolean>>({});
   const shown = useMemo(() => {
     if (q.status !== "success") return [];
-    return onlyHidden ? q.data.rows.filter((r) => r.hidden) : q.data.rows;
-  }, [q, onlyHidden]);
+    const rows = q.data.rows.map((r) =>
+      hiddenOverrides[r.id] === undefined ? r : { ...r, hidden: hiddenOverrides[r.id] }
+    );
+    return onlyHidden ? rows.filter((r) => r.hidden) : rows;
+  }, [q, onlyHidden, hiddenOverrides]);
 
   async function fail(e: unknown, fallback: string) {
     toast.error(tab === "build" ? buildError(e, fallback) : e instanceof Error ? e.message : fallback);
   }
 
   async function toggleHidden(r: Row, hidden: boolean) {
+    const previousHidden = r.hidden;
+    setHiddenOverrides((current) => ({ ...current, [r.id]: hidden }));
     setBusyId(r.id);
     try {
       if (tab === "build") await setBuildHidden(r.id, hidden);
       else await setCommunityHidden(tab, r.id, hidden);
       toast.success(hidden ? "ซ่อนแล้ว" : "เลิกซ่อนแล้ว");
-      q.refetch();
     } catch (e) {
+      setHiddenOverrides((current) => ({ ...current, [r.id]: previousHidden }));
       await fail(e, "ทำรายการไม่สำเร็จ");
     } finally {
       setBusyId(null);
@@ -146,27 +180,15 @@ export function AdminCommunity() {
 
   const emptyTitle = search.trim()
     ? "ไม่พบรายการที่ตรงกับคำค้น"
-    : effectiveSort === "dislikes"
+    : sort === "dislikes"
       ? "ยังไม่มีรายการที่ถูกกดไม่ถูกใจ"
-      : effectiveSort === "ratio"
+      : sort === "ratio"
         ? `ยังไม่มีรายการที่มีโหวตครบ ${RATIO_MIN_VOTES} ครั้งขึ้นไป`
         : `ยังไม่มี ${NOUN[tab]} ที่เผยแพร่`;
 
   return (
-    <div className="space-y-4 pb-4">
+    <div className="space-y-4">
       <ConfirmHost />
-      <div>
-        <h2 className="font-display text-lg font-semibold">Community</h2>
-        <p className="mt-1 text-sm text-text-muted">
-          “ซ่อน” = ไม่แสดงให้ใครนอกจากเจ้าของและแอดมิน (เลิกซ่อนได้) · “ลบถาวร” = กู้คืนไม่ได้ · Combo จัดการที่แท็บ Combo
-        </p>
-      </div>
-
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0" role="group" aria-label="ประเภทเนื้อหา">
-        {TABS.map(([k, label]) => (
-          <Chip key={k} active={tab === k} onClick={() => setTab(k)} label={label} />
-        ))}
-      </div>
 
       <div className="flex flex-col gap-2 sm:flex-row">
         <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-border bg-bg-surface px-3 py-2.5">
@@ -182,18 +204,16 @@ export function AdminCommunity() {
         <Chip active={onlyHidden} onClick={() => setOnlyHidden((v) => !v)} label="ซ่อนอยู่" />
       </div>
 
-      {tab !== "build" && (
-        <div>
-          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0" role="group" aria-label="เรียงตาม">
-            {SORTS.map(([k, label]) => (
-              <Chip key={k} active={sort === k} onClick={() => setSort(k)} label={label} />
-            ))}
-          </div>
-          {sort === "ratio" && (
-            <p className="mt-1.5 text-xs text-text-faint">นับเฉพาะรายการที่มีโหวตอย่างน้อย {RATIO_MIN_VOTES} ครั้ง</p>
-          )}
+      <div>
+        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0" role="group" aria-label="เรียงตาม">
+          {SORTS.map(([k, label]) => (
+            <Chip key={k} active={sort === k} onClick={() => setSort(k)} label={label} />
+          ))}
         </div>
-      )}
+        {sort === "ratio" && (
+          <p className="mt-1.5 text-xs text-text-faint">นับเฉพาะรายการที่มีโหวตอย่างน้อย {RATIO_MIN_VOTES} ครั้ง</p>
+        )}
+      </div>
 
       {q.status === "loading" && (
         <div className="space-y-2">
@@ -239,7 +259,7 @@ export function AdminCommunity() {
                   <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-2">
                     <Switch
                       checked={r.hidden}
-                      disabled={busyId === r.id}
+                      busy={busyId === r.id}
                       onChange={(v) => void toggleHidden(r, v)}
                       label="ซ่อน"
                     />
