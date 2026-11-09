@@ -37,7 +37,7 @@ import { ALL_LANES, getCuratedTierLists, type CuratedTierLists } from "@/service
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
 const EMPTY_STAT = {
-  patch: "N/A", rankTier: "N/A", winRate: 0, pickRate: 0, banRate: 0,
+  patch: "N/A", gameUpdatedAt: null, rankTier: "N/A", winRate: 0, pickRate: 0, banRate: 0,
   tier: "C" as Tier, matches: 0,
   previousWinRateRank: null, previousPickRateRank: null, previousBanRateRank: null,
   hasStats: false,
@@ -108,6 +108,7 @@ async function fetchStatsByHeroId(heroIds: string[] | null, rank: RankBucket, st
   for (const row of data) {
     map.set(row.hero_id, {
       patch: patch?.code ?? "N/A",
+      gameUpdatedAt: rank === "all" ? patch?.gameUpdatedAtAll ?? null : patch?.gameUpdatedAtHigh ?? null,
       rankTier: row.rank_tier,
       winRate: Number(row.win_rate),
       pickRate: Number(row.pick_rate),
