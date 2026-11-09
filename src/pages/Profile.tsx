@@ -45,6 +45,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
   const [displayName, setDisplayName] = useState(profile.displayName ?? "");
   const [savedName, setSavedName] = useState(profile.displayName ?? "");
   const [bio, setBio] = useState(profile.bio ?? "");
+  const [savedBio, setSavedBio] = useState(profile.bio ?? "");
   const [gameName, setGameName] = useState(profile.gameName ?? "");
   const [contactLinks, setContactLinks] = useState<ContactLink[]>(profile.contactLinks);
   const [roles, setRoles] = useState<string[]>(profile.preferredRoles);
@@ -77,6 +78,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
         preferredHeroes: heroIds,
       });
       setSavedName(displayName.trim());
+      setSavedBio(bio);
       toast.success("บันทึกโปรไฟล์แล้ว");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "บันทึกโปรไฟล์ไม่สำเร็จ");
@@ -126,15 +128,16 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
         rankCode={rankCode}
         label="ROV LAB / MY PROFILE"
         subtitle={email}
+        bio={savedBio}
         actions={
           <>
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onPickFile} />
-            <button type="button" onClick={() => fileRef.current?.click()} disabled={avatarBusy !== null} className="flex min-h-10 items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-sm transition-colors hover:border-accent/50 hover:bg-bg-raised disabled:opacity-50">
+            <button type="button" onClick={() => fileRef.current?.click()} disabled={avatarBusy !== null} className="flex min-h-10 items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm transition-colors hover:border-accent/50 hover:bg-bg-raised disabled:opacity-50">
               <ImagePlus className="h-3.5 w-3.5" />
               {avatarBusy === "upload" ? "กำลังตรวจสอบรูป..." : "เปลี่ยนรูป"}
             </button>
             {avatarUrl && (
-              <button type="button" onClick={onRemoveAvatar} disabled={avatarBusy !== null} className="flex min-h-10 items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-sm text-loss hover:bg-bg-raised disabled:opacity-50">
+              <button type="button" onClick={onRemoveAvatar} disabled={avatarBusy !== null} className="flex min-h-10 items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm text-loss hover:bg-bg-raised disabled:opacity-50">
                 <Trash2 className="h-3.5 w-3.5" /> ลบรูป
               </button>
             )}
