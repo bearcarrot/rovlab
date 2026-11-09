@@ -76,7 +76,7 @@ export function Stats() {
   const activeStat = heroesQ.status === "success" ? heroesQ.data.find((h) => h.stat.hasStats)?.stat : undefined;
   const patchLabel = activeStat?.patch ?? "—";
   const gameUpdatedAtLabel = activeStat?.gameUpdatedAt
-    ? new Date(`${activeStat.gameUpdatedAt}T00:00:00`).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" })
+    ? new Date(`${activeStat.gameUpdatedAt}T00:00:00`).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" })
     : null;
 
   return (
