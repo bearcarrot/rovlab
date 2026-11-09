@@ -125,10 +125,10 @@ export function AdminCommunity({ initialTab }: { initialTab?: CommunityTab }) {
 // การเรียง (ล่าสุด / ไม่ถูกใจมากสุด / สัดส่วนไม่ถูกใจ): Draft / Tier List ทำที่ SQL เพราะลิสต์ถูกจำกัด 100 รายการ · Item Build เรียงฝั่งหน้าจากที่โหลดมา (≤ 200)
 function ModerationPanel({ tab }: { tab: Tab }) {
   const toast = useToast();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = usePersistedState<string>(`admin:community:${tab}:query`, "");
   const search = useDebounced(query, 300);
-  const [sort, setSort] = useState<ModerationSort>("newest");
-  const [onlyHidden, setOnlyHidden] = useState(false);
+  const [sort, setSort] = usePersistedState<ModerationSort>(`admin:community:${tab}:sort`, "newest");
+  const [onlyHidden, setOnlyHidden] = usePersistedState<boolean>(`admin:community:${tab}:hidden`, false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const q = useAsync(() => loadRows(tab, search, sort), [tab, search, sort], { keepPreviousDataOnRefetch: true });
 
