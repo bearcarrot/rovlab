@@ -107,7 +107,7 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
             <X className="h-5 w-5" />
           </button>
         </div>
-        <nav aria-label="เมนูหลัก" className="space-y-4 px-3 pb-6">
+        <nav aria-label="เมนูหลัก" className="min-h-0 flex-1 space-y-4 overflow-y-auto px-3 pb-6">
           {NAV_GROUPS.map((group) => (
             <section key={group.label}>
               <h2 className="px-2.5 pb-1 text-[10px] font-semibold tracking-wider text-text-faint">
