@@ -17,9 +17,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { Skeleton } from "@/components/layout/Skeleton";
-import { UserAvatar } from "@/components/UserAvatar";
-import { VerifiedBadge } from "@/components/VerifiedBadge";
-import { RankBadge } from "@/components/RankBadge";
+import { CreatorIdentity } from "@/components/CreatorIdentity";
 import { useToast } from "@/components/ui/toast";
 import { CommentComposer } from "./CommentComposer";
 import { MentionText } from "./MentionText";
@@ -232,20 +230,18 @@ export function CommentItem({
 
   return (
     <div ref={ref} id={`comment-${c.id}`} className={cn("flex gap-2.5", highlightId === c.id && "-m-2 rounded-lg bg-accent/10 p-2")}>
-      <Link to={`/players/${c.userId}`} className="shrink-0" aria-label={`ดูโปรไฟล์ ${name}`}>
-        <UserAvatar name={name} url={c.avatarUrl} className={isReply ? "h-7 w-7 text-xs" : "h-9 w-9 text-sm"} />
-      </Link>
       <div className="min-w-0 flex-1 space-y-1.5">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-          <span className="flex min-w-0 items-center gap-1">
-            <Link to={`/players/${c.userId}`} className="min-w-0 truncate font-display text-sm font-medium hover:text-accent">
-              {name}
-              {mine && <span className="ml-1.5 text-[11px] font-normal text-accent">(คุณ)</span>}
-            </Link>
-            <VerifiedBadge category={c.verifiedCategory} />
-            <RankBadge rank={c.rankCode} className={isReply ? "h-4 w-4" : "h-5 w-5"} />
-          </span>
-          <span className="text-text-faint">@{c.handle}</span>
+          <CreatorIdentity
+            userId={c.userId}
+            handle={c.handle}
+            name={name}
+            avatarUrl={c.avatarUrl}
+            verifiedCategory={c.verifiedCategory}
+            rankCode={c.rankCode}
+            compact={isReply}
+          />
+          {mine && <span className="text-[11px] text-accent">(คุณ)</span>}
           {c.isAdmin && <span className="rounded bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-accent-fg">แอดมิน</span>}
           {c.pinned && (
             <span className="flex items-center gap-0.5 text-accent">

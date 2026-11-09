@@ -2,6 +2,7 @@ import { GUIDES, GUIDE_DETAILS, GUIDE_CATEGORIES } from "@/data/guides.mock";
 import type { GuideCategory, GuideDetail, GuideSummary } from "@/types/guide";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { cached, CACHE_TTL_MS } from "@/lib/ttlCache";
+import { getPublicAuthors } from "@/services/publicAuthors";
 
 // คู่มือดึงจาก Supabase (ตาราง guides + guide_categories) ถ้าตั้งค่า Supabase แล้ว
 // ถ้ายังไม่ได้ตั้งค่า (เช่นรัน dev โดยไม่มี .env) จะใช้ข้อมูลตัวอย่างจาก guides.mock แทน
@@ -112,7 +113,12 @@ async function loadGuides(): Promise<GuideSummary[]> {
     .order("sort_id", { ascending: true })
     .order("created_at", { ascending: false })
     .limit(100);
-  if (!error) return ((data ?? []) as unknown as DbGuideRow[]).map(toSummary);
+  if (!error) {
+    const summaries = ((data ?? []) as unknown as DbGuideRow[]).map(toSummary);
+    const authors = await getPublicAuthors(summaries.flatMap((g) => g.authorId ? [g.authorId] : []));
+    const byId = new Map(authors.map((author) => [author.id, author]));
+    return summaries.map((g) => ({ ...g, author: g.authorId ? byId.get(g.authorId) ?? null : null }));
+  }
   // Preview environments may still point at a database before this branch's migration is applied.
   // Keep Official guides working there; the fallback is temporary and only used for a missing-column schema.
   if (!isMissingCommunityGuideSchema(error)) throw new Error(error.message);
@@ -173,6 +179,8 @@ async function loadGuideBySlug(slug: string): Promise<GuideDetail | null> {
   if (!data) return null;
 
   const row = data;
+  const authorRows = row.author_id ? await getPublicAuthors([row.author_id]) : [];
+  const author = authorRows[0] ?? null;
   const paragraphs = toParagraphs(row.content ?? null);
 
   // hero_refs เป็น uuid → แปลงเป็น slug + ชื่อ (ใช้ลิงก์ไปหน้าฮีโร่)
@@ -201,6 +209,7 @@ async function loadGuideBySlug(slug: string): Promise<GuideDetail | null> {
 
   return {
     ...toSummary(row),
+    author,
     content: paragraphs.length > 0 ? paragraphs : ["เนื้อหาของคู่มือนี้ยังว่างอยู่"],
     heroRefs,
     heroNames,

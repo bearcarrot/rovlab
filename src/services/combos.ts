@@ -23,8 +23,12 @@ export interface Combo {
   publishedAt: string | null;
   updatedAt: string;
   author: string | null;
+  authorId: string | null;
   authorHandle: string | null;
+  authorAvatarUrl: string | null;
+  authorVerifiedCategory: string | null;
   authorVerifiedRank: string | null;
+  authorRankCode: string | null;
   likes: number;
   dislikes: number;
   myValue: Reaction;
@@ -48,8 +52,12 @@ function map(r: any): Combo {
     publishedAt: r.published_at,
     updatedAt: r.updated_at,
     author: null,
+    authorId: null,
     authorHandle: null,
+    authorAvatarUrl: null,
+    authorVerifiedCategory: null,
     authorVerifiedRank: null,
+    authorRankCode: null,
     likes: 0,
     dislikes: 0,
     myValue: 0,
@@ -69,9 +77,13 @@ async function withMeta(list: Combo[]): Promise<Combo[]> {
         likes: m.like_count ?? 0,
         dislikes: m.dislike_count ?? 0,
         myValue: toReaction(m.my_value),
-        author: m.author_name ?? (m.author_handle ? `@${m.author_handle}` : null),
+        author: m.author_name ?? null,
+        authorId: m.author_id ?? null,
         authorHandle: m.author_handle ?? null,
+        authorAvatarUrl: m.author_avatar_url ?? null,
+        authorVerifiedCategory: m.author_verified_category ?? null,
         authorVerifiedRank: m.author_verified_rank ?? null,
+        authorRankCode: m.author_rank_code ?? null,
       },
     ])
   );

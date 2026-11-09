@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { getPublicAuthors, type PublicAuthor } from "@/services/publicAuthors";
 
 // แอดมินดูแล Community Draft / Community Tier List: ซ่อน · เลิกซ่อน · ลบถาวร (บันทึกลง admin_audit_log)
 // ทุกการเรียกผ่าน RPC แบบ SECURITY DEFINER ที่ตรวจ is_admin() ที่ฝั่ง DB (ดู supabase/migrations/20261028_admin_community_moderation.sql)
@@ -23,6 +24,7 @@ export interface ModerationItem {
   ownerId: string;
   authorName: string | null;
   handle: string | null;
+  author: PublicAuthor | null;
   title: string;
   /** Draft: format (single/bo3/...) · Tier List: patch */
   detail: string | null;
@@ -37,7 +39,9 @@ export interface ModerationItem {
 
 export interface ModerationBuild {
   id: string;
+  ownerId: string;
   name: string;
+  author: PublicAuthor | null;
   heroName: string;
   hidden: boolean;
   publishedAt: string | null;
@@ -60,11 +64,12 @@ export async function listCommunityContent(kind: ModerationKind, q: string, sort
     p_sort: sort,
   });
   if (error) throw new Error(error.message || "โหลดรายการไม่สำเร็จ");
-  return ((data ?? []) as any[]).map((r) => ({
+  const rows = ((data ?? []) as any[]).map((r) => ({
     id: r.id,
     ownerId: r.owner_id,
     authorName: r.author_name ?? null,
     handle: r.handle ?? null,
+    author: null as PublicAuthor | null,
     title: r.title ?? "",
     detail: r.detail ?? null,
     heroCount: r.hero_count == null ? null : num(r.hero_count),
@@ -74,6 +79,9 @@ export async function listCommunityContent(kind: ModerationKind, q: string, sort
     dislikes: num(r.dislike_count),
     publishedAt: r.published_at,
   }));
+  const authors = await getPublicAuthors(rows.map((row) => row.ownerId));
+  const byId = new Map(authors.map((author) => [author.id, author]));
+  return rows.map((row) => ({ ...row, author: byId.get(row.ownerId) ?? null }));
 }
 
 export async function setCommunityHidden(kind: ModerationKind, id: string, hidden: boolean): Promise<void> {
@@ -91,16 +99,21 @@ export async function deleteCommunityContent(kind: ModerationKind, id: string): 
 export async function listPublishedBuilds(): Promise<ModerationBuild[]> {
   const { data, error } = await db
     .from("user_builds")
-    .select("id, name, hidden, published_at, heroes(name, name_th)")
+    .select("id, owner_id, name, hidden, published_at, heroes(name, name_th)")
     .eq("is_public", true)
     .order("published_at", { ascending: false })
     .limit(200);
   if (error) throw new Error(error.message || "โหลดรายการไม่สำเร็จ");
-  return ((data ?? []) as any[]).map((r) => ({
+  const rows = ((data ?? []) as any[]).map((r) => ({
     id: r.id,
+    ownerId: r.owner_id,
     name: r.name ?? "",
+    author: null as PublicAuthor | null,
     heroName: r.heroes?.name_th ?? r.heroes?.name ?? "",
     hidden: r.hidden === true,
     publishedAt: r.published_at ?? null,
   }));
+  const authors = await getPublicAuthors(rows.map((row) => row.ownerId));
+  const byId = new Map(authors.map((author) => [author.id, author]));
+  return rows.map((row) => ({ ...row, author: byId.get(row.ownerId) ?? null }));
 }

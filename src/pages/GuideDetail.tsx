@@ -1,7 +1,7 @@
 import { useParams, Link } from "react-router-dom";
 import { Clock, BookOpen } from "lucide-react";
 import { getGuideBySlug } from "@/services/guides";
-import { getPublicProfile } from "@/services/profile";
+import { CreatorIdentity } from "@/components/CreatorIdentity";
 import { useAsync } from "@/hooks/useAsync";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 import { Skeleton } from "@/components/layout/Skeleton";
@@ -18,10 +18,6 @@ export function GuideDetail() {
 
   // SEO: title/description/canonical/breadcrumb รายบทความ (ต้องเรียกก่อน early return ทั้งหมด)
   const loaded = guide.status === "success" ? guide.data : null;
-  const authorQ = useAsync(
-    () => loaded?.authorId ? getPublicProfile(loaded.authorId) : Promise.resolve(null),
-    [loaded?.authorId],
-  );
   useDocumentMeta(
     loaded
       ? {
@@ -65,10 +61,17 @@ export function GuideDetail() {
           {g.patchCode && <span className="text-xs text-text-faint">Patch {g.patchCode}</span>}
         </div>
         <h1 className="font-display text-xl font-semibold leading-snug">{g.title}</h1>
-        {g.source === "community" && g.authorId && authorQ.status === "success" && authorQ.data && (
-          <p className="text-xs text-text-muted">
-            โดย <Link to={`/players/${g.authorId}`} className="text-accent underline">{authorQ.data.displayName || "ผู้เขียน"}</Link>
-          </p>
+        {g.source === "community" && g.author && (
+          <CreatorIdentity
+            userId={g.author.id}
+            handle={g.author.handle}
+            name={g.author.displayName}
+            avatarUrl={g.author.avatarUrl}
+            verifiedCategory={g.author.verifiedCategory}
+            verifiedRank={g.author.verifiedRank}
+            rankCode={g.author.rankCode}
+            compact
+          />
         )}
       </div>
 

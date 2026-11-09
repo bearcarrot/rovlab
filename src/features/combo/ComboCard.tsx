@@ -2,7 +2,7 @@ import { Fragment, useState } from "react";
 import { Link } from "react-router-dom";
 import { Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import { HeroIcon } from "@/components/HeroIcon";
-import { VerifiedRankBadge } from "@/components/VerifiedRankBadge";
+import { CreatorIdentity } from "@/components/CreatorIdentity";
 import { ReactionButtons } from "@/features/community/ReactionButtons";
 import { Switch } from "@/features/community/Switch";
 import { cn } from "@/lib/utils";
@@ -105,25 +105,21 @@ export function ComboCard({
         )}
 
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
-          <p className="flex min-w-0 flex-wrap items-center gap-x-1 text-xs text-text-muted">
-            {combo.authorHandle ? (
-              <>
-                <span>โดย</span>
-                <Link
-                  to={`/u/${combo.authorHandle}`}
-                  className="inline-flex max-w-full items-center truncate text-accent underline underline-offset-2 hover:text-text focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
-                  aria-label={`ดูโปรไฟล์ผู้สร้าง ${combo.author ?? combo.authorHandle}`}
-                >
-                  {combo.author || `@${combo.authorHandle}`}
-                </Link>
-              </>
-            ) : combo.author ? (
-              <span>โดย {combo.author}</span>
-            ) : null}
-            <VerifiedRankBadge rank={combo.authorVerifiedRank} />
-            {combo.author && metaDate ? <span className="text-text-faint">·</span> : null}
-            {metaDate && <span className="text-text-faint">{metaDate}</span>}
-          </p>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2">
+            {combo.authorId || combo.authorHandle || combo.author ? (
+              <CreatorIdentity
+                userId={combo.authorId}
+                handle={combo.authorHandle}
+                name={combo.author}
+                avatarUrl={combo.authorAvatarUrl}
+                verifiedCategory={combo.authorVerifiedCategory}
+                verifiedRank={combo.authorVerifiedRank}
+                rankCode={combo.authorRankCode}
+                compact
+              />
+            ) : <span />}
+            {metaDate && <span className="text-xs text-text-faint">{metaDate}</span>}
+          </div>
           {live && <ReactionButtons likes={r.likes} dislikes={r.dislikes} value={r.value} disabled={r.pending} onChange={(n) => void r.react(n)} />}
         </div>
       </div>

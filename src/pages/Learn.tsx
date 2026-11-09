@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { Badge } from "@/components/ui/badge";
+import { CreatorIdentity } from "@/components/CreatorIdentity";
 import { cn } from "@/lib/utils";
 
 const DIFFICULTY_LABEL: Record<string, string> = { easy: "ง่าย", medium: "ปานกลาง", hard: "ยาก" };
@@ -111,17 +112,13 @@ export function Learn() {
       {guidesQ.status === "success" && filtered.length > 0 && (
         <div className="grid gap-3 md:grid-cols-2">
           {filtered.map((g) => (
-            <Link
-              key={g.id}
-              to={`/learn/${g.slug}`}
-              className="block rounded-card border border-border bg-bg-surface p-4 hover:border-accent/40"
-            >
+            <article key={g.id} className="rounded-card border border-border bg-bg-surface p-4 hover:border-accent/40">
               <div className="mb-2 flex items-center gap-2 text-[11px] text-text-faint">
                 <span className={g.source === "community" ? "text-accent" : ""}>{g.source === "community" ? "Community" : "Official"}</span>
                 {g.patchCode && <><span>·</span><span>Patch {g.patchCode}</span></>}
               </div>
               <div className="flex items-start justify-between gap-2">
-                <p className="font-display text-sm font-medium leading-snug">{g.title}</p>
+                <Link to={`/learn/${g.slug}`} className="font-display text-sm font-medium leading-snug hover:text-accent">{g.title}</Link>
                 {g.difficulty && (
                   <Badge difficulty={g.difficulty} className="shrink-0">
                     {DIFFICULTY_LABEL[g.difficulty]}
@@ -132,7 +129,10 @@ export function Learn() {
               <p className="mt-2 flex items-center gap-1 text-xs text-text-faint">
                 <Clock className="h-3 w-3" /> อ่าน {g.readingMinutes} นาที
               </p>
-            </Link>
+              {g.source === "community" && g.author && (
+                <CreatorIdentity userId={g.author.id} handle={g.author.handle} name={g.author.displayName} avatarUrl={g.author.avatarUrl} verifiedCategory={g.author.verifiedCategory} verifiedRank={g.author.verifiedRank} rankCode={g.author.rankCode} compact className="mt-3" />
+              )}
+            </article>
           ))}
         </div>
       )}

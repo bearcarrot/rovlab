@@ -17,6 +17,8 @@ import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { Chip } from "@/features/heroes/HeroFilters";
+import { CreatorIdentity } from "@/components/CreatorIdentity";
+import type { PublicAuthor } from "@/services/publicAuthors";
 import { Switch } from "@/features/community/Switch";
 import { ConfirmHost, confirmDialog } from "@/features/community/confirm";
 import { useDebounced } from "@/features/community/useDebounced";
@@ -46,6 +48,7 @@ const ICON_BTN = "flex h-10 w-10 items-center justify-center rounded-lg border b
 interface Row {
   id: string;
   title: string;
+  author: PublicAuthor | null;
   sub: string;
   hidden: boolean;
   /** แสดงเฉพาะเมื่อมีคนโหวตอย่างน้อย 1 ครั้ง (draft / tier list เท่านั้น) */
@@ -63,6 +66,7 @@ async function loadRows(tab: Tab, search: string, sort: ModerationSort): Promise
       .map((b) => ({
         id: b.id,
         title: b.name,
+        author: b.author,
         sub: [b.heroName, b.publishedAt ? `เผยแพร่ ${timeAgo(b.publishedAt)}` : ""].filter(Boolean).join(" · "),
         hidden: b.hidden,
       }));
@@ -70,7 +74,6 @@ async function loadRows(tab: Tab, search: string, sort: ModerationSort): Promise
   }
   const list = await listCommunityContent(tab, search, sort);
   const rows = list.map((it) => {
-    const author = it.authorName || (it.handle ? `@${it.handle}` : "ผู้ใช้");
     const detail =
       tab === "draft"
         ? (it.detail ? (KIND_DETAIL[it.detail] ?? it.detail) : "")
@@ -78,7 +81,8 @@ async function loadRows(tab: Tab, search: string, sort: ModerationSort): Promise
     return {
       id: it.id,
       title: it.title,
-      sub: [`โดย ${author}`, detail, `เผยแพร่ ${timeAgo(it.publishedAt)}`].filter(Boolean).join(" · "),
+      author: it.author,
+      sub: [detail, `เผยแพร่ ${timeAgo(it.publishedAt)}`].filter(Boolean).join(" · "),
       hidden: it.hidden,
       votes: it.likes + it.dislikes > 0 ? { likes: it.likes, dislikes: it.dislikes } : undefined,
     };
@@ -213,6 +217,7 @@ export function AdminCommunity() {
                   <div className="flex items-start gap-2">
                     <div className="min-w-0 flex-1">
                       <p className="break-words font-medium">{r.title}</p>
+                      {r.author && <CreatorIdentity userId={r.author.id} handle={r.author.handle} name={r.author.displayName} avatarUrl={r.author.avatarUrl} verifiedCategory={r.author.verifiedCategory} verifiedRank={r.author.verifiedRank} rankCode={r.author.rankCode} compact className="mt-1" />}
                       <p className="mt-0.5 break-words text-xs text-text-muted">{r.sub}</p>
                       {r.votes && (
                         <p className="mt-1 flex items-center gap-3 text-xs text-text-muted">

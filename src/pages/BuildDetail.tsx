@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { HeroIcon } from "@/components/HeroIcon";
+import { CreatorIdentity } from "@/components/CreatorIdentity";
 import { Switch } from "@/features/community/Switch";
 import { ReadOnlyBuild } from "@/features/build/buildView";
 import { BuildReactions } from "@/features/build/BuildReactions";
@@ -62,10 +63,12 @@ export function BuildDetail() {
         <HeroIcon icon={b.hero.icon} name={b.hero.nameTh} decorative className="h-12 w-12" />
         <div className="min-w-0 flex-1">
           <h1 className="font-display text-xl font-semibold leading-snug">{b.name}</h1>
-          <p className="text-sm text-text-muted">
-            <Link to={`/build?hero=${b.hero.slug}&tab=community`} className="hover:text-accent">{b.hero.nameTh}</Link>
-            {b.author ? <> · โดย {b.author.handle ? <Link to={`/u/${b.author.handle}`} className="hover:text-accent">{b.author.displayName ?? `@${b.author.handle}`}</Link> : (b.author.displayName ?? "")}</> : mine ? " · ของคุณ" : ""}
-          </p>
+          <div className="mt-1 flex flex-wrap items-center gap-3">
+            <Link to={`/build?hero=${b.hero.slug}&tab=community`} className="text-sm text-text-muted hover:text-accent">{b.hero.nameTh}</Link>
+            {b.author ? (
+              <CreatorIdentity userId={b.author.id} handle={b.author.handle} name={b.author.displayName} avatarUrl={b.author.avatarUrl} verifiedCategory={b.author.verifiedCategory} verifiedRank={b.author.verifiedRank} rankCode={b.author.rankCode} compact />
+            ) : mine ? <span className="text-xs text-text-faint">ของคุณ</span> : null}
+          </div>
           <div className="mt-1 flex flex-wrap gap-1.5">
             <span className={`rounded-full border px-2 py-0.5 text-[11px] ${b.hidden ? "border-loss/40 text-loss" : b.isPublic ? "border-win/40 text-win" : "border-border text-text-faint"}`}>
               {b.hidden ? "ถูกซ่อนโดยแอดมิน" : b.isPublic ? "Community Build" : "ส่วนตัว"}
