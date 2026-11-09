@@ -128,7 +128,7 @@ function ModerationPanel({ tab }: { tab: Tab }) {
   const [sort, setSort] = useState<ModerationSort>("newest");
   const [onlyHidden, setOnlyHidden] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
-  const q = useAsync(() => loadRows(tab, search, sort), [tab, search, sort]);
+  const q = useAsync(() => loadRows(tab, search, sort), [tab, search, sort], { keepPreviousDataOnRefetch: true });
 
   const shown = useMemo(() => {
     if (q.status !== "success") return [];
