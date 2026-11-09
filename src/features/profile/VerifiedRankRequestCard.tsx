@@ -115,6 +115,7 @@ export function VerifiedRankRequestCard({ onRankChange }: { onRankChange?: (rank
       )}
 
       <div className="space-y-2">
+        <span className="sr-only" id="rank-select-label">แรงค์ของคุณ</span>
         <div className="relative">
           <button
             type="button"
