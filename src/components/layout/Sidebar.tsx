@@ -74,7 +74,7 @@ export function Sidebar() {
     : NAV_GROUPS;
 
   return (
-    <aside className="hidden h-dvh w-72 shrink-0 border-r border-border bg-bg-surface lg:sticky lg:top-0 lg:flex lg:flex-col">
+    <aside className="hidden h-dvh w-60 shrink-0 border-r border-border bg-bg-surface lg:sticky lg:top-0 lg:flex lg:flex-col">
       <div className="flex h-16 items-center gap-2.5 px-5">
         {/* ไอคอน 64px (public/v1/logo-64.webp) ไม่ใหญ่เกินกว่าที่แสดง (PSI) — ชื่อแบรนด์อยู่ในข้อความข้างเคียง */}
         <img src="/v1/logo-64.webp" alt="RoV LAB" width={36} height={36} className="h-9 w-9 shrink-0" />
