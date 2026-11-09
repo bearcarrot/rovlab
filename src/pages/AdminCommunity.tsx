@@ -99,8 +99,9 @@ async function loadRows(tab: Tab, search: string, sort: ModerationSort): Promise
 
 // แท็บ Community ในหน้าแอดมิน: ซ่อน / ลบถาวร Community Draft, Community Tier List และ Item Build ที่ผู้ใช้เผยแพร่ + จัดการ Combo (ชิป "Combo" → AdminCombos)
 // สิทธิ์บังคับที่ DB: RPC ตรวจ is_admin() / RLS + trigger ของ user_builds / user_combos
-export function AdminCommunity({ initialTab = "draft" }: { initialTab?: CommunityTab }) {
-  const [tab, setTab] = usePersistedState<CommunityTab>("admin:community:tab", initialTab);\n  useEffect(() => { if (initialTab) setTab(initialTab); }, [initialTab, setTab]);
+export function AdminCommunity({ initialTab }: { initialTab?: CommunityTab }) {
+  const [tab, setTab] = usePersistedState<CommunityTab>("admin:community:tab", initialTab ?? "draft");
+  useEffect(() => { if (initialTab !== undefined) setTab(initialTab); }, [initialTab, setTab]);
   return (
     <div className="space-y-4 pb-4">
       <div>
