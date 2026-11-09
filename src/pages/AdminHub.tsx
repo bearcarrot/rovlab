@@ -29,10 +29,10 @@ const MODES: [Mode, string][] = [
   ["rank", "Verified Rank"],
   ["coach", "รีวิว Coach Ai"],
   ["contact", "ข้อความติดต่อ"],
-  ["settings", "ตั้งค่า"],
   ["community", "Community"],
   ["game", "ฐานข้อมูลเกม"],
   ["edit", "แก้ไขข้อมูล"],
+  ["settings", "ตั้งค่า"],
   ["import", "นำเข้าข้อมูล"],
 ];
 
