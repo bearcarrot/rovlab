@@ -74,13 +74,13 @@ export function Sidebar() {
     : NAV_GROUPS;
 
   return (
-    <aside className="hidden w-60 shrink-0 border-r border-border bg-bg-surface lg:flex lg:flex-col">
+    <aside className="hidden h-dvh w-60 shrink-0 border-r border-border bg-bg-surface lg:sticky lg:top-0 lg:flex lg:flex-col">
       <div className="flex h-16 items-center gap-2.5 px-5">
         {/* ไอคอน 64px (public/v1/logo-64.webp) ไม่ใหญ่เกินกว่าที่แสดง (PSI) — ชื่อแบรนด์อยู่ในข้อความข้างเคียง */}
         <img src="/v1/logo-64.webp" alt="RoV LAB" width={36} height={36} className="h-9 w-9 shrink-0" />
         <span className="font-display text-lg font-semibold tracking-tight">RoV LAB</span>
       </div>
-      <nav aria-label="เมนูหลัก" className="flex-1 space-y-5 overflow-y-auto px-3 pb-6">
+      <nav aria-label="เมนูหลัก" className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 pb-6">
         {groups.map((group) => (
           <section key={group.label}>
             <p className="px-2 pb-1.5 text-xs font-medium text-text-faint">{group.label}</p>
