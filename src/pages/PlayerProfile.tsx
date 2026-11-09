@@ -4,13 +4,15 @@ import {
   BookOpen,
   CalendarDays,
   Check,
-  ClipboardList,
   Copy,
   FolderOpen,
   Hammer,
-  Layers3,
   Link2,
   LogIn,
+  Handshake,
+  ListOrdered,
+  MessageCircle,
+  NotebookPen,
   Sparkles,
   Swords,
   UserRound,
@@ -226,7 +228,7 @@ export function PlayerProfile() {
           {([
             ["works", "ผลงาน", FolderOpen],
             ["style", "สไตล์การเล่น", Swords],
-            ["contact", "ช่องทางติดต่อ", Link2],
+            ["contact", "ช่องทางติดต่อ", MessageCircle],
           ] as const).map(([tab, label, Icon]) => (
             <button
               key={tab}
@@ -267,7 +269,7 @@ export function PlayerProfile() {
               {works.tierLists.length > 0 && (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="flex items-center gap-2 text-sm font-semibold"><Layers3 className="h-4 w-4 text-accent" /> Tier List</h3>
+                    <h3 className="flex items-center gap-2 text-sm font-semibold"><ListOrdered className="h-4 w-4 text-accent" /> Tier List</h3>
                     <span className="text-xs text-text-faint">{works.tierLists.length} รายการล่าสุด</span>
                   </div>
                   <div className="grid gap-2 sm:grid-cols-2">
@@ -289,7 +291,7 @@ export function PlayerProfile() {
               {works.combos.length > 0 && (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="flex items-center gap-2 text-sm font-semibold"><Swords className="h-4 w-4 text-accent" /> Combo</h3>
+                    <h3 className="flex items-center gap-2 text-sm font-semibold"><Handshake className="h-4 w-4 text-accent" /> Combo</h3>
                     <span className="text-xs text-text-faint">{works.combos.length} รายการล่าสุด</span>
                   </div>
                   <div className="grid gap-2 sm:grid-cols-2">
@@ -335,7 +337,7 @@ export function PlayerProfile() {
               {works.drafts.length > 0 && (
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="flex items-center gap-2 text-sm font-semibold"><ClipboardList className="h-4 w-4 text-accent" /> Draft Assistant</h3>
+                    <h3 className="flex items-center gap-2 text-sm font-semibold"><NotebookPen className="h-4 w-4 text-accent" /> Draft Assistant</h3>
                     <span className="text-xs text-text-faint">{works.drafts.length} รายการล่าสุด</span>
                   </div>
                   <div className="grid gap-2 sm:grid-cols-2">
@@ -440,7 +442,7 @@ export function PlayerProfile() {
 
       {activeTab === "contact" && (
         <section className="rounded-2xl border border-border bg-bg-surface p-4 sm:p-5" role="tabpanel">
-          <SectionHeading eyebrow="CONTACT" title="ช่องทางติดต่อ" icon={Link2} />
+          <SectionHeading eyebrow="CONTACT" title="ช่องทางติดต่อ" icon={MessageCircle} />
           {!user ? (
             <div className="flex flex-col gap-3 rounded-xl border border-border bg-bg-raised/60 p-4 sm:flex-row sm:items-center sm:justify-between">
               <p className="flex items-start gap-2 text-sm leading-5 text-text-muted">
