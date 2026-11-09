@@ -117,7 +117,7 @@ export function Sidebar() {
           </section>
         ))}
       </nav>
-      <InstallAppButton truncateDescription={false} />
+      <InstallAppButton />
     </aside>
   );
 }
