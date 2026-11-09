@@ -1,8 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   BookOpen,
-  CalendarDays,
   Check,
   Copy,
   FolderOpen,
@@ -21,16 +20,15 @@ import { useAuth } from "@/features/auth/AuthContext";
 import { useAsync } from "@/hooks/useAsync";
 import { getHeroChipsByIds } from "@/services/heroes";
 import { getPublicProfile } from "@/services/profile";
+import { getFollowerCount } from "@/services/community";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { HeroIcon } from "@/components/HeroIcon";
-import { UserAvatar } from "@/components/UserAvatar";
-import { VerifiedBadge } from "@/components/VerifiedBadge";
-import { RankBadge } from "@/components/RankBadge";
 import { useToast } from "@/components/ui/toast";
 import { FollowButton } from "@/features/community/FollowButton";
 import { ContactLinksView } from "@/features/profile/ContactLinksView";
+import { ProfileHeroHeader } from "@/features/profile/ProfileHeroHeader";
 import { uuidToShortId } from "@/features/share/shareId";
 import { RoleBadges } from "@/features/profile/RoleChips";
 import {
@@ -121,9 +119,22 @@ export function PlayerProfile() {
   const { id = "" } = useParams();
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<ProfileTab>("works");
+  const [followers, setFollowers] = useState<number | undefined>(undefined);
   const valid = UUID_RE.test(id);
   const profileQ = useAsync(() => (valid ? getPublicProfile(id) : Promise.resolve(null)), [id]);
   const profileReady = profileQ.status === "success" && !!profileQ.data;
+  // Other people's counts are reported by FollowButton; on my own profile there is no button, so fetch it here.
+  useEffect(() => {
+    setFollowers(undefined);
+    if (!valid || !user || user.id !== id) return;
+    let cancelled = false;
+    getFollowerCount(id).then((n) => {
+      if (!cancelled) setFollowers(n);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [id, valid, user?.id]);
   // Load tab-specific data only while its tab is active.
   const heroIds = profileQ.status === "success" && profileQ.data ? profileQ.data.preferredHeroes : [];
   const heroIdsKey = heroIds.join(",");
@@ -173,55 +184,28 @@ export function PlayerProfile() {
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-5 pb-6 sm:space-y-6">
-      <section className="overflow-hidden rounded-2xl border border-border bg-bg-surface">
-        <div className="relative h-28 overflow-hidden bg-[radial-gradient(ellipse_at_85%_15%,rgba(232,163,61,0.24),transparent_48%),linear-gradient(120deg,#17191f,#22252d_55%,#17191f)] sm:h-36">
-          <div className="absolute -right-8 -top-16 h-48 w-48 rounded-full border border-accent/15" />
-          <div className="absolute -right-2 -top-10 h-36 w-36 rounded-full border border-accent/10" />
-          <div className="absolute left-4 top-4 flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.2em] text-white/55 sm:left-6 sm:top-5">
-            <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-            ROV LAB / PLAYER
-          </div>
-        </div>
-
-        <div className="px-4 pb-4 sm:px-6 sm:pb-6">
-          <div className="relative z-10 -mt-11 flex flex-wrap items-end justify-between gap-3 sm:-mt-14">
-            <div className="rounded-full bg-bg-surface p-1.5">
-              <UserAvatar name={name} url={p.avatarUrl} eager className="h-20 w-20 text-2xl sm:h-28 sm:w-28 sm:text-3xl" />
-            </div>
-            <div className="pb-1">
-              {mine ? (
-                <Link
-                  to="/profile"
-                  className="inline-flex min-h-10 items-center justify-center rounded-xl border border-accent/40 bg-accent/10 px-4 text-sm font-semibold text-accent transition-colors hover:bg-accent/15"
-                >
-                  แก้ไขโปรไฟล์
-                </Link>
-              ) : (
-                <FollowButton targetId={p.id} />
-              )}
-            </div>
-          </div>
-
-          <div className="mt-3 min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="max-w-full break-words font-display text-2xl font-bold tracking-tight text-text sm:text-3xl">
-                {name}
-              </h1>
-              <VerifiedBadge category={p.verifiedCategory} className="[&>svg]:h-5 [&>svg]:w-5" />
-              <RankBadge rank={p.rankCode} className="h-6 w-6" />
-            </div>
-            {sinceText && (
-              <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-text-faint">
-                <CalendarDays className="h-3.5 w-3.5" />
-                สมาชิกตั้งแต่ {sinceText}
-              </p>
-            )}
-            <p className="mt-4 whitespace-pre-wrap break-words text-sm leading-6 text-text-muted">
-              {p.bio || "ยังไม่ได้เพิ่มคำแนะนำตัว"}
-            </p>
-          </div>
-        </div>
-      </section>
+      <ProfileHeroHeader
+        name={name}
+        avatarUrl={p.avatarUrl}
+        verifiedCategory={p.verifiedCategory}
+        rankCode={p.rankCode}
+        subtitle={sinceText ? `สมาชิกตั้งแต่ ${sinceText}` : undefined}
+        bio={p.bio}
+        followers={followers}
+        eager
+        actions={
+          mine ? (
+            <Link
+              to="/profile"
+              className="inline-flex min-h-10 items-center justify-center rounded-full border border-accent/40 bg-accent/10 px-5 text-sm font-semibold text-accent transition-colors hover:bg-accent/15"
+            >
+              แก้ไขโปรไฟล์
+            </Link>
+          ) : (
+            <FollowButton targetId={p.id} onFollowersChange={setFollowers} />
+          )
+        }
+      />
 
       <section className="rounded-2xl border border-border bg-bg-surface p-1.5 sm:p-2">
         <div className="grid grid-cols-3 gap-1" role="tablist" aria-label="ข้อมูลโปรไฟล์">
