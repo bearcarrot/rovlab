@@ -121,7 +121,39 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center gap-4">
+      <section className="overflow-hidden rounded-2xl border border-border bg-bg-surface">
+        <div className="relative h-20 overflow-hidden bg-[radial-gradient(ellipse_at_85%_15%,rgba(232,163,61,0.24),transparent_48%),linear-gradient(120deg,#17191f,#22252d_55%,#17191f)] sm:h-24">
+          <div className="absolute inset-0 opacity-30 [background-image:linear-gradient(rgba(255,255,255,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.045)_1px,transparent_1px)] [background-size:24px_24px]" />
+          <span className="absolute bottom-3 left-4 text-[10px] font-semibold tracking-[0.2em] text-white/45">ROV LAB / MY PROFILE</span>
+        </div>
+        <div className="relative z-10 -mt-8 flex flex-wrap items-end gap-3 px-4 pb-4 sm:-mt-10 sm:px-5">
+          <div className="rounded-full bg-bg-surface p-1.5">
+            <UserAvatar name={shownName} url={avatarUrl} className="h-20 w-20 text-2xl sm:h-24 sm:w-24" />
+          </div>
+          <div className="min-w-0 flex-1 pb-1">
+            <p className="flex min-w-0 items-center gap-1.5 font-display text-lg font-bold sm:text-xl">
+              <span className="truncate">{shownName}</span>
+              <VerifiedBadge category={profile.verifiedCategory} />
+              <RankBadge rank={rankCode} className="h-5 w-5" />
+            </p>
+            <p className="truncate text-xs text-text-faint">{email}</p>
+          </div>
+        </div>
+        <div className="px-4 pb-4 sm:px-5">
+          <div className="flex flex-wrap gap-2">
+            <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onPickFile} />
+            <button type="button" onClick={() => fileRef.current?.click()} disabled={avatarBusy !== null} className="flex min-h-10 items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-sm transition-colors hover:border-accent/50 hover:bg-bg-raised disabled:opacity-50">
+              <ImagePlus className="h-3.5 w-3.5" />
+              {avatarBusy === "upload" ? "กำลังตรวจสอบรูป..." : "เปลี่ยนรูป"}
+            </button>
+            {avatarUrl && (
+              <button type="button" onClick={onRemoveAvatar} disabled={avatarBusy !== null} className="flex min-h-10 items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-sm text-loss hover:bg-bg-raised disabled:opacity-50">
+                <Trash2 className="h-3.5 w-3.5" /> ลบรูป
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
         <UserAvatar name={shownName} url={avatarUrl} className="h-20 w-20 text-2xl" />
         <div className="min-w-0 flex-1 space-y-2">
           <div>
