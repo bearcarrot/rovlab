@@ -6,7 +6,6 @@ import {
   Copy,
   LogIn,
   MessageCircle,
-  ShieldCheck,
   Sparkles,
   UserRound,
 } from "lucide-react";
@@ -25,7 +24,6 @@ import { useToast } from "@/components/ui/toast";
 import { FollowButton } from "@/features/community/FollowButton";
 import { ContactLinksView } from "@/features/profile/ContactLinksView";
 import { RoleBadges } from "@/features/profile/RoleChips";
-import { creatorLabel } from "@/lib/creator";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -130,10 +128,9 @@ export function PlayerProfile() {
     <div className="mx-auto w-full max-w-3xl space-y-5 pb-6 sm:space-y-6">
       <section className="relative overflow-hidden rounded-2xl border border-border bg-bg-surface">
         <div className="relative z-0 h-28 overflow-hidden bg-[radial-gradient(ellipse_at_85%_15%,rgba(232,163,61,0.24),transparent_48%),linear-gradient(120deg,#17191f,#22252d_55%,#17191f)] sm:h-36">
-          <div className="absolute inset-0 opacity-30 [background-image:linear-gradient(rgba(255,255,255,0.045)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.045)_1px,transparent_1px)] [background-size:24px_24px]" />
           <div className="absolute -right-8 -top-16 h-48 w-48 rounded-full border border-accent/15" />
           <div className="absolute -right-2 -top-10 h-36 w-36 rounded-full border border-accent/10" />
-          <div className="absolute bottom-3 left-4 flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.2em] text-white/45 sm:left-6">
+          <div className="absolute left-4 top-4 flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.2em] text-white/45 sm:left-6 sm:top-5">
             <span className="h-1.5 w-1.5 rounded-full bg-accent" />
             ROV LAB / PLAYER
           </div>
@@ -163,14 +160,9 @@ export function PlayerProfile() {
               <h1 className="max-w-full break-words font-display text-2xl font-bold tracking-tight text-text sm:text-3xl">
                 {name}
               </h1>
+              <VerifiedBadge category={p.verifiedCategory} className="[&>svg]:h-5 [&>svg]:w-5" />
               <RankBadge rank={p.rankCode} className="h-6 w-6" />
             </div>
-            {p.verifiedCategory && (
-              <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-medium text-accent">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                {creatorLabel(p.verifiedCategory)}
-              </p>
-            )}
             {sinceText && (
               <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-text-faint">
                 <CalendarDays className="h-3.5 w-3.5" />
