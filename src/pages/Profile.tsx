@@ -151,8 +151,6 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
 
       <HandleCard userId={profile.id} />
 
-      <VerifiedRankRequestCard onRankChange={setRankCode} />
-
       <div className="space-y-4 rounded-card border border-border bg-bg-surface p-4">
         {nameFromEmail && (
           <p className="rounded-lg border border-accent/30 bg-accent/5 px-3 py-2 text-xs text-accent">
@@ -190,6 +188,8 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
             className={INPUT_CLASS}
           />
         </Field>
+
+        <VerifiedRankRequestCard onRankChange={setRankCode} />
         <Field
           label="ช่องทางติดต่อ"
           hint="แสดงเฉพาะผู้ที่ล็อกอินเท่านั้น รับเฉพาะลิงก์ทางการของแอปที่เลือก และคนที่กดจะเห็นคำเตือนก่อนเปิดลิงก์"
