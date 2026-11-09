@@ -9,15 +9,13 @@ import { getProfile, removeAvatar, updateProfile, uploadAvatar } from "@/service
 import { EmptyState } from "@/components/layout/EmptyState";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
-import { UserAvatar } from "@/components/UserAvatar";
-import { VerifiedBadge } from "@/components/VerifiedBadge";
-import { RankBadge } from "@/components/RankBadge";
 import { useToast } from "@/components/ui/toast";
 import { HandleCard } from "@/features/community/HandleCard";
 import { VerifiedRankRequestCard } from "@/features/profile/VerifiedRankRequestCard";
 import { FavoriteHeroesPicker } from "@/features/profile/FavoriteHeroesPicker";
 import { ContactLinksEditor } from "@/features/profile/ContactLinksEditor";
 import { RoleMultiSelect } from "@/features/profile/RoleChips";
+import { ProfileHeroHeader } from "@/features/profile/ProfileHeroHeader";
 import { fileToAvatarBase64 } from "@/lib/image";
 import { cn } from "@/lib/utils";
 import { PROFILE_LIMITS } from "@/types/profile";
@@ -121,42 +119,28 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
 
   return (
     <div className="space-y-5">
-      <div className="flex items-center gap-4">
-        <UserAvatar name={shownName} url={avatarUrl} className="h-20 w-20 text-2xl" />
-        <div className="min-w-0 flex-1 space-y-2">
-          <div>
-            <p className="flex min-w-0 items-center gap-1.5 font-display text-lg font-semibold">
-              <span className="truncate">{shownName}</span>
-              <VerifiedBadge category={profile.verifiedCategory} />
-              <RankBadge rank={rankCode} className="h-5 w-5" />
-            </p>
-            <p className="truncate text-xs text-text-faint">{email}</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
+      <ProfileHeroHeader
+        name={shownName}
+        avatarUrl={avatarUrl}
+        verifiedCategory={profile.verifiedCategory}
+        rankCode={rankCode}
+        label="ROV LAB / MY PROFILE"
+        subtitle={email}
+        actions={
+          <>
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onPickFile} />
-            <button
-              type="button"
-              onClick={() => fileRef.current?.click()}
-              disabled={avatarBusy !== null}
-              className="flex min-h-10 items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm hover:bg-bg-raised disabled:opacity-50"
-            >
+            <button type="button" onClick={() => fileRef.current?.click()} disabled={avatarBusy !== null} className="flex min-h-10 items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-sm transition-colors hover:border-accent/50 hover:bg-bg-raised disabled:opacity-50">
               <ImagePlus className="h-3.5 w-3.5" />
               {avatarBusy === "upload" ? "กำลังตรวจสอบรูป..." : "เปลี่ยนรูป"}
             </button>
             {avatarUrl && (
-              <button
-                type="button"
-                onClick={onRemoveAvatar}
-                disabled={avatarBusy !== null}
-                className="flex min-h-10 items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm text-loss hover:bg-bg-raised disabled:opacity-50"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                ลบรูป
+              <button type="button" onClick={onRemoveAvatar} disabled={avatarBusy !== null} className="flex min-h-10 items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-sm text-loss hover:bg-bg-raised disabled:opacity-50">
+                <Trash2 className="h-3.5 w-3.5" /> ลบรูป
               </button>
             )}
-          </div>
-        </div>
-      </div>
+          </>
+        }
+      />
       <p className="text-[11px] text-text-faint">
         รูปจะถูกตรวจสอบอัตโนมัติก่อนแสดง ไม่รับรูปโป๊ รุนแรง หรือไม่เหมาะสม (ระบบตรวจด้วย AI อาจผิดพลาดได้)
       </p>
@@ -166,8 +150,6 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
       </Link>
 
       <HandleCard userId={profile.id} />
-
-      <VerifiedRankRequestCard onRankChange={setRankCode} />
 
       <div className="space-y-4 rounded-card border border-border bg-bg-surface p-4">
         {nameFromEmail && (
@@ -206,6 +188,8 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
             className={INPUT_CLASS}
           />
         </Field>
+
+        <VerifiedRankRequestCard onRankChange={setRankCode} />
         <Field
           label="ช่องทางติดต่อ"
           hint="แสดงเฉพาะผู้ที่ล็อกอินเท่านั้น รับเฉพาะลิงก์ทางการของแอปที่เลือก และคนที่กดจะเห็นคำเตือนก่อนเปิดลิงก์"

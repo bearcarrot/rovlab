@@ -97,12 +97,9 @@ export function VerifiedRankRequestCard({ onRankChange }: { onRankChange?: (rank
   const requestedRankName = ranks.find((item) => item.rankCode === request?.requestedRank)?.name ?? request?.requestedRank;
 
   return (
-    <section className="space-y-3 rounded-card border border-border bg-bg-surface p-4">
+    <section className="space-y-3">
       <div>
-        <h2 className="font-display text-base font-semibold">RoV LAB Rank</h2>
-        <p className="mt-1 text-xs text-text-muted">
-          เลือกแรงค์เพื่อแสดงข้างชื่อในโปรไฟล์และ Community แรงค์ระดับสูงต้องส่งภาพให้แอดมินตรวจสอบ
-        </p>
+        <label className="text-sm font-medium">แรงค์ของคุณ</label>
       </div>
 
       {loaded && request && status && (
@@ -118,7 +115,7 @@ export function VerifiedRankRequestCard({ onRankChange }: { onRankChange?: (rank
       )}
 
       <div className="space-y-2">
-        <label className="block text-xs font-medium text-text-muted" id="rank-select-label">แรงค์ของคุณ</label>
+        <span className="sr-only" id="rank-select-label">แรงค์ของคุณ</span>
         <div className="relative">
           <button
             type="button"
@@ -161,7 +158,7 @@ export function VerifiedRankRequestCard({ onRankChange }: { onRankChange?: (rank
             </div>
           )}
         </div>
-        {needsVerification ? (
+        {needsVerification && (
           <>
             <div className="flex items-center gap-2 rounded-lg border border-accent/30 bg-accent/5 p-3 text-xs text-text-muted">
               <ShieldCheck className="h-4 w-4 shrink-0 text-accent" />
@@ -206,9 +203,7 @@ export function VerifiedRankRequestCard({ onRankChange }: { onRankChange?: (rank
             </button>
             <p className="text-[11px] text-text-faint">หลักฐานจะถูกเก็บเป็นไฟล์ส่วนตัว เฉพาะผู้ดูแลที่มีสิทธิ์เท่านั้นที่เปิดดูได้</p>
           </>
-        ) : selectedRank ? (
-          <p className="text-xs text-text-faint">แรงค์ระดับนี้ไม่ต้องส่งภาพยืนยัน ระบบจะบันทึกทันทีเมื่อเลือก</p>
-        ) : null}
+        )}
       </div>
     </section>
   );
