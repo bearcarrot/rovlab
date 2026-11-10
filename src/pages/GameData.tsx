@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Library, Search } from "lucide-react";
+import { Library } from "lucide-react";
+import { SearchField } from "@/components/ui/search-field";
 import { getCatalogEnchantments, getCatalogItems, getCatalogRunes, getCatalogSpells, type CatalogEnchantment, type CatalogItem, type CatalogRune, type CatalogSpell, type EnchantmentTree } from "@/services/gameCatalog";
 import { useAsync } from "@/hooks/useAsync";
 import { usePersistedState } from "@/hooks/usePersistedState";
@@ -245,10 +246,13 @@ export function GameData() {
         ))}
       </div>
 
-      <div className="flex items-center gap-2 rounded-lg border border-border bg-bg-surface px-3 py-2.5">
-        <Search className="h-4 w-4 shrink-0 text-text-faint" />
-        <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาชื่อไทย / อังกฤษ..." aria-label="ค้นหาในคลังข้อมูลเกม" className="w-full bg-transparent text-base outline-none placeholder:text-text-faint sm:text-sm" />
-      </div>
+      <SearchField
+        value={q}
+        onChange={setQ}
+        placeholder="ค้นหาชื่อไทย / อังกฤษ..."
+        ariaLabel="ค้นหาในคลังข้อมูลเกม"
+        inputType="search"
+      />
 
       <div id={PANEL_ID} role="tabpanel" aria-labelledby={`gamedata-tab-${tab}`}>
         {tab === "items" && <ItemsTab q={nq} />}
