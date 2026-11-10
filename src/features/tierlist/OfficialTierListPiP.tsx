@@ -616,7 +616,41 @@ export function OfficialTierListPiP({
         missingIcons > 0
           ? ` · ไอคอนโหลดไม่ได้ ${missingIcons} รูป (แทนด้วยตัวย่อ): ${[...failuresRef.current.values()][0] ?? "unknown"}`
           : "";
-      setStatus(`พร้อมแล้ว (${mode}) แตะ “เปิด PiP” อีกครั้งเพื่อเปิดหน้าต่างลอย${iconNote}`);
+
+      // Try to enter PiP immediately after preparation. Browsers that require a
+      // fresh user activation may reject this async attempt; in that case keep
+      // the prepared video ready so one fallback tap can open it.
+      const supportsWebKitPiP =
+        typeof video.webkitSupportsPresentationMode === "function" &&
+        video.webkitSupportsPresentationMode("picture-in-picture");
+      if (supportsWebKitPiP && typeof video.webkitSetPresentationMode === "function") {
+        try {
+          video.webkitSetPresentationMode("picture-in-picture");
+          setStatus(`กำลังเปิดหน้าต่างลอย…${iconNote}`);
+          window.setTimeout(() => {
+            if (video.webkitPresentationMode === "picture-in-picture") {
+              enteredRef.current = true;
+              setActive(true);
+              setStatus(`เปิดหน้าต่าง PiP แล้ว${iconNote}`);
+            } else if (!enteredRef.current) {
+              setStatus(`พร้อมแล้ว (${mode}) แตะอีกครั้งเพื่อเปิดหน้าต่างลอย${iconNote}`);
+            }
+          }, 800);
+        } catch {
+          setStatus(`พร้อมแล้ว (${mode}) แตะอีกครั้งเพื่อเปิดหน้าต่างลอย${iconNote}`);
+        }
+      } else if (typeof video.requestPictureInPicture === "function") {
+        try {
+          await video.requestPictureInPicture();
+          enteredRef.current = true;
+          setActive(true);
+          setStatus(`เปิดหน้าต่าง PiP แล้ว${iconNote}`);
+        } catch {
+          setStatus(`พร้อมแล้ว (${mode}) แตะอีกครั้งเพื่อเปิดหน้าต่างลอย${iconNote}`);
+        }
+      } else {
+        setStatus(`พร้อมแล้ว (${mode}) แตะอีกครั้งเพื่อเปิดหน้าต่างลอย${iconNote}`);
+      }
     } catch (error) {
       const errorName = error instanceof DOMException ? error.name : "PiPError";
       const errorMessage = error instanceof Error ? error.message : String(error);
