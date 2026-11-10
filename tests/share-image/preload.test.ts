@@ -51,12 +51,14 @@ class FakeImage {
 Object.assign(globalThis, {
   Image: FakeImage,
   fetch: (url: string, init: FetchInit) => {
-    bump(fetchReq, url);
+    // Treat the cache-busting query as the same underlying asset in this mock; the real CDN sees a distinct cache key.
+    const key = url.replace(/([?&])__cors_retry=1$/, "").replace(/[?&]$/, "");
+    bump(fetchReq, key);
     fetchInits.push(init);
-    if (fetchMode.get(url) === "reload-ok" && init.cache === "reload") {
+    if (fetchMode.get(key) === "reload-ok" && init.cache === "reload") {
       return Promise.resolve({ ok: true, status: 200, blob: async () => ({}) });
     }
-    if ((fetchMode.get(url) ?? "reject") === "hang") {
+    if ((fetchMode.get(key) ?? "reject") === "hang") {
       return new Promise<never>((_, reject) =>
         init.signal?.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")))
       );
