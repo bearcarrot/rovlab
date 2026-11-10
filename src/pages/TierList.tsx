@@ -13,6 +13,7 @@ import { MyTierListWorkspace, type IncomingPreset } from "@/features/tierlist/My
 import { CommunityTierLists, type PresetLoad } from "@/features/tierlist/CommunityTierLists";
 import { editorHasUnsavedWork } from "@/features/tierlist/cloudTierList";
 import { LaneGrid, useLaneColumns } from "@/features/tierlist/LaneGrid";
+import { OfficialTierListPiP } from "@/features/tierlist/OfficialTierListPiP";
 import { buildCuratedLaneGrid, buildLaneGrid, toShareTiers, type GridRowIn } from "@/features/tierlist/laneGrid";
 import { ConfirmHost, confirmDialog } from "@/features/community/confirm";
 import { DraftOnboarding, useDraftOnboarding } from "@/features/draft/DraftOnboarding";
@@ -259,6 +260,14 @@ export function TierList() {
             <LaneFilterRow value={lane} onChange={setLane} />
             <TierFilterRow value={tier} onChange={setTier} />
           </div>
+
+          {!loading && grouped && totalShown > 0 && (
+            // ห่อด้วย div ธรรมดา: space-y-4 ของพาเรนต์รีเซ็ต margin-bottom ของลูกตรง ๆ เป็น 0 ทำให้การ์ด PiP ชิดปุ่มแชร์
+            // (แถวปุ่มแชร์อยู่ใน div.contents จึงไม่ได้รับ margin-top ของ space-y) margin ของการ์ดข้างในจึงต้องอยู่ในตัวห่อนี้
+            <div>
+              <OfficialTierListPiP grid={grid} columns={columns} patch={patchLabel} rankLabel={RANK_LABEL[rank]} />
+            </div>
+          )}
 
           {!loading && grouped && totalShown > 0 && (
             // display: contents = ไม่เปลี่ยนเลย์เอาต์ แค่ดักเหตุการณ์ที่ลอยขึ้นมาจากปุ่มแชร์เพื่อเริ่มโหลดไอคอน

@@ -5,15 +5,17 @@ import "./halloween.css";
 // เอฟเฟกต์ Halloween 2026: CSS + inline SVG ล้วน ไม่มี network/dependency ใหม่ ไม่ดักคลิก (pointer-events: none)
 // นอกช่วงวันที่ 31 ต.ค. 2026 (หรือปิดด้วย HALLOWEEN_ENABLED) คืน null = ไม่มี DOM/animation
 
+type EmberStyle = CSSProperties & { [key: `--${string}`]: string | number };
+
 // ลูกไฟ 6 ดวง: --x ตำแหน่งแนวนอน, --dx ระยะเลื่อนข้าง, --d ระยะเวลา, --w ดีเลย์ (ลบ = เริ่มกลางทาง), --s ขนาด
-const EMBERS: CSSProperties[] = [
+const EMBERS: EmberStyle[] = [
   { "--x": "8%", "--dx": "28px", "--d": "19s", "--w": "-4s", "--s": "4px" },
   { "--x": "72%", "--dx": "-34px", "--d": "23s", "--w": "-11s", "--s": "3px" },
   { "--x": "31%", "--dx": "-22px", "--d": "17s", "--w": "-8s", "--s": "5px" },
   { "--x": "55%", "--dx": "36px", "--d": "21s", "--w": "-15s", "--s": "3px" },
   { "--x": "90%", "--dx": "-26px", "--d": "25s", "--w": "-2s", "--s": "4px" },
   { "--x": "44%", "--dx": "20px", "--d": "20s", "--w": "-17s", "--s": "3px" },
-] as CSSProperties[];
+];
 
 // หยากไย่มุมบน (วาดที่มุมซ้ายบนของ viewBox; ฝั่งขวาใช้ CSS กลับด้าน)
 function Web({ className }: { className: string }) {

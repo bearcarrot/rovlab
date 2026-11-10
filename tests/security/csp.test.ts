@@ -49,8 +49,11 @@ test("frame-src allows only Google sign-in plus the two embed hosts, with no wil
   for (const token of frame) assert.ok(!token.includes("*") && token !== "https:" && token !== "http:" && token !== "data:", token);
 });
 
-test("media-src is exactly 'self' https: (direct video from any https host; no http:, data: or blob:)", () => {
-  assert.deepEqual(directive("media-src"), ["'self'", "https:"]);
+test("media-src allows direct https videos and the in-memory blob used by Safari PiP", () => {
+  assert.deepEqual(directive("media-src"), ["'self'", "blob:", "https:"]);
+  for (const token of directive("media-src")) {
+    assert.ok(token !== "http:" && token !== "data:" && !token.includes("*"), token);
+  }
 });
 
 test("the announcements change loosens nothing else", () => {

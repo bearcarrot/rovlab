@@ -19,6 +19,8 @@ import type { NotificationItem, NotificationType } from "@/types/community";
 
 type FilterKey = "all" | "unread" | NotificationType;
 
+const EMPTY_NOTIFICATIONS: NotificationItem[] = [];
+
 // สีป้ายประเภทใช้เฉพาะ token ของธีม (accent / rift / loss / win) ไม่ใช้สีนอกพาเลตต์
 const META: Record<NotificationType, { icon: LucideIcon; text: string; tone: string }> = {
   mention: { icon: AtSign, text: "แท็กคุณในความคิดเห็น", tone: "bg-accent text-accent-fg" },
@@ -56,7 +58,8 @@ export function Notifications() {
   const q = useAsync(() => (user ? listNotifications() : Promise.resolve<NotificationItem[]>([])), [user?.id]);
 
   // ซ่อนแถวที่ลบแล้วทันที (ไม่ต้อง refetch ทั้งรายการ ประหยัด request)
-  const items = useMemo(() => (q.data ?? []).filter((item) => !deletedIds.has(item.id)), [q.data, deletedIds]);
+  const notificationData = q.status === "success" ? q.data : EMPTY_NOTIFICATIONS;
+  const items = useMemo(() => notificationData.filter((item) => !deletedIds.has(item.id)), [notificationData, deletedIds]);
   const unreadCount = useMemo(() => items.filter((item) => !item.readAt).length, [items]);
   const visibleItems = useMemo(() => {
     if (filter === "unread") return items.filter((item) => !item.readAt);
