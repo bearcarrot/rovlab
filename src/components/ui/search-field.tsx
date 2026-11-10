@@ -8,11 +8,12 @@ type SearchFieldProps = {
   placeholder: string;
   ariaLabel: string;
   inputType?: "text" | "search";
+  autoComplete?: string;
   className?: string;
 };
 
 /** Shared search control for listing pages. Keeps height, icon, focus and clear action consistent. */
-export function SearchField({ value, onChange, placeholder, ariaLabel, inputType = "text", className }: SearchFieldProps) {
+export function SearchField({ value, onChange, placeholder, ariaLabel, inputType = "text", autoComplete, className }: SearchFieldProps) {
   return (
     <label className={cn(
       "flex h-11 min-w-0 items-center gap-2 rounded-lg border border-border bg-bg-surface px-3 transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20",
@@ -25,6 +26,7 @@ export function SearchField({ value, onChange, placeholder, ariaLabel, inputType
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         aria-label={ariaLabel}
+        autoComplete={autoComplete}
         className="h-auto min-w-0 flex-1 rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus:border-0 focus:ring-0 sm:text-sm"
       />
       {value.length > 0 && (
