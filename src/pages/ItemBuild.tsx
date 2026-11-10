@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Hammer, LogIn, Plus, Search } from "lucide-react";
+import { Hammer, LogIn, Plus } from "lucide-react";
+import { SearchField } from "@/components/ui/search-field";
 import { getHeroes } from "@/services/heroes";
 import { getBuildForHero, getBuildsForHero, getItems } from "@/services/items";
 import { buildSourceLabel, IN_GAME_TOP_SERVER_NOTE } from "@/features/build/provenance";
@@ -64,16 +65,13 @@ function HeroPicker({ heroes, value, onChange }: { heroes: HeroSummary[]; value:
       )}
       {showGrid && (
         <>
-          <div className="flex items-center gap-2 rounded-lg border border-border bg-bg-surface px-3 py-2.5 md:max-w-md">
-            <Search className="h-4 w-4 shrink-0 text-text-faint" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="ค้นหาชื่อฮีโร่"
-              aria-label="ค้นหาชื่อฮีโร่"
-              className="w-full bg-transparent text-base outline-none placeholder:text-text-faint sm:text-sm"
-            />
-          </div>
+          <SearchField
+            value={query}
+            onChange={setQuery}
+            placeholder="ค้นหาชื่อฮีโร่"
+            ariaLabel="ค้นหาชื่อฮีโร่"
+            className="md:max-w-md"
+          />
           <HeroFilterBar role={filters.role} lane={filters.lane} onRole={filters.setRole} onLane={filters.setLane} />
           {list.length === 0 ? (
             <p className="text-sm text-text-faint">ไม่พบฮีโร่ที่ตรงกับคำค้นหาหรือตัวกรอง</p>
