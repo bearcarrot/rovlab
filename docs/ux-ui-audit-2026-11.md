@@ -125,6 +125,21 @@ The source inventory confirms that the app previously had no shared Button, Inpu
 - SearchField: admin Combo, Community, Users, and Game Data lists now use the same clearable search control as the public listing pages.
 - Form action sizing: shared auth style tokens keep submit/secondary actions at a consistent 44px minimum height with focus and disabled states.
 
+### Filter control consistency rules
+
+Use one selection pattern consistently for the same kind of task, while choosing the pattern by option count and interaction:
+
+| Situation | Standard |
+|---|---|
+| 2–5 short, frequently switched options (e.g. lane, role, tier, sort) | Visible FilterChip row; single-select uses `aria-pressed`, active state uses the shared accent treatment |
+| 6+ options, long labels, or options that need more vertical space | Shared Select dropdown |
+| Searchable or hierarchical options | SearchField + list/combobox pattern, not a long chip row |
+| Multiple independent toggles where users benefit from seeing every active choice | FilterChip multi-select; show a clear/reset action when useful |
+| Tabs that change the page/content section | Keep semantic tabs; do not restyle them as filters just because they look like chips |
+| Actions such as publish, delete, save, or choose a hero | Button/action controls, never FilterChip |
+
+Avoid mixing dropdown and chip controls for equivalent filters on sibling pages. Do not force every page into chips: dense mobile layouts and long option sets should remain dropdowns. Preserve single-select versus multi-select semantics and the current filter query/state behavior.
+
 ### Remaining migration work
 
 - Remaining admin list and operational controls need targeted adoption only where the control is functionally equivalent; keep moderation actions, destructive confirmations, and import flows semantically distinct.
