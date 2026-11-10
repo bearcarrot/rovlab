@@ -117,15 +117,15 @@ The source inventory confirms that the app previously had no shared Button, Inpu
 
 - SearchField: Heroes, Counter Pick, Combo, Item Build, Game Data, Patch Notes, Stats, Admin Combos, Admin Community, Admin Users, and Admin Game Data.
 - FilterChip: hero role/lane/tier filters and Game Data catalog filters; existing feature-level imports continue to work through a compatibility re-export.
-- Button: Combo primary create action; semantic variants are available for staged adoption across the remaining pages.
-- Select: Contact topic selector and Admin Game Data editor fields.
-- Input: SearchField uses the shared Input primitive; Admin Game Data editor text fields also use Input.\n- No new dependencies, database queries, or Supabase behavior were added.
+- Button: Combo primary create action and Build Editor save action; semantic variants are available for staged adoption across the remaining pages.
+- Select: Contact topic selector, Guide Editor metadata/block fields, and Admin Game Data editor fields.
+- Input: SearchField uses the shared Input primitive; Guide Editor, Build Editor, and Admin Game Data editor text fields also use Input.\n- Auth pages and Contact retain their existing shared auth style tokens, now aligned to the same 44px control height and visible focus/disabled treatment.\n- No new dependencies, database queries, or Supabase behavior were added.
 
 ### Remaining migration work
 
 - Admin list search controls and admin form dropdowns still need to be moved to the shared primitives where their interaction matches.
-- Login/register/password, Guide Editor, Build Editor, and other form inputs still need a page-by-page comparison before migration; preserve their existing input types, autocomplete, validation, and mobile keyboard behavior.
-- Feature-specific action buttons (hero slots, card selection, dialogs, icon-only actions, destructive confirmations) should keep their semantics and only adopt shared variants/classes where equivalent. Do not globally restyle all `button` elements.
+- Login/register/password forms continue to use the shared auth style tokens; file inputs, checkboxes, textareas, and highly specialized editor controls remain native where their behavior differs. Preserve input types, autocomplete, validation, and mobile keyboard behavior.
+- Feature-specific action buttons (hero slots, card selection, dialogs, icon-only actions, destructive confirmations) should keep their semantics and only adopt shared variants/classes where equivalent. Do not globally restyle all `button` elements. Admin moderation, import, and account-operation controls remain a separate targeted pass because their actions and form semantics differ.
 - Filter selection should be consistent by task, not by blanket rule: short, frequently switched option sets remain visible as chips; long/searchable lists remain dropdowns. Multi-select and single-select must stay explicit.
 
 ## Findings and follow-up
