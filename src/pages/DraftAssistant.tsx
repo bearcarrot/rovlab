@@ -736,8 +736,8 @@ export function DraftAssistant() {
               teamLabel={TEAM_LABEL}
               onNew={() => void onNew()}
               madeBans={ds.game.mine.bans.length + ds.game.enemy.bans.length}
-              skipBan={skipRankBan}
-              onSkipBanChange={(skip) => setRankBanSkipped({ ...rankBanSkipped, [ds.gameNumber]: skip })}
+              banEnabled={!skipRankBan}
+              onBanEnabledChange={(enabled) => setRankBanSkipped({ ...rankBanSkipped, [ds.gameNumber]: !enabled })}
             />
             </>
           ) : (
