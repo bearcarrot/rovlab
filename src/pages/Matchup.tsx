@@ -66,7 +66,7 @@ function HeroGrid({ heroes, slot, current, exclude, onPick }: { heroes: HeroSumm
       ) : (
         // จำกัดความสูงให้เลื่อนในกรอบ เพื่อให้ช่องเลือกและตัวกรองยังอยู่ในสายตา หน้าไม่ยาวตามจำนวนฮีโร่
         <div className="max-h-[52vh] overflow-y-auto overscroll-contain pr-1">
-          <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10">
+          <div className="grid grid-cols-5 gap-2 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10">
             {list.map((h) => (
               <button
                 key={h.id}
