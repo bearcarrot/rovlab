@@ -51,7 +51,7 @@ const DELETE_NOTE: Record<Tab, string> = {
   build: "จะถูกลบถาวรจากบัญชีของเจ้าของด้วย (รวมถึงคะแนนถูกใจ/ไม่ถูกใจ) กู้คืนไม่ได้",
 };
 
-const ICON_BTN = "flex h-10 w-10 items-center justify-center rounded-lg border border-border text-text-muted hover:text-text disabled:opacity-60";
+const ICON_BTN = "h-9 w-9 p-0 rounded-lg border border-border text-text-muted hover:text-text disabled:opacity-60";
 
 interface Row {
   id: string;
@@ -272,8 +272,8 @@ function ModerationPanel({ tab }: { tab: Tab }) {
                       >
                         <ExternalLink className="h-4 w-4" />
                       </a>
-                      <Button type="button" aria-label={`ลบ ${NOUN[tab]}`} disabled={busyId === r.id} onClick={() => void remove(r)} className={`${ICON_BTN} hover:text-loss`}>
-                        <Trash2 className="h-5 w-5" />
+                      <Button size="icon" type="button" aria-label={`ลบ ${NOUN[tab]}`} disabled={busyId === r.id} onClick={() => void remove(r)} className={`${ICON_BTN} hover:text-loss`}>
+                        <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
                   </div>
