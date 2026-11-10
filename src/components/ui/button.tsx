@@ -11,7 +11,7 @@ const variants = {
   secondary: "border border-border bg-bg-raised text-text hover:border-accent/40",
   outline: "border border-border bg-transparent text-text-muted hover:border-accent/50 hover:text-text",
   ghost: "border border-transparent bg-transparent text-text-muted hover:bg-bg-raised hover:text-text",
-  destructive: "border border-danger/40 bg-danger/10 text-danger hover:bg-danger/15",
+  destructive: "border border-loss/40 bg-loss/10 text-loss-fg hover:bg-loss/15",
 };
 
 const sizes = {
