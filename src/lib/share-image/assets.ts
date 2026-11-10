@@ -113,12 +113,19 @@ async function viaFetch(
       note(url, `${tag}${e instanceof DOMException && e.name === "AbortError" ? "fetch-timeout" : "fetch-blocked"}`);
       return null;
     }
+    // อ่านเฉพาะ header ที่ browser อนุญาตให้ JavaScript อ่านได้
+    // Access-Control-Allow-Origin อาจไม่ถูก expose แม้ CORS ผ่านแล้ว จึงไม่ตีความ null ว่า server ไม่ส่ง header
+    const contentType = res.headers.get("content-type") ?? "unknown";
+    const allowOrigin = res.headers.get("access-control-allow-origin");
+    const headerSummary = `type=${res.type}, content-type=${contentType}, allow-origin=${allowOrigin ?? "not-readable"}`;
     if (!res.ok) {
-      note(url, `${tag}fetch-${res.status}`);
+      note(url, `${tag}fetch-${res.status}[${headerSummary}]`);
       return null;
     }
     try {
-      return await createImageBitmap(await res.blob());
+      const bitmap = await createImageBitmap(await res.blob());
+      note(url, `${tag}cors-ok[${headerSummary}]`);
+      return bitmap;
     } catch {
       note(url, `${tag}decode`);
       return null;
@@ -145,9 +152,10 @@ export async function loadImage(url: string, timeoutMs = DEFAULT_TIMEOUT): Promi
     failReason.delete(url);
     try {
       let img = (await viaImgElement(url, timeoutMs, markTimeout)) ?? (await viaFetch(url, timeoutMs, markTimeout));
-      // กู้แคชเสีย: ลองขอใหม่ข้ามแคชเบราว์เซอร์ 1 ครั้งต่อรูปต่อเซสชัน — ข้ามถ้าหมดเวลา (ไม่ใช่เรื่องแคช)
-      // หรือเซิร์ฟเวอร์ตอบ HTTP error มาแล้ว (ขอซ้ำก็ได้ผลเดิม)
-      if (!img && !state.timedOut && !bypassTried.has(url) && !/fetch-\d/.test(failReason.get(url) ?? "")) {
+      // ถ้า CORS ปกติไม่ผ่าน ให้ retry fetch(mode:"cors") โดยข้าม Browser Cache 1 ครั้งต่อรูปต่อเซสชัน
+      // เพื่อรับ response/header ล่าสุดจาก CDN ก่อนตัดสินใจใช้ placeholder
+      // retry แม้ได้ HTTP error รอบแรก เพราะ cache/CDN อาจส่ง response เก่าหรือผิดพลาดชั่วคราว
+      if (!img && !state.timedOut && !bypassTried.has(url)) {
         bypassTried.add(url);
         img = await viaFetch(url, timeoutMs, markTimeout, "reload");
       }
