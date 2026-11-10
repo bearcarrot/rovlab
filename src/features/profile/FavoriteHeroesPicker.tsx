@@ -42,7 +42,7 @@ export function FavoriteHeroesPicker({ value, onChange, heroes, max = 3 }: Props
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-5 gap-2">
         {Array.from({ length: max }).map((_, i) => {
           const h = selected[i];
           if (h) {
