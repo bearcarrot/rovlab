@@ -52,6 +52,8 @@ export interface NotificationItem {
   actorName: string | null;
   actorHandle: string;
   actorVerifiedCategory?: string | null;
+  /** null/undefined until the list_notifications RPC returns actor_avatar_url (migration 20261110) */
+  actorAvatarUrl?: string | null;
   commentId: string | null;
   heroSlug: string | null;
   createdAt: string;

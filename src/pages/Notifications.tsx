@@ -3,8 +3,9 @@ import { Link } from "react-router-dom";
 import { AtSign, Bell, CheckCheck, MessageCircle, ThumbsUp, UserPlus, Users, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useNotifications } from "@/features/notifications/NotificationsContext";
+import { SwipeToDeleteRow } from "@/features/notifications/SwipeToDeleteRow";
 import { useAsync } from "@/hooks/useAsync";
-import { listNotifications, markNotificationRead } from "@/services/community";
+import { deleteNotification, listNotifications, markNotificationRead } from "@/services/community";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { Skeleton } from "@/components/layout/Skeleton";
@@ -49,15 +50,18 @@ export function Notifications() {
   const { refresh, markAllRead } = useNotifications();
   const toast = useToast();
   const [filter, setFilter] = useState<FilterKey>("all");
+  const [openId, setOpenId] = useState<string | null>(null); // แถวที่ปัดเปิดปุ่มลบอยู่ (เปิดได้ทีละแถว)
+  const [deletedIds, setDeletedIds] = useState<ReadonlySet<string>>(() => new Set());
   const q = useAsync(() => (user ? listNotifications() : Promise.resolve<NotificationItem[]>([])), [user?.id]);
 
-  const unreadCount = useMemo(() => q.data?.filter((item) => !item.readAt).length ?? 0, [q.data]);
+  // ซ่อนแถวที่ลบแล้วทันที (ไม่ต้อง refetch ทั้งรายการ ประหยัด request)
+  const items = useMemo(() => (q.data ?? []).filter((item) => !deletedIds.has(item.id)), [q.data, deletedIds]);
+  const unreadCount = useMemo(() => items.filter((item) => !item.readAt).length, [items]);
   const visibleItems = useMemo(() => {
-    const items = q.data ?? [];
     if (filter === "unread") return items.filter((item) => !item.readAt);
     if (filter === "all") return items;
     return items.filter((item) => item.type === filter);
-  }, [filter, q.data]);
+  }, [filter, items]);
 
   // แบ่งกลุ่มแบบ Facebook: ใหม่ (ยังไม่อ่าน) → วันนี้ → ก่อนหน้านี้
   const sections = useMemo(
@@ -89,52 +93,78 @@ export function Notifications() {
     }
   }
 
+  async function handleDelete(n: NotificationItem) {
+    setOpenId(null);
+    setDeletedIds((prev) => new Set(prev).add(n.id));
+    try {
+      await deleteNotification(n.id);
+    } catch {
+      // ลบไม่สำเร็จ → คืนแถวกลับมา
+      setDeletedIds((prev) => {
+        const next = new Set(prev);
+        next.delete(n.id);
+        return next;
+      });
+      toast.error("ลบการแจ้งเตือนไม่สำเร็จ");
+      return;
+    }
+    if (!n.readAt) void refresh(); // อัปเดตตัวเลขบนกระดิ่ง
+  }
+
   function renderItem(n: NotificationItem) {
     const { icon: Icon, text, tone } = META[n.type];
     const who = n.actorName?.trim() || n.actorHandle;
     const unread = !n.readAt;
     return (
       <li key={n.id}>
-        <Link
-          to={hrefFor(n)}
-          onClick={() => void handleOpenNotification(n)}
-          className={cn(
-            "group flex min-h-[72px] items-center gap-3 px-3 py-3 transition-colors sm:px-4",
-            "hover:bg-bg-raised/60 active:bg-bg-raised focus-visible:bg-bg-raised/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/60",
-            unread && "bg-accent/[0.06]"
-          )}
+        <SwipeToDeleteRow
+          open={openId === n.id}
+          onOpenChange={(o) => setOpenId(o ? n.id : null)}
+          onDelete={() => void handleDelete(n)}
+          label="ลบ"
         >
-          <span className="relative shrink-0">
-            <UserAvatar name={who} className="h-12 w-12 text-base ring-1 ring-border" />
-            <span
-              className={cn(
-                "absolute -bottom-0.5 -right-0.5 flex h-[22px] w-[22px] items-center justify-center rounded-full border-2 border-bg-surface",
-                tone
-              )}
-            >
-              <Icon className="h-3 w-3" strokeWidth={2.4} />
+          <Link
+            to={hrefFor(n)}
+            draggable={false}
+            onClick={() => void handleOpenNotification(n)}
+            className={cn(
+              "flex min-h-[72px] items-center gap-3 px-3 py-3 transition-colors sm:px-4 sm:pr-14",
+              "hover:bg-bg-raised/60 active:bg-bg-raised focus-visible:bg-bg-raised/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/60",
+              unread && "bg-accent/[0.06]"
+            )}
+          >
+            <span className="relative shrink-0">
+              <UserAvatar name={who} url={n.actorAvatarUrl} className="h-12 w-12 text-base ring-1 ring-border" />
+              <span
+                className={cn(
+                  "absolute -bottom-0.5 -right-0.5 flex h-[22px] w-[22px] items-center justify-center rounded-full border-2 border-bg-surface",
+                  tone
+                )}
+              >
+                <Icon className="h-3 w-3" strokeWidth={2.4} />
+              </span>
             </span>
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm leading-5">
-              <span className="inline-flex max-w-full items-center gap-1 align-middle">
-                <span className={cn("truncate", unread ? "font-semibold text-text" : "font-medium text-text/90")}>{who}</span>
-                <VerifiedBadge category={n.actorVerifiedCategory} />
-              </span>{" "}
-              <span className={unread ? "text-text/90" : "text-text-muted"}>{text}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm leading-5">
+                <span className="inline-flex max-w-full items-center gap-1 align-middle">
+                  <span className={cn("truncate", unread ? "font-semibold text-text" : "font-medium text-text/90")}>{who}</span>
+                  <VerifiedBadge category={n.actorVerifiedCategory} />
+                </span>{" "}
+                <span className={unread ? "text-text/90" : "text-text-muted"}>{text}</span>
+              </span>
+              <span className={cn("mt-0.5 block text-xs", unread ? "font-medium text-accent" : "text-text-faint")}>
+                {timeAgo(n.createdAt)}
+              </span>
             </span>
-            <span className={cn("mt-0.5 block text-xs", unread ? "font-medium text-accent" : "text-text-faint")}>
-              {timeAgo(n.createdAt)}
-            </span>
-          </span>
-          {unread ? (
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent">
-              <span className="sr-only">ยังไม่อ่าน</span>
-            </span>
-          ) : (
-            <span className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
-          )}
-        </Link>
+            {unread ? (
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent">
+                <span className="sr-only">ยังไม่อ่าน</span>
+              </span>
+            ) : (
+              <span className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
+            )}
+          </Link>
+        </SwipeToDeleteRow>
       </li>
     );
   }
@@ -176,7 +206,10 @@ export function Notifications() {
               key={item.id}
               type="button"
               aria-pressed={active}
-              onClick={() => setFilter(item.id)}
+              onClick={() => {
+                setFilter(item.id);
+                setOpenId(null);
+              }}
               className={cn(
                 "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors",
                 active
@@ -224,14 +257,14 @@ export function Notifications() {
         </div>
       )}
 
-      {q.status === "success" && q.data.length > 0 && visibleItems.length === 0 && (
+      {q.status === "success" && items.length > 0 && visibleItems.length === 0 && (
         <EmptyState
           icon={Bell}
           title={filter === "unread" ? "อ่านครบทุกรายการแล้ว" : "ไม่พบการแจ้งเตือนประเภทนี้"}
           description={filter === "unread" ? "ไม่มีการแจ้งเตือนที่ยังไม่อ่าน" : "ลองเลือกตัวกรองประเภทอื่น"}
         />
       )}
-      {q.status === "success" && q.data.length === 0 && (
+      {q.status === "success" && items.length === 0 && (
         <EmptyState icon={Bell} title="ยังไม่มีการแจ้งเตือน" description="เมื่อมีคนแท็ก ตอบกลับ ถูกใจ หรือติดตามคุณ การแจ้งเตือนจะแสดงที่นี่" />
       )}
     </div>
