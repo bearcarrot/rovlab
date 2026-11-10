@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { FilterChip as Chip } from "@/components/ui/filter-chip";
 import { getFilterIcons, sortByOrder, type FilterIcons } from "@/services/filterIcons";
 import type { HeroLane, HeroRole, Tier } from "@/types/hero";
 
@@ -53,7 +54,6 @@ export function useFilterLabels() {
 }
 
 export { FilterChip as Chip } from "@/components/ui/filter-chip";
-import { FilterChip as Chip } from "@/components/ui/filter-chip";
 
 export function RoleFilterRow({ value, onChange }: { value: HeroRole | null; onChange: (v: HeroRole | null) => void }) {
   const icons = useFilterIcons();
