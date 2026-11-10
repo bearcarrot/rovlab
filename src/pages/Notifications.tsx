@@ -22,7 +22,7 @@ type FilterKey = "all" | "unread" | NotificationType;
 // สีป้ายประเภทใช้เฉพาะ token ของธีม (accent / rift / loss / win) ไม่ใช้สีนอกพาเลตต์
 const META: Record<NotificationType, { icon: LucideIcon; text: string; tone: string }> = {
   mention: { icon: AtSign, text: "แท็กคุณในความคิดเห็น", tone: "bg-accent text-accent-fg" },
-  reply: { icon: MessageCircle, text: "ตอบกลับความคิดเห็นของคุณ", tone: "bg-win text-bg" },
+  reply: { icon: MessageCircle, text: "ตอบกลับความคิดเห็นของคุณ", tone: "bg-win text-white" },
   like: { icon: ThumbsUp, text: "ถูกใจความคิดเห็นของคุณ", tone: "bg-loss text-white" },
   follow: { icon: UserPlus, text: "เริ่มติดตามคุณ", tone: "bg-rift text-white" },
 };
