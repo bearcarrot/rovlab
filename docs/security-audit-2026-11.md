@@ -119,12 +119,12 @@ The initial audit run identified seven advisories. The PR now updates the
 affected direct dependencies to patched compatible release lines:
 
 - `vite` → `^6.4.5` (patched Vite 6 line; avoids a Vite 8 major migration).
-- `react-router-dom` → `^6.30.6` (patched React Router 6 line; preserves
-  Declarative Mode / BrowserRouter usage).
-- `@vercel/og` → `^1.0.3` (patched Satori dependency line; the existing
-  ImageResponse API is retained).
-- `postcss-selector-parser` is expected to resolve to its patched compatible
-  release through the existing dependency graph.
+- `react-router-dom` → `^7.18.5` (patched release; the app uses Declarative
+  Mode / BrowserRouter APIs, which remain supported).
+- `@vercel/og` → `1.0.1` (the npm audit remediation target; existing
+  ImageResponse API usage is retained).
+- npm overrides pin `satori` to `0.33.5`, `fflate` to `0.7.5`, and
+  `postcss-selector-parser` to `6.1.5` to resolve the affected transitive ranges.
 
 The CI audit is the final source of truth for the resolved transitive versions.
 Do not treat this remediation as complete until the new npm audit run reports
