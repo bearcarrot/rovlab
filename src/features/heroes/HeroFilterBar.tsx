@@ -6,7 +6,7 @@ import { usePersistedState } from "@/hooks/usePersistedState";
 import { LaneFilterRow, PhaseFilterRow, RoleFilterRow } from "./HeroFilters";
 
 /**
- * state + predicate สำหรับกรองรายชื่อฮีโร่ตามตำแหน่ง (role) และเลน — ฮีโร่ที่ไปได้หลายตำแหน่ง/เลนจะขึ้นในทุกตัวกรองที่ตรง
+ * state + predicate สำหรับกรองรายชื่อฮีโร่ตามตำแหน่ง (role), เลน และช่วงเกมที่แข็งที่สุด — ฮีโร่ที่ไปได้หลายตำแหน่ง/เลนจะขึ้นในทุกตัวกรองที่ตรง
  * ค่าที่เลือกถูกจำไว้ต่อหน้า (ตาม path) เพื่อให้รอดตอนสลับแรงก์ (หน้า remount) และตอนรีเฟรช
  * หน้าที่มีตัวกรองหลายชุด (เช่น Matchup ฝั่งเรา/ศัตรู) ส่ง scope ต่างกันเพื่อให้จำแยกกัน
  */
