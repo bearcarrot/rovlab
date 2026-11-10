@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0b0e">
+  <title>RoV LAB — Tier List PiP PoC</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, sans-serif; background: #0a0b0e; color: #e8eaf0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; padding: 24px; background: radial-gradient(circle at 20% 0%, #1c2637 0, #0a0b0e 48%); }
+    main { width: min(760px, 100%); margin: 0 auto; }
+    h1 { margin: 0 0 8px; font-size: clamp(22px, 4vw, 32px); }
+    p { color: #a7adba; line-height: 1.55; }
+    .panel { padding: 20px; border: 1px solid #292e38; border-radius: 16px; background: #14161b; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+    button { border: 1px solid #343b49; border-radius: 10px; padding: 10px 14px; color: #e8eaf0; background: #1c1f26; font: inherit; cursor: pointer; }
+    button[aria-pressed="true"] { border-color: #4c8dff; background: #172b49; }
+    button.primary { background: #4c8dff; border-color: #4c8dff; color: white; font-weight: 650; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    video { display: block; width: 100%; aspect-ratio: 16 / 9; margin-top: 14px; border-radius: 12px; background: #090a0d; }
+    .status { min-height: 24px; color: #d5a84b; font-size: 14px; }
+    .note { font-size: 13px; color: #858d9c; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Official Tier List — PiP technical demo</h1>
+  <p>Isolated browser capability test. This page uses sample data only and is not connected to the production Tier List or database.</p>
+  <section class="panel">
+    <strong>Select lane</strong>
+    <div class="controls" id="lanes" aria-label="Select lane">
+      <button type="button" data-lane="Abyssal" aria-pressed="true">Abyssal</button>
+      <button type="button" data-lane="Jungle" aria-pressed="false">Jungle</button>
+      <button type="button" data-lane="Mid" aria-pressed="false">Mid</button>
+      <button type="button" data-lane="DS" aria-pressed="false">DS</button>
+      <button type="button" data-lane="Roam" aria-pressed="false">Roam</button>
+    </div>
+    <div class="controls">
+      <button class="primary" id="start">Start video PiP</button>
+      <button id="stop" disabled>Stop stream</button>
+    </div>
+    <div class="status" id="status" role="status" aria-live="polite">Checking browser support…</div>
+    <video id="preview" muted playsinline autoplay controls></video>
+    <p class="note">Keep this page open while testing. PiP availability depends on browser, OS version, and whether the page is opened in a browser tab or installed PWA.</p>
+  </section>
+</main>
+<script>
+(() => {
+  const canvas = document.createElement('canvas');
+  canvas.width = 960;
+  canvas.height = 540;
+  const ctx = canvas.getContext('2d');
+  const video = document.getElementById('preview');
+  const status = document.getElementById('status');
+  const startButton = document.getElementById('start');
+  const stopButton = document.getElementById('stop');
+  const laneButtons = [...document.querySelectorAll('[data-lane]')];
+  const sample = {
+    Abyssal: [['S+', 'Violet', 'Elsu'], ['S', 'Hayate', 'Stuart'], ['A', 'Yorn', 'Tel’Annas']],
+    Jungle: [['S+', 'Keera', 'Nakroth'], ['S', 'Paine', 'Aoi'], ['A', 'Butterfly', 'Zill']],
+    Mid: [['S+', 'Liliana', 'Iggy'], ['S', 'Krixi', 'Lorion'], ['A', 'Ignis', 'Raz']],
+    DS: [['S+', 'Florentino', 'Superman'], ['S', 'Maloch', 'Omen'], ['A', 'Marja', 'Veres']],
+    Roam: [['S+', 'Aya', 'Zip'], ['S', 'Thane', 'Annette'], ['A', 'Toro', 'Baldum']]
+  };
+  let lane = 'Abyssal';
+  let stream = null;
+  let frameId = 0;
+
+  function draw() {
+    ctx.fillStyle = '#0a0b0e'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#14161b'; ctx.fillRect(24, 24, 912, 492);
+    ctx.fillStyle = '#e8a33d'; ctx.font = '700 24px system-ui'; ctx.fillText('RoV LAB', 52, 66);
+    ctx.fillStyle = '#e8eaf0'; ctx.font = '700 30px system-ui'; ctx.fillText('OFFICIAL TIER LIST', 52, 112);
+    ctx.fillStyle = '#8d96a5'; ctx.font = '16px system-ui'; ctx.fillText('SAMPLE DATA  •  PATCH PREVIEW  •  ' + lane.toUpperCase(), 52, 142);
+    const rows = sample[lane];
+    rows.forEach((row, index) => {
+      const y = 174 + index * 105;
+      ctx.fillStyle = ['#332b1b', '#202a39', '#22252c'][index];
+      ctx.fillRect(48, y, 864, 88);
+      ctx.fillStyle = ['#e8a33d', '#8fb8ff', '#aab2c0'][index];
+      ctx.font = '700 26px system-ui'; ctx.fillText(row[0], 68, y + 54);
+      row.slice(1).forEach((hero, i) => {
+        const x = 190 + i * 220;
+        ctx.fillStyle = '#303744'; ctx.beginPath(); ctx.roundRect(x, y + 12, 64, 64, 14); ctx.fill();
+        ctx.fillStyle = '#e8eaf0'; ctx.font = '700 17px system-ui'; ctx.textAlign = 'center'; ctx.fillText(hero.slice(0, 2).toUpperCase(), x + 32, y + 50);
+        ctx.fillStyle = '#c8ced8'; ctx.font = '14px system-ui'; ctx.fillText(hero, x + 98, y + 39); ctx.textAlign = 'left';
+      });
+    });
+    ctx.fillStyle = '#747d8c'; ctx.font = '14px system-ui'; ctx.fillText('Better Tools, Better Wins', 52, 493);
+  }
+  function setLane(next) {
+    lane = next;
+    laneButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.lane === lane)));
+    draw();
+  }
+  function cleanup() {
+    if (frameId) cancelAnimationFrame(frameId);
+    frameId = 0;
+    if (stream) stream.getTracks().forEach(track => track.stop());
+    stream = null;
+    video.pause();
+    video.srcObject = null;
+    stopButton.disabled = true;
+    startButton.disabled = false;
+  }
+  function tick() {
+    draw();
+    frameId = requestAnimationFrame(tick);
+  }
+  laneButtons.forEach(button => button.addEventListener('click', () => setLane(button.dataset.lane)));
+  startButton.addEventListener('click', async () => {
+    if (!canvas.captureStream || !document.pictureInPictureEnabled || !video.requestPictureInPicture) {
+      status.textContent = 'This browser does not expose the required Canvas capture + video PiP APIs.';
+      return;
+    }
+    try {
+      cleanup();
+      draw();
+      stream = canvas.captureStream(1);
+      video.srcObject = stream;
+      video.muted = true;
+      await video.play();
+      await video.requestPictureInPicture();
+      startButton.disabled = true;
+      stopButton.disabled = false;
+      status.textContent = 'PiP started. Switch apps to test whether the floating video remains visible.';
+    } catch (error) {
+      cleanup();
+      status.textContent = 'Could not start PiP: ' + (error && error.message ? error.message : 'unsupported or blocked by browser');
+    }
+  });
+  stopButton.addEventListener('click', async () => {
+    try { if (document.pictureInPictureElement) await document.exitPictureInPicture(); } catch (_) {}
+    cleanup();
+    status.textContent = 'Stream stopped and tracks released.';
+  });
+  video.addEventListener('leavepictureinpicture', () => {
+    cleanup();
+    status.textContent = 'PiP closed. Stream stopped and tracks released.';
+  });
+  draw();
+  status.textContent = 'Canvas capture: ' + (typeof canvas.captureStream === 'function' ? 'available' : 'unavailable') +
+    ' · Video PiP: ' + (document.pictureInPictureEnabled && video.requestPictureInPicture ? 'available' : 'unavailable');
+})();
+</script>
+</body>
+</html>
