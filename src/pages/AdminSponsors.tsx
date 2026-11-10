@@ -459,6 +459,7 @@ export function AdminSponsors() {
         </div>
         <div className="flex items-center gap-2">
           <Button
+            size="icon"
             type="button"
             onClick={listQ.refetch}
             aria-label="รีเฟรช"
