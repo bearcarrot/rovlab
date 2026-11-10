@@ -31,3 +31,11 @@ The deployed legacy function `make-server-b2992ca8` is present in the Supabase
 project but its source is not tracked under `supabase/functions/` in this
 repository. It is intentionally not modified by this PR. Bring its source
 under version control and audit it before changing its CORS behavior.
+
+## Vercel metadata routes
+
+The share and hero metadata routes now fetch the HTML template from the fixed
+`SITE` origin (`https://rovlab.app`) rather than deriving an upstream URL
+from the incoming request origin/Host header. This removes a potential
+host-controlled server-side request forgery path. The metadata handlers accept
+GET/HEAD only; share-image generation accepts GET only.
