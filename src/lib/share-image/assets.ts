@@ -88,7 +88,8 @@ async function viaFetch(
   timeoutMs: number,
   onTimeout: () => void,
   cache?: RequestCache,
-  cacheBust = false
+  cacheBust = false,
+  onHttpError?: () => void
 ): Promise<ImageBitmap | null> {
   const tag = cache ? "bypass-" : "";
   if (typeof fetch === "undefined" || typeof createImageBitmap === "undefined") {
@@ -125,6 +126,7 @@ async function viaFetch(
     const allowOrigin = res.headers.get("access-control-allow-origin");
     const headerSummary = `type=${res.type}, content-type=${contentType}, allow-origin=${allowOrigin ?? "not-readable"}`;
     if (!res.ok) {
+      onHttpError?.();
       note(url, `${tag}fetch-${res.status}[${headerSummary}]`);
       return null;
     }
@@ -151,18 +153,22 @@ export async function loadImage(url: string, timeoutMs = DEFAULT_TIMEOUT): Promi
 
   const job = (async () => {
     const guard = timeoutAfter(timeoutMs * 2, null);
-    const state = { timedOut: false };
+    const state = { timedOut: false, serverReturnedHttpError: false };
     const markTimeout = () => {
       state.timedOut = true;
     };
     failReason.delete(url);
     try {
-      let img = (await viaImgElement(url, timeoutMs, markTimeout)) ?? (await viaFetch(url, timeoutMs, markTimeout));
+      let img =
+        (await viaImgElement(url, timeoutMs, markTimeout)) ??
+        (await viaFetch(url, timeoutMs, markTimeout, undefined, false, () => {
+          state.serverReturnedHttpError = true;
+        }));
       // ถ้า CORS ปกติไม่ผ่าน ให้ retry fetch(mode:"cors") โดยข้าม Browser Cache 1 ครั้งต่อรูปต่อเซสชัน
       // เพื่อรับ response/header ล่าสุดจาก CDN ก่อนตัดสินใจใช้ placeholder
       // cache:"reload" ข้ามได้เฉพาะ Browser Cache; เพิ่ม query param เพื่อสร้าง CDN cache key ใหม่ด้วย
       // ทำเพียงครั้งเดียวต่อ URL ต่อ session และไม่เปลี่ยน URL ต้นฉบับที่เก็บใน cache
-      if (!img && !state.timedOut && !bypassTried.has(url)) {
+      if (!img && !state.timedOut && !state.serverReturnedHttpError && !bypassTried.has(url)) {
         bypassTried.add(url);
         img = await viaFetch(url, timeoutMs, markTimeout, "reload", true);
       }
