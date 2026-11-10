@@ -304,15 +304,28 @@ export function OfficialTierListPiP({
       streamRef.current = stream;
       video.srcObject = stream;
       video.muted = true;
-      await video.play();
 
+      // Safari's prefixed API must be invoked in the original tap handler.
+      // Awaiting play() first can consume transient user activation. Switching
+      // presentation mode may reject play() with AbortError; that is expected
+      // only when Safari actually entered PiP.
+      const playPromise = video.play();
       const supportsWebKitPiP =
         typeof video.webkitSupportsPresentationMode === "function" &&
         video.webkitSupportsPresentationMode("picture-in-picture");
       if (supportsWebKitPiP && typeof video.webkitSetPresentationMode === "function") {
         video.webkitSetPresentationMode("picture-in-picture");
+        try {
+          await playPromise;
+        } catch (playError) {
+          if (video.webkitPresentationMode !== "picture-in-picture") throw playError;
+        }
+        if (video.webkitPresentationMode !== "picture-in-picture") {
+          throw new Error("Safari did not enter picture-in-picture mode");
+        }
       } else if (typeof video.requestPictureInPicture === "function") {
         await video.requestPictureInPicture();
+        await playPromise;
       } else {
         throw new Error("PiP API is unavailable");
       }
