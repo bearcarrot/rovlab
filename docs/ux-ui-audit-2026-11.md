@@ -33,11 +33,63 @@ The route table in `src/App.tsx` contains 40 route entries and 37 lazy page expo
 5. Disabled pulse animation for reduced-motion users.
 6. Aligned the browser theme-color with the actual RoV LAB background token.
 
+## Controls and filter design-system standard
+
+The goal is consistent visual language and interaction—not forcing every page to use the same control type. Choose the control based on the number of options, available space, and whether users need to compare options at a glance.
+
+### Shared visual rules
+
+- Use the existing dark theme tokens; do not introduce page-specific near-duplicate colors, gradients, shadows, radii, or border treatments for common controls.
+- Align control heights within the same control group. Use a 44px minimum interactive target on touch-first controls; compact desktop density must not make mobile targets difficult to tap.
+- Keep typography, icon sizing, horizontal padding, corner radius, border, focus ring, disabled state, and selected state consistent across pages.
+- Provide visible focus, clear selected/active state, disabled state, and readable contrast. Do not communicate selection by color alone.
+- Keep labels and placeholder language consistent and concise. Avoid using placeholder text as the only accessible label.
+- Preserve existing business logic, URL/query state, keyboard behavior, and responsive layout when consolidating components.
+
+### Button
+
+- Establish a small shared set of semantic variants: primary (main action), secondary (supporting action), outline/neutral, and destructive.
+- Standardize height, horizontal padding, icon-to-label gap, radius, font weight, focus ring, hover/pressed/disabled/loading states.
+- One visually dominant primary action per local action group. Do not recolor every button as primary.
+- Icon-only buttons require an accessible name and a sufficiently large touch target.
+
+### Search
+
+- Use one consistent search-field pattern: leading search icon, predictable input height, shared border/surface/focus treatment, and a clear action when a query is present.
+- Search should not be visually confused with a select/dropdown. Search placeholder describes what is searchable.
+- Keep debounce, submit behavior, and query persistence specific to the feature unless they are already shared; visual standardization must not silently change request volume or data behavior.
+
+### Input and Textarea
+
+- Standardize label placement, control height, padding, border, background, placeholder, focus, error, disabled, and helper-text styles.
+- Validation message placement and spacing should be consistent. Errors must be textually identifiable, not only red borders.
+- Use the correct input type and preserve native mobile keyboard behavior.
+- Textarea height may vary by task, but its typography, border, focus, and validation language should match Input.
+
+### Dropdown / Select versus Filter Chips
+
+- **Use filter chips** for a small set of short, frequently compared choices that should remain visible (usually 2–5 options), such as sort modes or a small number of category/status filters. They support quick scanning and one-tap switching.
+- **Use a dropdown/select** for longer option lists, infrequently changed settings, or filters where showing every option would create clutter (typically 6+ options, long labels, or constrained mobile layouts).
+- For multi-select filters, use chips when the selected values should remain visible and the set is small; use a searchable multi-select/dropdown when the option set is large.
+- Do not mix chips and dropdowns for the same kind of filter solely because different pages were implemented by different developers. Similar tasks with similar option counts should use the same pattern.
+- Keep selected styling, option spacing, checkmarks, clear/reset behavior, and labels consistent. The control must make it clear whether it is single-select or multi-select.
+- On mobile, prevent filter rows from wrapping into confusing fragments. Use horizontal scrolling or a deliberate compact layout where appropriate; do not hide active filters without an accessible way to inspect or clear them.
+- Do not replace a chip group with a dropdown (or vice versa) without checking option count, frequency of use, screen width, accessibility, and existing interaction semantics.
+
+### Filter behavior
+
+- Keep filter placement and order predictable within each feature family: search first when present, then primary filters, then sort/order controls.
+- Make active filters visually apparent and provide a clear-all action when multiple filters can be active.
+- Preserve filter state when navigating or changing sort only where the current page already promises that behavior; do not add persistence or URL state as an incidental part of a styling pass.
+- Empty results should explain that filters produced no matches and offer a clear path to reset them.
+
 ## Findings and follow-up
 
 - Most feature page titles already use the same display font, 20px scale, and semibold weight. Home, Patch Notes, and detail/editor contexts have deliberate hierarchy variations; do not flatten these into one template.
 - Main content width is standardized at the shell level, while selected pages use narrower inner widths for forms, feeds, notifications, and editing workflows.
 - Many feature-specific cards and controls are composed inline with Tailwind classes. Continue consolidating only when patterns are truly equivalent; avoid a broad class replacement that changes interaction or feature-specific information density.
+- The next controls-audit pass must inventory Button, Search, Input, Textarea, Dropdown/Select, Tabs, and filter-chip usage page-by-page. Record each occurrence, current interaction (single/multi-select, clear/reset, searchable), and responsive behavior before changing implementation.
+- Consolidate equivalent patterns into shared primitives only after the inventory. Do not create a new component library or add dependencies when existing components and Tailwind utilities can meet the standard.
 - The source audit does not prove visual parity across actual iOS Safari, Android Chrome, installed PWA, tablet, and desktop. Those require runtime screenshots and interaction checks. No production deployment or data-layer change is part of this audit.
 
 ## Manual visual QA checklist
@@ -47,4 +99,5 @@ The route table in `src/App.tsx` contains 40 route entries and 37 lazy page expo
 - [ ] Tablet: navigation transition, grid density, form widths.
 - [ ] Desktop: sidebar, content max width, hover/focus states, dense tables and cards.
 - [ ] Loading, empty, error, and retry states on representative pages from each feature family.
+- [ ] Button, Search, Input, Textarea, Dropdown/Select, and filter-chip consistency across representative feature families.
 - [ ] Keyboard-only navigation and reduced-motion behavior.
