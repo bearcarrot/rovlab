@@ -301,43 +301,61 @@ export function OfficialTierListPiP({
   // Record a short in-memory clip of the current canvas (never uploaded or persisted).
   // The 1px corner toggle between two near-identical colours forces the canvas to emit
   // frames even though the picture itself is static.
-  const recordSnapshot = useCallback(async (): Promise<Blob> => {
+  // Each step is tagged (via `step`) so a failure on a physical device says where it happened.
+  const recordSnapshot = useCallback(async (step: { current: string }): Promise<Blob> => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
+    step.current = "recorder-check";
     if (!canvas || !ctx || typeof MediaRecorder === "undefined") {
       throw new Error("MediaRecorder is unavailable");
     }
     const mimeType = RECORD_MIME_CANDIDATES.find((type) => MediaRecorder.isTypeSupported(type));
+    step.current = `captureStream(mime=${mimeType ?? "default"})`;
     const stream = canvas.captureStream(10);
-    const recorder = new MediaRecorder(stream, {
-      ...(mimeType ? { mimeType } : {}),
-      videoBitsPerSecond: 1_500_000,
-    });
-    const chunks: Blob[] = [];
-    recorder.ondataavailable = (event) => {
-      if (event.data.size > 0) chunks.push(event.data);
-    };
-    const done = new Promise<Blob>((resolve, reject) => {
-      recorder.onerror = () => reject(new Error("MediaRecorder failed"));
-      recorder.onstop = () => resolve(new Blob(chunks, { type: recorder.mimeType || mimeType || "video/mp4" }));
-    });
+    try {
+      step.current = `new MediaRecorder(mime=${mimeType ?? "default"})`;
+      let recorder: MediaRecorder;
+      try {
+        recorder = new MediaRecorder(stream, {
+          ...(mimeType ? { mimeType } : {}),
+          videoBitsPerSecond: 1_500_000,
+        });
+      } catch {
+        // Some Safari versions reject the options bag; retry with the browser default.
+        recorder = new MediaRecorder(stream);
+      }
+      const chunks: Blob[] = [];
+      recorder.ondataavailable = (event) => {
+        if (event.data.size > 0) chunks.push(event.data);
+      };
+      const done = new Promise<void>((resolve, reject) => {
+        recorder.onerror = () => reject(new Error("MediaRecorder error event"));
+        recorder.onstop = () => resolve();
+      });
 
-    draw();
-    recorder.start();
-    let flip = false;
-    const timer = window.setInterval(() => {
-      flip = !flip;
-      ctx.fillStyle = flip ? "#0A0B0E" : "#0A0B0F";
-      ctx.fillRect(0, 0, 1, 1);
-    }, 100);
-    try {
-      await new Promise<void>((resolve) => window.setTimeout(resolve, RECORD_MS));
-    } finally {
-      window.clearInterval(timer);
-      if (recorder.state !== "inactive") recorder.stop();
-    }
-    try {
-      return await done;
+      step.current = "recorder.start";
+      draw();
+      recorder.start(250);
+      let flip = false;
+      const timer = window.setInterval(() => {
+        flip = !flip;
+        ctx.fillStyle = flip ? "#0A0B0E" : "#0A0B0F";
+        ctx.fillRect(0, 0, 1, 1);
+      }, 100);
+      step.current = "recording";
+      try {
+        await new Promise<void>((resolve) => window.setTimeout(resolve, RECORD_MS));
+      } finally {
+        window.clearInterval(timer);
+        if (recorder.state !== "inactive") recorder.stop();
+      }
+      step.current = "recorder.stop";
+      await done;
+      const type = recorder.mimeType || mimeType || "video/mp4";
+      const blob = new Blob(chunks, { type });
+      step.current = `blob(size=${blob.size}, type=${type}, chunks=${chunks.length})`;
+      if (blob.size === 0) throw new Error("recorder produced no frames");
+      return blob;
     } finally {
       stream.getTracks().forEach((track) => track.stop());
     }
@@ -482,6 +500,7 @@ export function OfficialTierListPiP({
     // Stage 1: prepare a playing video with a decoded frame. PiP cannot start while
     // the video is still HAVE_NOTHING.
     setBusy(true);
+    const step = { current: "start" };
     try {
       stopStream();
       setStatus("กำลังเตรียมวิดีโอ…");
@@ -491,21 +510,24 @@ export function OfficialTierListPiP({
       let mode = "stream";
       if (typeof video.webkitSetPresentationMode === "function" && typeof MediaRecorder !== "undefined") {
         // WebKit (iOS/iPadOS/macOS Safari): play a recorded blob, not a MediaStream.
-        const blob = await recordSnapshot();
+        const blob = await recordSnapshot(step);
         const url = URL.createObjectURL(blob);
         blobUrlRef.current = url;
         mode = blob.type.includes("mp4") ? "mp4" : "webm";
+        step.current = `video.src(${blob.type}, ${blob.size}B)`;
         video.srcObject = null;
         video.loop = true;
         video.src = url;
       } else {
         // Chromium and other browsers: the canvas stream works directly.
+        step.current = "captureStream";
         const stream = canvas.captureStream(1);
         streamRef.current = stream;
         video.loop = false;
         video.srcObject = stream;
       }
 
+      step.current += " > play/loadeddata";
       await Promise.all([video.play(), waitForFrame(video)]);
       if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || video.videoWidth === 0) {
         throw new DOMException("Safari has not decoded a canvas frame", "InvalidStateError");
@@ -515,8 +537,10 @@ export function OfficialTierListPiP({
     } catch (error) {
       const errorName = error instanceof DOMException ? error.name : "PiPError";
       const errorMessage = error instanceof Error ? error.message : String(error);
+      // MediaError (from <video>.error) is not an Error; surface its code.
+      const mediaCode = (error as { code?: number } | null)?.code;
       stopStream();
-      setStatus(`เตรียมวิดีโอไม่สำเร็จ (${errorName}): ${errorMessage}`);
+      setStatus(`เตรียมวิดีโอไม่สำเร็จ [${step.current}] (${errorName}${mediaCode ? ` code ${mediaCode}` : ""}): ${errorMessage}`);
     } finally {
       setBusy(false);
     }
@@ -543,7 +567,7 @@ export function OfficialTierListPiP({
         <PictureInPicture2 className="h-4 w-4 shrink-0 text-accent" />
         <div className="min-w-0">
           <p className="text-sm font-medium text-text">Tier List PiP</p>
-          <p className="text-xs text-text-faint">
+          <p className="break-words text-xs text-text-faint">
             {status || (supported ? "เปิด Tier List เป็นหน้าต่างลอยระหว่างเล่นเกม" : "Browser นี้อาจไม่รองรับ Video PiP")}
           </p>
         </div>
