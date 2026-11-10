@@ -1,3 +1,4 @@
+import { withCors } from "../_shared/cors.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { pickVideos, sanitizeCached, type HeroVideo, type YtSearchItem } from "./filter.ts";
 
@@ -40,7 +41,7 @@ const rememberFresh = (heroId: string, cached: Cached) => {
   if (exp > Date.now()) videoMemo.set(heroId, { cached, exp });
 };
 
-Deno.serve(async (req) => {
+Deno.serve(withCors(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
 
   let slug: unknown;
@@ -92,7 +93,7 @@ Deno.serve(async (req) => {
   const result: Result = await p;
   if (result.status === "ok" && !result.stale) rememberFresh(heroId, { videos: result.videos, fetchedAt: result.fetchedAt });
   return json(result);
-});
+}, ["POST"]));
 
 async function refresh(
   hero: { id: string; name: string; name_th: string | null },
