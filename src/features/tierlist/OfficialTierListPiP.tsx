@@ -44,6 +44,7 @@ export function OfficialTierListPiP({
   const streamRef = useRef<MediaStream | null>(null);
   const [supported, setSupported] = useState(false);
   const [active, setActive] = useState(false);
+  const [prepared, setPrepared] = useState(false);
   const [status, setStatus] = useState("");
 
   const getImage = useCallback((url?: string) => {
@@ -261,6 +262,7 @@ export function OfficialTierListPiP({
       video.srcObject = null;
     }
     setActive(false);
+    setPrepared(false);
   }, []);
 
   useEffect(() => {
@@ -294,49 +296,83 @@ export function OfficialTierListPiP({
     const canvas = canvasRef.current;
     const video = videoRef.current as WebKitVideoElement | null;
     if (!canvas || !video || !supported) return;
+
+    // Stage 2: the video is already playing and has a decoded frame. Keep the
+    // actual PiP API call synchronous with this second tap on iOS Safari.
+    if (prepared) {
+      try {
+        if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || video.videoWidth === 0) {
+          throw new DOMException("The canvas video has no decoded frame yet", "InvalidStateError");
+        }
+        const supportsWebKitPiP =
+          typeof video.webkitSupportsPresentationMode === "function" &&
+          video.webkitSupportsPresentationMode("picture-in-picture");
+        if (supportsWebKitPiP && typeof video.webkitSetPresentationMode === "function") {
+          video.webkitSetPresentationMode("picture-in-picture");
+          setActive(true);
+          setStatus("กำลังเปิดหน้าต่าง PiP…");
+        } else if (typeof video.requestPictureInPicture === "function") {
+          void video.requestPictureInPicture().then(() => {
+            setActive(true);
+            setStatus("เปิดหน้าต่าง PiP แล้ว");
+          }).catch((error: unknown) => {
+            const name = error instanceof DOMException ? error.name : "PiPError";
+            const message = error instanceof Error ? error.message : String(error);
+            setStatus(`เปิด PiP ไม่สำเร็จ (${name}): ${message}`);
+          });
+        } else {
+          throw new Error("PiP API is unavailable");
+        }
+      } catch (error) {
+        const errorName = error instanceof DOMException ? error.name : "PiPError";
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        setStatus(`เปิด PiP ไม่สำเร็จ (${errorName}): ${errorMessage}`);
+      }
+      return;
+    }
+
+    // Stage 1: prime the canvas-backed video and wait until Safari has decoded
+    // an actual frame. PiP cannot start against a stream that is still HAVE_NOTHING.
     try {
       stopStream();
-      // Do not await image loading before play(): Safari may discard the user's
-      // transient activation after an async wait, causing video.play() to reject.
-      // draw() starts image requests; onload redraws the canvas as each icon arrives.
       draw();
-      const stream = canvas.captureStream(1);
+      const stream = canvas.captureStream(30);
       streamRef.current = stream;
       video.srcObject = stream;
       video.muted = true;
 
-      // Safari's prefixed API must be invoked in the original tap handler.
-      // Awaiting play() first can consume transient user activation. Switching
-      // presentation mode may reject play() with AbortError; that is expected
-      // only when Safari actually entered PiP.
-      const playPromise = video.play();
-      const supportsWebKitPiP =
-        typeof video.webkitSupportsPresentationMode === "function" &&
-        video.webkitSupportsPresentationMode("picture-in-picture");
-      if (supportsWebKitPiP && typeof video.webkitSetPresentationMode === "function") {
-        video.webkitSetPresentationMode("picture-in-picture");
-        try {
-          await playPromise;
-        } catch (playError) {
-          if (video.webkitPresentationMode !== "picture-in-picture") throw playError;
+      const frameReady = new Promise<void>((resolve, reject) => {
+        if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.videoWidth > 0) {
+          resolve();
+          return;
         }
-        if (video.webkitPresentationMode !== "picture-in-picture") {
-          throw new Error("Safari did not enter picture-in-picture mode");
-        }
-      } else if (typeof video.requestPictureInPicture === "function") {
-        await video.requestPictureInPicture();
-        await playPromise;
-      } else {
-        throw new Error("PiP API is unavailable");
-      }
+        const onLoadedData = () => {
+          cleanup();
+          resolve();
+        };
+        const onError = () => {
+          cleanup();
+          reject(video.error ?? new Error("Canvas video failed to load"));
+        };
+        const cleanup = () => {
+          video.removeEventListener("loadeddata", onLoadedData);
+          video.removeEventListener("error", onError);
+        };
+        video.addEventListener("loadeddata", onLoadedData, { once: true });
+        video.addEventListener("error", onError, { once: true });
+      });
 
-      setActive(true);
-      setStatus("เปิดหน้าต่าง PiP แล้ว");
+      await Promise.all([video.play(), frameReady]);
+      if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || video.videoWidth === 0) {
+        throw new DOMException("Safari has not decoded a canvas frame", "InvalidStateError");
+      }
+      setPrepared(true);
+      setStatus("พร้อมแล้ว แตะ “เปิด PiP” อีกครั้งเพื่อเปิดหน้าต่างลอย");
     } catch (error) {
       const errorName = error instanceof DOMException ? error.name : "PiPError";
       const errorMessage = error instanceof Error ? error.message : String(error);
       stopStream();
-      setStatus(`เปิด PiP ไม่สำเร็จ (${errorName}): ${errorMessage}`);
+      setStatus(`เตรียมวิดีโอไม่สำเร็จ (${errorName}): ${errorMessage}`);
     }
   };
 
@@ -372,7 +408,7 @@ export function OfficialTierListPiP({
         </button>
       ) : (
         <button type="button" onClick={openPiP} disabled={!supported || grid.rows.length === 0} className="min-h-9 shrink-0 rounded-lg bg-accent px-3 text-sm font-semibold text-white hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50">
-          เปิด PiP
+          {prepared ? "เปิด PiP" : "เตรียม PiP"}
         </button>
       )}
       <canvas ref={canvasRef} width={WIDTH} height={HEIGHT} className="pointer-events-none fixed left-0 top-0 h-px w-px opacity-0" aria-hidden="true" />
