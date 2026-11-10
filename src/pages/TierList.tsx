@@ -13,6 +13,7 @@ import { MyTierListWorkspace, type IncomingPreset } from "@/features/tierlist/My
 import { CommunityTierLists, type PresetLoad } from "@/features/tierlist/CommunityTierLists";
 import { editorHasUnsavedWork } from "@/features/tierlist/cloudTierList";
 import { LaneGrid, useLaneColumns } from "@/features/tierlist/LaneGrid";
+import { OfficialTierListPiP } from "@/features/tierlist/OfficialTierListPiP";
 import { buildCuratedLaneGrid, buildLaneGrid, toShareTiers, type GridRowIn } from "@/features/tierlist/laneGrid";
 import { ConfirmHost, confirmDialog } from "@/features/community/confirm";
 import { DraftOnboarding, useDraftOnboarding } from "@/features/draft/DraftOnboarding";
@@ -259,6 +260,10 @@ export function TierList() {
             <LaneFilterRow value={lane} onChange={setLane} />
             <TierFilterRow value={tier} onChange={setTier} />
           </div>
+
+          {!loading && grouped && totalShown > 0 && (
+            <OfficialTierListPiP grid={grid} columns={columns} patch={patchLabel} rankLabel={RANK_LABEL[rank]} />
+          )}
 
           {!loading && grouped && totalShown > 0 && (
             // display: contents = ไม่เปลี่ยนเลย์เอาต์ แค่ดักเหตุการณ์ที่ลอยขึ้นมาจากปุ่มแชร์เพื่อเริ่มโหลดไอคอน
