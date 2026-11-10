@@ -42,7 +42,7 @@ export function ComboCard({
 
   return (
     <article className="flex flex-col overflow-hidden rounded-card border border-border bg-bg-surface">
-      <div className="bg-gradient-to-b from-accent/10 to-transparent px-3 pb-2 pt-4 sm:px-4">
+      <div className="px-3 pb-2 pt-4 sm:px-4">
         <div className="flex items-start gap-1 sm:gap-1.5">
           {combo.heroIds.map((id, i) => {
             const h = heroes.get(id);
