@@ -197,18 +197,21 @@ export function OfficialTierListPiP({
       streamRef.current = stream;
       video.srcObject = stream;
       video.muted = true;
-      await video.play();
 
-      // Prefer the WebKit presentation API when Safari reports explicit support.
-      // Fall back to the standard API for browsers such as Chrome on Android.
+      // Prefer WebKit's API on Safari and invoke it in the original tap handler.
+      // Waiting for play() first can consume Safari's transient user activation.
+      const playPromise = video.play();
       const supportsWebKitPiP =
         typeof video.webkitSupportsPresentationMode === "function" &&
         video.webkitSupportsPresentationMode("picture-in-picture");
       if (supportsWebKitPiP && typeof video.webkitSetPresentationMode === "function") {
         video.webkitSetPresentationMode("picture-in-picture");
+        await playPromise;
       } else if (typeof video.requestPictureInPicture === "function") {
+        await playPromise;
         await video.requestPictureInPicture();
       } else {
+        await playPromise;
         throw new Error("PiP API is unavailable");
       }
 
