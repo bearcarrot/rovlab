@@ -94,7 +94,7 @@ export function SwipeToDeleteRow({
 
       <div
         className={cn(
-          "group relative bg-bg-surface",
+          "group relative",
           drag === null && "transition-transform duration-200 ease-out motion-reduce:transition-none"
         )}
         style={{ transform: `translateX(${offset}px)`, touchAction: "pan-y" }}
