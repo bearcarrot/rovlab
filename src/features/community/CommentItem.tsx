@@ -252,7 +252,7 @@ export function CommentItem({
               <span
                 title={roleLabel}
                 aria-label={roleLabel}
-                className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-accent/35 bg-accent/10 text-accent"
+                className="inline-flex items-center text-accent"
               >
                 <RoleIcon className="h-3.5 w-3.5" aria-hidden="true" />
               </span>
