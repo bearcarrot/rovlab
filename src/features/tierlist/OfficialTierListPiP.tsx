@@ -6,7 +6,6 @@ import type { LaneGrid as LaneGridData } from "./laneGrid";
 
 const WIDTH = 1280;
 const HEIGHT = 720;
-const R2_ORIGIN = "https://assets.rovlab.app/";
 const TIER_COLORS: Record<string, string> = {
   "S+": "#DC2626",
   S: "#F97316",
@@ -20,11 +19,58 @@ const DIFFICULTY: Record<string, { color: string; label: string }> = {
   hard: { color: "#EF4444", label: "ยาก" },
 };
 
+// iOS WebKit refuses Picture-in-Picture for a <video> backed by a MediaStream
+// (canvas.captureStream() included), so on WebKit we record a short in-memory clip
+// of the canvas and play that as a normal looping blob video instead.
+const RECORD_MS = 1500;
+const RECORD_MIME_CANDIDATES = [
+  "video/mp4;codecs=avc1.42E01E",
+  "video/mp4",
+  "video/webm;codecs=vp9",
+  "video/webm;codecs=vp8",
+  "video/webm",
+];
+
 type WebKitVideoElement = HTMLVideoElement & {
   webkitSupportsPresentationMode?: (mode: "picture-in-picture" | "inline") => boolean;
   webkitSetPresentationMode?: (mode: "picture-in-picture" | "inline") => void;
-  webkitPresentationMode?: "picture-in-picture" | "inline";
+  webkitPresentationMode?: "picture-in-picture" | "inline" | "fullscreen";
 };
+
+// Cross-origin images must be requested with CORS or they taint the canvas, which
+// makes captured/recorded frames blank. Without CORS headers the image simply fails
+// to load and the initials fallback is drawn instead.
+function needsCors(url: string): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return new URL(url, window.location.href).origin !== window.location.origin;
+  } catch {
+    return false;
+  }
+}
+
+function waitForFrame(video: HTMLVideoElement): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.videoWidth > 0) {
+      resolve();
+      return;
+    }
+    const cleanup = () => {
+      video.removeEventListener("loadeddata", onLoadedData);
+      video.removeEventListener("error", onError);
+    };
+    const onLoadedData = () => {
+      cleanup();
+      resolve();
+    };
+    const onError = () => {
+      cleanup();
+      reject(video.error ?? new Error("Canvas video failed to load"));
+    };
+    video.addEventListener("loadeddata", onLoadedData, { once: true });
+    video.addEventListener("error", onError, { once: true });
+  });
+}
 
 export function OfficialTierListPiP({
   grid,
@@ -42,9 +88,12 @@ export function OfficialTierListPiP({
   const imageCache = useRef(new Map<string, HTMLImageElement>());
   const drawRef = useRef<() => void>(() => {});
   const streamRef = useRef<MediaStream | null>(null);
+  const blobUrlRef = useRef<string | null>(null);
+  const enteredRef = useRef(false);
   const [supported, setSupported] = useState(false);
   const [active, setActive] = useState(false);
   const [prepared, setPrepared] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
 
   const getImage = useCallback((url?: string) => {
@@ -52,8 +101,7 @@ export function OfficialTierListPiP({
     const cached = imageCache.current.get(url);
     if (cached) return cached;
     const img = new Image();
-    // Match HeroIcon: request R2 assets with CORS so they can safely be drawn to a captured canvas.
-    if (url.startsWith(R2_ORIGIN)) img.crossOrigin = "anonymous";
+    if (needsCors(url)) img.crossOrigin = "anonymous";
     img.decoding = "async";
     img.onload = () => drawRef.current();
     img.onerror = () => drawRef.current();
@@ -250,7 +298,53 @@ export function OfficialTierListPiP({
   }, [grid, columns, patch, rankLabel, getImage]);
   drawRef.current = draw;
 
+  // Record a short in-memory clip of the current canvas (never uploaded or persisted).
+  // The 1px corner toggle between two near-identical colours forces the canvas to emit
+  // frames even though the picture itself is static.
+  const recordSnapshot = useCallback(async (): Promise<Blob> => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx || typeof MediaRecorder === "undefined") {
+      throw new Error("MediaRecorder is unavailable");
+    }
+    const mimeType = RECORD_MIME_CANDIDATES.find((type) => MediaRecorder.isTypeSupported(type));
+    const stream = canvas.captureStream(10);
+    const recorder = new MediaRecorder(stream, {
+      ...(mimeType ? { mimeType } : {}),
+      videoBitsPerSecond: 1_500_000,
+    });
+    const chunks: Blob[] = [];
+    recorder.ondataavailable = (event) => {
+      if (event.data.size > 0) chunks.push(event.data);
+    };
+    const done = new Promise<Blob>((resolve, reject) => {
+      recorder.onerror = () => reject(new Error("MediaRecorder failed"));
+      recorder.onstop = () => resolve(new Blob(chunks, { type: recorder.mimeType || mimeType || "video/mp4" }));
+    });
+
+    draw();
+    recorder.start();
+    let flip = false;
+    const timer = window.setInterval(() => {
+      flip = !flip;
+      ctx.fillStyle = flip ? "#0A0B0E" : "#0A0B0F";
+      ctx.fillRect(0, 0, 1, 1);
+    }, 100);
+    try {
+      await new Promise<void>((resolve) => window.setTimeout(resolve, RECORD_MS));
+    } finally {
+      window.clearInterval(timer);
+      if (recorder.state !== "inactive") recorder.stop();
+    }
+    try {
+      return await done;
+    } finally {
+      stream.getTracks().forEach((track) => track.stop());
+    }
+  }, [draw]);
+
   const stopStream = useCallback(() => {
+    enteredRef.current = false;
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
     const video = videoRef.current as WebKitVideoElement | null;
@@ -260,6 +354,14 @@ export function OfficialTierListPiP({
       }
       video.pause();
       video.srcObject = null;
+      if (blobUrlRef.current) {
+        video.removeAttribute("src");
+        video.load();
+      }
+    }
+    if (blobUrlRef.current) {
+      URL.revokeObjectURL(blobUrlRef.current);
+      blobUrlRef.current = null;
     }
     setActive(false);
     setPrepared(false);
@@ -273,7 +375,7 @@ export function OfficialTierListPiP({
       typeof HTMLVideoElement !== "undefined" &&
       typeof HTMLVideoElement.prototype.requestPictureInPicture === "function";
     // Safari can report false before a video has loaded metadata. Detect API presence here;
-    // verify the actual presentation mode only after the canvas stream is playing.
+    // verify the actual presentation mode only after the canvas video is playing.
     const supportsWebKitPiP =
       typeof video?.webkitSupportsPresentationMode === "function" &&
       typeof video?.webkitSetPresentationMode === "function";
@@ -284,18 +386,55 @@ export function OfficialTierListPiP({
     );
   }, []);
 
+  // WebKit never fires `leavepictureinpicture`; it only fires `webkitpresentationmodechanged`.
+  // Without this the button stays on "close" after the user dismisses the iOS PiP window.
+  useEffect(() => {
+    const video = videoRef.current as WebKitVideoElement | null;
+    if (!video) return;
+    const onWebKitMode = () => {
+      if (video.webkitPresentationMode === "picture-in-picture") {
+        enteredRef.current = true;
+        setActive(true);
+        setStatus("เปิดหน้าต่าง PiP แล้ว");
+      } else if (enteredRef.current) {
+        stopStream();
+        setStatus("ปิด PiP แล้ว");
+      }
+    };
+    const onLeave = () => {
+      stopStream();
+      setStatus("ปิด PiP แล้ว");
+    };
+    // Looping is requested via the `loop` property, but restart manually if a browser ends the clip.
+    const onEnded = () => {
+      if (blobUrlRef.current) {
+        video.currentTime = 0;
+        void video.play().catch(() => {});
+      }
+    };
+    video.addEventListener("webkitpresentationmodechanged", onWebKitMode);
+    video.addEventListener("leavepictureinpicture", onLeave);
+    video.addEventListener("ended", onEnded);
+    return () => {
+      video.removeEventListener("webkitpresentationmodechanged", onWebKitMode);
+      video.removeEventListener("leavepictureinpicture", onLeave);
+      video.removeEventListener("ended", onEnded);
+    };
+  }, [stopStream]);
+
   useEffect(() => {
     draw();
   }, [draw]);
 
   useEffect(() => () => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
+    if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current);
   }, []);
 
   const openPiP = async () => {
     const canvas = canvasRef.current;
     const video = videoRef.current as WebKitVideoElement | null;
-    if (!canvas || !video || !supported) return;
+    if (!canvas || !video || !supported || busy) return;
 
     // Stage 2: the video is already playing and has a decoded frame. Keep the
     // actual PiP API call synchronous with this second tap on iOS Safari.
@@ -309,10 +448,19 @@ export function OfficialTierListPiP({
           video.webkitSupportsPresentationMode("picture-in-picture");
         if (supportsWebKitPiP && typeof video.webkitSetPresentationMode === "function") {
           video.webkitSetPresentationMode("picture-in-picture");
-          setActive(true);
           setStatus("กำลังเปิดหน้าต่าง PiP…");
+          // Safari reports no error when it refuses, so check the resulting mode ourselves.
+          window.setTimeout(() => {
+            if (video.webkitPresentationMode === "picture-in-picture") {
+              enteredRef.current = true;
+              setActive(true);
+            } else if (!enteredRef.current) {
+              setStatus("Safari ไม่เปิด PiP ให้วิดีโอนี้ (ไม่มี error ส่งกลับมา)");
+            }
+          }, 800);
         } else if (typeof video.requestPictureInPicture === "function") {
           void video.requestPictureInPicture().then(() => {
+            enteredRef.current = true;
             setActive(true);
             setStatus("เปิดหน้าต่าง PiP แล้ว");
           }).catch((error: unknown) => {
@@ -331,48 +479,46 @@ export function OfficialTierListPiP({
       return;
     }
 
-    // Stage 1: prime the canvas-backed video and wait until Safari has decoded
-    // an actual frame. PiP cannot start against a stream that is still HAVE_NOTHING.
+    // Stage 1: prepare a playing video with a decoded frame. PiP cannot start while
+    // the video is still HAVE_NOTHING.
+    setBusy(true);
     try {
       stopStream();
+      setStatus("กำลังเตรียมวิดีโอ…");
       draw();
-      const stream = canvas.captureStream(30);
-      streamRef.current = stream;
-      video.srcObject = stream;
       video.muted = true;
 
-      const frameReady = new Promise<void>((resolve, reject) => {
-        if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.videoWidth > 0) {
-          resolve();
-          return;
-        }
-        const onLoadedData = () => {
-          cleanup();
-          resolve();
-        };
-        const onError = () => {
-          cleanup();
-          reject(video.error ?? new Error("Canvas video failed to load"));
-        };
-        const cleanup = () => {
-          video.removeEventListener("loadeddata", onLoadedData);
-          video.removeEventListener("error", onError);
-        };
-        video.addEventListener("loadeddata", onLoadedData, { once: true });
-        video.addEventListener("error", onError, { once: true });
-      });
+      let mode = "stream";
+      if (typeof video.webkitSetPresentationMode === "function" && typeof MediaRecorder !== "undefined") {
+        // WebKit (iOS/iPadOS/macOS Safari): play a recorded blob, not a MediaStream.
+        const blob = await recordSnapshot();
+        const url = URL.createObjectURL(blob);
+        blobUrlRef.current = url;
+        mode = blob.type.includes("mp4") ? "mp4" : "webm";
+        video.srcObject = null;
+        video.loop = true;
+        video.src = url;
+      } else {
+        // Chromium and other browsers: the canvas stream works directly.
+        const stream = canvas.captureStream(1);
+        streamRef.current = stream;
+        video.loop = false;
+        video.srcObject = stream;
+      }
 
-      await Promise.all([video.play(), frameReady]);
+      await Promise.all([video.play(), waitForFrame(video)]);
       if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || video.videoWidth === 0) {
         throw new DOMException("Safari has not decoded a canvas frame", "InvalidStateError");
       }
       setPrepared(true);
-      setStatus("พร้อมแล้ว แตะ “เปิด PiP” อีกครั้งเพื่อเปิดหน้าต่างลอย");
+      setStatus(`พร้อมแล้ว (${mode}) แตะ “เปิด PiP” อีกครั้งเพื่อเปิดหน้าต่างลอย`);
     } catch (error) {
       const errorName = error instanceof DOMException ? error.name : "PiPError";
       const errorMessage = error instanceof Error ? error.message : String(error);
       stopStream();
       setStatus(`เตรียมวิดีโอไม่สำเร็จ (${errorName}): ${errorMessage}`);
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -407,8 +553,8 @@ export function OfficialTierListPiP({
           ปิด PiP
         </button>
       ) : (
-        <button type="button" onClick={openPiP} disabled={!supported || grid.rows.length === 0} className="min-h-9 shrink-0 rounded-lg bg-accent px-3 text-sm font-semibold text-white hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50">
-          {prepared ? "เปิด PiP" : "เตรียม PiP"}
+        <button type="button" onClick={openPiP} disabled={!supported || busy || grid.rows.length === 0} className="min-h-9 shrink-0 rounded-lg bg-accent px-3 text-sm font-semibold text-white hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50">
+          {busy ? "กำลังเตรียม…" : prepared ? "เปิด PiP" : "เตรียม PiP"}
         </button>
       )}
       <canvas ref={canvasRef} width={WIDTH} height={HEIGHT} className="pointer-events-none fixed left-0 top-0 h-px w-px opacity-0" aria-hidden="true" />
@@ -416,10 +562,6 @@ export function OfficialTierListPiP({
         ref={videoRef}
         muted
         playsInline
-        onLeavePictureInPicture={() => {
-          stopStream();
-          setStatus("ปิด PiP แล้ว");
-        }}
         className="pointer-events-none fixed left-0 top-0 h-px w-px opacity-0"
         aria-hidden="true"
       />
