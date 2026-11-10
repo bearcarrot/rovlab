@@ -273,7 +273,7 @@ function ModerationPanel({ tab }: { tab: Tab }) {
                         <ExternalLink className="h-4 w-4" />
                       </a>
                       <Button type="button" aria-label={`ลบ ${NOUN[tab]}`} disabled={busyId === r.id} onClick={() => void remove(r)} className={`${ICON_BTN} hover:text-loss`}>
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="h-5 w-5" />
                       </Button>
                     </div>
                   </div>
