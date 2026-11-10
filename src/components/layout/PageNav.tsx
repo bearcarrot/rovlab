@@ -13,12 +13,12 @@ export function PageNav({ crumbs, fallback = "/" }: { crumbs: Crumb[]; fallback?
   }
 
   return (
-    <div className="mb-4 flex items-center gap-2">
+    <div className="mb-4 flex min-h-10 items-center gap-2">
       <button
         type="button"
         onClick={goBack}
         aria-label="ย้อนกลับ"
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-bg-surface text-text-muted hover:text-text"
+        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-bg-surface text-text-muted transition-colors hover:border-accent/40 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
       >
         <ChevronLeft className="h-4 w-4" />
       </button>
@@ -29,9 +29,11 @@ export function PageNav({ crumbs, fallback = "/" }: { crumbs: Crumb[]; fallback?
             const last = i === crumbs.length - 1;
             return (
               <li key={i} className="flex items-center gap-1">
-                {i > 0 && <ChevronRight className="h-3 w-3 shrink-0" />}
+                {i > 0 && <ChevronRight aria-hidden="true" className="h-3 w-3 shrink-0" />}
                 {c.to && !last ? (
-                  <Link to={c.to} className="hover:text-text">{c.label}</Link>
+                  <Link to={c.to} className="rounded-sm transition-colors hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                    {c.label}
+                  </Link>
                 ) : (
                   <span aria-current={last ? "page" : undefined} className={last ? "max-w-[50vw] truncate text-text-muted" : ""}>
                     {c.label}
