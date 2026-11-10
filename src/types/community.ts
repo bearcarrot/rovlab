@@ -26,6 +26,7 @@ export interface CommentRow {
   handle: string;
   avatarUrl: string | null;
   isAdmin: boolean;
+  authorRole: "member" | "moderator" | "admin" | "super_admin";
   verifiedCategory?: string | null; // Verified Creator category (independent of isAdmin)
   rankCode?: string | null;
   replyToName: string | null;

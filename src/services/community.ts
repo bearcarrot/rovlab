@@ -41,6 +41,7 @@ function mapRow(r: any): CommentRow {
     handle: r.handle,
     avatarUrl: r.avatar_url,
     isAdmin: Boolean(r.is_admin),
+    authorRole: r.author_role === "moderator" || r.author_role === "admin" || r.author_role === "super_admin" ? r.author_role : "member",
     verifiedCategory: r.verified_category ?? null,
     rankCode: r.rank_code ?? null,
     replyToName: r.reply_to_name,

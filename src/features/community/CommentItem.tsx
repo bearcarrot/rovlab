@@ -14,6 +14,9 @@ import {
   ThumbsUp,
   Trash2,
   UserX,
+  UserCog,
+  ShieldCheck,
+  Crown,
 } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { Skeleton } from "@/components/layout/Skeleton";
@@ -82,6 +85,29 @@ export function CommentItem({
   const mine = user?.id === c.userId;
   const name = c.authorName?.trim() || "ผู้เล่นนิรนาม";
   const canModerate = isAdmin || isModerator;
+  const [roleTooltipOpen, setRoleTooltipOpen] = useState(false);
+  const roleTooltipRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (!roleTooltipOpen) return;
+
+    function handleOutsidePointer(event: PointerEvent) {
+      if (event.target instanceof Node && !roleTooltipRef.current?.contains(event.target)) {
+        setRoleTooltipOpen(false);
+      }
+    }
+
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setRoleTooltipOpen(false);
+    }
+
+    document.addEventListener("pointerdown", handleOutsidePointer);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("pointerdown", handleOutsidePointer);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [roleTooltipOpen]);
 
   useEffect(() => {
     setC(comment);
@@ -242,7 +268,28 @@ export function CommentItem({
             compact={isReply}
           />
           {mine && <span className="text-[11px] text-accent">(คุณ)</span>}
-          {c.isAdmin && <span className="rounded bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-accent-fg">แอดมิน</span>}
+          {c.authorRole !== "member" && (() => {
+            const RoleIcon = c.authorRole === "moderator" ? UserCog : c.authorRole === "super_admin" ? Crown : ShieldCheck;
+            const roleLabel = c.authorRole === "moderator" ? "Moderator" : c.authorRole === "super_admin" ? "Super Admin" : "Admin";
+            return (
+              <span ref={roleTooltipRef} className="relative inline-flex">
+                <button
+                  type="button"
+                  onClick={() => setRoleTooltipOpen((open) => !open)}
+                  aria-label={roleLabel}
+                  aria-expanded={roleTooltipOpen}
+                  className="inline-flex items-center text-accent"
+                >
+                  <RoleIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+                {roleTooltipOpen && (
+                  <span role="tooltip" className="absolute left-1/2 top-full z-20 mt-1 -translate-x-1/2 whitespace-nowrap rounded-md border border-border bg-bg-raised px-2 py-1 text-[11px] font-medium text-text shadow-lg">
+                    {roleLabel}
+                  </span>
+                )}
+              </span>
+            );
+          })()}
           {c.pinned && (
             <span className="flex items-center gap-0.5 text-accent">
               <Pin className="h-3 w-3" /> ปักหมุด
