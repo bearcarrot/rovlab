@@ -40,7 +40,7 @@ const SORTS: [ModerationSort, string][] = [
   ["ratio", "สัดส่วนไม่ถูกใจสูงสุด"],
 ];
 
-const ICON_BTN = "flex h-10 w-10 items-center justify-center rounded-lg border border-border text-text-muted hover:text-text disabled:opacity-60";
+const ICON_BTN = "h-9 w-9 p-0 rounded-lg border border-border text-text-muted hover:text-text disabled:opacity-60";
 
 // แท็บ Combo ในหน้าแอดมิน: เพิ่ม Combo แนะนำ (ฮีโร่ 2–5 ตัว) · ตั้ง Combo ของ Community เป็นแนะนำ · ซ่อนของที่ไม่เหมาะสม · แก้/ลบ
 // สิทธิ์บังคับที่ RLS + trigger (เฉพาะแอดมินเปลี่ยน is_featured / hidden ได้)
@@ -200,11 +200,11 @@ export function AdminCombos() {
                       label="ซ่อน"
                     />
                     <div className="ml-auto flex gap-1.5">
-                      <Button type="button" aria-label="แก้ไข Combo" disabled={busyId === c.id} onClick={() => setEditor({ combo: c })} className={ICON_BTN}>
-                        <Pencil className="h-5 w-5" />
+                      <Button size="icon" type="button" aria-label="แก้ไข Combo" disabled={busyId === c.id} onClick={() => setEditor({ combo: c })} className={ICON_BTN}>
+                        <Pencil className="h-4 w-4" />
                       </Button>
-                      <Button type="button" aria-label="ลบ Combo" disabled={busyId === c.id} onClick={() => void remove(c)} className={`${ICON_BTN} hover:text-loss`}>
-                        <Trash2 className="h-5 w-5" />
+                      <Button size="icon" type="button" aria-label="ลบ Combo" disabled={busyId === c.id} onClick={() => void remove(c)} className={`${ICON_BTN} hover:text-loss`}>
+                        <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
                   </div>
