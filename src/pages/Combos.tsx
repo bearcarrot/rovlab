@@ -16,10 +16,16 @@ import { ConfirmHost, confirmDialog } from "@/features/community/confirm";
 import { heroMatchesQuery } from "@/lib/heroSearch";
 
 type Tab = "recommended" | "mine" | "community";
+type CommunitySort = "latest" | "popular" | "liked";
 const TABS: [Tab, string][] = [
   ["recommended", "Combo แนะนำ"],
   ["mine", "Combo ของฉัน"],
   ["community", "Community"],
+];
+const COMMUNITY_SORTS: [CommunitySort, string][] = [
+  ["latest", "ล่าสุด"],
+  ["popular", "ยอดนิยม"],
+  ["liked", "ถูกใจมากที่สุด"],
 ];
 
 const CTA = "inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg hover:brightness-110";
@@ -31,6 +37,7 @@ export function Combos() {
   const [params, setParams] = useSearchParams();
   const tab: Tab = TABS.some(([t]) => t === params.get("tab")) ? (params.get("tab") as Tab) : "recommended";
   const [query, setQuery] = useState("");
+  const [communitySort, setCommunitySort] = useState<CommunitySort>("latest");
   const [editor, setEditor] = useState<{ combo: Combo | null } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -49,12 +56,32 @@ export function Combos() {
   const heroes = heroesQ.status === "success" ? heroesQ.data : [];
   const heroById = useMemo(() => new Map(heroes.map((h) => [h.id, h])), [heroes]);
 
-  // ค้นด้วยชื่อฮีโร่: เจอทุก Combo ที่มีฮีโร่ตัวนั้นอยู่ด้วย
+  // ค้นหาฮีโร่และเรียง Community จากข้อมูลที่โหลดมาแล้ว ไม่เพิ่ม Supabase query
   const shown = useMemo(() => {
     if (q.status !== "success") return [];
-    if (query.trim() === "") return q.data;
-    return q.data.filter((c) => c.heroIds.some((id) => { const h = heroById.get(id); return !!h && heroMatchesQuery(h, query); }));
-  }, [q, query, heroById]);
+    let result = query.trim() === ""
+      ? [...q.data]
+      : q.data.filter((c) => c.heroIds.some((id) => {
+          const h = heroById.get(id);
+          return !!h && heroMatchesQuery(h, query);
+        }));
+
+    if (tab === "community") {
+      const dateOf = (c: Combo) => new Date(c.publishedAt ?? c.updatedAt).getTime() || 0;
+      result.sort((a, b) => {
+        if (communitySort === "popular") {
+          const engagement = (b.likes + b.dislikes) - (a.likes + a.dislikes);
+          return engagement || dateOf(b) - dateOf(a);
+        }
+        if (communitySort === "liked") {
+          const likes = b.likes - a.likes;
+          return likes || dateOf(b) - dateOf(a);
+        }
+        return dateOf(b) - dateOf(a);
+      });
+    }
+    return result;
+  }, [q, query, heroById, tab, communitySort]);
 
   const setTab = (t: Tab) =>
     setParams(
@@ -133,6 +160,14 @@ export function Combos() {
           </Link>
         )}
       </div>
+
+      {tab === "community" && (
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 no-scrollbar" role="group" aria-label="เรียงลำดับ Combo">
+          {COMMUNITY_SORTS.map(([value, label]) => (
+            <Chip key={value} active={communitySort === value} onClick={() => setCommunitySort(value)} label={label} />
+          ))}
+        </div>
+      )}
 
       {heroesQ.status === "error" && <ErrorState message={heroesQ.message} onRetry={heroesQ.refetch} />}
 
