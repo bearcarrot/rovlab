@@ -324,7 +324,7 @@ export function BuildEditor() {
         <Link to="/build?tab=mine" className={`${btn} border border-border bg-bg-raised text-text`}>ยกเลิก</Link>
         <Button type="button" variant="primary" disabled={busy} onClick={() => void save()} className={btn}>
           {busy && <Loader2 className="h-4 w-4 animate-spin" />}บันทึกบิลด์
-        </button>
+        </Button>
       </div>
     </div>
   );
