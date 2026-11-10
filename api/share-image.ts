@@ -16,6 +16,9 @@ const fallback = (cache: string): Response =>
   new Response(null, { status: 302, headers: { location: `${SITE}/logo.png`, "cache-control": cache } });
 
 export default async function handler(request: Request): Promise<Response> {
+  if (request.method !== "GET") {
+    return new Response("Method not allowed", { status: 405, headers: { allow: "GET", "cache-control": "no-store" } });
+  }
   const url = new URL(request.url);
   const kind = url.searchParams.get("kind") ?? "";
   const id = url.searchParams.get("id") ?? "";
