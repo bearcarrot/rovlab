@@ -457,7 +457,7 @@ export function OfficialTierListPiP({
   useEffect(() => {
     if (isIOSStandalone()) {
       setSupported(false);
-      setStatus("iOS Standalone ยังไม่รองรับ PiP · เปิด RoV LAB ผ่าน Safari เพื่อใช้หน้าต่างลอย");
+      setStatus("แอปในหน้าจอหลักไม่รองรับฟีเจอร์นี้ แนะนำให้เปิดผ่าน Safari เพื่อใช้งาน");
       return;
     }
     const video = videoRef.current as WebKitVideoElement | null;
@@ -525,7 +525,7 @@ export function OfficialTierListPiP({
 
   const openPiP = async () => {
     if (isIOSStandalone()) {
-      setStatus("iOS Standalone ยังไม่รองรับ PiP · เปิด RoV LAB ผ่าน Safari เพื่อใช้หน้าต่างลอย");
+      setStatus("แอปในหน้าจอหลักไม่รองรับฟีเจอร์นี้ แนะนำให้เปิดผ่าน Safari เพื่อใช้งาน");
       return;
     }
     const canvas = canvasRef.current;
