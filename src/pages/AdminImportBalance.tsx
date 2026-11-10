@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useCallback, useEffect, useState } from "react";
 import { FileUp, Trash2 } from "lucide-react";
@@ -263,26 +264,26 @@ export function AdminImportBalance() {
           </div>
 
           {!confirming ? (
-            <button
+            <Button
               type="button"
               disabled={busy || matched === 0}
               onClick={() => setConfirming(true)}
               className={`${btn} w-full bg-accent text-accent-fg hover:brightness-110 sm:w-auto`}
             >
               นำเข้า {matched} รายการ
-            </button>
+            </Button>
           ) : (
             <div className="space-y-2 rounded-lg border border-accent/40 bg-bg-raised p-3">
               <p className="text-sm">
                 บันทึก {matched} รายการ{patchCode ? ` ผูกกับแพตช์ ${patchCode}` : ""} รายการที่มีอยู่แล้ว (ฮีโร่ + วันที่เดียวกัน) จะถูกอัปเดต ยืนยันหรือไม่?
               </p>
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                <button type="button" onClick={() => setConfirming(false)} className={`${btn} border border-border bg-bg-surface hover:border-text-faint`}>
+                <Button type="button" onClick={() => setConfirming(false)} className={`${btn} border border-border bg-bg-surface hover:border-text-faint`}>
                   ยกเลิก
-                </button>
-                <button type="button" disabled={busy} onClick={() => void runImport()} className={`${btn} bg-accent text-accent-fg hover:brightness-110`}>
+                </Button>
+                <Button type="button" disabled={busy} onClick={() => void runImport()} className={`${btn} bg-accent text-accent-fg hover:brightness-110`}>
                   {busy ? "กำลังนำเข้า..." : "ยืนยันนำเข้า"}
-                </button>
+                </Button>
               </div>
             </div>
           )}
@@ -311,13 +312,13 @@ export function AdminImportBalance() {
                 </Select>
                 {delId === s.id ? (
                   <div className="flex gap-2">
-                    <button type="button" onClick={() => setDelId(null)} className={`${btn} border border-border bg-bg-surface`}>ยกเลิก</button>
-                    <button type="button" onClick={() => void remove(s.id)} className={`${btn} bg-loss text-white hover:brightness-110`}>ยืนยันลบ</button>
+                    <Button type="button" onClick={() => setDelId(null)} className={`${btn} border border-border bg-bg-surface`}>ยกเลิก</Button>
+                    <Button type="button" onClick={() => void remove(s.id)} className={`${btn} bg-loss text-white hover:brightness-110`}>ยืนยันลบ</Button>
                   </div>
                 ) : (
-                  <button type="button" onClick={() => setDelId(s.id)} className={`${btn} border border-loss/40 bg-loss/10 text-loss hover:bg-loss/20`}>
+                  <Button type="button" onClick={() => setDelId(s.id)} className={`${btn} border border-loss/40 bg-loss/10 text-loss hover:bg-loss/20`}>
                     <Trash2 className="h-4 w-4" /> ลบ
-                  </button>
+                  </Button>
                 )}
               </div>
             </li>
