@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, Crown, Download, RefreshCw, Search, ShieldCheck, UserCog, Users } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Crown, Download, RefreshCw, ShieldCheck, UserCog, Users } from "lucide-react";
+import { SearchField } from "@/components/ui/search-field";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useAsync } from "@/hooks/useAsync";
 import { Chip } from "@/features/heroes/HeroFilters";
@@ -246,17 +247,14 @@ function UserList({ onOpen }: { onOpen: (id: string) => void }) {
 
       <StatsStrip />
 
-      <div className="flex items-center gap-2 rounded-lg border border-border bg-bg-surface px-3 py-2.5">
-        <Search className="h-4 w-4 shrink-0 text-text-faint" />
-        <input
-          type="search"
-          autoComplete="off"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="ค้นหาชื่อ / handle / อีเมล..."
-          className="w-full bg-transparent text-base outline-none placeholder:text-text-faint sm:text-sm"
-        />
-      </div>
+      <SearchField
+        value={input}
+        onChange={setInput}
+        placeholder="ค้นหาชื่อ / handle / อีเมล..."
+        ariaLabel="ค้นหาผู้ใช้"
+        inputType="search"
+        autoComplete="off"
+      />
 
       <div role="group" aria-label="ตัวกรองผู้ใช้" className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
         {FILTERS.map(([k, label]) => (
