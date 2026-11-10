@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Input } from "@/components/ui/input";
 import { Link, useSearchParams } from "react-router-dom";
 import { CheckCircle2, Mail, Send } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -111,7 +112,7 @@ export function Contact() {
         >
           <label className={labelCls}>
             <span>ชื่อ</span>
-            <input
+            <Input
               type="text"
               autoComplete="name"
               maxLength={MAX_NAME}
@@ -123,7 +124,7 @@ export function Contact() {
 
           <label className={labelCls}>
             <span>อีเมลสำหรับตอบกลับ</span>
-            <input
+            <Input
               type="email"
               inputMode="email"
               autoCapitalize="none"
@@ -165,7 +166,7 @@ export function Contact() {
           <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
             <label>
               Website
-              <input
+              <Input
                 type="text"
                 tabIndex={-1}
                 autoComplete="off"
