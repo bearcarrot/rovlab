@@ -51,7 +51,7 @@ const DELETE_NOTE: Record<Tab, string> = {
   build: "จะถูกลบถาวรจากบัญชีของเจ้าของด้วย (รวมถึงคะแนนถูกใจ/ไม่ถูกใจ) กู้คืนไม่ได้",
 };
 
-const ICON_BTN = "h-9 w-9 p-0 rounded-lg border border-border text-text-muted hover:text-text disabled:opacity-60";
+const ICON_BTN = "inline-flex h-9 w-9 shrink-0 items-center justify-center p-0 rounded-lg border border-border text-text-muted hover:text-text disabled:opacity-60";
 
 interface Row {
   id: string;
