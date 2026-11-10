@@ -156,10 +156,10 @@ export function CounterPick() {
             className="md:max-w-md"
           />
 
-          <HeroFilterBar role={filters.role} lane={filters.lane} onRole={filters.setRole} onLane={filters.setLane} />
+          <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} />
 
           {heroes.status === "loading" && (
-            <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-7 xl:grid-cols-9">
+            <div className="grid grid-cols-5 gap-2 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-7 xl:grid-cols-9">
               {Array.from({ length: 16 }).map((_, i) => <Skeleton key={i} className="aspect-square" />)}
             </div>
           )}
@@ -169,7 +169,7 @@ export function CounterPick() {
             <p className="text-sm text-text-faint">ไม่พบฮีโร่ที่ตรงกับตัวกรอง</p>
           )}
           {heroes.status === "success" && filtered.length > 0 && (
-            <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-7 xl:grid-cols-9">
+            <div className="grid grid-cols-5 gap-2 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-7 xl:grid-cols-9">
               {filtered.map((h) => (
                 <button
                   key={h.id}

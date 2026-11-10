@@ -17,6 +17,13 @@ const banAll = (g: RankGame) => {
   }
 };
 
+test("ranked can skip the entire ban phase and start picks immediately", () => {
+  const g = empty();
+  assert.deepEqual(getRankTurn(g, "mine", true), { kind: "pick", team: "mine", step: 0, side: "first", count: 1, left: 1, phase: 2 });
+  assert.equal(rankAiTurn(getRankTurn(g, "mine", true))?.kind, "pick");
+  assert.equal(getRankTurn(g, "mine").kind, "ban"); // default and competitive sequence remain unchanged
+});
+
 test("10 bans (5 per team), any order, no alternation; then picks start", () => {
   const g = empty();
   assert.deepEqual(getRankTurn(g, "mine"), { kind: "ban", made: 0, remaining: 10, enemyLeft: 5 });

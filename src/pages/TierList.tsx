@@ -6,7 +6,7 @@ import { ALL_LANES, getCuratedTierListsStrict } from "@/services/tierlist";
 import { useAsync } from "@/hooks/useAsync";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { useToast } from "@/components/ui/toast";
-import { Chip, RoleFilterRow, LaneFilterRow, TierFilterRow, ROLE_OPTIONS, LANE_OPTIONS, TIER_OPTIONS, useFilterLabels } from "@/features/heroes/HeroFilters";
+import { Chip, RoleFilterRow, LaneFilterRow, PhaseFilterRow, TierFilterRow, ROLE_OPTIONS, LANE_OPTIONS, PHASE_OPTIONS, TIER_OPTIONS, useFilterLabels } from "@/features/heroes/HeroFilters";
 import { getLatestPatch } from "@/services/meta";
 import { heroLanes, heroRoles } from "@/lib/heroPositions";
 import { MyTierListWorkspace, type IncomingPreset } from "@/features/tierlist/MyTierListWorkspace";
@@ -28,7 +28,7 @@ import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { RANK_LABEL, setRank, useRank } from "@/lib/rank";
-import type { HeroLane, HeroRole, HeroSummary, Tier } from "@/types/hero";
+import type { HeroLane, HeroPhase, HeroRole, HeroSummary, Tier } from "@/types/hero";
 
 const TIER_ORDER: Tier[] = TIER_OPTIONS;
 
@@ -46,6 +46,7 @@ export function TierList() {
   // จำค่าตัวกรองไว้แม้สลับแรงก์ (หน้าถูก remount เมื่อ rank เปลี่ยน) — ช่วงแรงก์สลับที่ปุ่มบน Header
   const [role, setRole] = usePersistedState<HeroRole | null>("rovlab:filter:tier:role", null);
   const [lane, setLane] = usePersistedState<HeroLane | null>("rovlab:filter:tier:lane", null);
+  const [phase, setPhase] = usePersistedState<HeroPhase | null>("rovlab:filter:tier:phase", null);
   const [storedTier, setTier] = usePersistedState<Tier | null>("rovlab:filter:tier:tier", null);
   // โหมดหน้า: Tier List ทางการ / Tier List ของฉัน (จัดเอง + บันทึกบนบัญชีได้) / Community (ของคนอื่นที่เผยแพร่)
   const [storedMode, setMode] = usePersistedState<TierMode>("rovlab:tier:mode", "official");
@@ -91,21 +92,24 @@ export function TierList() {
     if (rankParam === "all" || rankParam === "high") setRank(rankParam);
     const roleParam = searchParams.get("role");
     const laneParam = searchParams.get("lane");
+    const phaseParam = searchParams.get("phase");
     setRole(ROLE_OPTIONS.find((o) => o.value === roleParam)?.value ?? null);
     setLane(LANE_OPTIONS.find((o) => o.value === laneParam)?.value ?? null);
+    setPhase(PHASE_OPTIONS.find((o) => o.value === phaseParam)?.value ?? null);
     const t = searchParams.get("tier");
     setTier(TIER_ORDER.find((x) => x === t) ?? null);
     setMode("official");
     const next = new URLSearchParams(searchParams);
-    for (const k of ["view", "rank", "role", "lane", "tier"]) next.delete(k);
+    for (const k of ["view", "rank", "role", "lane", "phase", "tier"]) next.delete(k);
     setSearchParams(next, { replace: true });
-  }, [searchParams, setSearchParams, setRole, setLane, setTier, setMode]);
+  }, [searchParams, setSearchParams, setRole, setLane, setPhase, setTier, setMode]);
 
   const grouped = useMemo(() => {
     // error ต้องไม่ตกไปใช้ hero_stats.tier (จะดูเหมือนเป็นลิสต์ทีมงาน) → ไม่มีข้อมูลให้จัดกลุ่ม แล้วหน้าแสดง ErrorState แทน
     if (heroes.status !== "success" || lists.status !== "success") return null;
     const filtered = heroes.data.filter((h) => {
       if (role !== null && !heroRoles(h).includes(role)) return false;
+      if (phase !== null && h.phase !== phase) return false;
       // มีลิสต์ที่แอดมินจัด: แสดงเฉพาะฮีโร่ในลิสต์นั้น (ลิสต์รายเลนคือเลนนั้นอยู่แล้ว)
       if (tiers) {
         if (!tiers.has(h.id)) return false;
@@ -121,7 +125,7 @@ export function TierList() {
     // เรียง A-Z ตามชื่ออังกฤษ ไม่เรียงตาม Win Rate เพื่อไม่ให้ลำดับในช่องดูเหมือนอันดับความแข็ง
     for (const list of map.values()) list.sort((a, b) => a.name.localeCompare(b.name, "en"));
     return map;
-  }, [heroes, lists.status, tiers, role, lane, tier]);
+  }, [heroes, lists.status, tiers, role, lane, phase, tier]);
 
   // Tier x เลน: จัดกลุ่มจากข้อมูลในหน่วยความจำ (ไม่มีคำขอเพิ่ม) มีตัวกรองเลน = แสดงเลนเดียว
   // perLane = แต่ละเลนใช้ Tier รายเลนของแอดมิน (ฮีโร่เดียวอยู่ต่าง Tier ในต่างเลนได้); ไม่งั้นใช้ Tier เดียวต่อฮีโร่เหมือนเดิม
@@ -133,11 +137,11 @@ export function TierList() {
   const grid = useMemo(() => {
     const codes = columns.map((c) => c.code);
     if (perLane && laneLists && heroes.status === "success") {
-      const visible = heroes.data.filter((h) => role === null || heroRoles(h).includes(role));
+      const visible = heroes.data.filter((h) => (role === null || heroRoles(h).includes(role)) && (phase === null || h.phase === phase));
       return buildCuratedLaneGrid(visible, laneLists, { lanes: codes, laneOf: heroLanes, tiers: TIER_ORDER, allKey: ALL_LANES, tier });
     }
     return buildLaneGrid(gridRows, { lanes: codes, laneOf: heroLanes, forceLane: lane });
-  }, [perLane, laneLists, heroes, role, tier, columns, gridRows, lane]);
+  }, [perLane, laneLists, heroes, role, phase, tier, columns, gridRows, lane]);
 
   const isCurated = lists.status === "success" && tiers !== null;
   const totalShown = perLane
@@ -258,6 +262,7 @@ export function TierList() {
           <div className="space-y-2">
             <RoleFilterRow value={role} onChange={setRole} />
             <LaneFilterRow value={lane} onChange={setLane} />
+            <PhaseFilterRow value={phase} onChange={setPhase} />
             <TierFilterRow value={tier} onChange={setTier} />
           </div>
 

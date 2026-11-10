@@ -60,13 +60,13 @@ function HeroGrid({ heroes, slot, current, exclude, onPick }: { heroes: HeroSumm
       <p className="text-xs font-medium text-text-faint">
         กำลังเลือก: <span className="text-accent">{slot === "a" ? "ฮีโร่ของคุณ" : "ฮีโร่ศัตรู"}</span>
       </p>
-      <HeroFilterBar role={filters.role} lane={filters.lane} onRole={filters.setRole} onLane={filters.setLane} />
+      <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} />
       {list.length === 0 ? (
         <p className="text-sm text-text-faint">ไม่พบฮีโร่ที่ตรงกับตัวกรอง</p>
       ) : (
         // จำกัดความสูงให้เลื่อนในกรอบ เพื่อให้ช่องเลือกและตัวกรองยังอยู่ในสายตา หน้าไม่ยาวตามจำนวนฮีโร่
         <div className="max-h-[52vh] overflow-y-auto overscroll-contain pr-1">
-          <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10">
+          <div className="grid grid-cols-5 gap-2 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10">
             {list.map((h) => (
               <button
                 key={h.id}

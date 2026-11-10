@@ -172,6 +172,8 @@ export function DraftAssistant() {
   // เก็บแค่ธง UI (sessionStorage เหมือน session) ไม่เปลี่ยนรูปแบบข้อมูลที่บันทึก: ใช้ได้เฉพาะเมื่อ series เป็น single เท่านั้น
   // จึงไม่มีทางตีความ Draft การแข่งขัน (BO3/5/7) ที่โหลดมาเป็นแรงค์โดยไม่ตั้งใจ
   const [rankOn, setRankOn] = usePersistedState<boolean>("rovlab:draft:rank:v2", true);
+  const [rankBanSkipped, setRankBanSkipped] = usePersistedState<Record<number, boolean>>("rovlab:draft:rank:ban-skipped", {});
+  const skipRankBan = !!rankBanSkipped[ds.gameNumber];
   const rank = rankOn && ds.series.format === "single";
   // แรงค์ไม่ใช้โหมดจับเวลาการแข่งขัน
   useEffect(() => {
@@ -303,7 +305,7 @@ export function DraftAssistant() {
   } = useMemo(() => splitRecs(allRecs, RELATION_LIMIT, 5), [allRecs]);
   // กรองตามตัวกรอง Role/เลนของกริดฮีโร่ (filters.match ตัวเดียวกัน) เฉพาะรายการที่ "แสดงบนหน้า": กรองก่อนแยกหมวดให้ยังได้ตัวที่ตรงเต็มโควตา
   // ไม่ตั้งตัวกรอง = ใช้ผลเดิมตรงๆ; ตัวแปรด้านบน (allRecs/recs/counterRecs/synergyRecs) ไม่ถูกแตะ จึงไม่กระทบ Coach Ai / รูปแชร์ / AI
-  const filterOn = filters.role !== null || filters.lane !== null;
+  const filterOn = filters.role !== null || filters.lane !== null || filters.phase !== null;
   const shown = useMemo(
     () =>
       filterOn
@@ -380,14 +382,19 @@ export function DraftAssistant() {
     }
     return getAvailableHeroes({ heroes, series: ds.series, gameNumber: ds.gameNumber, team: active.team });
   }, [active, heroes, takenNow, ds.series, ds.gameNumber]);
-  const filteredPool = activePool.filter((h) => filters.match(h) && heroMatchesQuery(h, deferredQuery));
+  const filteredPool = useMemo(() => {
+    const list = activePool.filter((h) => filters.match(h) && heroMatchesQuery(h, deferredQuery));
+    // During ranked bans, surface the highest ban-rate heroes first to reduce search time during the turn timer.
+    if (rank && active?.kind === "ban") list.sort((a, b) => b.stat.banRate - a.stat.banRate || b.stat.pickRate - a.stat.pickRate);
+    return list;
+  }, [activePool, filters.match, deferredQuery, active, rank]);
 
   // สิทธิ์แบนที่เสียไปเพราะหมดเวลา แยกตามเกม (ล้างเมื่อเริ่ม/โหลด Draft ใหม่ หรือรีเซ็ตเกม/ซีรีส์)
   const [skips, setSkips] = usePersistedState<Record<number, { mine: number; enemy: number }>>("rovlab:draft:ban-skips", {});
   const forfeited = skips[ds.gameNumber];
   const turn = useMemo(() => getCurrentTurn(ds.game, comp.first, forfeited), [ds.game, comp.first, forfeited]);
   // แรงค์: ตาปัจจุบันคำนวณจากแบน/พิคที่มีอยู่ (ไม่เก็บซ้ำ) จึงถูกต้องหลัง Undo/Redo/Reset เสมอ; AI เห็นเฉพาะตา Pick (ช่วงแบน = null)
-  const rankTurn = useMemo(() => (rank ? getRankTurn(ds.game, comp.first) : null), [rank, ds.game, comp.first]);
+  const rankTurn = useMemo(() => (rank ? getRankTurn(ds.game, comp.first, skipRankBan) : null), [rank, ds.game, comp.first, skipRankBan]);
   const aiTurn = useMemo(() => (rank ? rankAiTurn(rankTurn) : turn), [rank, rankTurn, turn]);
   // ตาแบนที่ผู้ใช้แบนได้จริง: ใช้แสดงฮีโร่แนะนำแบนใต้ปุ่ม [+ แบน] ของทีมเรา (คำนวณเมื่อกดปุ่มเท่านั้น)
   const suggestBanTurn = rank
@@ -710,6 +717,7 @@ export function DraftAssistant() {
               resetGame: () => {
                 ds.resetGame();
                 setSkips({ ...skips, [ds.gameNumber]: { mine: 0, enemy: 0 } });
+                setRankBanSkipped({ ...rankBanSkipped, [ds.gameNumber]: false });
               },
               resetSeries: () => {
                 ds.resetSeries();
@@ -719,13 +727,19 @@ export function DraftAssistant() {
             heroName={(slug) => bySlug.get(slug)?.nameTh ?? slug} />
 
           {rank ? (
+            <>
+            
             <RankPanel
               turn={rankTurn}
               firstPick={comp.first}
               onFirstPick={(first) => setComp({ ...comp, first })}
               teamLabel={TEAM_LABEL}
               onNew={() => void onNew()}
+              madeBans={ds.game.mine.bans.length + ds.game.enemy.bans.length}
+              banEnabled={!skipRankBan}
+              onBanEnabledChange={(enabled) => setRankBanSkipped({ ...rankBanSkipped, [ds.gameNumber]: !enabled })}
             />
+            </>
           ) : (
             <CompetitivePanel
               on={comp.on}
@@ -805,7 +819,7 @@ export function DraftAssistant() {
                   onMove={(from, to) => moveSlot(team, from, to)}
                 />
                 {/* แสดงในแรงค์ (ทีมละ 5), โหมดซีรีส์/จับเวลา, หรือเมื่อ Draft นี้มีแบนอยู่แล้ว (เช่น Draft ที่บันทึกแล้วเปิดใหม่ — ไม่ซ่อนแบนที่ยังตัดฮีโร่ออกจากพูล) */}
-                {(rank || seriesMode || comp.on || ds.game[team].bans.length > 0) && (
+                {((rank && (!skipRankBan || ds.game[team].bans.length > 0)) || seriesMode || comp.on || ds.game[team].bans.length > 0) && (
                   <BanRow
                     label="แบน"
                     bans={ds.game[team].bans.map((slug) => ({ slug, hero: bySlug.get(slug) }))}
@@ -854,7 +868,7 @@ export function DraftAssistant() {
                   className="w-full bg-transparent text-base outline-none placeholder:text-text-faint sm:text-sm"
                 />
               </div>
-              <HeroFilterBar role={filters.role} lane={filters.lane} onRole={filters.setRole} onLane={filters.setLane} />
+              <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} />
               <button
                 type="button"
                 onClick={() => setGridOpen((o) => !o)}
@@ -868,7 +882,7 @@ export function DraftAssistant() {
               </button>
               {gridOpen && filteredPool.length === 0 && <p className="text-sm text-text-faint">ไม่พบฮีโร่ที่ตรงกับตัวกรอง</p>}
               {gridOpen && filteredPool.length > 0 && (
-                <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-7 xl:grid-cols-9">
+                <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-7 sm:gap-2 md:grid-cols-9 lg:grid-cols-8 xl:grid-cols-10">
                   {filteredPool.map((h) => (
                     <HeroPickButton key={h.id} hero={h} onSelect={onPickHero} customTiers={tierSource.customTiers} />
                   ))}
@@ -908,13 +922,14 @@ export function DraftAssistant() {
             <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
               <p className="min-w-0 flex-1">
                 แสดงเฉพาะที่ตรงกับตัวกรอง:{" "}
-                {[filters.role ? roleLabel(filters.role) : null, filters.lane ? laneLabel(filters.lane) : null].filter(Boolean).join(" · ")}
+                {[filters.role ? roleLabel(filters.role) : null, filters.lane ? laneLabel(filters.lane) : null, filters.phase ? ({ early: "ต้นเกม", mid: "กลางเกม", late: "ท้ายเกม" }[filters.phase]) : null].filter(Boolean).join(" · ")}
               </p>
               <button
                 type="button"
                 onClick={() => {
                   filters.setRole(null);
                   filters.setLane(null);
+                  filters.setPhase(null);
                 }}
                 className="min-h-9 rounded-lg border border-border px-3 py-1.5 hover:text-text"
               >

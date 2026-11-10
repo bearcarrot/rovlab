@@ -42,7 +42,7 @@ export function FavoriteHeroesPicker({ value, onChange, heroes, max = 3 }: Props
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-5 gap-2">
         {Array.from({ length: max }).map((_, i) => {
           const h = selected[i];
           if (h) {
@@ -86,7 +86,7 @@ export function FavoriteHeroesPicker({ value, onChange, heroes, max = 3 }: Props
               className="w-full bg-transparent text-sm outline-none placeholder:text-text-faint"
             />
           </div>
-          <HeroFilterBar role={filters.role} lane={filters.lane} onRole={filters.setRole} onLane={filters.setLane} />
+          <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} />
           {pool.length === 0 ? (
             <p className="text-sm text-text-faint">ไม่พบฮีโร่ที่ตรงกับตัวกรอง</p>
           ) : (

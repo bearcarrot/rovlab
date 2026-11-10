@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { FilterChip as Chip } from "@/components/ui/filter-chip";
 import { getFilterIcons, sortByOrder, type FilterIcons } from "@/services/filterIcons";
-import type { HeroLane, HeroRole, Tier } from "@/types/hero";
+import type { HeroLane, HeroPhase, HeroRole, Tier } from "@/types/hero";
 
 // Fallback labels / order, used until the DB (hero_roles / hero_lanes) loads or when it has no row for a code.
 // The names and order actually shown come from the DB (label, sort_order) — see useFilterIcons().
@@ -25,6 +25,12 @@ export const LANE_OPTIONS: { value: HeroLane; label: string }[] = [
 
 // ลำดับ Tier ที่ใช้ทั้งชิปกรองและการจัดกลุ่มในหน้า Tier List
 export const TIER_OPTIONS: Tier[] = ["S+", "S", "A", "B", "C"];
+
+export const PHASE_OPTIONS: { value: HeroPhase; label: string }[] = [
+  { value: "early", label: "ต้นเกม" },
+  { value: "mid", label: "กลางเกม" },
+  { value: "late", label: "ท้ายเกม" },
+];
 
 const NO_ICONS: FilterIcons = { roles: {}, lanes: {}, roleLabels: {}, laneLabels: {}, roleOrder: [], laneOrder: [] };
 
@@ -86,6 +92,17 @@ export function LaneFilterRow({ value, onChange }: { value: HeroLane | null; onC
           label={icons.laneLabels[l.value] ?? l.label}
           icon={icons.lanes[l.value]}
         />
+      ))}
+    </div>
+  );
+}
+
+export function PhaseFilterRow({ value, onChange }: { value: HeroPhase | null; onChange: (v: HeroPhase | null) => void }) {
+  return (
+    <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1" role="group" aria-label="ช่วงเกมที่ฮีโร่แข็งแกร่ง">
+      <Chip active={value === null} onClick={() => onChange(null)} label="ทุกช่วงเกม" />
+      {PHASE_OPTIONS.map((p) => (
+        <Chip key={p.value} active={value === p.value} onClick={() => onChange(value === p.value ? null : p.value)} label={p.label} />
       ))}
     </div>
   );
