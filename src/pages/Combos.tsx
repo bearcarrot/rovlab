@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Handshake, LogIn, Plus } from "lucide-react";
 import { SearchField } from "@/components/ui/search-field";
+import { Button } from "@/components/ui/button";
 import { getHeroes } from "@/services/heroes";
 import { comboError, deleteCombo, listCommunityCombos, listFeaturedCombos, listMyCombos, setComboPublic, type Combo } from "@/services/combos";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -147,7 +148,7 @@ export function Combos() {
           className="flex-1"
         />
         {user ? (
-          <button type="button" disabled={heroesQ.status !== "success"} onClick={() => setEditor({ combo: null })} className={`${CTA} disabled:opacity-60`}>
+          <Button type="button" variant="primary" disabled={heroesQ.status !== "success"} onClick={() => setEditor({ combo: null })}>
             <Plus className="h-4 w-4" />
             สร้าง
           </button>
