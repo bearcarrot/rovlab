@@ -306,7 +306,7 @@ function AddHeroModal({
           </label>
         </div>
         <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} />
-        <div className="grid max-h-[50vh] grid-cols-4 gap-2 overflow-y-auto sm:grid-cols-6">
+        <div className="grid max-h-[50vh] grid-cols-5 gap-2 overflow-y-auto sm:grid-cols-6">
           {shown.map((h) => {
             const cur = labelOf(laneTierOf(lanes, laneCode, h.id));
             return (
