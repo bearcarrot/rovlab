@@ -239,12 +239,12 @@ function UserList({ onOpen }: { onOpen: (id: string) => void }) {
             disabled={listQ.status !== "success" || listQ.data.rows.length === 0}
             aria-label="ส่งออกรายชื่อในหน้านี้เป็น CSV"
             title="ส่งออกเฉพาะรายชื่อในหน้านี้ (CSV)"
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-border text-text-muted hover:text-text disabled:pointer-events-none disabled:opacity-50"
+            className="flex h-10 w-10 items-center justify-center rounded-lg border border-border text-text-muted hover:text-text disabled:pointer-events-none disabled:opacity-50"
           >
-            <Download className="h-4 w-4" />
+            <Download className="h-5 w-5" />
           </Button>
-          <Button type="button" onClick={listQ.refetch} aria-label="รีเฟรช" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border text-text-muted hover:text-text">
-            <RefreshCw className="h-4 w-4" />
+          <Button type="button" onClick={listQ.refetch} aria-label="รีเฟรช" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border text-text-muted hover:text-text">
+            <RefreshCw className="h-5 w-5" />
           </Button>
         </div>
       </div>
