@@ -14,6 +14,12 @@ const TIER_COLORS: Record<string, string> = {
   C: "#64748B",
 };
 
+type WebKitVideoElement = HTMLVideoElement & {
+  webkitSupportsPresentationMode?: (mode: "picture-in-picture" | "inline") => boolean;
+  webkitSetPresentationMode?: (mode: "picture-in-picture" | "inline") => void;
+  webkitPresentationMode?: "picture-in-picture" | "inline";
+};
+
 export function OfficialTierListPiP({
   grid,
   columns,
@@ -144,8 +150,11 @@ export function OfficialTierListPiP({
   const stopStream = useCallback(() => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
-    const video = videoRef.current;
+    const video = videoRef.current as WebKitVideoElement | null;
     if (video) {
+      if (video.webkitPresentationMode === "picture-in-picture") {
+        video.webkitSetPresentationMode?.("inline");
+      }
       video.pause();
       video.srcObject = null;
     }
@@ -153,13 +162,19 @@ export function OfficialTierListPiP({
   }, []);
 
   useEffect(() => {
+    const video = videoRef.current as WebKitVideoElement | null;
+    const supportsNativePiP =
+      typeof document !== "undefined" &&
+      document.pictureInPictureEnabled === true &&
+      typeof HTMLVideoElement !== "undefined" &&
+      typeof HTMLVideoElement.prototype.requestPictureInPicture === "function";
+    const supportsWebKitPiP =
+      typeof video?.webkitSupportsPresentationMode === "function" &&
+      video.webkitSupportsPresentationMode("picture-in-picture");
     setSupported(
       typeof HTMLCanvasElement !== "undefined" &&
       typeof HTMLCanvasElement.prototype.captureStream === "function" &&
-      typeof document !== "undefined" &&
-      "pictureInPictureEnabled" in document &&
-      typeof HTMLVideoElement !== "undefined" &&
-      "requestPictureInPicture" in HTMLVideoElement.prototype
+      (supportsNativePiP || supportsWebKitPiP)
     );
   }, []);
 
@@ -173,7 +188,7 @@ export function OfficialTierListPiP({
 
   const openPiP = async () => {
     const canvas = canvasRef.current;
-    const video = videoRef.current;
+    const video = videoRef.current as WebKitVideoElement | null;
     if (!canvas || !video || !supported) return;
     try {
       stopStream();
@@ -183,18 +198,38 @@ export function OfficialTierListPiP({
       video.srcObject = stream;
       video.muted = true;
       await video.play();
-      await video.requestPictureInPicture();
+
+      // Prefer the WebKit presentation API when Safari reports explicit support.
+      // Fall back to the standard API for browsers such as Chrome on Android.
+      const supportsWebKitPiP =
+        typeof video.webkitSupportsPresentationMode === "function" &&
+        video.webkitSupportsPresentationMode("picture-in-picture");
+      if (supportsWebKitPiP && typeof video.webkitSetPresentationMode === "function") {
+        video.webkitSetPresentationMode("picture-in-picture");
+      } else if (typeof video.requestPictureInPicture === "function") {
+        await video.requestPictureInPicture();
+      } else {
+        throw new Error("PiP API is unavailable");
+      }
+
       setActive(true);
       setStatus("เปิดหน้าต่าง PiP แล้ว");
-    } catch {
+    } catch (error) {
+      const errorName = error instanceof DOMException ? error.name : "PiPError";
+      const errorMessage = error instanceof Error ? error.message : String(error);
       stopStream();
-      setStatus("อุปกรณ์หรือ Browser นี้ไม่รองรับการเปิด PiP จากวิดีโอ Canvas");
+      setStatus(`เปิด PiP ไม่สำเร็จ (${errorName}): ${errorMessage}`);
     }
   };
 
   const closePiP = async () => {
     try {
-      if (document.pictureInPictureElement) await document.exitPictureInPicture();
+      const video = videoRef.current as WebKitVideoElement | null;
+      if (document.pictureInPictureElement) {
+        await document.exitPictureInPicture();
+      } else if (video?.webkitPresentationMode === "picture-in-picture") {
+        video.webkitSetPresentationMode?.("inline");
+      }
     } catch {
       // The OS/browser may already have closed the PiP window.
     }
