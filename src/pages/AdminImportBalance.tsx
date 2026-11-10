@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useCallback, useEffect, useState } from "react";
 import { FileUp, Trash2 } from "lucide-react";
+import { Select } from "@/components/ui/select";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/components/ui/toast";
 import { BalanceIcon } from "@/features/balance/BalanceIcon";
@@ -251,14 +252,14 @@ export function AdminImportBalance() {
 
           <div>
             <span className="mb-1.5 block text-xs font-medium text-text-muted">ผูกกับแพตช์ (ไม่บังคับ — ไฟล์ไม่มีเลขแพตช์ มีแค่วันที่)</span>
-            <select className={ctl} value={patchId} onChange={(e) => setPatchId(e.target.value)}>
+            <Select className={ctl} value={patchId} onChange={(e) => setPatchId(e.target.value)}>
               <option value="">ไม่ผูกแพตช์</option>
               {patches.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.code}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           {!confirming ? (
@@ -301,13 +302,13 @@ export function AdminImportBalance() {
                 <span className="text-xs text-text-muted">{fmt(s.changed_at)}</span>
               </div>
               <div className="flex flex-col gap-2 sm:flex-row">
-                <select className={ctl} value={s.kind} onChange={(e) => void setKind(s.id, e.target.value as BalanceKind)}>
+                <Select className={ctl} value={s.kind} onChange={(e) => void setKind(s.id, e.target.value as BalanceKind)}>
                   {KINDS.map((k) => (
                     <option key={k} value={k}>
                       {BALANCE_LABEL[k]}
                     </option>
                   ))}
-                </select>
+                </Select>
                 {delId === s.id ? (
                   <div className="flex gap-2">
                     <button type="button" onClick={() => setDelId(null)} className={`${btn} border border-border bg-bg-surface`}>ยกเลิก</button>
