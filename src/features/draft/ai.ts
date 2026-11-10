@@ -7,7 +7,7 @@
 // The caller (useAiOpponent / page) has already applied series.ts rules (getAvailableHeroes etc.) and passes
 // the legal pools in, so Global BP state is never re-implemented here.
 import type { HeroLane, HeroSummary, Tier } from "@/types/hero";
-import { buildMetaScorer } from "./metaPriority.ts";
+import { buildMetaScorer } from "./metaPriority";
 
 type Slot = HeroSummary | null;
 /** metaBonus = meta-demand points (ban/pick rate) already inside `score`; ban threat subtracts it so the rates are not counted twice. */
