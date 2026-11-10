@@ -163,12 +163,13 @@ function Panel({ data, onChanged, onRefresh }: { data: FetchResult; onChanged: (
           <p className="mt-1 text-xs text-text-faint">ปิดเว็บทั้งหมดตามช่วงเวลา · เวลาไทย (UTC+7) · ช่วง [เริ่ม, สิ้นสุด)</p>
         </div>
         <Button
+          size="icon"
           type="button"
           onClick={onRefresh}
           aria-label="รีเฟรช"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border text-text-muted hover:text-text"
+          className="h-9 w-9 shrink-0 p-0 rounded-lg border border-border text-text-muted hover:text-text"
         >
-          <RefreshCw className="h-5 w-5" />
+          <RefreshCw className="h-4 w-4" />
         </Button>
       </div>
 
