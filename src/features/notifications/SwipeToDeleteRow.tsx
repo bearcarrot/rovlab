@@ -140,14 +140,14 @@ export function SwipeToDeleteRow({
         {menuOpen && (
           <div
             role="menu"
-            className="absolute right-2 top-[calc(50%+1.5rem)] z-30 min-w-28 rounded-lg border border-border bg-bg-surface p-1 shadow-xl"
+            className="absolute right-10 top-1/2 z-30 -translate-y-1/2 min-w-28 rounded-lg border border-border bg-bg-surface p-1 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               type="button"
               role="menuitem"
               onClick={handleDelete}
-              className="flex min-h-9 w-full items-center gap-2 rounded-md px-3 text-sm font-medium text-loss-fg transition-colors hover:bg-loss/10"
+              className="flex min-h-9 w-full items-center gap-2 rounded-md px-3 text-sm font-medium text-loss transition-colors hover:bg-loss/10"
             >
               <Trash2 className="h-4 w-4" />
               {label}
