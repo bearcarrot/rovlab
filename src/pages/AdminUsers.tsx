@@ -1,5 +1,8 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, ChevronLeft, ChevronRight, Crown, Download, RefreshCw, ShieldCheck, UserCog, Users } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { SearchField } from "@/components/ui/search-field";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useAsync } from "@/hooks/useAsync";
@@ -271,7 +274,7 @@ function UserList({ onOpen }: { onOpen: (id: string) => void }) {
       </div>
 
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        <select
+        <Select
           aria-label="กรองตามบทบาท"
           className={INPUT}
           value={role}
@@ -286,8 +289,8 @@ function UserList({ onOpen }: { onOpen: (id: string) => void }) {
               {r.label}
             </option>
           ))}
-        </select>
-        <select
+        </Select>
+        <Select
           aria-label="กรองตามสถานะ Verified"
           className={INPUT}
           value={verified}
@@ -299,8 +302,8 @@ function UserList({ onOpen }: { onOpen: (id: string) => void }) {
           <option value="">Verified: ทั้งหมด</option>
           <option value="yes">Verified แล้ว</option>
           <option value="no">ยังไม่ Verified</option>
-        </select>
-        <select
+        </Select>
+        <Select
           aria-label="กรองตามสถานะบัญชี"
           className={INPUT}
           value={status}
@@ -312,8 +315,8 @@ function UserList({ onOpen }: { onOpen: (id: string) => void }) {
           <option value="">บัญชี: ทั้งหมด</option>
           <option value="active">ใช้งานปกติ</option>
           <option value="suspended">ถูกระงับ</option>
-        </select>
-        <select
+        </Select>
+        <Select
           aria-label="เรียงลำดับ"
           className={INPUT}
           value={sort}
@@ -327,7 +330,7 @@ function UserList({ onOpen }: { onOpen: (id: string) => void }) {
               {label}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       {listQ.status === "loading" && (
@@ -448,13 +451,13 @@ function RolePanel({ d, self, canEdit, busy, ask }: { d: AdminUserDetail; self: 
       </p>
       {canEdit ? (
         <div className="flex flex-col gap-2 sm:flex-row">
-          <select aria-label="บทบาท" className={`${INPUT} sm:max-w-xs`} value={next} disabled={self || busy} onChange={(e) => setNext(e.target.value as SystemRole)}>
+          <Select aria-label="บทบาท" className={`${INPUT} sm:max-w-xs`} value={next} disabled={self || busy} onChange={(e) => setNext(e.target.value as SystemRole)}>
             {SYSTEM_ROLES.map((r) => (
               <option key={r.value} value={r.value}>
                 {r.label}
               </option>
             ))}
-          </select>
+          </Select>
           <button
             type="button"
             className={BTN_DANGER}
@@ -524,22 +527,22 @@ function VerificationPanel({ d, busy, ask }: { d: AdminUserDetail; busy: boolean
       <div className="space-y-3">
         <label className="block">
           <span className="mb-1.5 block text-xs font-medium text-text-muted">หมวดครีเอเตอร์</span>
-          <select className={INPUT} value={cat} disabled={busy} onChange={(e) => setCat(e.target.value)}>
+          <Select className={INPUT} value={cat} disabled={busy} onChange={(e) => setCat(e.target.value)}>
             <option value="">— เลือกหมวด —</option>
             {CREATOR_CATEGORIES.map((c) => (
               <option key={c.value} value={c.value}>
                 {c.label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className="block">
           <span className="mb-1.5 block text-xs font-medium text-text-muted">ลิงก์สาธารณะ (บรรทัดละ 1 ลิงก์)</span>
-          <textarea className={TEXTAREA} rows={3} value={links} disabled={busy} placeholder="https://..." onChange={(e) => setLinks(e.target.value)} />
+          <Textarea className={TEXTAREA} rows={3} value={links} disabled={busy} placeholder="https://..." onChange={(e) => setLinks(e.target.value)} />
         </label>
         <label className="block">
           <span className="mb-1.5 block text-xs font-medium text-text-muted">อ้างอิงหลักฐาน (เห็นเฉพาะแอดมิน)</span>
-          <input className={INPUT} value={evidence} maxLength={300} disabled={busy} onChange={(e) => setEvidence(e.target.value)} />
+          <Input className={INPUT} value={evidence} maxLength={300} disabled={busy} onChange={(e) => setEvidence(e.target.value)} />
         </label>
         <p className="text-[11px] text-text-faint">การใส่ลิงก์โซเชียลไม่ได้ทำให้ผู้ใช้ Verified เอง ต้องกดอนุมัติที่นี่เท่านั้น</p>
         <div className="flex flex-col gap-2 sm:flex-row">
@@ -685,7 +688,7 @@ function UserDetail({ id, onBack }: { id: string; onBack: () => void }) {
               <div role="alertdialog" aria-label="ยืนยันการทำรายการ" className="sticky top-2 z-20 space-y-3 rounded-card border border-accent/40 bg-bg-surface p-4 shadow-card">
                 <p className="text-sm">{pending.title}</p>
                 {pending.reason && (
-                  <textarea
+                  <Textarea
                     className={TEXTAREA}
                     rows={2}
                     maxLength={500}
