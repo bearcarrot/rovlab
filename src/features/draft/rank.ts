@@ -43,9 +43,9 @@ export const rankBanCount = (g: RankGame) => g.mine.bans.length + g.enemy.bans.l
 const pickCount = (g: RankGame) => g.mine.picks.filter(Boolean).length + g.enemy.picks.filter(Boolean).length;
 
 /** null = draft complete (10 bans and 10 picks). */
-export function getRankTurn(g: RankGame, first: TeamKey): RankTurn | null {
+export function getRankTurn(g: RankGame, first: TeamKey, skipBans = false): RankTurn | null {
   const bans = rankBanCount(g);
-  if (bans < RANK_BANS) {
+  if (!skipBans && bans < RANK_BANS) {
     return { kind: "ban", made: bans, remaining: RANK_BANS - bans, enemyLeft: Math.max(0, RANK_BANS_PER_TEAM - g.enemy.bans.length) };
   }
   const made = pickCount(g);
