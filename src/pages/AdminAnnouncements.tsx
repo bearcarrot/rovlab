@@ -1,9 +1,10 @@
+import { Button } from "@/components/ui/button";
 import { useId, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { Megaphone, Plus, RefreshCw, Upload } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useAsync } from "@/hooks/useAsync";
-import { Chip } from "@/features/heroes/HeroFilters";
+import { FilterChip } from "@/components/ui/filter-chip";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
@@ -298,9 +299,9 @@ function AnnouncementForm({
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <h1 className="font-display text-xl font-semibold">{initial ? "แก้ไขประกาศ" : "สร้างประกาศ"}</h1>
-        <button type="button" className={BTN_SECONDARY} onClick={onClose} disabled={saving}>
+        <Button type="button" className={BTN_SECONDARY} onClick={onClose} disabled={saving}>
           กลับไปรายการ
-        </button>
+        </Button>
       </div>
 
       <div className="space-y-4 rounded-card border border-border bg-bg-surface p-3">
@@ -322,7 +323,7 @@ function AnnouncementForm({
           <span className="block text-xs text-text-faint">ประเภทสื่อ</span>
           <div role="group" aria-label="ประเภทสื่อ" className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
             {MEDIA_OPTIONS.map(([k, label]) => (
-              <Chip key={k} active={v.mediaType === k} onClick={() => changeType(k)} label={label} />
+              <FilterChip key={k} active={v.mediaType === k} onClick={() => changeType(k)} label={label} />
             ))}
           </div>
         </div>
@@ -347,15 +348,15 @@ function AnnouncementForm({
                   className="hidden"
                   onChange={pickFile}
                 />
-                <button type="button" className={BTN_SECONDARY} onClick={() => fileRef.current?.click()} disabled={saving}>
+                <Button type="button" className={BTN_SECONDARY} onClick={() => fileRef.current?.click()} disabled={saving}>
                   <Upload className="h-4 w-4" aria-hidden="true" /> อัปโหลดรูป (JPG/PNG/WebP ≤ 2 MB)
-                </button>
+                </Button>
                 {pendingFile && (
                   <>
                     <span className="min-w-0 break-all text-xs text-text-muted">{pendingFile.name}</span>
-                    <button type="button" className={BTN_SECONDARY} onClick={clearPendingFile} disabled={saving}>
+                    <Button type="button" className={BTN_SECONDARY} onClick={clearPendingFile} disabled={saving}>
                       เอาไฟล์ออก
-                    </button>
+                    </Button>
                   </>
                 )}
               </div>
@@ -387,7 +388,7 @@ function AnnouncementForm({
           <span className="block text-xs text-text-faint">ความสำคัญ</span>
           <div role="group" aria-label="ความสำคัญ" className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
             {PRIORITY_OPTIONS.map(([k, label]) => (
-              <Chip key={k} active={v.priority === k} onClick={() => set("priority", k)} label={label} />
+              <FilterChip key={k} active={v.priority === k} onClick={() => set("priority", k)} label={label} />
             ))}
           </div>
         </div>
@@ -451,12 +452,12 @@ function AnnouncementForm({
       </section>
 
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={BTN_PRIMARY} onClick={() => void save()} disabled={saving}>
+        <Button type="button" className={BTN_PRIMARY} onClick={() => void save()} disabled={saving}>
           {saving ? "กำลังบันทึก…" : "บันทึก"}
-        </button>
-        <button type="button" className={BTN_SECONDARY} onClick={onClose} disabled={saving}>
+        </Button>
+        <Button type="button" className={BTN_SECONDARY} onClick={onClose} disabled={saving}>
           ยกเลิก
-        </button>
+        </Button>
       </div>
       <p className="text-[11px] text-text-faint">
         บันทึกแล้วประกาศใหม่จะเป็นฉบับร่าง — ต้องกด “เผยแพร่” จากรายการก่อนผู้เข้าชมจะเห็น
@@ -487,32 +488,32 @@ function Row({ row, busy, onEdit, onAction }: { row: Announcement; busy: boolean
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={onEdit}>
+        <Button type="button" className={BTN_SECONDARY} disabled={busy} onClick={onEdit}>
           แก้ไข
-        </button>
+        </Button>
         {row.status === "draft" && (
-          <button type="button" className={BTN_PRIMARY} disabled={busy} onClick={() => onAction("publish")}>
+          <Button type="button" className={BTN_PRIMARY} disabled={busy} onClick={() => onAction("publish")}>
             เผยแพร่
-          </button>
+          </Button>
         )}
         {row.status === "published" && (
-          <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => onAction("unpublish")}>
+          <Button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => onAction("unpublish")}>
             ยกเลิกเผยแพร่
-          </button>
+          </Button>
         )}
         {row.status !== "archived" && (
-          <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => onAction("archive")}>
+          <Button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => onAction("archive")}>
             เก็บถาวร
-          </button>
+          </Button>
         )}
         {row.status === "archived" && (
-          <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => onAction("restore")}>
+          <Button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => onAction("restore")}>
             กู้คืนเป็นฉบับร่าง
-          </button>
+          </Button>
         )}
-        <button type="button" className={cn(BTN, "border border-loss/40 text-loss hover:bg-loss/10")} disabled={busy} onClick={() => onAction("delete")}>
+        <Button type="button" className={cn(BTN, "border border-loss/40 text-loss hover:bg-loss/10")} disabled={busy} onClick={() => onAction("delete")}>
           ลบ
-        </button>
+        </Button>
       </div>
     </li>
   );
@@ -595,23 +596,23 @@ export function AdminAnnouncements() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <button
+          <Button
             type="button"
             onClick={listQ.refetch}
             aria-label="รีเฟรช"
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border text-text-muted hover:text-text"
           >
             <RefreshCw className="h-4 w-4" />
-          </button>
-          <button type="button" className={BTN_PRIMARY} onClick={() => setEditing({ row: null })}>
+          </Button>
+          <Button type="button" className={BTN_PRIMARY} onClick={() => setEditing({ row: null })}>
             <Plus className="h-4 w-4" aria-hidden="true" /> สร้างประกาศ
-          </button>
+          </Button>
         </div>
       </div>
 
       <div role="group" aria-label="กรองสถานะ" className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
         {FILTERS.map(([k, label]) => (
-          <Chip key={k} active={filter === k} onClick={() => setFilter(k)} label={label} />
+          <FilterChip key={k} active={filter === k} onClick={() => setFilter(k)} label={label} />
         ))}
       </div>
 
