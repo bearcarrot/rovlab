@@ -115,11 +115,11 @@ The source inventory confirms that the app previously had no shared Button, Inpu
 
 ### Adoption completed in this pass
 
-- SearchField: Heroes, Counter Pick, Combo, Item Build, Game Data, Patch Notes, and Stats.
-- FilterChip: hero role/lane/tier filters and Game Data catalog filters.
-- Button: Combo primary create action.
-- Select: Contact topic selector.
-- No new dependencies, database queries, or Supabase behavior were added.
+- SearchField: Heroes, Counter Pick, Combo, Item Build, Game Data, Patch Notes, Stats, Admin Combos, Admin Community, Admin Users, and Admin Game Data.
+- FilterChip: hero role/lane/tier filters and Game Data catalog filters; existing feature-level imports continue to work through a compatibility re-export.
+- Button: Combo primary create action; semantic variants are available for staged adoption across the remaining pages.
+- Select: Contact topic selector and Admin Game Data editor fields.
+- Input: SearchField uses the shared Input primitive; Admin Game Data editor text fields also use Input.\n- No new dependencies, database queries, or Supabase behavior were added.
 
 ### Remaining migration work
 
