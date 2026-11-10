@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { AlertCircle, ChevronLeft, ChevronRight, Loader2, Plus, Search, ShieldCheck, Trash2, X } from "lucide-react";
+import { AlertCircle, ChevronLeft, ChevronRight, Loader2, Plus, ShieldCheck, Trash2, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { uploadCatalogImage } from "@/lib/r2Upload";
 import { useToast } from "@/components/ui/toast";
@@ -11,6 +11,10 @@ import {
   explainDbError, toForm, toPayload, validate, verifyState,
   type CatalogKind, type Form, type VerifyState,
 } from "@/lib/catalogAdmin";
+
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { SearchField } from "@/components/ui/search-field";
 
 // ใช้ client แบบ untyped เหมือน Admin.tsx เพราะตารางถูกกำหนดแบบ config
 const db: any = supabase;
@@ -212,15 +216,15 @@ function EditorModal({ kind, row, trees, onClose, onSaved }: { kind: CatalogKind
 
   const text = (k: string, label: string, opt?: { hint?: string; type?: string; wide?: boolean; ph?: string }) => (
     <Field label={label} error={errs[k]} hint={opt?.hint} wide={opt?.wide}>
-      <input className={inp} type={opt?.type ?? "text"} inputMode={opt?.type === "number" ? "numeric" : undefined} placeholder={opt?.ph} value={f[k] ?? ""} onChange={(e) => set(k, e.target.value)} aria-invalid={!!errs[k]} />
+      <Input className={inp} type={opt?.type ?? "text"} inputMode={opt?.type === "number" ? "numeric" : undefined} placeholder={opt?.ph} value={f[k] ?? ""} onChange={(e) => set(k, e.target.value)} aria-invalid={!!errs[k]} />
     </Field>
   );
   const select = (k: string, label: string, opts: { value: string; label: string }[], blank?: string, wide?: boolean) => (
     <Field label={label} error={errs[k]} wide={wide}>
-      <select className={inp} value={f[k] ?? ""} onChange={(e) => set(k, e.target.value)} aria-invalid={!!errs[k]}>
+      <Select className={inp} value={f[k] ?? ""} onChange={(e) => set(k, e.target.value)} aria-invalid={!!errs[k]}>
         {blank !== undefined && <option value="">{blank}</option>}
         {opts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-      </select>
+      </Select>
     </Field>
   );
 
@@ -441,10 +445,14 @@ function Catalog({ kind }: { kind: CatalogKind }) {
   return (
     <div className="space-y-4 pb-24">
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-        <div className="relative sm:w-72">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-faint" />
-          <input type="search" className={`${inp} pl-9`} placeholder={kind === "rune" ? "ค้นหาชื่อรูน..." : "ค้นหาชื่อไทย / อังกฤษ / slug..."} value={q} onChange={(e) => setQ(e.target.value)} />
-        </div>
+        <SearchField
+          value={q}
+          onChange={setQ}
+          placeholder={kind === "rune" ? "ค้นหาชื่อรูน..." : "ค้นหาชื่อไทย / อังกฤษ / slug..."}
+          ariaLabel="ค้นหาข้อมูลเกม"
+          inputType="search"
+          className="sm:w-72"
+        />
         {sel("verify", "การยืนยัน", [{ value: "verified", label: "ยืนยันแล้ว" }, { value: "needs", label: "รอตรวจสอบ" }])}
         {(kind === "spells" || kind === "enchantments") && sel("status", "สถานะ", STATUSES as any)}
         {kind === "items" && sel("tier", "Tier", [{ value: "1", label: "T1" }, { value: "2", label: "T2" }, { value: "3", label: "T3" }, { value: "none", label: "ยังไม่ระบุ" }])}
