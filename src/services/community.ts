@@ -265,6 +265,10 @@ export async function listNotifications(limit = 50): Promise<NotificationItem[]>
     actorName: r.actor_name,
     actorHandle: r.actor_handle,
     actorVerifiedCategory: r.actor_verified_category ?? null,
+    // returned once migration 20261110_notifications_actor_avatar.sql is applied; absent before that
+    actorAvatarUrl: r.actor_avatar_url ?? null,
+    actorVerifiedRank: r.actor_verified_rank ?? null,
+    actorRankCode: r.actor_rank_code ?? null,
     commentId: r.comment_id,
     heroSlug: r.hero_slug,
     createdAt: r.created_at,
@@ -285,6 +289,14 @@ export async function countUnread(userId: string): Promise<number> {
 export async function markNotificationRead(id: string) {
   const { error } = await supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("id", id);
   if (error) throw error;
+}
+
+// Existing RLS policy "delete own notifications" (community_v2) — a user can only delete their own rows.
+// .select() returns the deleted rows so a silent 0-row delete (RLS / grant) is reported as a failure.
+export async function deleteNotification(id: string) {
+  const { data, error } = await supabase.from("notifications").delete().eq("id", id).select("id");
+  if (error) throw error;
+  if (!data || data.length === 0) throw new Error("notification_not_deleted");
 }
 
 export async function markAllNotificationsRead(userId: string) {
