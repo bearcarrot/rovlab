@@ -367,18 +367,22 @@ export function OfficialTierListPiP({
     }
     const tctx = target.getContext("2d");
     if (!tctx) throw new Error("2d context unavailable");
-    const paint = (flip: boolean) => {
-      if (target !== canvas) tctx.drawImage(canvas, 0, 0, target.width, target.height);
-      tctx.fillStyle = flip ? "#0A0B0E" : "#0A0B0F";
-      tctx.fillRect(0, 0, 1, 1);
-    };
-    const stream = target.captureStream(10);
+    const stream = target.captureStream(0);
+    const videoTrack = stream.getVideoTracks()[0] as CanvasCaptureMediaStreamTrack | undefined;
+    const canRequestFrame = typeof videoTrack?.requestFrame === "function";
+    // Request fresh encoded frames without changing any visible pixel.
+    // The previous 1px corner toggle caused a distracting flicker in iOS PiP.
+    if (!canRequestFrame) {
+      stream.getTracks().forEach((track) => track.stop());
+      if (recordingStream !== stream) recordingStream.getTracks().forEach((track) => track.stop());
+    }
+    const recordingStream = canRequestFrame ? stream : target.captureStream(10);
     try {
       let recorder: MediaRecorder;
       try {
-        recorder = new MediaRecorder(stream, { mimeType: attempt.mime, videoBitsPerSecond: 1_500_000 });
+        recorder = new MediaRecorder(recordingStream, { mimeType: attempt.mime, videoBitsPerSecond: 1_500_000 });
       } catch {
-        recorder = new MediaRecorder(stream, { mimeType: attempt.mime });
+        recorder = new MediaRecorder(recordingStream, { mimeType: attempt.mime });
       }
       const chunks: Blob[] = [];
       recorder.ondataavailable = (event) => {
@@ -390,17 +394,15 @@ export function OfficialTierListPiP({
       });
 
       draw();
-      paint(false);
+      videoTrack?.requestFrame?.();
       recorder.start(250);
-      let flip = false;
-      const timer = window.setInterval(() => {
-        flip = !flip;
-        paint(flip);
-      }, 100);
+      const timer = canRequestFrame
+        ? window.setInterval(() => videoTrack?.requestFrame?.(), 100)
+        : null;
       try {
         await new Promise<void>((resolve) => window.setTimeout(resolve, RECORD_MS));
       } finally {
-        window.clearInterval(timer);
+        if (timer !== null) window.clearInterval(timer);
         if (recorder.state !== "inactive") recorder.stop();
       }
       await done;
@@ -643,23 +645,36 @@ export function OfficialTierListPiP({
   };
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-bg-surface px-3 py-2.5">
-      <div className="flex min-w-0 items-center gap-2">
-        <PictureInPicture2 className="h-4 w-4 shrink-0 text-accent" />
-        <div className="min-w-0">
-          <p className="text-sm font-medium text-text">Tier List PiP</p>
-          <p className="break-words text-xs text-text-faint">
-            {status || (supported ? "เปิด Tier List เป็นหน้าต่างลอยระหว่างเล่นเกม" : "Browser นี้อาจไม่รองรับ Video PiP")}
+    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-gradient-to-br from-bg-surface to-bg-raised/70 p-3 shadow-sm sm:p-4">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-accent/25 bg-accent/10 text-accent">
+          <PictureInPicture2 className="h-5 w-5" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm font-semibold text-text">Tier List · หน้าต่างลอย</p>
+            {active ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> กำลังแสดง
+              </span>
+            ) : prepared ? (
+              <span className="rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 text-[10px] font-semibold text-accent">พร้อมเปิด</span>
+            ) : null}
+          </div>
+          <p className="mt-0.5 break-words text-xs leading-relaxed text-text-faint">
+            {status || (supported ? "ดู Tier List แบบลอยทับระหว่างเล่นเกมได้" : "Browser นี้อาจไม่รองรับ Video PiP")}
           </p>
         </div>
       </div>
       {active ? (
-        <button type="button" onClick={closePiP} className="min-h-9 shrink-0 rounded-lg border border-border px-3 text-sm font-medium text-text hover:bg-bg-raised">
-          ปิด PiP
+        <button type="button" onClick={closePiP} className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-border bg-bg-surface px-4 text-sm font-semibold text-text transition-colors hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-400">
+          <PictureInPicture2 className="h-4 w-4" />
+          ปิดหน้าต่างลอย
         </button>
       ) : (
-        <button type="button" onClick={openPiP} disabled={!supported || busy || grid.rows.length === 0} className="min-h-9 shrink-0 rounded-lg bg-accent px-3 text-sm font-semibold text-white hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50">
-          {busy ? "กำลังเตรียม…" : prepared ? "เปิด PiP" : "เตรียม PiP"}
+        <button type="button" onClick={openPiP} disabled={!supported || busy || grid.rows.length === 0} className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-sm font-bold text-[#0A0B0E] shadow-[0_4px_14px_rgba(232,163,61,0.2)] transition-all hover:-translate-y-0.5 hover:brightness-110 hover:shadow-[0_6px_18px_rgba(232,163,61,0.28)] active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none">
+          {busy ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current/30 border-t-current" /> : <PictureInPicture2 className="h-4 w-4" />}
+          {busy ? "กำลังเตรียมหน้าต่างลอย…" : prepared ? "เปิดหน้าต่างลอย" : "เตรียมหน้าต่างลอย"}
         </button>
       )}
       <canvas ref={canvasRef} width={WIDTH} height={HEIGHT} className="pointer-events-none fixed left-0 top-0 h-px w-px opacity-0" aria-hidden="true" />
