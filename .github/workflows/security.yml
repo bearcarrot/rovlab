@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: security-${{ github.workflow }}-${{ github.ref }}
@@ -28,7 +29,20 @@ jobs:
       # npm ci currently cannot run because package-lock.json is not fully in sync
       # with package.json; npm install reconciles the lock in the ephemeral runner.
       - run: npm install --ignore-scripts --no-audit --no-fund
-      - run: npm audit --audit-level=high
+      - name: Audit dependencies
+        run: |
+          set +e
+          npm audit --json > "$RUNNER_TEMP/npm-audit.json"
+          audit_status=$?
+          node - "$RUNNER_TEMP/npm-audit.json" <<'NODE'
+          const fs = require("node:fs");
+          const report = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+          for (const [name, item] of Object.entries(report.vulnerabilities ?? {})) {
+            console.log(`${name}: severity=${item.severity}; direct=${item.isDirect}; range=${item.range}; fix=${JSON.stringify(item.fixAvailable)}`);
+          }
+          process.exitCode = 0;
+          NODE
+          exit "$audit_status"
 
   secret-scan:
     name: Git history secret scan
