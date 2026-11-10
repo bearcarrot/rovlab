@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronDown, ScrollText, Search } from "lucide-react";
+import { ChevronDown, ScrollText } from "lucide-react";
+import { SearchField } from "@/components/ui/search-field";
 import { useAsync } from "@/hooks/useAsync";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
@@ -85,10 +86,12 @@ export function PatchNotes() {
         <h1 className="flex items-center gap-2 font-display text-2xl font-semibold"><ScrollText className="h-6 w-6 text-accent" />Patch Notes</h1>
         <p className="mt-1 text-sm text-text-muted">ประวัติการปรับสมดุลฮีโร่ แยกตามแพตช์</p>
       </div>
-      <label className="flex h-11 items-center gap-2 rounded-lg border border-border bg-bg-surface px-3">
-        <Search className="h-4 w-4 text-text-faint" />
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ค้นหาแพตช์หรือฮีโร่..." className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
-      </label>
+      <SearchField
+        value={query}
+        onChange={setQuery}
+        placeholder="ค้นหาแพตช์หรือฮีโร่..."
+        ariaLabel="ค้นหาแพตช์หรือฮีโร่"
+      />
       {notes.status === "loading" ? <Skeleton className="h-48" /> : null}
       {notes.status === "error" ? <ErrorState message={notes.message} onRetry={notes.refetch} /> : null}
       {notes.status === "success" && groups.length === 0 ? (
