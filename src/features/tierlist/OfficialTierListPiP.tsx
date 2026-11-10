@@ -46,6 +46,18 @@ type WebKitVideoElement = HTMLVideoElement & {
   webkitPresentationMode?: "picture-in-picture" | "inline" | "fullscreen";
 };
 
+function isIOSStandalone(): boolean {
+  if (typeof window === "undefined" || typeof navigator === "undefined") return false;
+  const nav = navigator as Navigator & { standalone?: boolean };
+  const isIOS =
+    /iPad|iPhone|iPod/.test(nav.userAgent) ||
+    (nav.platform === "MacIntel" && nav.maxTouchPoints > 1);
+  const isStandalone =
+    nav.standalone === true ||
+    window.matchMedia?.("(display-mode: standalone)").matches === true;
+  return isIOS && isStandalone;
+}
+
 function sourceWidth(img: ImageSource): number {
   return "naturalWidth" in img ? img.naturalWidth : img.width;
 }
@@ -443,6 +455,11 @@ export function OfficialTierListPiP({
   }, [releaseBlob]);
 
   useEffect(() => {
+    if (isIOSStandalone()) {
+      setSupported(false);
+      setStatus("iOS Standalone ยังไม่รองรับ PiP · เปิด RoV LAB ผ่าน Safari เพื่อใช้หน้าต่างลอย");
+      return;
+    }
     const video = videoRef.current as WebKitVideoElement | null;
     const supportsNativePiP =
       typeof document !== "undefined" &&
@@ -507,6 +524,10 @@ export function OfficialTierListPiP({
   }, []);
 
   const openPiP = async () => {
+    if (isIOSStandalone()) {
+      setStatus("iOS Standalone ยังไม่รองรับ PiP · เปิด RoV LAB ผ่าน Safari เพื่อใช้หน้าต่างลอย");
+      return;
+    }
     const canvas = canvasRef.current;
     const video = videoRef.current as WebKitVideoElement | null;
     if (!canvas || !video || !supported || busy) return;
