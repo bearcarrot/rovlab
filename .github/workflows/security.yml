@@ -29,6 +29,12 @@ jobs:
       # npm ci currently cannot run because package-lock.json is not fully in sync
       # with package.json; npm install reconciles the lock in the ephemeral runner.
       - run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Export resolved lockfile for synchronization
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-package-lock
+          path: package-lock.json
+          retention-days: 1
       - name: Audit dependencies
         run: |
           set +e
