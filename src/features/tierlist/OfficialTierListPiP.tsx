@@ -198,20 +198,18 @@ export function OfficialTierListPiP({
       video.srcObject = stream;
       video.muted = true;
 
-      // Prefer WebKit's API on Safari and invoke it in the original tap handler.
-      // Waiting for play() first can consume Safari's transient user activation.
-      const playPromise = video.play();
+      // Let the canvas-backed video start before switching its presentation mode.
+      // Switching modes while play() is pending can abort Safari's media startup.
+      await video.play();
+
       const supportsWebKitPiP =
         typeof video.webkitSupportsPresentationMode === "function" &&
         video.webkitSupportsPresentationMode("picture-in-picture");
       if (supportsWebKitPiP && typeof video.webkitSetPresentationMode === "function") {
         video.webkitSetPresentationMode("picture-in-picture");
-        await playPromise;
       } else if (typeof video.requestPictureInPicture === "function") {
-        await playPromise;
         await video.requestPictureInPicture();
       } else {
-        await playPromise;
         throw new Error("PiP API is unavailable");
       }
 
