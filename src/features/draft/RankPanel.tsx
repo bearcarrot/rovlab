@@ -11,8 +11,8 @@ export function RankPanel({
   teamLabel,
   onNew,
   madeBans,
-  skipBan,
-  onSkipBanChange,
+  banEnabled,
+  onBanEnabledChange,
 }: {
   turn: RankTurn | null;
   firstPick: TeamKey;
@@ -20,8 +20,8 @@ export function RankPanel({
   teamLabel: Record<TeamKey, string>;
   onNew: () => void;
   madeBans: number;
-  skipBan: boolean;
-  onSkipBanChange: (skip: boolean) => void;
+  banEnabled: boolean;
+  onBanEnabledChange: (enabled: boolean) => void;
 }) {
   const showBanControl = turn !== null && madeBans < RANK_BANS;
 
@@ -51,24 +51,30 @@ export function RankPanel({
             <button
               type="button"
               role="switch"
-              aria-checked={skipBan}
-              aria-label="ข้ามช่วงแบน"
-              onClick={() => onSkipBanChange(!skipBan)}
+              aria-checked={banEnabled}
+              aria-label="เปิดช่วงแบน"
+              onClick={() => onBanEnabledChange(!banEnabled)}
               className={cn(
                 "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg-surface",
-                skipBan ? "border-accent bg-accent" : "border-border bg-bg-hover"
+                banEnabled ? "border-accent bg-accent" : "border-border bg-bg-hover"
               )}
             >
               <span
                 className={cn(
                   "pointer-events-none block h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-transform",
-                  skipBan ? "translate-x-[18px]" : "translate-x-[3px]"
+                  banEnabled ? "translate-x-[18px]" : "translate-x-[3px]"
                 )}
               />
             </button>
             <p className="font-medium">
-              แบนฮีโร่ {madeBans}/{RANK_BANS} ตัว
-              <span className="text-text-muted"> · ทีมละ {RANK_BANS_PER_TEAM} ตัว แบนฝั่งไหนก่อนก็ได้</span>
+              {banEnabled ? (
+                <>
+                  แบนฮีโร่ {madeBans}/{RANK_BANS} ตัว
+                  <span className="text-text-muted"> · ทีมละ {RANK_BANS_PER_TEAM} ตัว แบนฝั่งไหนก่อนก็ได้</span>
+                </>
+              ) : (
+                "ข้ามช่วงแบน"
+              )}
             </p>
           </div>
         ) : turn === null ? (
