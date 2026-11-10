@@ -262,7 +262,11 @@ export function TierList() {
           </div>
 
           {!loading && grouped && totalShown > 0 && (
-            <OfficialTierListPiP grid={grid} columns={columns} patch={patchLabel} rankLabel={RANK_LABEL[rank]} />
+            // ห่อด้วย div ธรรมดา: space-y-4 ของพาเรนต์รีเซ็ต margin-bottom ของลูกตรง ๆ เป็น 0 ทำให้การ์ด PiP ชิดปุ่มแชร์
+            // (แถวปุ่มแชร์อยู่ใน div.contents จึงไม่ได้รับ margin-top ของ space-y) margin ของการ์ดข้างในจึงต้องอยู่ในตัวห่อนี้
+            <div>
+              <OfficialTierListPiP grid={grid} columns={columns} patch={patchLabel} rankLabel={RANK_LABEL[rank]} />
+            </div>
           )}
 
           {!loading && grouped && totalShown > 0 && (
