@@ -201,10 +201,10 @@ export function AdminCombos() {
                     />
                     <div className="ml-auto flex gap-1.5">
                       <Button type="button" aria-label="แก้ไข Combo" disabled={busyId === c.id} onClick={() => setEditor({ combo: c })} className={ICON_BTN}>
-                        <Pencil className="h-4 w-4" />
+                        <Pencil className="h-5 w-5" />
                       </Button>
                       <Button type="button" aria-label="ลบ Combo" disabled={busyId === c.id} onClick={() => void remove(c)} className={`${ICON_BTN} hover:text-loss`}>
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 className="h-5 w-5" />
                       </Button>
                     </div>
                   </div>
