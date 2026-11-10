@@ -187,9 +187,6 @@ export function Notifications() {
               <ul className="divide-y divide-border/70">{previousItems.map(renderItem)}</ul>
             </section>
           )}
-          {visibleItems.length === 0 && (
-            <EmptyState icon={Bell} title="ไม่พบการแจ้งเตือนประเภทนี้" description="ลองเลือกตัวกรองประเภทอื่น" />
-          )}
         </div>
       )}
 
