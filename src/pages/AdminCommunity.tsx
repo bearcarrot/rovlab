@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { useEffect, useMemo, useState } from "react";
 import { ExternalLink, ShieldCheck, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
 import { SearchField } from "@/components/ui/search-field";
@@ -19,7 +20,7 @@ import { useToast } from "@/components/ui/toast";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
-import { Chip } from "@/features/heroes/HeroFilters";
+import { FilterChip } from "@/components/ui/filter-chip";
 import { CreatorIdentity } from "@/components/CreatorIdentity";
 import type { PublicAuthor } from "@/services/publicAuthors";
 import { Switch } from "@/features/community/Switch";
@@ -114,7 +115,7 @@ export function AdminCommunity({ initialTab }: { initialTab?: CommunityTab }) {
 
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0" role="group" aria-label="ประเภทเนื้อหา">
         {TABS.map(([k, label]) => (
-          <Chip key={k} active={tab === k} onClick={() => setTab(k)} label={label} />
+          <FilterChip key={k} active={tab === k} onClick={() => setTab(k)} label={label} />
         ))}
       </div>
 
@@ -199,13 +200,13 @@ function ModerationPanel({ tab }: { tab: Tab }) {
           ariaLabel="ค้นหา"
           className="flex-1"
         />
-        <Chip active={onlyHidden} onClick={() => setOnlyHidden(!onlyHidden)} label="ซ่อนอยู่" />
+        <FilterChip active={onlyHidden} onClick={() => setOnlyHidden(!onlyHidden)} label="ซ่อนอยู่" />
       </div>
 
       <div>
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0" role="group" aria-label="เรียงตาม">
           {SORTS.map(([k, label]) => (
-            <Chip key={k} active={sort === k} onClick={() => setSort(k)} label={label} />
+            <FilterChip key={k} active={sort === k} onClick={() => setSort(k)} label={label} />
           ))}
         </div>
         {sort === "ratio" && (
@@ -271,9 +272,9 @@ function ModerationPanel({ tab }: { tab: Tab }) {
                       >
                         <ExternalLink className="h-4 w-4" />
                       </a>
-                      <button type="button" aria-label={`ลบ ${NOUN[tab]}`} disabled={busyId === r.id} onClick={() => void remove(r)} className={`${ICON_BTN} hover:text-loss`}>
+                      <Button type="button" aria-label={`ลบ ${NOUN[tab]}`} disabled={busyId === r.id} onClick={() => void remove(r)} className={`${ICON_BTN} hover:text-loss`}>
                         <Trash2 className="h-4 w-4" />
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 </li>
