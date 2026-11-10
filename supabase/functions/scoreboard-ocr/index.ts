@@ -1,3 +1,4 @@
+import { withCors } from "../_shared/cors.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 // scoreboard-ocr
@@ -234,7 +235,7 @@ const thaiTime = (iso: string) =>
 
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
 
-Deno.serve(async (req) => {
+Deno.serve(withCors(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
 
   const url = Deno.env.get("SUPABASE_URL")!;
@@ -394,4 +395,4 @@ Deno.serve(async (req) => {
     return json({ error: r.error, code: r.code }, 422);
   }
   return json({ results, remaining, resetsAt });
-});
+}, ["POST"]));
