@@ -1,3 +1,4 @@
+import { withCors } from "../_shared/cors.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { r2Fetch, type R2Config } from "../_shared/r2.ts";
 import { avatarKey, avatarPublicUrl, ownAvatarKey } from "../_shared/avatarKey.ts";
@@ -106,7 +107,7 @@ async function moderate(b64: string, mime: string, key: string, models: string[]
   }
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withCors(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
 
   const url = Deno.env.get("SUPABASE_URL")!;
@@ -242,4 +243,4 @@ Deno.serve(async (req) => {
 
   await removeOld();
   return json({ avatarUrl });
-});
+}, ["POST"]));

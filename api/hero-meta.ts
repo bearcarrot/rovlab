@@ -12,10 +12,10 @@ const CACHE_MISSING = "public, max-age=0, s-maxage=60, stale-while-revalidate=12
 const CACHE_ERROR = "public, max-age=0, s-maxage=10";
 const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/i; // also keeps the PostgREST filter below injection-free
 
-async function loadTemplate(origin: string): Promise<string | null> {
+async function loadTemplate(): Promise<string | null> {
   for (let i = 0; i < 2; i++) {
     try {
-      const res = await fetch(`${origin}/index.html`);
+      const res = await fetch(`${SITE}/index.html`);
       if (res.ok) {
         const text = await res.text();
         if (text.includes("</head>")) return text;
@@ -28,10 +28,13 @@ async function loadTemplate(origin: string): Promise<string | null> {
 }
 
 export default async function handler(request: Request): Promise<Response> {
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return new Response("Method not allowed", { status: 405, headers: { allow: "GET, HEAD", "cache-control": "no-store" } });
+  }
   const url = new URL(request.url);
   const slug = url.searchParams.get("slug") ?? url.pathname.match(/^\/heroes\/([^/]+)\/?$/)?.[1] ?? "";
   const [template, rows] = await Promise.all([
-    loadTemplate(url.origin),
+    loadTemplate(),
     SLUG.test(slug) ? restSelect<{ slug: string; name: string }>("heroes", `select=slug,name&slug=eq.${slug}&limit=1`) : Promise.resolve([]),
   ]);
   if (!template) return new Response("Service temporarily unavailable", { status: 503, headers: { "cache-control": "no-store" } });

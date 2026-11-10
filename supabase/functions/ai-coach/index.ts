@@ -1,3 +1,4 @@
+import { withCors } from "../_shared/cors.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
   RETRYABLE,
@@ -170,7 +171,7 @@ const fail = (status: number, code: string, error: string): Answer => ({ ok: fal
 
 const ms = (t0: number) => Math.round(performance.now() - t0);
 
-Deno.serve(async (req) => {
+Deno.serve(withCors(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
 
   // log ต่อคำขอ: ไม่มี key/token/ข้อมูลส่วนตัว/เนื้อหา prompt-context (ไม่ log user id ด้วย)
@@ -382,4 +383,4 @@ Deno.serve(async (req) => {
     console.error("ai-coach exception", e);
     return done(json({ error: "bad request" }, 400), "exception");
   }
-});
+}, ["POST"]));

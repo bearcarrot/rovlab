@@ -1,3 +1,4 @@
+import { withCors } from "../_shared/cors.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { epError, itopError, parseEpList, type EpItem } from "./eplist.ts";
 
@@ -89,7 +90,7 @@ async function loadEpList(): Promise<{ items: EpItem[] } | { error: string; stat
   }
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withCors(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "ใช้ POST เท่านั้น" }, 405);
 
@@ -204,4 +205,4 @@ Deno.serve(async (req) => {
     return json({ error: `ไม่พบ ${listKey} ในผลตอบกลับ (code=${parsed?.code ?? "?"}${msg ? ` ${msg}` : ""}) ลองตรวจ Encodeparam`, meta }, 422);
   }
   return json({ data: parsed, meta });
-});
+}, ["POST"]));
