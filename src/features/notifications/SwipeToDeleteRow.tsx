@@ -1,4 +1,4 @@
-import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { MoreHorizontal, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -6,8 +6,8 @@ const ACTION_W = 88;
 const LOCK_PX = 8;
 
 /**
- * Swipe left to reveal delete on touch, with an always-available overflow menu
- * for mouse, keyboard, and touch users who prefer tapping.
+ * Swipe left to reveal delete on touch, with an overflow menu available
+ * for mouse, keyboard, and touch users.
  */
 export function SwipeToDeleteRow({
   children,
@@ -24,6 +24,7 @@ export function SwipeToDeleteRow({
 }) {
   const [drag, setDrag] = useState<number | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<number | null>(null);
   const start = useRef<{ x: number; y: number; base: number; id: number } | null>(null);
   const mode = useRef<"idle" | "h" | "v">("idle");
@@ -32,11 +33,31 @@ export function SwipeToDeleteRow({
   const base = open ? -ACTION_W : 0;
   const offset = drag ?? base;
 
+  // Dismiss the overflow menu on outside interaction or Escape.
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onDocumentPointerDown(event: PointerEvent) {
+      if (event.target instanceof Node && !rootRef.current?.contains(event.target)) {
+        setMenuOpen(false);
+      }
+    }
+    function onDocumentKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setMenuOpen(false);
+    }
+    document.addEventListener("pointerdown", onDocumentPointerDown);
+    document.addEventListener("keydown", onDocumentKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onDocumentPointerDown);
+      document.removeEventListener("keydown", onDocumentKeyDown);
+    };
+  }, [menuOpen]);
+
   function onPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
-    if (e.pointerType === "mouse") return;
+    if (e.pointerType === "mouse" || menuOpen) return;
     start.current = { x: e.clientX, y: e.clientY, base, id: e.pointerId };
     mode.current = "idle";
     moved.current = false;
+    dragRef.current = null;
   }
 
   function onPointerMove(e: ReactPointerEvent<HTMLDivElement>) {
@@ -61,7 +82,10 @@ export function SwipeToDeleteRow({
     if (!s || e.pointerId !== s.id) return;
     start.current = null;
     if (mode.current === "h") {
-      const finalOffset = dragRef.current ?? base;
+      // Calculate from the release coordinate too, so a final pointer movement
+      // that has not rendered yet cannot leave the action stuck closed.
+      const dx = e.clientX - s.x;
+      const finalOffset = Math.min(0, Math.max(-ACTION_W, s.base + dx));
       onOpenChange(finalOffset < -ACTION_W / 2);
     }
     dragRef.current = null;
@@ -89,8 +113,7 @@ export function SwipeToDeleteRow({
   }
 
   return (
-    <div className="relative overflow-hidden rounded-xl">
-      {/* Swipe action: completely hidden until the row is actually opened. */}
+    <div ref={rootRef} className="relative overflow-hidden rounded-xl">
       <button
         type="button"
         onClick={handleDelete}
@@ -121,7 +144,6 @@ export function SwipeToDeleteRow({
       >
         {children}
 
-        {/* Overflow menu is available on desktop and touch devices. */}
         <button
           type="button"
           aria-label="ตัวเลือกการแจ้งเตือน"
