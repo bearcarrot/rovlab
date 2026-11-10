@@ -728,17 +728,16 @@ export function DraftAssistant() {
 
           {rank ? (
             <>
-            {rankTurn?.kind === "ban" && !skipRankBan && (
-              <button type="button" onClick={() => setRankBanSkipped({ ...rankBanSkipped, [ds.gameNumber]: true })} className="w-full rounded-lg border border-border px-3 py-2 text-sm text-text-muted transition-colors hover:bg-bg-hover hover:text-text">
-                ข้ามช่วงแบน ไปเลือกฮีโร่
-              </button>
-            )}
+            
             <RankPanel
               turn={rankTurn}
               firstPick={comp.first}
               onFirstPick={(first) => setComp({ ...comp, first })}
               teamLabel={TEAM_LABEL}
               onNew={() => void onNew()}
+              madeBans={ds.game.mine.bans.length + ds.game.enemy.bans.length}
+              skipBan={skipRankBan}
+              onSkipBanChange={(skip) => setRankBanSkipped({ ...rankBanSkipped, [ds.gameNumber]: skip })}
             />
             </>
           ) : (
