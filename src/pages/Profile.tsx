@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import { Input } from "@/components/ui/input";
 import type { ChangeEvent, ReactNode } from "react";
 import { ImagePlus, LogIn, LogOut, Trash2, UserRound } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
@@ -165,7 +166,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
           counter={`${displayName.trim().length}/${PROFILE_LIMITS.displayNameMax}`}
           hint="แสดงในความคิดเห็นและโปรไฟล์สาธารณะ"
         >
-          <input
+          <Input
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
             maxLength={PROFILE_LIMITS.displayNameMax}
@@ -184,7 +185,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
           />
         </Field>
         <Field label="ชื่อในเกม (RoV)" counter={`${gameName.length}/${PROFILE_LIMITS.gameName}`}>
-          <input
+          <Input
             value={gameName}
             onChange={(e) => setGameName(e.target.value)}
             maxLength={PROFILE_LIMITS.gameName}
