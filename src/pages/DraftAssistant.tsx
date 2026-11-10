@@ -303,7 +303,7 @@ export function DraftAssistant() {
   } = useMemo(() => splitRecs(allRecs, RELATION_LIMIT, 5), [allRecs]);
   // กรองตามตัวกรอง Role/เลนของกริดฮีโร่ (filters.match ตัวเดียวกัน) เฉพาะรายการที่ "แสดงบนหน้า": กรองก่อนแยกหมวดให้ยังได้ตัวที่ตรงเต็มโควตา
   // ไม่ตั้งตัวกรอง = ใช้ผลเดิมตรงๆ; ตัวแปรด้านบน (allRecs/recs/counterRecs/synergyRecs) ไม่ถูกแตะ จึงไม่กระทบ Coach Ai / รูปแชร์ / AI
-  const filterOn = filters.role !== null || filters.lane !== null;
+  const filterOn = filters.role !== null || filters.lane !== null || filters.phase !== null;
   const shown = useMemo(
     () =>
       filterOn
@@ -380,7 +380,12 @@ export function DraftAssistant() {
     }
     return getAvailableHeroes({ heroes, series: ds.series, gameNumber: ds.gameNumber, team: active.team });
   }, [active, heroes, takenNow, ds.series, ds.gameNumber]);
-  const filteredPool = activePool.filter((h) => filters.match(h) && heroMatchesQuery(h, deferredQuery));
+  const filteredPool = useMemo(() => {
+    const list = activePool.filter((h) => filters.match(h) && heroMatchesQuery(h, deferredQuery));
+    // During ranked bans, surface the highest ban-rate heroes first to reduce search time during the turn timer.
+    if (active?.kind === "ban") list.sort((a, b) => b.stat.banRate - a.stat.banRate || b.stat.pickRate - a.stat.pickRate);
+    return list;
+  }, [activePool, filters.match, deferredQuery, active]);
 
   // สิทธิ์แบนที่เสียไปเพราะหมดเวลา แยกตามเกม (ล้างเมื่อเริ่ม/โหลด Draft ใหม่ หรือรีเซ็ตเกม/ซีรีส์)
   const [skips, setSkips] = usePersistedState<Record<number, { mine: number; enemy: number }>>("rovlab:draft:ban-skips", {});
@@ -854,7 +859,7 @@ export function DraftAssistant() {
                   className="w-full bg-transparent text-base outline-none placeholder:text-text-faint sm:text-sm"
                 />
               </div>
-              <HeroFilterBar role={filters.role} lane={filters.lane} onRole={filters.setRole} onLane={filters.setLane} />
+              <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} />
               <button
                 type="button"
                 onClick={() => setGridOpen((o) => !o)}
@@ -868,7 +873,7 @@ export function DraftAssistant() {
               </button>
               {gridOpen && filteredPool.length === 0 && <p className="text-sm text-text-faint">ไม่พบฮีโร่ที่ตรงกับตัวกรอง</p>}
               {gridOpen && filteredPool.length > 0 && (
-                <div className="grid grid-cols-4 gap-2 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-7 xl:grid-cols-9">
+                <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-7 sm:gap-2 md:grid-cols-9 lg:grid-cols-8 xl:grid-cols-10">
                   {filteredPool.map((h) => (
                     <HeroPickButton key={h.id} hero={h} onSelect={onPickHero} customTiers={tierSource.customTiers} />
                   ))}
@@ -908,13 +913,14 @@ export function DraftAssistant() {
             <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
               <p className="min-w-0 flex-1">
                 แสดงเฉพาะที่ตรงกับตัวกรอง:{" "}
-                {[filters.role ? roleLabel(filters.role) : null, filters.lane ? laneLabel(filters.lane) : null].filter(Boolean).join(" · ")}
+                {[filters.role ? roleLabel(filters.role) : null, filters.lane ? laneLabel(filters.lane) : null, filters.phase ? ({ early: "ต้นเกม", mid: "กลางเกม", late: "ท้ายเกม" }[filters.phase]) : null].filter(Boolean).join(" · ")}
               </p>
               <button
                 type="button"
                 onClick={() => {
                   filters.setRole(null);
                   filters.setLane(null);
+                  filters.setPhase(null);
                 }}
                 className="min-h-9 rounded-lg border border-border px-3 py-1.5 hover:text-text"
               >
