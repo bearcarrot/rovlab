@@ -116,9 +116,9 @@ The source inventory confirms that the app previously had no shared Button, Inpu
 ### Adoption completed in this pass
 
 - SearchField: Heroes, Counter Pick, Combo, Item Build, Game Data, Patch Notes, Stats, Admin Combos, Admin Community, Admin Users, and Admin Game Data.
-- FilterChip: hero role/lane/tier filters and Game Data catalog filters; existing feature-level imports continue to work through a compatibility re-export.
-- Button: Combo primary create action and Build Editor save action; semantic variants are available for staged adoption across the remaining pages.
-- Select: Contact topic selector, Guide Editor metadata/block fields, Admin Game Data editor fields, Admin Import/Balance dropdowns, and Admin Users controls.
+- FilterChip: hero role/lane/tier filters, Game Data catalog filters, and admin announcement, feedback, combo, community, contact, sponsor, user, and Verified Rank status filters.
+- Button: shared Button is adopted across all 12 admin pages for action controls, plus Combo primary create and Build Editor save; page-specific semantic variants and icon-only sizing remain explicit.
+- Select: Contact topic selector, Guide Editor metadata/block fields, Admin Game Data editor and rank-asset filters, Admin Import/Balance dropdowns, and Admin Users controls.
 - Input: SearchField uses the shared Input primitive; Guide Editor, Build Editor, Admin Game Data, Admin Maintenance, Admin Sponsors, Admin Announcements, Admin Users, and Verified Rank review fields use Input.\n- Textarea: Admin Maintenance, Admin Announcements, Admin Users, Admin Coach Feedback, Admin Contact, and Verified Rank review fields use the shared Textarea.\n- Auth pages and Contact retain their existing shared auth style tokens, now aligned to the same 44px control height and visible focus/disabled treatment.\n- No new dependencies, database queries, or Supabase behavior were added.
 
 - Input: shared Input is now used by Login, Register, Forgot Password, Reset Password, Contact, Profile, Guide Editor, Build Editor, and Admin Game Data; hidden file inputs, checkboxes, and specialized upload controls intentionally remain native.
