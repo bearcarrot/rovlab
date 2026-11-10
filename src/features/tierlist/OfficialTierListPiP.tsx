@@ -173,10 +173,14 @@ export function OfficialTierListPiP({
     const contentWidth = WIDTH - left * 2;
     const laneCount = Math.max(columns.length + (grid.hasUnassigned ? 1 : 0), 1);
     const columnWidth = (contentWidth - labelWidth - (laneCount - 1) * 6) / laneCount;
-    const iconSize = 40;
+    // Fit up to six hero icons per lane row; slightly smaller icons reclaim horizontal space.
+    const iconSize = 32;
     const iconGap = 4;
     const cellPadding = 6;
-    const maxPerLine = Math.max(1, Math.floor((columnWidth - cellPadding * 2 + iconGap) / (iconSize + iconGap)));
+    const maxPerLine = Math.min(
+      6,
+      Math.max(1, Math.floor((columnWidth - cellPadding * 2 + iconGap) / (iconSize + iconGap)))
+    );
 
     const laneEntries = [
       ...columns.map((column) => ({ code: column.code, label: column.label, icon: column.icon })),
