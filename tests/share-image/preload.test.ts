@@ -56,7 +56,7 @@ Object.assign(globalThis, {
     bump(fetchReq, key);
     fetchInits.push(init);
     if (fetchMode.get(key) === "reload-ok" && init.cache === "reload") {
-      return Promise.resolve({ ok: true, status: 200, blob: async () => ({}) });
+      return Promise.resolve({ ok: true, status: 200, headers: { get: () => null }, blob: async () => ({}) });
     }
     if ((fetchMode.get(key) ?? "reject") === "hang") {
       return new Promise<never>((_, reject) =>
@@ -220,7 +220,7 @@ test("no bypass retry after a timeout or when the server already answered with a
     fetch: (url: string, init: FetchInit) => {
       if (url !== gone) return realFetch(url, init);
       bump(fetchReq, url);
-      return Promise.resolve({ ok: false, status: 404 });
+      return Promise.resolve({ ok: false, status: 404, headers: { get: () => null } });
     },
   });
   try {
