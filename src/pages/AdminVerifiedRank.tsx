@@ -233,7 +233,7 @@ export function AdminVerifiedRank() {
           <h1 className="flex items-center gap-2 font-display text-xl font-semibold"><ShieldCheck className="h-5 w-5 text-accent" /> Verified Rank</h1>
           <p className="mt-1 text-xs text-text-faint">ตรวจหลักฐานและกำหนดวันหมดอายุด้วยตนเอง · Gemini เป็นเพียงตัวช่วย OCR</p>
         </div>
-        <Button type="button" onClick={() => void refresh()} aria-label="รีเฟรชรายการ" className="flex h-10 w-10 items-center justify-center rounded-lg border border-border text-text-muted hover:text-text"><RefreshCw className="h-5 w-5" /></Button>
+        <Button size="icon" type="button" onClick={() => void refresh()} aria-label="รีเฟรชรายการ" className="h-9 w-9 p-0 rounded-lg border border-border text-text-muted hover:text-text"><RefreshCw className="h-4 w-4" /></Button>
       </div>
 
       <div className="flex flex-wrap gap-1.5">
