@@ -5,13 +5,13 @@ import { getHeroes } from "@/services/heroes";
 import { useAsync } from "@/hooks/useAsync";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { HeroCard } from "@/features/heroes/HeroCard";
-import { RoleFilterRow, LaneFilterRow } from "@/features/heroes/HeroFilters";
+import { RoleFilterRow, LaneFilterRow, PhaseFilterRow } from "@/features/heroes/HeroFilters";
 import { heroLanes, heroRoles } from "@/lib/heroPositions";
 import { heroMatchesQuery } from "@/lib/heroSearch";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
-import type { HeroLane, HeroRole } from "@/types/hero";
+import type { HeroLane, HeroPhase, HeroRole } from "@/types/hero";
 
 export function Heroes() {
   const heroes = useAsync(() => getHeroes(), []);
@@ -19,6 +19,7 @@ export function Heroes() {
   // จำตัวกรองตำแหน่ง/เลนไว้แม้สลับแรงก์ (หน้าถูก remount เมื่อ rank เปลี่ยน)
   const [role, setRole] = usePersistedState<HeroRole | null>("rovlab:filter:heroes:role", null);
   const [lane, setLane] = usePersistedState<HeroLane | null>("rovlab:filter:heroes:lane", null);
+  const [phase, setPhase] = usePersistedState<HeroPhase | null>("rovlab:filter:heroes:phase", null);
 
   const filtered = useMemo(() => {
     if (heroes.status !== "success") return [];
@@ -27,9 +28,10 @@ export function Heroes() {
       // ฮีโร่ที่ไปได้หลายตำแหน่ง/เลนต้องขึ้นในทุกตัวกรองที่ตรง (ใช้ roles/lanes ทั้งอาร์เรย์ ไม่ใช่แค่ค่าหลัก)
       const matchesRole = role === null || heroRoles(h).includes(role);
       const matchesLane = lane === null || heroLanes(h).includes(lane);
-      return matchesQuery && matchesRole && matchesLane;
+      const matchesPhase = phase === null || h.phase === phase;
+      return matchesQuery && matchesRole && matchesLane && matchesPhase;
     });
-  }, [heroes, query, role, lane]);
+  }, [heroes, query, role, lane, phase]);
 
   return (
     <div className="space-y-4">
@@ -46,6 +48,7 @@ export function Heroes() {
       <div className="space-y-2">
         <RoleFilterRow value={role} onChange={setRole} />
         <LaneFilterRow value={lane} onChange={setLane} />
+        <PhaseFilterRow value={phase} onChange={setPhase} />
       </div>
 
       {heroes.status === "loading" && (
