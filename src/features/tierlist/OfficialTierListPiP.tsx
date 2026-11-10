@@ -40,6 +40,7 @@ export function OfficialTierListPiP({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const imageCache = useRef(new Map<string, HTMLImageElement>());
+  const drawRef = useRef<() => void>(() => {});
   const streamRef = useRef<MediaStream | null>(null);
   const [supported, setSupported] = useState(false);
   const [active, setActive] = useState(false);
@@ -53,8 +54,8 @@ export function OfficialTierListPiP({
     // Match HeroIcon: request R2 assets with CORS so they can safely be drawn to a captured canvas.
     if (url.startsWith(R2_ORIGIN)) img.crossOrigin = "anonymous";
     img.decoding = "async";
-    img.onload = () => draw();
-    img.onerror = () => draw();
+    img.onload = () => drawRef.current();
+    img.onerror = () => drawRef.current();
     imageCache.current.set(url, img);
     img.src = url;
     return img;
@@ -246,6 +247,7 @@ export function OfficialTierListPiP({
     ctx.font = '12px "IBM Sans Thai", sans-serif';
     ctx.fillText("RoV LAB — Better Tools, Better Wins", 42, HEIGHT - 31);
   }, [grid, columns, patch, rankLabel, getImage]);
+  drawRef.current = draw;
 
   const prepareImages = useCallback(async () => {
     const urls = new Set<string>();
@@ -257,11 +259,12 @@ export function OfficialTierListPiP({
     });
     await Promise.all([...urls].map((url) => {
       const img = getImage(url);
-      if (!img || (img.complete && img.naturalWidth > 0)) return Promise.resolve();
+      if (!img || img.complete) return Promise.resolve();
       return new Promise<void>((resolve) => {
         const finish = () => resolve();
         img.addEventListener("load", finish, { once: true });
         img.addEventListener("error", finish, { once: true });
+        if (img.complete) finish();
       });
     }));
   }, [columns, grid, getImage]);
