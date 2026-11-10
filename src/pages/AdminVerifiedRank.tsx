@@ -1,3 +1,5 @@
+import { Button } from "@/components/ui/button";
+import { FilterChip } from "@/components/ui/filter-chip";
 import { useEffect, useState } from "react";
 import { ExternalLink, RefreshCw, ShieldCheck } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -152,9 +154,9 @@ function RequestCard({ row, onChanged, rankLabels }: { row: AdminRankRequest; on
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" disabled={evidenceBusy} onClick={() => void showEvidence()} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border px-3 text-xs hover:bg-bg-raised disabled:opacity-50">
+        <Button type="button" disabled={evidenceBusy} onClick={() => void showEvidence()} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border px-3 text-xs hover:bg-bg-raised disabled:opacity-50">
           <ExternalLink className="h-3.5 w-3.5" /> {evidenceBusy ? "กำลังโหลด..." : evidenceUrl ? "เปิดหลักฐานอีกครั้ง" : "ดูหลักฐานส่วนตัว"}
-        </button>
+        </Button>
         {row.expiresAt && <span className="text-[11px] text-text-faint">หมดอายุ {fmt(row.expiresAt)}</span>}
       </div>
       {evidenceUrl && (
@@ -170,8 +172,8 @@ function RequestCard({ row, onChanged, rankLabels }: { row: AdminRankRequest; on
           <label className="block text-xs text-text-muted" htmlFor={`rank-expiry-${row.id}`}>วันหมดอายุ (จำเป็นเมื่ออนุมัติ)</label>
           <Input id={`rank-expiry-${row.id}`} type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)} min={new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" })} className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm" />
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={busy || !expiry} onClick={() => void decide("approve")} className="min-h-10 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-fg disabled:opacity-50">อนุมัติ</button>
-            <button type="button" disabled={busy || !reason.trim()} onClick={() => void decide("reject")} className="min-h-10 rounded-lg border border-loss/40 px-3 text-xs text-loss disabled:opacity-50">ปฏิเสธ</button>
+            <Button type="button" disabled={busy || !expiry} onClick={() => void decide("approve")} className="min-h-10 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-fg disabled:opacity-50">อนุมัติ</Button>
+            <Button type="button" disabled={busy || !reason.trim()} onClick={() => void decide("reject")} className="min-h-10 rounded-lg border border-loss/40 px-3 text-xs text-loss disabled:opacity-50">ปฏิเสธ</Button>
           </div>
         </div>
       )}
@@ -184,8 +186,8 @@ function RequestCard({ row, onChanged, rankLabels }: { row: AdminRankRequest; on
           <label className="block text-xs text-text-muted" htmlFor={`rank-revoke-reason-${row.id}`}>เหตุผลถอดป้าย</label>
           <Textarea id={`rank-revoke-reason-${row.id}`} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} rows={2} className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm" />
           <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={busy || !newExpiry || !expiryReason.trim()} onClick={() => void updateExpiry()} className="min-h-10 rounded-lg border border-border px-3 text-xs disabled:opacity-50">บันทึกวันหมดอายุ</button>
-            <button type="button" disabled={busy || !reason.trim()} onClick={() => void revoke()} className="min-h-10 rounded-lg border border-loss/40 px-3 text-xs text-loss disabled:opacity-50">ถอดป้าย</button>
+            <Button type="button" disabled={busy || !newExpiry || !expiryReason.trim()} onClick={() => void updateExpiry()} className="min-h-10 rounded-lg border border-border px-3 text-xs disabled:opacity-50">บันทึกวันหมดอายุ</Button>
+            <Button type="button" disabled={busy || !reason.trim()} onClick={() => void revoke()} className="min-h-10 rounded-lg border border-loss/40 px-3 text-xs text-loss disabled:opacity-50">ถอดป้าย</Button>
           </div>
         </div>
       )}
@@ -231,12 +233,12 @@ export function AdminVerifiedRank() {
           <h1 className="flex items-center gap-2 font-display text-xl font-semibold"><ShieldCheck className="h-5 w-5 text-accent" /> Verified Rank</h1>
           <p className="mt-1 text-xs text-text-faint">ตรวจหลักฐานและกำหนดวันหมดอายุด้วยตนเอง · Gemini เป็นเพียงตัวช่วย OCR</p>
         </div>
-        <button type="button" onClick={() => void refresh()} aria-label="รีเฟรชรายการ" className="flex h-10 w-10 items-center justify-center rounded-lg border border-border text-text-muted hover:text-text"><RefreshCw className="h-4 w-4" /></button>
+        <Button type="button" onClick={() => void refresh()} aria-label="รีเฟรชรายการ" className="flex h-10 w-10 items-center justify-center rounded-lg border border-border text-text-muted hover:text-text"><RefreshCw className="h-4 w-4" /></Button>
       </div>
 
       <div className="flex flex-wrap gap-1.5">
         {([["pending", "รอตรวจ"], ["approved", "อนุมัติแล้ว"], ["rejected", "ปฏิเสธ"], ["revoked", "ถอดป้าย"], ["all", "ทั้งหมด"]] as const).map(([value, label]) => (
-          <button key={value} type="button" onClick={() => { setStatus(value); setPage(0); }} className={`min-h-9 rounded-full border px-3 text-xs ${status === value ? "border-accent bg-accent/10 text-accent" : "border-border text-text-muted"}`}>{label}</button>
+          <Button key={value} type="button" onClick={() => { setStatus(value); setPage(0); }} className={`min-h-9 rounded-full border px-3 text-xs ${status === value ? "border-accent bg-accent/10 text-accent" : "border-border text-text-muted"}`}>{label}</Button>
         ))}
       </div>
 
@@ -248,8 +250,8 @@ export function AdminVerifiedRank() {
           <p className="text-xs text-text-muted">{total.toLocaleString()} รายการ · หน้า {page + 1}/{pages}</p>
           <ul className="space-y-3">{rows.map((row) => <RequestCard key={row.id} row={row} rankLabels={rankLabels} onChanged={() => void refresh()} />)}</ul>
           <div className="flex items-center justify-between gap-2">
-            <button type="button" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))} className="min-h-10 rounded-lg border border-border px-3 text-xs disabled:opacity-50">ก่อนหน้า</button>
-            <button type="button" disabled={(page + 1) * PAGE >= total} onClick={() => setPage((p) => p + 1)} className="min-h-10 rounded-lg border border-border px-3 text-xs disabled:opacity-50">ถัดไป</button>
+            <Button type="button" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))} className="min-h-10 rounded-lg border border-border px-3 text-xs disabled:opacity-50">ก่อนหน้า</Button>
+            <Button type="button" disabled={(page + 1) * PAGE >= total} onClick={() => setPage((p) => p + 1)} className="min-h-10 rounded-lg border border-border px-3 text-xs disabled:opacity-50">ถัดไป</Button>
           </div>
         </>
       )}
