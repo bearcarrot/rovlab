@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { useMemo, useState } from "react";
 import { Handshake, Pencil, Plus, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
 import { SearchField } from "@/components/ui/search-field";
@@ -11,7 +12,7 @@ import { useToast } from "@/components/ui/toast";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
-import { Chip } from "@/features/heroes/HeroFilters";
+import { FilterChip } from "@/components/ui/filter-chip";
 import { ComboCard } from "@/features/combo/ComboCard";
 import { ComboEditor } from "@/features/combo/ComboEditor";
 import { Switch } from "@/features/community/Switch";
@@ -126,7 +127,7 @@ export function AdminCombos() {
           ariaLabel="ค้นหา Combo"
           className="flex-1"
         />
-        <button
+        <Button
           type="button"
           disabled={!user || heroesQ.status !== "success"}
           onClick={() => setEditor({ combo: null })}
@@ -134,19 +135,19 @@ export function AdminCombos() {
         >
           <Plus className="h-4 w-4" />
           เพิ่ม Combo แนะนำ
-        </button>
+        </Button>
       </div>
 
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0" role="group" aria-label="กรอง Combo">
         {FILTERS.map(([f, label]) => (
-          <Chip key={f} active={filter === f} onClick={() => setFilter(f)} label={label} />
+          <FilterChip key={f} active={filter === f} onClick={() => setFilter(f)} label={label} />
         ))}
       </div>
 
       <div>
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0" role="group" aria-label="เรียงตาม">
           {SORTS.map(([k, label]) => (
-            <Chip key={k} active={sort === k} onClick={() => setSort(k)} label={label} />
+            <FilterChip key={k} active={sort === k} onClick={() => setSort(k)} label={label} />
           ))}
         </div>
         {sort === "ratio" && (
@@ -199,12 +200,12 @@ export function AdminCombos() {
                       label="ซ่อน"
                     />
                     <div className="ml-auto flex gap-1.5">
-                      <button type="button" aria-label="แก้ไข Combo" disabled={busyId === c.id} onClick={() => setEditor({ combo: c })} className={ICON_BTN}>
+                      <Button type="button" aria-label="แก้ไข Combo" disabled={busyId === c.id} onClick={() => setEditor({ combo: c })} className={ICON_BTN}>
                         <Pencil className="h-4 w-4" />
-                      </button>
-                      <button type="button" aria-label="ลบ Combo" disabled={busyId === c.id} onClick={() => void remove(c)} className={`${ICON_BTN} hover:text-loss`}>
+                      </Button>
+                      <Button type="button" aria-label="ลบ Combo" disabled={busyId === c.id} onClick={() => void remove(c)} className={`${ICON_BTN} hover:text-loss`}>
                         <Trash2 className="h-4 w-4" />
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 </div>
