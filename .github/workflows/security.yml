@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pull-requests: read
 
 concurrency:
@@ -22,6 +22,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -29,12 +31,18 @@ jobs:
       # npm ci currently cannot run because package-lock.json is not fully in sync
       # with package.json; npm install reconciles the lock in the ephemeral runner.
       - run: npm install --ignore-scripts --no-audit --no-fund
-      - name: Export resolved lockfile for synchronization
-        uses: actions/upload-artifact@v4
-        with:
-          name: generated-package-lock
-          path: package-lock.json
-          retention-days: 1
+      - name: Commit synchronized lockfile
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          if git diff --quiet -- package-lock.json; then
+            echo 'package-lock.json is already synchronized'
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add package-lock.json
+          git commit -m 'chore(deps): synchronize npm lockfile'
+          git push origin "HEAD:${GITHUB_HEAD_REF}"
       - name: Audit dependencies
         run: |
           set +e
