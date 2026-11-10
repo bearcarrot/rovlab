@@ -234,17 +234,18 @@ function UserList({ onOpen }: { onOpen: (id: string) => void }) {
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <Button
+            size="icon"
             type="button"
             onClick={() => listQ.status === "success" && exportUsersCsv(listQ.data.rows)}
             disabled={listQ.status !== "success" || listQ.data.rows.length === 0}
             aria-label="ส่งออกรายชื่อในหน้านี้เป็น CSV"
             title="ส่งออกเฉพาะรายชื่อในหน้านี้ (CSV)"
-            className="flex h-10 w-10 items-center justify-center rounded-lg border border-border text-text-muted hover:text-text disabled:pointer-events-none disabled:opacity-50"
+            className="h-9 w-9 p-0 rounded-lg border border-border text-text-muted hover:text-text disabled:pointer-events-none disabled:opacity-50"
           >
-            <Download className="h-5 w-5" />
+            <Download className="h-4 w-4" />
           </Button>
-          <Button type="button" onClick={listQ.refetch} aria-label="รีเฟรช" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border text-text-muted hover:text-text">
-            <RefreshCw className="h-5 w-5" />
+          <Button size="icon" type="button" onClick={listQ.refetch} aria-label="รีเฟรช" className="h-9 w-9 p-0 shrink-0 rounded-lg border border-border text-text-muted hover:text-text">
+            <RefreshCw className="h-4 w-4" />
           </Button>
         </div>
       </div>
@@ -460,6 +461,7 @@ function RolePanel({ d, self, canEdit, busy, ask }: { d: AdminUserDetail; self: 
             ))}
           </Select>
           <Button
+            size="icon"
             type="button"
             className={BTN_DANGER}
             disabled={self || busy || next === d.role}
@@ -548,6 +550,7 @@ function VerificationPanel({ d, busy, ask }: { d: AdminUserDetail; busy: boolean
         <p className="text-[11px] text-text-faint">การใส่ลิงก์โซเชียลไม่ได้ทำให้ผู้ใช้ Verified เอง ต้องกดอนุมัติที่นี่เท่านั้น</p>
         <div className="flex flex-col gap-2 sm:flex-row">
           <Button
+            size="icon"
             type="button"
             className={BTN_PRIMARY}
             disabled={busy || !cat}
