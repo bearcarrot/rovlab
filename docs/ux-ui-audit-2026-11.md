@@ -83,6 +83,51 @@ The goal is consistent visual language and interaction—not forcing every page 
 - Preserve filter state when navigating or changing sort only where the current page already promises that behavior; do not add persistence or URL state as an incidental part of a styling pass.
 - Empty results should explain that filters produced no matches and offer a clear path to reset them.
 
+## Page-by-page controls inventory
+
+The source inventory confirms that the app previously had no shared Button, Input, or Select primitive in `src/components/ui`. Search fields and filter chips were partly shared in the hero feature area, while several other pages repeated their own Tailwind markup.
+
+| Page / feature family | Search | Filter pattern | Other controls / notes |
+|---|---|---|---|
+| Heroes | SearchField | Role + lane chips | Shared hero filter rows |
+| Tier List | Page-specific search/state | Role + lane + tier chips | Shares hero filter rows |
+| Counter Pick | SearchField | Role + lane chips | Search targets enemy hero list |
+| Item Build | SearchField | Role + lane chips | Shares hero filter rows |
+| Combo | SearchField | Community sort chips | Create action uses shared Button |
+| Matchup | No free-text search in hero grid | Role + lane chips | Two hero selection slots; avoid changing selection semantics |
+| Game Data | SearchField | Type/tier/color/tree chips | Type/tier chips now use shared FilterChip |
+| Patch Notes | SearchField | Patch groups / hero selection | Search spans patch and hero details |
+| Stats | SearchField | Role + lane chips | Metric and rank controls are feature-specific |
+| Guide Editor / Build Editor | Not a listing search | Form selects / editor controls | Preserve editor-specific keyboard and validation behavior |
+| Contact | Not a listing search | Topic dropdown | Topic select now uses shared Select |
+| Login / Register / password pages | Not applicable | Not applicable | Form inputs and submit buttons remain form-specific |
+| Admin announcements / community / combos / users | Search appears on several pages | Mixed chips and dropdowns | Admin-specific filters require a separate migration pass |
+| Admin game data / import / balance / skills | Mostly not listing search | Native selects and form controls | Dense operational forms; migrate without changing data-entry behavior |
+| Feed / Notifications / Favorites / profile pages | No consistent global search pattern | Contextual tabs/chips | Keep content-navigation controls distinct from filters |
+
+### Shared controls introduced in this pass
+
+- `src/components/ui/button.tsx`: semantic variants (primary, secondary, outline, ghost, destructive) and consistent touch/focus/disabled states.
+- `src/components/ui/input.tsx`: shared text input sizing, surface, border, placeholder, focus, and disabled styles.
+- `src/components/ui/select.tsx`: shared native select wrapper with consistent styling and a chevron indicator; native select semantics are retained.
+- `src/components/ui/search-field.tsx`: shared search layout, icon, 44px field height, focus treatment, accessible label, and clear action. It uses the shared Input internally.
+- `src/components/ui/filter-chip.tsx`: shared pressed-state filter chip with small/medium sizes and optional icon support. Existing hero filter imports remain compatible through the HeroFilters re-export.
+
+### Adoption completed in this pass
+
+- SearchField: Heroes, Counter Pick, Combo, Item Build, Game Data, Patch Notes, and Stats.
+- FilterChip: hero role/lane/tier filters and Game Data catalog filters.
+- Button: Combo primary create action.
+- Select: Contact topic selector.
+- No new dependencies, database queries, or Supabase behavior were added.
+
+### Remaining migration work
+
+- Admin list search controls and admin form dropdowns still need to be moved to the shared primitives where their interaction matches.
+- Login/register/password, Guide Editor, Build Editor, and other form inputs still need a page-by-page comparison before migration; preserve their existing input types, autocomplete, validation, and mobile keyboard behavior.
+- Feature-specific action buttons (hero slots, card selection, dialogs, icon-only actions, destructive confirmations) should keep their semantics and only adopt shared variants/classes where equivalent. Do not globally restyle all `button` elements.
+- Filter selection should be consistent by task, not by blanket rule: short, frequently switched option sets remain visible as chips; long/searchable lists remain dropdowns. Multi-select and single-select must stay explicit.
+
 ## Findings and follow-up
 
 - Most feature page titles already use the same display font, 20px scale, and semibold weight. Home, Patch Notes, and detail/editor contexts have deliberate hierarchy variations; do not flatten these into one template.
