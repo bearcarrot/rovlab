@@ -1,8 +1,9 @@
+import { Button } from "@/components/ui/button";
 import { useId, useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { Megaphone, Plus, RefreshCw, Upload } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useAsync } from "@/hooks/useAsync";
-import { Chip } from "@/features/heroes/HeroFilters";
+import { FilterChip } from "@/components/ui/filter-chip";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
@@ -234,9 +235,9 @@ function SponsorForm({ initial, onClose, onSaved }: { initial: Sponsor | null; o
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <h1 className="font-display text-xl font-semibold">{initial ? "แก้ไขผู้สนับสนุน" : "เพิ่มผู้สนับสนุน"}</h1>
-        <button type="button" className={BTN_SECONDARY} onClick={onClose} disabled={saving}>
+        <Button type="button" className={BTN_SECONDARY} onClick={onClose} disabled={saving}>
           กลับไปรายการ
-        </button>
+        </Button>
       </div>
 
       <div className="space-y-4 rounded-card border border-border bg-bg-surface p-3">
@@ -270,11 +271,11 @@ function SponsorForm({ initial, onClose, onSaved }: { initial: Sponsor | null; o
               <img src={shownLogo} alt="ตัวอย่างโลโก้" className="h-10 w-10 rounded-lg bg-bg-raised object-contain" />
             )}
             <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={pickFile} />
-            <button type="button" className={BTN_SECONDARY} onClick={() => fileRef.current?.click()} disabled={saving}>
+            <Button type="button" className={BTN_SECONDARY} onClick={() => fileRef.current?.click()} disabled={saving}>
               <Upload className="h-4 w-4" aria-hidden="true" /> {shownLogo ? "เปลี่ยนโลโก้" : "อัปโหลดโลโก้"}
-            </button>
+            </Button>
             {shownLogo && (
-              <button
+              <Button
                 type="button"
                 className={BTN_SECONDARY}
                 disabled={saving}
@@ -284,7 +285,7 @@ function SponsorForm({ initial, onClose, onSaved }: { initial: Sponsor | null; o
                 }}
               >
                 เอาโลโก้ออก
-              </button>
+              </Button>
             )}
           </div>
           {pendingFile && <p className="text-[11px] text-text-faint">ไฟล์จะอัปโหลดตอนกดบันทึก: {pendingFile.name}</p>}
@@ -323,12 +324,12 @@ function SponsorForm({ initial, onClose, onSaved }: { initial: Sponsor | null; o
       </div>
 
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={BTN_PRIMARY} onClick={() => void save()} disabled={saving}>
+        <Button type="button" className={BTN_PRIMARY} onClick={() => void save()} disabled={saving}>
           {saving ? "กำลังบันทึก…" : "บันทึก"}
-        </button>
-        <button type="button" className={BTN_SECONDARY} onClick={onClose} disabled={saving}>
+        </Button>
+        <Button type="button" className={BTN_SECONDARY} onClick={onClose} disabled={saving}>
           ยกเลิก
-        </button>
+        </Button>
       </div>
       <p className="text-[11px] text-text-faint">
         บันทึกแล้วจะเป็นฉบับร่าง — ต้องกด “เผยแพร่” จากรายการก่อนผู้เข้าชมจะเห็น หน้าแรกแคชรายการผู้สนับสนุนไว้ประมาณ 1 ชั่วโมง การเปลี่ยนแปลงจึงอาจแสดงช้าได้ช่วงนั้น
@@ -357,37 +358,37 @@ function Row({ row, busy, onEdit, onAction }: { row: Sponsor; busy: boolean; onE
         </div>
       </div>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={onEdit}>
+        <Button type="button" className={BTN_SECONDARY} disabled={busy} onClick={onEdit}>
           แก้ไข
-        </button>
+        </Button>
         {row.status === "draft" && (
-          <button type="button" className={BTN_PRIMARY} disabled={busy} onClick={() => onAction("publish")}>
+          <Button type="button" className={BTN_PRIMARY} disabled={busy} onClick={() => onAction("publish")}>
             เผยแพร่
-          </button>
+          </Button>
         )}
         {row.status === "published" && (
-          <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => onAction("unpublish")}>
+          <Button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => onAction("unpublish")}>
             ยกเลิกเผยแพร่
-          </button>
+          </Button>
         )}
         {row.status !== "archived" && (
-          <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => onAction("archive")}>
+          <Button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => onAction("archive")}>
             เก็บถาวร
-          </button>
+          </Button>
         )}
         {row.status === "archived" && (
-          <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => onAction("restore")}>
+          <Button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => onAction("restore")}>
             กู้คืนเป็นฉบับร่าง
-          </button>
+          </Button>
         )}
-        <button
+        <Button
           type="button"
           className={cn(BTN, "border border-loss/40 text-loss hover:bg-loss/10")}
           disabled={busy}
           onClick={() => onAction("delete")}
         >
           ลบ
-        </button>
+        </Button>
       </div>
     </li>
   );
@@ -457,23 +458,23 @@ export function AdminSponsors() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <button
+          <Button
             type="button"
             onClick={listQ.refetch}
             aria-label="รีเฟรช"
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border text-text-muted hover:text-text"
           >
             <RefreshCw className="h-4 w-4" />
-          </button>
-          <button type="button" className={BTN_PRIMARY} onClick={() => setEditing({ row: null })}>
+          </Button>
+          <Button type="button" className={BTN_PRIMARY} onClick={() => setEditing({ row: null })}>
             <Plus className="h-4 w-4" aria-hidden="true" /> เพิ่มผู้สนับสนุน
-          </button>
+          </Button>
         </div>
       </div>
 
       <div role="group" aria-label="กรองสถานะ" className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
         {FILTERS.map(([k, label]) => (
-          <Chip key={k} active={filter === k} onClick={() => setFilter(k)} label={label} />
+          <FilterChip key={k} active={filter === k} onClick={() => setFilter(k)} label={label} />
         ))}
       </div>
 
