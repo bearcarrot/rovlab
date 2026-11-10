@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Inbox, Mail, RefreshCw } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
 import { useAsync } from "@/hooks/useAsync";
 import { Chip } from "@/features/heroes/HeroFilters";
 import { Skeleton } from "@/components/layout/Skeleton";
@@ -121,7 +122,7 @@ function ContactCard({ row, onChanged }: { row: ContactRow; onChanged: () => voi
         <label className="block text-xs text-text-faint" htmlFor={`contact-note-${row.id}`}>
           โน้ตของแอดมิน {row.reviewedAt ? `· อัปเดตเมื่อ ${fmt(row.reviewedAt)}` : ""}
         </label>
-        <textarea
+        <Textarea
           id={`contact-note-${row.id}`}
           value={note}
           onChange={(e) => setNote(e.target.value)}
