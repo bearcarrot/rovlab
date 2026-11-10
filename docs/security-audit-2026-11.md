@@ -93,39 +93,35 @@ deploy Edge Functions, or modify production data.
 
 No migration or Edge Function deployment is performed by these PRs.
 
-## Dependency audit result (initial run)
+## Dependency audit and remediation
 
-The security workflow reports **7 dependency advisories: 6 moderate and
-1 high**:
-
-- `vite` `<=6.4.3` — **high**; npm's suggested fix is Vite `8.3.7`, a major upgrade.
-- `esbuild` `<=0.24.2` — moderate; pulled in by Vite.
-- `react-router-dom` / `react-router` through `7.17.0` — moderate; npm's
-  suggested fix is React Router `7.18.5`, a major upgrade.
-- `@vercel/og` through `1.0.2` / `satori` through `0.33.4` — moderate; npm's
-  suggested fix is `@vercel/og 1.0.3`, a major upgrade.
-- `postcss-selector-parser` below `6.1.5` — moderate; npm reports a non-major
-  fix path.
-
-Do not run `npm audit fix --force` automatically. Vite, React Router, and
-@vercel/og upgrades need compatibility changes and build/route/OG regression
-tests. The security workflow intentionally remains failing while the high
-Vite advisory exists; use the JSON summary in its logs to review all affected
-versions before preparing a dedicated dependency-upgrade change.
-
-## Dependency remediation in this PR
-
-The initial audit run identified seven advisories. The PR now updates the
-affected direct dependencies to patched compatible release lines:
+The initial audit found seven advisories (six moderate and one high). The PR
+updates the affected dependencies to patched compatible release lines:
 
 - `vite` → `^6.4.5` (patched Vite 6 line; avoids a Vite 8 major migration).
 - `react-router-dom` → `^7.18.5` (patched release; the app uses Declarative
   Mode / BrowserRouter APIs, which remain supported).
-- `@vercel/og` → `1.0.1` (the npm audit remediation target; existing
+- `@vercel/og` → `1.0.1` (npm audit remediation target; existing
   ImageResponse API usage is retained).
 - npm overrides pin `satori` to `0.33.5`, `fflate` to `0.7.5`, and
-  `postcss-selector-parser` to `6.1.5` to resolve the affected transitive ranges.
+  `postcss-selector-parser` to `6.1.5`.
 
-The CI audit is the final source of truth for the resolved transitive versions.
-Do not treat this remediation as complete until the new npm audit run reports
-no High or Critical advisories and typecheck, tests, and production build pass.
+The resolved `package-lock.json` has been regenerated from the updated
+`package.json`. Both CI and the security workflow now use `npm ci`, so the
+lockfile is installed reproducibly rather than silently regenerated in CI.
+
+Validation on the security branch:
+- `npm audit`: no reported vulnerabilities.
+- Gitleaks: passed.
+- `npm ci`, automated tests, and Vite production build: passed.
+- TypeScript typecheck still reports existing errors in unrelated application
+  components (including filter props and draft rank types). The current CI
+  step is explicitly `continue-on-error`; this PR does not claim those errors
+  are fixed.
+- Vercel's ignore-build command now runs a full build if
+  `VERCEL_GIT_PREVIOUS_SHA` is missing or points to an unavailable Git object.
+  This avoids failing Preview before the actual build starts.
+
+Do not run `npm audit fix --force` automatically. Reassess major dependency
+upgrades with route, build, and OG regression tests before changing major
+versions again.
