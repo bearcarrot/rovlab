@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, MessageSquareWarning, RefreshCw, ThumbsDown, ThumbsUp } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
 import { useAsync } from "@/hooks/useAsync";
 import { Chip } from "@/features/heroes/HeroFilters";
 import { Skeleton } from "@/components/layout/Skeleton";
@@ -161,7 +162,7 @@ function FeedbackCard({ row, onChanged }: { row: FeedbackRow; onChanged: () => v
           <label className="block text-xs text-text-faint" htmlFor={`note-${row.id}`}>
             โน้ตของแอดมิน {row.reviewedAt ? `· ตรวจเมื่อ ${fmt(row.reviewedAt)}` : ""}
           </label>
-          <textarea
+          <Textarea
             id={`note-${row.id}`}
             value={note}
             onChange={(e) => setNote(e.target.value)}
