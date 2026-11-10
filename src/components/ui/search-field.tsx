@@ -1,5 +1,6 @@
 import { Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Input } from "@/components/ui/input";
 
 type SearchFieldProps = {
   value: string;
@@ -18,13 +19,13 @@ export function SearchField({ value, onChange, placeholder, ariaLabel, inputType
       className
     )}>
       <Search aria-hidden="true" className="h-4 w-4 shrink-0 text-text-faint" />
-      <input
+      <Input
         type={inputType}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         aria-label={ariaLabel}
-        className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-text-faint sm:text-sm"
+        className="h-auto min-w-0 flex-1 rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus:border-0 focus:ring-0 sm:text-sm"
       />
       {value.length > 0 && (
         <button
