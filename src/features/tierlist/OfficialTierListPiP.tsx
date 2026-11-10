@@ -22,13 +22,19 @@ const DIFFICULTY: Record<string, { color: string; label: string }> = {
 // iOS WebKit refuses Picture-in-Picture for a <video> backed by a MediaStream
 // (canvas.captureStream() included), so on WebKit we record a short in-memory clip
 // of the canvas and play that as a normal looping blob video instead.
-const RECORD_MS = 1500;
-const RECORD_MIME_CANDIDATES = [
-  "video/mp4;codecs=avc1.42E01E",
-  "video/mp4",
-  "video/webm;codecs=vp9",
-  "video/webm;codecs=vp8",
-  "video/webm",
+//
+// Safari's own MediaRecorder mp4 output (reported as avc1.42000a) was not playable by its
+// <video> at 1280x720 (MediaError 4), so each format/size below is recorded and *verified by
+// actually loading it* before it is accepted. The first one that plays wins.
+const RECORD_MS = 1000;
+const FRAME_TIMEOUT_MS = 4000;
+type RecordAttempt = { mime: string; scale: number };
+const RECORD_ATTEMPTS: RecordAttempt[] = [
+  { mime: "video/webm;codecs=vp9", scale: 1 },
+  { mime: "video/webm;codecs=vp8", scale: 1 },
+  { mime: "video/webm", scale: 1 },
+  { mime: "video/mp4", scale: 0.5 },
+  { mime: "video/mp4;codecs=avc1.640028", scale: 1 },
 ];
 
 type WebKitVideoElement = HTMLVideoElement & {
@@ -55,7 +61,12 @@ function waitForFrame(video: HTMLVideoElement): Promise<void> {
       resolve();
       return;
     }
+    const timer = window.setTimeout(() => {
+      cleanup();
+      reject(new Error("timed out waiting for a decoded frame"));
+    }, FRAME_TIMEOUT_MS);
     const cleanup = () => {
+      window.clearTimeout(timer);
       video.removeEventListener("loadeddata", onLoadedData);
       video.removeEventListener("error", onError);
     };
@@ -300,29 +311,33 @@ export function OfficialTierListPiP({
 
   // Record a short in-memory clip of the current canvas (never uploaded or persisted).
   // The 1px corner toggle between two near-identical colours forces the canvas to emit
-  // frames even though the picture itself is static.
-  // Each step is tagged (via `step`) so a failure on a physical device says where it happened.
-  const recordSnapshot = useCallback(async (step: { current: string }): Promise<Blob> => {
+  // frames even though the picture itself is static. When scale < 1 the frame is copied
+  // onto a smaller offscreen canvas first (smaller H.264 level = more likely to decode).
+  const recordSnapshot = useCallback(async (attempt: RecordAttempt): Promise<Blob> => {
     const canvas = canvasRef.current;
-    const ctx = canvas?.getContext("2d");
-    step.current = "recorder-check";
-    if (!canvas || !ctx || typeof MediaRecorder === "undefined") {
+    if (!canvas || typeof MediaRecorder === "undefined") {
       throw new Error("MediaRecorder is unavailable");
     }
-    const mimeType = RECORD_MIME_CANDIDATES.find((type) => MediaRecorder.isTypeSupported(type));
-    step.current = `captureStream(mime=${mimeType ?? "default"})`;
-    const stream = canvas.captureStream(10);
+    let target = canvas;
+    if (attempt.scale < 1) {
+      target = document.createElement("canvas");
+      target.width = Math.round(WIDTH * attempt.scale);
+      target.height = Math.round(HEIGHT * attempt.scale);
+    }
+    const tctx = target.getContext("2d");
+    if (!tctx) throw new Error("2d context unavailable");
+    const paint = (flip: boolean) => {
+      if (target !== canvas) tctx.drawImage(canvas, 0, 0, target.width, target.height);
+      tctx.fillStyle = flip ? "#0A0B0E" : "#0A0B0F";
+      tctx.fillRect(0, 0, 1, 1);
+    };
+    const stream = target.captureStream(10);
     try {
-      step.current = `new MediaRecorder(mime=${mimeType ?? "default"})`;
       let recorder: MediaRecorder;
       try {
-        recorder = new MediaRecorder(stream, {
-          ...(mimeType ? { mimeType } : {}),
-          videoBitsPerSecond: 1_500_000,
-        });
+        recorder = new MediaRecorder(stream, { mimeType: attempt.mime, videoBitsPerSecond: 1_500_000 });
       } catch {
-        // Some Safari versions reject the options bag; retry with the browser default.
-        recorder = new MediaRecorder(stream);
+        recorder = new MediaRecorder(stream, { mimeType: attempt.mime });
       }
       const chunks: Blob[] = [];
       recorder.ondataavailable = (event) => {
@@ -333,33 +348,41 @@ export function OfficialTierListPiP({
         recorder.onstop = () => resolve();
       });
 
-      step.current = "recorder.start";
       draw();
+      paint(false);
       recorder.start(250);
       let flip = false;
       const timer = window.setInterval(() => {
         flip = !flip;
-        ctx.fillStyle = flip ? "#0A0B0E" : "#0A0B0F";
-        ctx.fillRect(0, 0, 1, 1);
+        paint(flip);
       }, 100);
-      step.current = "recording";
       try {
         await new Promise<void>((resolve) => window.setTimeout(resolve, RECORD_MS));
       } finally {
         window.clearInterval(timer);
         if (recorder.state !== "inactive") recorder.stop();
       }
-      step.current = "recorder.stop";
       await done;
-      const type = recorder.mimeType || mimeType || "video/mp4";
-      const blob = new Blob(chunks, { type });
-      step.current = `blob(size=${blob.size}, type=${type}, chunks=${chunks.length})`;
+      const blob = new Blob(chunks, { type: recorder.mimeType || attempt.mime });
       if (blob.size === 0) throw new Error("recorder produced no frames");
       return blob;
     } finally {
       stream.getTracks().forEach((track) => track.stop());
     }
   }, [draw]);
+
+  const releaseBlob = useCallback(() => {
+    const video = videoRef.current;
+    if (video && blobUrlRef.current) {
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+    }
+    if (blobUrlRef.current) {
+      URL.revokeObjectURL(blobUrlRef.current);
+      blobUrlRef.current = null;
+    }
+  }, []);
 
   const stopStream = useCallback(() => {
     enteredRef.current = false;
@@ -372,18 +395,11 @@ export function OfficialTierListPiP({
       }
       video.pause();
       video.srcObject = null;
-      if (blobUrlRef.current) {
-        video.removeAttribute("src");
-        video.load();
-      }
     }
-    if (blobUrlRef.current) {
-      URL.revokeObjectURL(blobUrlRef.current);
-      blobUrlRef.current = null;
-    }
+    releaseBlob();
     setActive(false);
     setPrepared(false);
-  }, []);
+  }, [releaseBlob]);
 
   useEffect(() => {
     const video = videoRef.current as WebKitVideoElement | null;
@@ -500,8 +516,6 @@ export function OfficialTierListPiP({
     // Stage 1: prepare a playing video with a decoded frame. PiP cannot start while
     // the video is still HAVE_NOTHING.
     setBusy(true);
-    const step = { current: "start" };
-    let probe = "";
     try {
       stopStream();
       setStatus("กำลังเตรียมวิดีโอ…");
@@ -511,30 +525,47 @@ export function OfficialTierListPiP({
       let mode = "stream";
       if (typeof video.webkitSetPresentationMode === "function" && typeof MediaRecorder !== "undefined") {
         // WebKit (iOS/iPadOS/macOS Safari): play a recorded blob, not a MediaStream.
-        const recorded = await recordSnapshot(step);
-        // Safari's recorder reports a type with a codecs parameter (e.g. "video/mp4; codecs=avc1.42000a").
-        // Re-wrap with the bare container type so <video> does not reject the blob on the codecs string.
-        const baseType = (recorded.type.split(";")[0] || "video/mp4").trim();
-        const blob = new Blob([recorded], { type: baseType });
-        probe = ` canPlay(${baseType})=${video.canPlayType(baseType) || "no"}`;
-        const url = URL.createObjectURL(blob);
-        blobUrlRef.current = url;
-        mode = baseType.includes("mp4") ? "mp4" : "webm";
-        step.current = `video.src(${recorded.type} -> ${baseType}, ${blob.size}B)`;
-        video.srcObject = null;
-        video.loop = true;
-        video.src = url;
+        // Try each supported format/size and keep the first one the <video> can really decode.
+        const attempts = RECORD_ATTEMPTS.filter((a) => MediaRecorder.isTypeSupported(a.mime));
+        const log: string[] = [`supported=${attempts.length}/${RECORD_ATTEMPTS.length}`];
+        let loaded = false;
+        for (const attempt of attempts) {
+          const label = `${attempt.mime}@${attempt.scale}`;
+          setStatus(`กำลังเตรียมวิดีโอ… (${label})`);
+          let recordedType = "";
+          try {
+            const recorded = await recordSnapshot(attempt);
+            recordedType = recorded.type;
+            // Re-wrap with the bare container type (Safari reports e.g. "video/mp4; codecs=avc1.42000a").
+            const baseType = (recorded.type.split(";")[0] || attempt.mime.split(";")[0]).trim();
+            const blob = new Blob([recorded], { type: baseType });
+            const url = URL.createObjectURL(blob);
+            blobUrlRef.current = url;
+            video.srcObject = null;
+            video.loop = true;
+            video.src = url;
+            await Promise.all([video.play(), waitForFrame(video)]);
+            mode = `${baseType.split("/")[1]} ${video.videoWidth}x${video.videoHeight}`;
+            loaded = true;
+            break;
+          } catch (error) {
+            const name = error instanceof DOMException ? error.name : "Error";
+            const message = error instanceof Error ? error.message : String(error);
+            const mediaCode = video.error ? ` mediaError=${video.error.code}` : "";
+            log.push(`${label}${recordedType ? ` [${recordedType}]` : ""} ${name}: ${message}${mediaCode}`);
+            releaseBlob();
+          }
+        }
+        if (!loaded) throw new Error(`no recorded format could be played → ${log.join(" | ")}`);
       } else {
         // Chromium and other browsers: the canvas stream works directly.
-        step.current = "captureStream";
         const stream = canvas.captureStream(1);
         streamRef.current = stream;
         video.loop = false;
         video.srcObject = stream;
+        await Promise.all([video.play(), waitForFrame(video)]);
       }
 
-      step.current += " > play/loadeddata";
-      await Promise.all([video.play(), waitForFrame(video)]);
       if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || video.videoWidth === 0) {
         throw new DOMException("Safari has not decoded a canvas frame", "InvalidStateError");
       }
@@ -543,11 +574,8 @@ export function OfficialTierListPiP({
     } catch (error) {
       const errorName = error instanceof DOMException ? error.name : "PiPError";
       const errorMessage = error instanceof Error ? error.message : String(error);
-      // The <video> element's own MediaError tells a bad source (code 4) apart from a play() rejection.
-      const mediaErr = video.error ? ` mediaError=${video.error.code}${video.error.message ? ` "${video.error.message}"` : ""}` : "";
-      const ready = ` readyState=${video.readyState} networkState=${video.networkState}`;
       stopStream();
-      setStatus(`เตรียมวิดีโอไม่สำเร็จ [${step.current}] (${errorName}): ${errorMessage}${mediaErr}${ready}${probe}`);
+      setStatus(`เตรียมวิดีโอไม่สำเร็จ (${errorName}): ${errorMessage}`);
     } finally {
       setBusy(false);
     }
