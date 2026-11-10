@@ -249,7 +249,7 @@ export function Notifications() {
             (s) =>
               s.items.length > 0 && (
                 <section key={s.title}>
-                  <h2 className="bg-bg-raised/40 px-4 py-2 font-display text-sm font-semibold text-text">{s.title}</h2>
+                  <h2 className="px-4 pb-1 pt-3 font-display text-sm font-semibold text-text">{s.title}</h2>
                   <ul className="divide-y divide-border/70">{s.items.map(renderItem)}</ul>
                 </section>
               )
