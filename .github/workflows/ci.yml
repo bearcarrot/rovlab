@@ -14,9 +14,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      # TODO: switch back to `npm ci` once package-lock.json is regenerated: it is missing @vercel/og (listed in package.json),
-      # so `npm ci` aborts with "package.json and package-lock.json are not in sync".
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
       # TODO: remove continue-on-error once the 16 existing type errors on main are fixed
       # (Home.tsx x11, DraftAssistant.tsx x2, HeroHelmetIcon.tsx, HeroHelmetPlusIcon.tsx, Admin.tsx). Until then it only reports.
       - run: npm run typecheck
