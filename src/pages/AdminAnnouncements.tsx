@@ -597,12 +597,13 @@ export function AdminAnnouncements() {
         </div>
         <div className="flex items-center gap-2">
           <Button
+            size="icon"
             type="button"
             onClick={listQ.refetch}
             aria-label="รีเฟรช"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border text-text-muted hover:text-text"
+            className="h-9 w-9 shrink-0 p-0 rounded-lg border border-border text-text-muted hover:text-text"
           >
-            <RefreshCw className="h-5 w-5" />
+            <RefreshCw className="h-4 w-4" />
           </Button>
           <Button type="button" className={BTN_PRIMARY} onClick={() => setEditing({ row: null })}>
             <Plus className="h-4 w-4" aria-hidden="true" /> สร้างประกาศ
