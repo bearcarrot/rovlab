@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { ExternalLink, ShieldCheck, Search, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
+import { ExternalLink, ShieldCheck, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
+import { SearchField } from "@/components/ui/search-field";
 import {
   deleteCommunityContent,
   listCommunityContent,
@@ -191,16 +192,13 @@ function ModerationPanel({ tab }: { tab: Tab }) {
       <ConfirmHost />
 
       <div className="flex flex-col gap-2 sm:flex-row">
-        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-border bg-bg-surface px-3 py-2.5">
-          <Search className="h-4 w-4 shrink-0 text-text-faint" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={tab === "build" ? "ค้นหาชื่อบิลด์หรือฮีโร่..." : "ค้นหาชื่อหรือผู้สร้าง..."}
-            aria-label="ค้นหา"
-            className="w-full min-w-0 bg-transparent text-base outline-none placeholder:text-text-faint sm:text-sm"
-          />
-        </div>
+        <SearchField
+          value={query}
+          onChange={setQuery}
+          placeholder={tab === "build" ? "ค้นหาชื่อบิลด์หรือฮีโร่..." : "ค้นหาชื่อหรือผู้สร้าง..."}
+          ariaLabel="ค้นหา"
+          className="flex-1"
+        />
         <Chip active={onlyHidden} onClick={() => setOnlyHidden(!onlyHidden)} label="ซ่อนอยู่" />
       </div>
 
