@@ -268,6 +268,7 @@ export async function listNotifications(limit = 50): Promise<NotificationItem[]>
     // returned once migration 20261110_notifications_actor_avatar.sql is applied; absent before that
     actorAvatarUrl: r.actor_avatar_url ?? null,
     actorVerifiedRank: r.actor_verified_rank ?? null,
+    actorRankCode: r.actor_rank_code ?? null,
     commentId: r.comment_id,
     heroSlug: r.hero_slug,
     createdAt: r.created_at,
