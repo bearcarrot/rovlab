@@ -1,15 +1,13 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { Trash2 } from "lucide-react";
+import { MoreHorizontal, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const ACTION_W = 88; // px ของปุ่มลบที่เลื่อนออกมา
-const LOCK_PX = 8; // ขยับเกินนี้ถึงตัดสินว่าเป็นปัดแนวนอนหรือเลื่อนแนวตั้ง
+const ACTION_W = 88;
+const LOCK_PX = 8;
 
 /**
- * ปัดซ้ายเพื่อเผยปุ่ม "ลบ" (มือถือ/ทัช) + ปุ่มถังขยะตอน hover (เดสก์ท็อป / คีย์บอร์ด)
- * - แนวตั้งยังเลื่อนหน้าได้ปกติ (touch-action: pan-y)
- * - แตะที่แถวตอนเปิดอยู่ = ปิด ไม่เข้าลิงก์
- * - open/onOpenChange ควบคุมจากข้างนอก เพื่อให้เปิดได้ทีละแถว
+ * Swipe left to reveal delete on touch, with an always-available overflow menu
+ * for mouse, keyboard, and touch users who prefer tapping.
  */
 export function SwipeToDeleteRow({
   children,
@@ -25,6 +23,8 @@ export function SwipeToDeleteRow({
   label?: string;
 }) {
   const [drag, setDrag] = useState<number | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const dragRef = useRef<number | null>(null);
   const start = useRef<{ x: number; y: number; base: number; id: number } | null>(null);
   const mode = useRef<"idle" | "h" | "v">("idle");
   const moved = useRef(false);
@@ -33,7 +33,7 @@ export function SwipeToDeleteRow({
   const offset = drag ?? base;
 
   function onPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
-    if (e.pointerType === "mouse") return; // เมาส์ใช้ปุ่มถังขยะแทน
+    if (e.pointerType === "mouse") return;
     start.current = { x: e.clientX, y: e.clientY, base, id: e.pointerId };
     mode.current = "idle";
     moved.current = false;
@@ -51,19 +51,24 @@ export function SwipeToDeleteRow({
     }
     if (mode.current !== "h") return;
     moved.current = true;
-    setDrag(Math.min(0, Math.max(-ACTION_W, s.base + dx)));
+    const next = Math.min(0, Math.max(-ACTION_W, s.base + dx));
+    dragRef.current = next;
+    setDrag(next);
   }
 
   function onPointerEnd(e: ReactPointerEvent<HTMLDivElement>) {
     const s = start.current;
     if (!s || e.pointerId !== s.id) return;
     start.current = null;
-    if (mode.current === "h" && drag !== null) onOpenChange(drag < -ACTION_W / 2);
+    if (mode.current === "h") {
+      const finalOffset = dragRef.current ?? base;
+      onOpenChange(finalOffset < -ACTION_W / 2);
+    }
+    dragRef.current = null;
     setDrag(null);
     mode.current = "idle";
   }
 
-  // กันการเข้าลิงก์หลังปัด และใช้แตะเพื่อปิดตอนเปิดอยู่
   function onClickCapture(e: React.MouseEvent<HTMLDivElement>) {
     if (moved.current) {
       moved.current = false;
@@ -78,14 +83,24 @@ export function SwipeToDeleteRow({
     }
   }
 
+  function handleDelete() {
+    setMenuOpen(false);
+    onDelete();
+  }
+
   return (
-    <div className="relative overflow-hidden">
+    <div className="relative overflow-hidden rounded-xl">
+      {/* Swipe action: completely hidden until the row is actually opened. */}
       <button
         type="button"
-        onClick={onDelete}
+        onClick={handleDelete}
+        disabled={!open}
         tabIndex={open ? 0 : -1}
         aria-hidden={!open}
-        className="absolute inset-y-0 right-0 flex flex-col items-center justify-center gap-1 bg-loss text-xs font-medium text-white"
+        className={cn(
+          "absolute inset-y-0 right-0 z-0 flex flex-col items-center justify-center gap-1 bg-loss text-xs font-medium text-white transition-opacity",
+          open ? "opacity-100" : "pointer-events-none opacity-0"
+        )}
         style={{ width: ACTION_W }}
       >
         <Trash2 className="h-5 w-5" />
@@ -94,7 +109,7 @@ export function SwipeToDeleteRow({
 
       <div
         className={cn(
-          "group relative",
+          "group relative z-10",
           drag === null && "transition-transform duration-200 ease-out motion-reduce:transition-none"
         )}
         style={{ transform: `translateX(${offset}px)`, touchAction: "pan-y" }}
@@ -105,15 +120,40 @@ export function SwipeToDeleteRow({
         onClickCapture={onClickCapture}
       >
         {children}
-        {/* เดสก์ท็อป: ปุ่มถังขยะโผล่ตอน hover/focus (ซ่อนบนอุปกรณ์ทัช) */}
+
+        {/* Overflow menu is available on desktop and touch devices. */}
         <button
           type="button"
-          onClick={onDelete}
-          aria-label={`${label}การแจ้งเตือน`}
-          className="absolute right-9 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-text-muted opacity-0 transition-opacity hover:bg-loss/15 hover:text-loss-fg focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60 group-hover:opacity-100 [@media(hover:none)]:hidden"
+          aria-label="ตัวเลือกการแจ้งเตือน"
+          aria-expanded={menuOpen}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setMenuOpen((value) => !value);
+            if (open) onOpenChange(false);
+          }}
+          className="absolute right-2 top-1/2 z-20 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-bg-surface/90 text-text-muted shadow-sm transition-colors hover:bg-bg-raised hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
         >
-          <Trash2 className="h-4 w-4" />
+          <MoreHorizontal className="h-5 w-5" />
         </button>
+
+        {menuOpen && (
+          <div
+            role="menu"
+            className="absolute right-2 top-[calc(50%+1.5rem)] z-30 min-w-28 rounded-lg border border-border bg-bg-surface p-1 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              role="menuitem"
+              onClick={handleDelete}
+              className="flex min-h-9 w-full items-center gap-2 rounded-md px-3 text-sm font-medium text-loss-fg transition-colors hover:bg-loss/10"
+            >
+              <Trash2 className="h-4 w-4" />
+              {label}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );
