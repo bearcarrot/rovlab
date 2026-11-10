@@ -1,5 +1,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { Eye, EyeOff, RefreshCw } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { useAsync } from "@/hooks/useAsync";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
@@ -184,10 +186,10 @@ function Panel({ data, onChanged, onRefresh }: { data: FetchResult; onChanged: (
 
         <div className="grid gap-3 sm:grid-cols-2">
           <Field id={`${uid}-start`} label="เริ่ม · เวลาไทย (UTC+7)" hint="เริ่มปิดเว็บ ณ นาทีนี้พอดี" error={err("startLocal")}>
-            <input id={`${uid}-start`} type="datetime-local" value={v.startLocal} onChange={(e) => set("startLocal", e.target.value)} className={INPUT} />
+            <Input id={`${uid}-start`} type="datetime-local" value={v.startLocal} onChange={(e) => set("startLocal", e.target.value)} className={INPUT} />
           </Field>
           <Field id={`${uid}-end`} label="สิ้นสุด · เวลาไทย (UTC+7)" hint="เว็บกลับมาเปิดตั้งแต่นาทีนี้พอดี" error={err("endLocal")}>
-            <input id={`${uid}-end`} type="datetime-local" value={v.endLocal} onChange={(e) => set("endLocal", e.target.value)} className={INPUT} />
+            <Input id={`${uid}-end`} type="datetime-local" value={v.endLocal} onChange={(e) => set("endLocal", e.target.value)} className={INPUT} />
           </Field>
         </div>
 
@@ -197,7 +199,7 @@ function Panel({ data, onChanged, onRefresh }: { data: FetchResult; onChanged: (
           hint="เว้นว่าง = ใช้ข้อความมาตรฐาน"
           error={err("message")}
         >
-          <textarea id={`${uid}-msg`} value={v.message} onChange={(e) => set("message", e.target.value)} rows={4} className={cn(INPUT, "resize-y")} />
+          <Textarea id={`${uid}-msg`} value={v.message} onChange={(e) => set("message", e.target.value)} rows={4} className={cn(INPUT, "resize-y")} />
         </Field>
 
         <Field
@@ -206,7 +208,7 @@ function Panel({ data, onChanged, onRefresh }: { data: FetchResult; onChanged: (
           hint="แสดงใต้เวลาเปิดให้บริการ เช่น “อาจเสร็จเร็วกว่ากำหนด”"
           error={err("etaNote")}
         >
-          <input id={`${uid}-eta`} value={v.etaNote} onChange={(e) => set("etaNote", e.target.value)} className={INPUT} />
+          <Input id={`${uid}-eta`} value={v.etaNote} onChange={(e) => set("etaNote", e.target.value)} className={INPUT} />
         </Field>
       </div>
 
