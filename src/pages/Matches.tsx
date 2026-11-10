@@ -281,7 +281,7 @@ export function Matches() {
     <div className="space-y-6">
       <header className="space-y-1">
         <h1 className="font-display text-xl font-semibold">วิเคราะห์เกม</h1>
-        <p className="text-sm text-text-muted">อัปโหลดสกรีนชอตหน้า &ldquo;ประวัติการเล่น&rdquo; ระบบอ่านตัวเลขให้ คุณตรวจแล้วบันทึก</p>
+        <p className="text-sm text-text-muted">อัปโหลดภาพหน้าจอหน้า &ldquo;ประวัติการเล่น&rdquo; ระบบอ่านตัวเลขให้ คุณตรวจแล้วบันทึก</p>
       </header>
 
       {/* Upload / review */}
@@ -303,7 +303,7 @@ export function Matches() {
                   <div className="space-y-1.5 p-2">
                     <img
                       src={current.imageUrl}
-                      alt="สกรีนชอตหน้าประวัติการเล่นของแมตช์นี้"
+                      alt="ภาพหน้าจอหน้าประวัติการเล่นของแมตช์นี้"
                       className="max-h-[60vh] w-full rounded-md border border-border object-contain"
                     />
                     <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-text-faint">
@@ -422,7 +422,7 @@ export function Matches() {
                 </label>
                 {/* Two short lines stay visible (the privacy one must not be hidden); the rest is behind a disclosure. */}
                 <ul className="list-disc space-y-1 pl-5 text-xs text-text-muted">
-                  <li>ใช้สกรีนชอตแนวนอนที่เห็นผู้เล่นครบ 10 คน เลือกได้ครั้งละไม่เกิน {MAX_SCAN_IMAGES} รูป</li>
+                  <li>ใช้ภาพหน้าจอแนวนอนที่เห็นผู้เล่นครบ 10 คน เลือกได้ครั้งละไม่เกิน {MAX_SCAN_IMAGES} รูป</li>
                   <li>
                     รูปถูกส่งให้ Google Gemini อ่านตัวเลข ไม่เก็บรูปต้นฉบับและชื่อผู้เล่นคนอื่น (ดู{" "}
                     <a className="underline underline-offset-2" href="/privacy">Privacy Policy</a>)
@@ -462,7 +462,7 @@ export function Matches() {
         <EmptyState
           icon={ClipboardList}
           title="ยังไม่มีแมตช์ที่บันทึก"
-          description="อัปโหลดสกรีนชอตแมตช์แรกของคุณด้านบน"
+          description="อัปโหลดภาพหน้าจอแมตช์แรกของคุณด้านบน"
         />
       )}
 
