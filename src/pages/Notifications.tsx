@@ -150,7 +150,7 @@ export function Notifications() {
                 <span className="inline-flex max-w-full items-center gap-1 align-middle">
                   <span className={cn("truncate", unread ? "font-semibold text-text" : "font-medium text-text/90")}>{who}</span>
                   <VerifiedBadge category={n.actorVerifiedCategory} />
-                  <RankBadge rank={n.actorVerifiedRank} className="h-4 w-4" />
+                  <RankBadge rank={n.actorVerifiedRank || n.actorRankCode} className="h-4 w-4" />
                 </span>{" "}
                 <span className={unread ? "text-text/90" : "text-text-muted"}>{text}</span>
               </span>
