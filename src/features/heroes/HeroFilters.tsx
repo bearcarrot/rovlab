@@ -1,6 +1,4 @@
 import { useEffect, useState } from "react";
-import { FilterIcon } from "@/components/FilterIcon";
-import { cn } from "@/lib/utils";
 import { getFilterIcons, sortByOrder, type FilterIcons } from "@/services/filterIcons";
 import type { HeroLane, HeroRole, Tier } from "@/types/hero";
 
@@ -54,45 +52,8 @@ export function useFilterLabels() {
   };
 }
 
-// With an icon: icon only on small screens, icon + text from `sm` up (or always with `showLabel`). Without an
-// icon (or if it fails to load): text only, as before. `label` is always exposed via title / aria-label.
-export function Chip({
-  active,
-  onClick,
-  label,
-  icon,
-  showLabel = false,
-}: {
-  active: boolean;
-  onClick: () => void;
-  label: string;
-  icon?: string;
-  showLabel?: boolean;
-}) {
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    setFailed(false);
-  }, [icon]);
-  const showIcon = !!icon && !failed;
-
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      aria-label={label}
-      title={label}
-      className={cn(
-        "flex shrink-0 items-center gap-1.5 rounded-full border py-1.5 text-xs font-medium transition-colors",
-        showIcon && !showLabel ? "px-2.5 sm:px-3" : showIcon ? "px-2.5" : "px-3",
-        active ? "border-accent bg-accent text-accent-fg" : "border-border bg-bg-surface text-text-muted hover:text-text"
-      )}
-    >
-      {showIcon && <FilterIcon icon={icon} label={label} onError={() => setFailed(true)} />}
-      <span className={showIcon && !showLabel ? "hidden sm:inline" : undefined}>{label}</span>
-    </button>
-  );
-}
+export { FilterChip as Chip } from "@/components/ui/filter-chip";
+import { FilterChip as Chip } from "@/components/ui/filter-chip";
 
 export function RoleFilterRow({ value, onChange }: { value: HeroRole | null; onChange: (v: HeroRole | null) => void }) {
   const icons = useFilterIcons();
