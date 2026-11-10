@@ -75,6 +75,10 @@ export function SwipeToDeleteRow({
     const next = Math.min(0, Math.max(-ACTION_W, s.base + dx));
     dragRef.current = next;
     setDrag(next);
+
+    // Reveal the delete action as soon as the swipe crosses halfway.
+    // Update the controlled state during the drag, not on release.
+    onOpenChange(next < -ACTION_W / 2);
   }
 
   function onPointerEnd(e: ReactPointerEvent<HTMLDivElement>) {
