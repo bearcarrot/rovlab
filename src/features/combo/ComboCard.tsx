@@ -19,7 +19,7 @@ export interface MineActions {
   onPublic: (next: boolean) => void;
 }
 
-const ICON_BTN = "flex h-10 w-10 items-center justify-center rounded-lg border border-border text-text-muted hover:text-text disabled:opacity-60";
+const ICON_BTN = "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border text-text-muted hover:text-text disabled:opacity-60";
 
 // การ์ด Combo: แถวไอคอนฮีโร่ (2–5 ตัว คั่นด้วย +) เรียงเต็มความกว้างการ์ด จึงพอดีจอมือถือ 360px — ทุกไอคอนกดไปหน้าฮีโร่ได้
 // ใช้ร่วมกันทั้ง 3 แท็บ: แนะนำ (featured) / ของฉัน (mine = สวิตช์เผยแพร่ + แก้ไข + ลบ) / Community (ปุ่มถูกใจ-ไม่ถูกใจ)
@@ -129,10 +129,10 @@ export function ComboCard({
           <Switch checked={combo.isPublic} disabled={mine.busy || combo.hidden} onChange={mine.onPublic} label="เผยแพร่" />
           <div className="flex gap-1.5">
             <button type="button" aria-label="แก้ไข Combo" disabled={mine.busy} onClick={mine.onEdit} className={ICON_BTN}>
-              <Pencil className="h-5 w-5" />
+              <Pencil className="h-4 w-4" />
             </button>
             <button type="button" aria-label="ลบ Combo" disabled={mine.busy} onClick={mine.onDelete} className={cn(ICON_BTN, "hover:text-loss")}>
-              <Trash2 className="h-5 w-5" />
+              <Trash2 className="h-4 w-4" />
             </button>
           </div>
         </div>
