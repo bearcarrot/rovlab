@@ -677,7 +677,7 @@ export function OfficialTierListPiP({
   };
 
   return (
-    <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-gradient-to-br from-bg-surface to-bg-raised/70 p-3 shadow-sm sm:p-4">
+    <div className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-gradient-to-br from-bg-surface to-bg-raised/70 p-3 shadow-sm sm:p-4">
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-accent/25 bg-accent/10 text-accent">
           <PictureInPicture2 className="h-5 w-5" />
