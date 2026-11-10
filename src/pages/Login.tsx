@@ -100,7 +100,7 @@ export function Login() {
         {error && <p className="text-sm text-loss">{error}</p>}
         {unverified && (
           <button type="button" onClick={handleResend} disabled={busy || cooldown.remaining > 0} className={outlineBtnCls}>
-            {cooldown.remaining > 0 ? `ส่งอีกครั้งได้ใน ${cooldown.remaining} วินาที` : "Resend verification email"}
+            {cooldown.remaining > 0 ? `ส่งอีกครั้งได้ใน ${cooldown.remaining} วินาที` : "ส่งอีเมลยืนยันอีกครั้ง"}
           </button>
         )}
         <button type="submit" disabled={busy} className={primaryBtnCls}>

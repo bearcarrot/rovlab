@@ -46,7 +46,7 @@ const FILTERS: [UserFilter, string][] = [
 const SORTS: [UserSort, string][] = [
   ["newest", "เรียง: สมัครล่าสุด"],
   ["oldest", "เรียง: สมัครเก่าสุด"],
-  ["sign_in", "เรียง: ล็อกอินล่าสุด"],
+  ["sign_in", "เรียง: เข้าสู่ระบบล่าสุด"],
   ["reported", "เรียง: ถูกรายงานมากสุด"],
 ];
 
@@ -255,7 +255,7 @@ function UserList({ onOpen }: { onOpen: (id: string) => void }) {
       <SearchField
         value={input}
         onChange={setInput}
-        placeholder="ค้นหาชื่อ / handle / อีเมล..."
+        placeholder="ค้นหาชื่อ / ชื่อผู้ใช้ / อีเมล..."
         ariaLabel="ค้นหาผู้ใช้"
         inputType="search"
         autoComplete="off"
@@ -302,8 +302,8 @@ function UserList({ onOpen }: { onOpen: (id: string) => void }) {
           }}
         >
           <option value="">Verified: ทั้งหมด</option>
-          <option value="yes">Verified แล้ว</option>
-          <option value="no">ยังไม่ Verified</option>
+          <option value="yes">มีป้าย Verified</option>
+          <option value="no">ไม่มีป้าย Verified</option>
         </Select>
         <Select
           aria-label="กรองตามสถานะบัญชี"

@@ -78,7 +78,7 @@ function RuneTile({ to, icon, name }: { to: string; icon?: string; name: string 
 // total = จำนวนรายการทั้งหมดในหมวด (ก่อนกรอง): 0 = ยังไม่มีข้อมูลที่ยืนยันแล้ว (หรือยังไม่ได้ต่อฐานข้อมูล) ไม่ใช่เพราะตัวกรอง
 function Grid({ empty, total, className = GRID, children }: { empty: boolean; total: number; className?: string; children: React.ReactNode }) {
   if (empty && total === 0) {
-    return <EmptyState icon={Library} title="ยังไม่มีข้อมูลในหมวดนี้" description="ทีมงานกำลังเพิ่มรายการที่ตรวจสอบกับเกมแล้ว" />;
+    return <EmptyState icon={Library} title="ยังไม่มีข้อมูลในหมวดนี้" description="กำลังทยอยเพิ่มข้อมูลที่ตรวจสอบกับตัวเกมแล้ว" />;
   }
   if (empty) return <EmptyState icon={Library} title="ไม่พบรายการ" description="ลองล้างตัวกรองหรือค้นหาด้วยคำอื่น" />;
   return <div className={className}>{children}</div>;
@@ -244,7 +244,7 @@ export function GameData() {
     <div className="space-y-4 pb-4">
       <div>
         <h1 className="font-display text-xl font-semibold">คลังข้อมูลเกม</h1>
-        <p className="mt-1 text-sm text-text-muted">ไอเทม รูน สกิลชาเลนเจอร์ และพลังแฝง — แสดงเฉพาะรายการที่ทีมงานตรวจกับเกมแล้ว กดที่การ์ดเพื่อดูรายละเอียด</p>
+        <p className="mt-1 text-sm text-text-muted">รวมไอเทม รูน สกิลชาเลนเจอร์ และพลังแฝงที่ทีมงานตรวจสอบกับตัวเกมแล้ว เลือกการ์ดเพื่อดูรายละเอียด</p>
       </div>
 
       <div role="tablist" aria-label="หมวดข้อมูล" className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

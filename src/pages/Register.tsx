@@ -63,7 +63,7 @@ export function Register() {
     if (!(await checkUsernameAvailable(username))) {
       submitted.current = false;
       setBusy(false);
-      return setError("Username นี้ถูกใช้แล้วหรือใช้ไม่ได้ กรุณาเลือกชื่ออื่น");
+      return setError("ชื่อผู้ใช้นี้ถูกใช้แล้วหรือไม่สามารถใช้ได้ กรุณาเลือกชื่ออื่น");
     }
     const res = await signUpWithEmail(cleanEmail, password, username, next);
     setBusy(false);
@@ -101,13 +101,13 @@ export function Register() {
           <div className="space-y-1">
             <h1 className="font-display text-base font-semibold">สมัครสมาชิกสำเร็จ</h1>
             <p className="text-sm text-text-muted">
-              กรุณาตรวจสอบ Email เพื่อยืนยันบัญชี (ส่งไปที่ <span className="break-all text-text">{email}</span>)
+              กรุณาตรวจสอบอีเมลเพื่อยืนยันบัญชี (ส่งไปที่ <span className="break-all text-text">{email}</span>)
             </p>
           </div>
         </div>
         {error && <p className="text-sm text-loss">{error}</p>}
         <button type="button" onClick={handleResend} disabled={busy || cooldown.remaining > 0} className={outlineBtnCls}>
-          {cooldown.remaining > 0 ? `ส่งอีกครั้งได้ใน ${cooldown.remaining} วินาที` : "Resend verification email"}
+          {cooldown.remaining > 0 ? `ส่งอีกครั้งได้ใน ${cooldown.remaining} วินาที` : "ส่งอีเมลยืนยันอีกครั้ง"}
         </button>
         <button
           type="button"
