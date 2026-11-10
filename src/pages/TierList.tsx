@@ -14,6 +14,7 @@ import { CommunityTierLists, type PresetLoad } from "@/features/tierlist/Communi
 import { editorHasUnsavedWork } from "@/features/tierlist/cloudTierList";
 import { LaneGrid, useLaneColumns } from "@/features/tierlist/LaneGrid";
 import { OfficialTierListPiP } from "@/features/tierlist/OfficialTierListPiP";
+import { TierListPiPImageDiagnostic } from "@/features/tierlist/TierListPiPImageDiagnostic";
 import { buildCuratedLaneGrid, buildLaneGrid, toShareTiers, type GridRowIn } from "@/features/tierlist/laneGrid";
 import { ConfirmHost, confirmDialog } from "@/features/community/confirm";
 import { DraftOnboarding, useDraftOnboarding } from "@/features/draft/DraftOnboarding";
