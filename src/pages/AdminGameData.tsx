@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { AlertCircle, ChevronLeft, ChevronRight, Loader2, Plus, ShieldCheck, Trash2, X } from "lucide-react";
+import { AlertCircle, ChevronLeft, ChevronRight, Loader2, Plus, Search, ShieldCheck, Trash2, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { uploadCatalogImage } from "@/lib/r2Upload";
 import { useToast } from "@/components/ui/toast";
