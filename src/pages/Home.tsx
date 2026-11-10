@@ -2,20 +2,13 @@ import { Suspense, lazy, useMemo, type ComponentType, type CSSProperties, type R
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
-  BarChart3,
-  BookOpen,
   Ban,
-  ClipboardList,
   Check,
   Flame,
-  Hammer,
-  Heart,
   Handshake,
-  Library,
   ListOrdered,
   NotebookPen,
   Scale,
-  ScrollText,
   Sparkles,
   Swords,
   Trophy,
@@ -66,36 +59,13 @@ const TOOL_GROUPS: {
   items: { to: string; title: string; desc: string; icon: IconType; featured?: boolean }[];
 }[] = [
   {
-    label: "เครื่องมือการแข่งขัน",
+    label: "เครื่องมือแข่งขัน",
     items: [
       { to: "/draft", title: "Draft Assistant", desc: "เลือกฮีโร่ทีละช่อง ดูว่าทีมขาดอะไร แล้วรับคำแนะนำตัวถัดไปพร้อมเหตุผล", icon: NotebookPen, featured: true },
       { to: "/tier-list", title: "Tier List", desc: "ดูว่าฮีโร่ตัวไหนแรงในเมต้านี้ พร้อมเหตุผลต่อฮีโร่", icon: ListOrdered },
       { to: "/counter-pick", title: "Counter Pick", desc: "เลือกฮีโร่ศัตรู แล้วดูว่าใครสวนได้และสวนอย่างไร", icon: Swords },
       { to: "/combo", title: "Combo", desc: "ค้นหาและดูคอมโบฮีโร่ที่ทำงานร่วมกัน", icon: Handshake },
       { to: "/matchup", title: "Matchup", desc: "เทียบฮีโร่สองตัวในเลน ช่วงต้น กลาง ปลายเกม", icon: Scale },
-    ],
-  },
-  {
-    label: "ข้อมูลเกม",
-    items: [
-      { to: "/heroes", title: "ฮีโร่ทั้งหมด", desc: "ค้นหาและกรองตาม Role / Lane ดูจุดแข็งจุดอ่อน", icon: HeroHelmetIcon },
-      { to: "/build", title: "Item Build", desc: "เลือกฮีโร่เพื่อดูบิลด์แนะนำพร้อมเหตุผล", icon: Hammer },
-      { to: "/game-data", title: "คลังข้อมูลเกม", desc: "รวมไอเทม รูน และข้อมูลเกมให้ค้นหาได้", icon: Library },
-      { to: "/patch-notes", title: "Patch Notes", desc: "ดูประวัติการปรับสมดุลฮีโร่ในแต่ละแพตช์", icon: ScrollText },
-    ],
-  },
-  {
-    label: "วิเคราะห์และเรียนรู้",
-    items: [
-      { to: "/stats", title: "สถิติ", desc: "จัดอันดับ Win / Pick / Ban Rate แยกตาม Lane", icon: BarChart3 },
-      { to: "/matches", title: "วิเคราะห์เกม", desc: "บันทึกและวิเคราะห์ผลการแข่งขันของคุณ", icon: ClipboardList },
-      { to: "/learn", title: "คู่มือ", desc: "เรียนรู้ Macro การเล่นเลน และการดราฟต์", icon: BookOpen },
-    ],
-  },
-  {
-    label: "ของฉัน",
-    items: [
-      { to: "/favorites", title: "รายการโปรด", desc: "เข้าถึงฮีโร่ที่บันทึกไว้ได้อย่างรวดเร็ว", icon: Heart },
     ],
   },
 ];
@@ -181,7 +151,7 @@ export function Home() {
 
       {/* 2. ทางลัดเครื่องมือ แบ่งหมวดเดียวกับ Sidebar */}
       <section aria-labelledby="tools-heading" className="space-y-6">
-        <SectionHeading id="tools-heading" index="01" title="เครื่องมือ" sub="เลือกใช้งานได้ตามหมวดหมู่เดียวกับเมนูด้านข้าง" />
+        <SectionHeading id="tools-heading" index="01" title="เครื่องมือ" sub="เครื่องมือสำหรับวางแผนและตัดสินใจในการแข่งขัน" />
         {TOOL_GROUPS.map((group) => (
           <div key={group.label} className="space-y-3">
             <h3 className="font-display text-sm font-semibold text-text-muted">{group.label}</h3>
