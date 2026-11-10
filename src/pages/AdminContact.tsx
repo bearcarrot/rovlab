@@ -1,8 +1,9 @@
+import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Inbox, Mail, RefreshCw } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { useAsync } from "@/hooks/useAsync";
-import { Chip } from "@/features/heroes/HeroFilters";
+import { FilterChip } from "@/components/ui/filter-chip";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
@@ -141,14 +142,14 @@ function ContactCard({ row, onChanged }: { row: ContactRow; onChanged: () => voi
             </a>
           )}
           {SET_STATUS.filter(([s]) => s !== row.status).map(([s, label]) => (
-            <button key={s} type="button" disabled={busy} onClick={() => void setStatus(s)} className={BTN_SECONDARY}>
+            <Button key={s} type="button" disabled={busy} onClick={() => void setStatus(s)} className={BTN_SECONDARY}>
               {label}
-            </button>
+            </Button>
           ))}
           {note.trim() !== (row.adminNote ?? "") && (
-            <button type="button" disabled={busy} onClick={() => void setStatus(row.status)} className={BTN_SECONDARY}>
+            <Button type="button" disabled={busy} onClick={() => void setStatus(row.status)} className={BTN_SECONDARY}>
               บันทึกโน้ต
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -185,19 +186,19 @@ export function AdminContact() {
               : "ข้อความที่ผู้ใช้ส่งจากหน้าติดต่อเรา"}
           </p>
         </div>
-        <button
+        <Button
           type="button"
           onClick={refresh}
           aria-label="รีเฟรช"
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border text-text-muted hover:text-text"
         >
           <RefreshCw className="h-4 w-4" />
-        </button>
+        </Button>
       </div>
 
       <div role="group" aria-label="กรองสถานะ" className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
         {STATUS_FILTERS.map(([k, label]) => (
-          <Chip
+          <FilterChip
             key={k}
             active={status === k}
             onClick={() => {
@@ -227,12 +228,12 @@ export function AdminContact() {
             ))}
           </ul>
           <div className="flex items-center justify-between gap-2">
-            <button type="button" className={BTN_SECONDARY} disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
+            <Button type="button" className={BTN_SECONDARY} disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
               <ChevronLeft className="h-4 w-4" /> ก่อนหน้า
-            </button>
-            <button type="button" className={BTN_SECONDARY} disabled={page + 1 >= pages} onClick={() => setPage((p) => p + 1)}>
+            </Button>
+            <Button type="button" className={BTN_SECONDARY} disabled={page + 1 >= pages} onClick={() => setPage((p) => p + 1)}>
               ถัดไป <ChevronRight className="h-4 w-4" />
-            </button>
+            </Button>
           </div>
         </>
       )}
