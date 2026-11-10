@@ -144,7 +144,7 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
       <div className="relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-card border border-border bg-bg-surface shadow-card sm:max-w-2xl sm:rounded-card">
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <h2 className="font-display text-base font-semibold">{title}</h2>
-          <Button type="button" onClick={onClose} aria-label="ปิด" className="rounded p-1 text-text-muted hover:text-text">
+          <Button type="button" variant="ghost" size="icon" onClick={onClose} aria-label="ปิด" className="text-text-muted hover:text-text">
             <X className="h-5 w-5" />
           </Button>
         </div>
@@ -477,7 +477,7 @@ function Catalog({ kind }: { kind: CatalogKind }) {
         <div className="flex items-start gap-2 rounded-card border border-loss/40 bg-loss/5 p-4 text-sm text-loss">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span className="flex-1">โหลดข้อมูลไม่สำเร็จ: {error}</span>
-          <Button type="button" className="underline" onClick={() => setTick((n) => n + 1)}>ลองอีกครั้ง</Button>
+          <Button type="button" variant="ghost" size="sm" className="underline" onClick={() => setTick((n) => n + 1)}>ลองอีกครั้ง</Button>
         </div>
       ) : loading && rows.length === 0 ? (
         <div className="flex items-center gap-2 p-6 text-sm text-text-muted"><Loader2 className="h-4 w-4 animate-spin" />กำลังโหลด...</div>
