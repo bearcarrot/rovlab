@@ -1,0 +1,41 @@
+import { Search, X } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+type SearchFieldProps = {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  ariaLabel: string;
+  className?: string;
+};
+
+/** Shared search control for listing pages. Keeps height, icon, focus and clear action consistent. */
+export function SearchField({ value, onChange, placeholder, ariaLabel, className }: SearchFieldProps) {
+  return (
+    <label className={cn(
+      "flex h-11 min-w-0 items-center gap-2 rounded-lg border border-border bg-bg-surface px-3 transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20",
+      className
+    )}>
+      <Search aria-hidden="true" className="h-4 w-4 shrink-0 text-text-faint" />
+      <input
+        type="text"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        aria-label={ariaLabel}
+        className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-text-faint sm:text-sm"
+      />
+      {value.length > 0 && (
+        <button
+          type="button"
+          onClick={() => onChange("")}
+          aria-label="ล้างคำค้นหา"
+          title="ล้างคำค้นหา"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-text-faint transition-colors hover:bg-bg-raised hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <X aria-hidden="true" className="h-4 w-4" />
+        </button>
+      )}
+    </label>
+  );
+}
