@@ -172,6 +172,8 @@ export function DraftAssistant() {
   // เก็บแค่ธง UI (sessionStorage เหมือน session) ไม่เปลี่ยนรูปแบบข้อมูลที่บันทึก: ใช้ได้เฉพาะเมื่อ series เป็น single เท่านั้น
   // จึงไม่มีทางตีความ Draft การแข่งขัน (BO3/5/7) ที่โหลดมาเป็นแรงค์โดยไม่ตั้งใจ
   const [rankOn, setRankOn] = usePersistedState<boolean>("rovlab:draft:rank:v2", true);
+  const [rankBanSkipped, setRankBanSkipped] = usePersistedState<Record<number, boolean>>("rovlab:draft:rank:ban-skipped", {});
+  const skipRankBan = !!rankBanSkipped[ds.gameNumber];
   const rank = rankOn && ds.series.format === "single";
   // แรงค์ไม่ใช้โหมดจับเวลาการแข่งขัน
   useEffect(() => {
@@ -392,7 +394,7 @@ export function DraftAssistant() {
   const forfeited = skips[ds.gameNumber];
   const turn = useMemo(() => getCurrentTurn(ds.game, comp.first, forfeited), [ds.game, comp.first, forfeited]);
   // แรงค์: ตาปัจจุบันคำนวณจากแบน/พิคที่มีอยู่ (ไม่เก็บซ้ำ) จึงถูกต้องหลัง Undo/Redo/Reset เสมอ; AI เห็นเฉพาะตา Pick (ช่วงแบน = null)
-  const rankTurn = useMemo(() => (rank ? getRankTurn(ds.game, comp.first) : null), [rank, ds.game, comp.first]);
+  const rankTurn = useMemo(() => (rank ? getRankTurn(ds.game, comp.first, skipRankBan) : null), [rank, ds.game, comp.first, skipRankBan]);
   const aiTurn = useMemo(() => (rank ? rankAiTurn(rankTurn) : turn), [rank, rankTurn, turn]);
   // ตาแบนที่ผู้ใช้แบนได้จริง: ใช้แสดงฮีโร่แนะนำแบนใต้ปุ่ม [+ แบน] ของทีมเรา (คำนวณเมื่อกดปุ่มเท่านั้น)
   const suggestBanTurn = rank
@@ -724,6 +726,12 @@ export function DraftAssistant() {
             heroName={(slug) => bySlug.get(slug)?.nameTh ?? slug} />
 
           {rank ? (
+            <>
+            {rankTurn?.kind === "ban" && !skipRankBan && (
+              <button type="button" onClick={() => setRankBanSkipped({ ...rankBanSkipped, [ds.gameNumber]: true })} className="w-full rounded-lg border border-border px-3 py-2 text-sm text-text-muted transition-colors hover:bg-bg-hover hover:text-text">
+                ข้ามช่วงแบน ไปเลือกฮีโร่
+              </button>
+            )}
             <RankPanel
               turn={rankTurn}
               firstPick={comp.first}
@@ -731,6 +739,7 @@ export function DraftAssistant() {
               teamLabel={TEAM_LABEL}
               onNew={() => void onNew()}
             />
+            </>
           ) : (
             <CompetitivePanel
               on={comp.on}
