@@ -51,6 +51,20 @@ deploy Edge Functions, or modify production data.
   this repository and is not changed by Phase 2. Its source must be brought
   under version control before it can be safely hardened here.
 
+
+- Vercel share/hero metadata handlers previously fetched `/index.html` from the
+  request-derived origin. Phase 2 pins this fetch to the fixed `SITE` origin
+  and restricts the handlers to GET/HEAD; share-image rendering is GET-only.
+- Admin uploads and guide-cover uploads validate MIME signatures and enforce
+  byte limits (4 MB / 2 MB respectively). The guide upload route has no
+  per-user rate/quota limit yet; add one only after selecting a low-overhead
+  enforcement mechanism.
+- The admin catalog upload path still accepts SVG through a regex-based
+  blocklist. It blocks common script/event vectors, but is not equivalent to a
+  standards-compliant SVG sanitizer. Audit existing SVG assets and choose
+  between a strict element/attribute allowlist and a trusted sanitizer before
+  expanding SVG upload access.
+
 ## CI / automation
 
 - Phase 3 adds a weekly and PR-triggered npm vulnerability audit.
