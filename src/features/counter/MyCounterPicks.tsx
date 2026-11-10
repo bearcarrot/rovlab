@@ -65,7 +65,7 @@ function HeroPicker({
           className="w-full bg-transparent text-base outline-none placeholder:text-text-faint sm:text-sm"
         />
       </div>
-      <HeroFilterBar role={filters.role} lane={filters.lane} onRole={filters.setRole} onLane={filters.setLane} />
+      <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} />
       <div className="max-h-48 overflow-y-auto rounded-lg border border-border p-2">
         {list.length === 0 ? (
           <p className="py-4 text-center text-sm text-text-faint">ไม่พบฮีโร่ที่ตรงกับตัวกรอง</p>
