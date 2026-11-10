@@ -23,7 +23,7 @@ export function Favorites() {
     return (
       <div className="space-y-4">
         <h1 className="font-display text-xl font-semibold">รายการโปรด</h1>
-        <EmptyState icon={Heart} title="ยังไม่ได้เชื่อม Supabase" description="เปิดใช้งานได้หลังตั้งค่า .env และล็อกอิน" />
+        <EmptyState icon={Heart} title="ยังไม่ได้เชื่อม Supabase" description="เปิดใช้งานได้หลังตั้งค่า .env และเข้าสู่ระบบ" />
       </div>
     );
   }
@@ -32,8 +32,8 @@ export function Favorites() {
     return (
       <div className="space-y-4">
         <h1 className="font-display text-xl font-semibold">รายการโปรด</h1>
-        <EmptyState icon={LogIn} title="ต้องล็อกอินก่อน" description="เข้าสู่ระบบเพื่อบันทึกฮีโร่ที่ชอบไว้ดูภายหลัง" />
-        <Link to="/login" className="block text-center text-sm text-accent">ไปหน้าล็อกอิน →</Link>
+        <EmptyState icon={LogIn} title="ต้องเข้าสู่ระบบก่อน" description="เข้าสู่ระบบเพื่อบันทึกฮีโร่ที่ชอบไว้ดูภายหลัง" />
+        <Link to="/login" className="block text-center text-sm text-accent">ไปหน้าเข้าสู่ระบบ →</Link>
       </div>
     );
   }
