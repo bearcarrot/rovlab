@@ -13,7 +13,7 @@ create function public.list_comments(
   my_value smallint, my_emojis text[]
 ) language sql stable security definer set search_path = '' as $$
   select c.id, c.parent_id, c.user_id, p.display_name, p.handle, p.avatar_url,
-         (a.role in ('admin', 'super_admin')),
+         exists (select 1 from public.admin_users existing_role where existing_role.user_id = c.user_id),
          coalesce(a.role::text, 'member'),
          rp.display_name, rp.handle, c.body, c.created_at, c.edited_at, c.pinned, c.hidden,
          c.like_count, c.dislike_count, c.reply_count, c.emoji_counts,
