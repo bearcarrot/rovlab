@@ -154,7 +154,6 @@ export function Home() {
         <SectionHeading id="tools-heading" index="01" title="เครื่องมือ" sub="เครื่องมือสำหรับวางแผนและตัดสินใจในการแข่งขัน" />
         {TOOL_GROUPS.map((group) => (
           <div key={group.label} className="space-y-3">
-            <h3 className="font-display text-sm font-semibold text-text-muted">{group.label}</h3>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {group.items.map(({ to, title, desc, icon: Icon, featured }) => (
                 <Link
