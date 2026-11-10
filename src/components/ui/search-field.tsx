@@ -6,11 +6,12 @@ type SearchFieldProps = {
   onChange: (value: string) => void;
   placeholder: string;
   ariaLabel: string;
+  inputType?: "text" | "search";
   className?: string;
 };
 
 /** Shared search control for listing pages. Keeps height, icon, focus and clear action consistent. */
-export function SearchField({ value, onChange, placeholder, ariaLabel, className }: SearchFieldProps) {
+export function SearchField({ value, onChange, placeholder, ariaLabel, inputType = "text", className }: SearchFieldProps) {
   return (
     <label className={cn(
       "flex h-11 min-w-0 items-center gap-2 rounded-lg border border-border bg-bg-surface px-3 transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20",
@@ -18,7 +19,7 @@ export function SearchField({ value, onChange, placeholder, ariaLabel, className
     )}>
       <Search aria-hidden="true" className="h-4 w-4 shrink-0 text-text-faint" />
       <input
-        type="text"
+        type={inputType}
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
