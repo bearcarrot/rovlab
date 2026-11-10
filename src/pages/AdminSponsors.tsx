@@ -1,5 +1,6 @@
 import { useId, useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { Megaphone, Plus, RefreshCw, Upload } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { useAsync } from "@/hooks/useAsync";
 import { Chip } from "@/features/heroes/HeroFilters";
 import { Skeleton } from "@/components/layout/Skeleton";
@@ -240,7 +241,7 @@ function SponsorForm({ initial, onClose, onSaved }: { initial: Sponsor | null; o
 
       <div className="space-y-4 rounded-card border border-border bg-bg-surface p-3">
         <Field id={`${uid}-name`} label={`ชื่อแบรนด์ (${[...name.trim()].length}/80)`} error={err("name")}>
-          <input id={`${uid}-name`} value={name} onChange={(e) => setName(e.target.value)} className={INPUT} />
+          <Input id={`${uid}-name`} value={name} onChange={(e) => setName(e.target.value)} className={INPUT} />
         </Field>
 
         <Field
@@ -248,11 +249,11 @@ function SponsorForm({ initial, onClose, onSaved }: { initial: Sponsor | null; o
           label={`ข้อความสั้น ๆ (ไม่บังคับ ${[...tagline.trim()].length}/140)`}
           error={err("tagline")}
         >
-          <input id={`${uid}-tag`} value={tagline} onChange={(e) => setTagline(e.target.value)} className={INPUT} />
+          <Input id={`${uid}-tag`} value={tagline} onChange={(e) => setTagline(e.target.value)} className={INPUT} />
         </Field>
 
         <Field id={`${uid}-link`} label="ลิงก์ปลายทาง (https://)" error={err("linkUrl")}>
-          <input
+          <Input
             id={`${uid}-link`}
             value={linkUrl}
             onChange={(e) => setLinkUrl(e.target.value)}
@@ -296,7 +297,7 @@ function SponsorForm({ initial, onClose, onSaved }: { initial: Sponsor | null; o
             hint="เว้นว่าง = แสดงทันทีเมื่อเผยแพร่"
             error={err("startsLocal")}
           >
-            <input
+            <Input
               id={`${uid}-starts`}
               type="datetime-local"
               value={startsLocal}
@@ -310,7 +311,7 @@ function SponsorForm({ initial, onClose, onSaved }: { initial: Sponsor | null; o
             hint="เว้นว่าง = ไม่มีวันหมดอายุ (แนะนำให้ใส่ตามสัญญา)"
             error={err("endsLocal")}
           >
-            <input
+            <Input
               id={`${uid}-ends`}
               type="datetime-local"
               value={endsLocal}
