@@ -550,7 +550,6 @@ function VerificationPanel({ d, busy, ask }: { d: AdminUserDetail; busy: boolean
         <p className="text-[11px] text-text-faint">การใส่ลิงก์โซเชียลไม่ได้ทำให้ผู้ใช้ Verified เอง ต้องกดอนุมัติที่นี่เท่านั้น</p>
         <div className="flex flex-col gap-2 sm:flex-row">
           <Button
-            size="icon"
             type="button"
             className={BTN_PRIMARY}
             disabled={busy || !cat}
