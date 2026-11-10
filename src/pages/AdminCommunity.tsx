@@ -201,7 +201,7 @@ function ModerationPanel({ tab }: { tab: Tab }) {
             className="w-full min-w-0 bg-transparent text-base outline-none placeholder:text-text-faint sm:text-sm"
           />
         </div>
-        <Chip active={onlyHidden} onClick={() => setOnlyHidden((v) => !v)} label="ซ่อนอยู่" />
+        <Chip active={onlyHidden} onClick={() => setOnlyHidden(!onlyHidden)} label="ซ่อนอยู่" />
       </div>
 
       <div>
