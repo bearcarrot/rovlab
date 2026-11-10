@@ -151,7 +151,7 @@ export function Combos() {
           <Button type="button" variant="primary" disabled={heroesQ.status !== "success"} onClick={() => setEditor({ combo: null })}>
             <Plus className="h-4 w-4" />
             สร้าง
-          </button>
+          </Button>
         ) : (
           <Link to="/login" className={CTA}>
             <LogIn className="h-4 w-4" />
