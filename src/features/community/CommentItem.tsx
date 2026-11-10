@@ -86,6 +86,28 @@ export function CommentItem({
   const name = c.authorName?.trim() || "ผู้เล่นนิรนาม";
   const canModerate = isAdmin || isModerator;
   const [roleTooltipOpen, setRoleTooltipOpen] = useState(false);
+  const roleTooltipRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (!roleTooltipOpen) return;
+
+    function handleOutsidePointer(event: PointerEvent) {
+      if (event.target instanceof Node && !roleTooltipRef.current?.contains(event.target)) {
+        setRoleTooltipOpen(false);
+      }
+    }
+
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setRoleTooltipOpen(false);
+    }
+
+    document.addEventListener("pointerdown", handleOutsidePointer);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("pointerdown", handleOutsidePointer);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [roleTooltipOpen]);
 
   useEffect(() => {
     setC(comment);
@@ -250,7 +272,7 @@ export function CommentItem({
             const RoleIcon = c.authorRole === "moderator" ? UserCog : c.authorRole === "super_admin" ? Crown : ShieldCheck;
             const roleLabel = c.authorRole === "moderator" ? "Moderator" : c.authorRole === "super_admin" ? "Super Admin" : "Admin";
             return (
-              <span className="relative inline-flex">
+              <span ref={roleTooltipRef} className="relative inline-flex">
                 <button
                   type="button"
                   onClick={() => setRoleTooltipOpen((open) => !open)}
