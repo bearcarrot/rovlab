@@ -117,7 +117,7 @@ export function Notifications() {
     const who = n.actorName?.trim() || n.actorHandle;
     const unread = !n.readAt;
     return (
-      <li key={n.id}>
+      <li key={n.id} className="overflow-hidden rounded-xl border border-border/50 bg-bg-surface/40">
         <SwipeToDeleteRow
           open={openId === n.id}
           onOpenChange={(o) => setOpenId(o ? n.id : null)}
@@ -129,7 +129,7 @@ export function Notifications() {
             draggable={false}
             onClick={() => void handleOpenNotification(n)}
             className={cn(
-              "flex min-h-[72px] items-center gap-3 px-3 py-3 transition-colors sm:px-4 sm:pr-14",
+              "flex min-h-[72px] items-center gap-3 py-3 pl-3 pr-12 transition-colors sm:pl-4 sm:pr-14",
               "hover:bg-bg-raised/60 active:bg-bg-raised focus-visible:bg-bg-raised/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/60",
               unread && "bg-accent/[0.06]"
             )}
@@ -252,7 +252,7 @@ export function Notifications() {
               s.items.length > 0 && (
                 <section key={s.title}>
                   <h2 className="pb-1 font-display text-sm font-semibold text-text">{s.title}</h2>
-                  <ul className="divide-y divide-border/70">{s.items.map(renderItem)}</ul>
+                  <ul className="space-y-2">{s.items.map(renderItem)}</ul>
                 </section>
               )
           )}
