@@ -73,20 +73,20 @@ No migration or Edge Function deployment is performed by these PRs.
 
 ## Dependency audit result (initial run)
 
-The first security workflow run reported **7 dependency advisories: 6 moderate and
-1 high**. The visible affected dependency paths include:
+The security workflow reports **7 dependency advisories: 6 moderate and
+1 high**:
 
-- `vite` → `esbuild` (development-server request exposure; remediation suggested
-  by npm requires moving to Vite 8, a major upgrade).
-- `react-router-dom` → `react-router` (open redirect / constructor injection
-  advisories; npm suggests React Router 7, a major upgrade).
-- `@vercel/og` → `satori` (SVG escaping advisory; npm suggests @vercel/og 1.x,
-  a major upgrade).
-- `postcss-selector-parser` (quadratic parsing complexity; npm reports a
-  non-major fix path).
+- `vite` `<=6.4.3` — **high**; npm's suggested fix is Vite `8.3.7`, a major upgrade.
+- `esbuild` `<=0.24.2` — moderate; pulled in by Vite.
+- `react-router-dom` / `react-router` through `7.17.0` — moderate; npm's
+  suggested fix is React Router `7.18.5`, a major upgrade.
+- `@vercel/og` through `1.0.2` / `satori` through `0.33.4` — moderate; npm's
+  suggested fix is `@vercel/og 1.0.3`, a major upgrade.
+- `postcss-selector-parser` below `6.1.5` — moderate; npm reports a non-major
+  fix path.
 
 Do not run `npm audit fix --force` automatically. Vite, React Router, and
 @vercel/og upgrades need compatibility changes and build/route/OG regression
-tests. The security workflow intentionally remains failing while high-severity
-advisories exist; use the JSON summary in its logs to identify exact versions
-and remediation paths before preparing a dedicated dependency-upgrade change.
+tests. The security workflow intentionally remains failing while the high
+Vite advisory exists; use the JSON summary in its logs to review all affected
+versions before preparing a dedicated dependency-upgrade change.
