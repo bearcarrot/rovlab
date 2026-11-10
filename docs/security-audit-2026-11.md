@@ -112,3 +112,20 @@ Do not run `npm audit fix --force` automatically. Vite, React Router, and
 tests. The security workflow intentionally remains failing while the high
 Vite advisory exists; use the JSON summary in its logs to review all affected
 versions before preparing a dedicated dependency-upgrade change.
+
+## Dependency remediation in this PR
+
+The initial audit run identified seven advisories. The PR now updates the
+affected direct dependencies to patched compatible release lines:
+
+- `vite` → `^6.4.5` (patched Vite 6 line; avoids a Vite 8 major migration).
+- `react-router-dom` → `^6.30.6` (patched React Router 6 line; preserves
+  Declarative Mode / BrowserRouter usage).
+- `@vercel/og` → `^1.0.3` (patched Satori dependency line; the existing
+  ImageResponse API is retained).
+- `postcss-selector-parser` is expected to resolve to its patched compatible
+  release through the existing dependency graph.
+
+The CI audit is the final source of truth for the resolved transitive versions.
+Do not treat this remediation as complete until the new npm audit run reports
+no High or Critical advisories and typecheck, tests, and production build pass.
