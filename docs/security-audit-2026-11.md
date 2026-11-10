@@ -17,8 +17,9 @@ deploy Edge Functions, or modify production data.
   callable RPCs (public read helpers, user actions, and admin RPCs); changing
   all of them to `SECURITY INVOKER` or revoking all client execution would
   break the application.
-- Several trigger functions were also executable by API roles despite only
-  being needed by database triggers. Phase 1 revokes direct execution from
+- All 33 public trigger functions were executable by API roles despite only
+  being needed by database triggers. The 8 SECURITY DEFINER functions using
+  `search_path=public` were also identified and are pinned to an empty path. Phase 1 revokes direct execution from
   `PUBLIC`, `anon`, `authenticated`, and `service_role` for trigger
   functions, while preserving trigger execution.
 - Phase 1 also pins the remaining `SECURITY DEFINER` functions that used
