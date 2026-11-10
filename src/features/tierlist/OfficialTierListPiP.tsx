@@ -249,26 +249,6 @@ export function OfficialTierListPiP({
   }, [grid, columns, patch, rankLabel, getImage]);
   drawRef.current = draw;
 
-  const prepareImages = useCallback(async () => {
-    const urls = new Set<string>();
-    columns.forEach((column) => { if (column.icon) urls.add(column.icon); });
-    grid.rows.forEach((row) => {
-      [...row.unassigned, ...Object.values(row.cells).flat()].forEach((hero) => {
-        if (hero.icon) urls.add(hero.icon);
-      });
-    });
-    await Promise.all([...urls].map((url) => {
-      const img = getImage(url);
-      if (!img || img.complete) return Promise.resolve();
-      return new Promise<void>((resolve) => {
-        const finish = () => resolve();
-        img.addEventListener("load", finish, { once: true });
-        img.addEventListener("error", finish, { once: true });
-        if (img.complete) finish();
-      });
-    }));
-  }, [columns, grid, getImage]);
-
   const stopStream = useCallback(() => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
     streamRef.current = null;
@@ -290,9 +270,11 @@ export function OfficialTierListPiP({
       document.pictureInPictureEnabled === true &&
       typeof HTMLVideoElement !== "undefined" &&
       typeof HTMLVideoElement.prototype.requestPictureInPicture === "function";
+    // Safari can report false before a video has loaded metadata. Detect API presence here;
+    // verify the actual presentation mode only after the canvas stream is playing.
     const supportsWebKitPiP =
       typeof video?.webkitSupportsPresentationMode === "function" &&
-      video.webkitSupportsPresentationMode("picture-in-picture");
+      typeof video?.webkitSetPresentationMode === "function";
     setSupported(
       typeof HTMLCanvasElement !== "undefined" &&
       typeof HTMLCanvasElement.prototype.captureStream === "function" &&
@@ -314,7 +296,9 @@ export function OfficialTierListPiP({
     if (!canvas || !video || !supported) return;
     try {
       stopStream();
-      await prepareImages();
+      // Do not await image loading before play(): Safari may discard the user's
+      // transient activation after an async wait, causing video.play() to reject.
+      // draw() starts image requests; onload redraws the canvas as each icon arrives.
       draw();
       const stream = canvas.captureStream(1);
       streamRef.current = stream;
