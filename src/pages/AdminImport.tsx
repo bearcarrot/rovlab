@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, Check, FileUp, Link2 } from "lucide-react";
@@ -268,14 +269,14 @@ export function AdminImport() {
                       </option>
                     ))}
                   </Select>
-                  <button
+                  <Button
                     type="button"
                     disabled={!linkSel[r.id]}
                     onClick={() => void link(r)}
                     className={`${btn} border border-border bg-bg-surface hover:border-text-faint`}
                   >
                     <Link2 className="h-4 w-4" /> ผูก
-                  </button>
+                  </Button>
                 </div>
               </li>
             ))}
@@ -305,7 +306,7 @@ export function AdminImport() {
                 ["high", "แรงก์สูง (high)"],
                 ["all", "ทุกแรงก์ (all)"],
               ] as const).map(([k, label]) => (
-                <button
+                <Button
                   key={k}
                   type="button"
                   aria-pressed={rank === k}
@@ -317,7 +318,7 @@ export function AdminImport() {
                   }`}
                 >
                   {label}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -365,14 +366,14 @@ export function AdminImport() {
           )}
 
           {!confirming ? (
-            <button
+            <Button
               type="button"
               disabled={!patchId || busy}
               onClick={() => setConfirming(true)}
               className={`${btn} w-full bg-accent text-accent-fg hover:brightness-110 sm:w-auto`}
             >
               นำเข้าข้อมูล
-            </button>
+            </Button>
           ) : (
             <div className="space-y-2 rounded-lg border border-accent/40 bg-bg-raised p-3">
               <p className="text-sm">
@@ -382,21 +383,21 @@ export function AdminImport() {
                 {unmatched.length > 0 && ` (ข้าม ${unmatched.length} ตัวที่ยังจับคู่ไม่ได้)`} ยืนยันหรือไม่?
               </p>
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                <button
+                <Button
                   type="button"
                   onClick={() => setConfirming(false)}
                   className={`${btn} border border-border bg-bg-surface hover:border-text-faint`}
                 >
                   ยกเลิก
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   disabled={busy}
                   onClick={() => void runImport()}
                   className={`${btn} bg-accent text-accent-fg hover:brightness-110`}
                 >
                   {busy ? "กำลังนำเข้า..." : "ยืนยันนำเข้า"}
-                </button>
+                </Button>
               </div>
             </div>
           )}
