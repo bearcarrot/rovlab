@@ -655,7 +655,7 @@ function UserDetail({ id, onBack }: { id: string; onBack: () => void }) {
 
   return (
     <div className="space-y-4 pb-24">
-      <Button type="button" onClick={onBack} className="flex items-center gap-1.5 text-sm text-text-muted hover:text-text">
+      <Button type="button" variant="ghost" size="sm" onClick={onBack} className="flex items-center gap-1.5 text-text-muted hover:text-text">
         <ArrowLeft className="h-4 w-4" /> กลับไปรายชื่อ
       </Button>
 
