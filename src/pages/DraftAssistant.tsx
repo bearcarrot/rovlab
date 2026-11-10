@@ -383,7 +383,7 @@ export function DraftAssistant() {
   const filteredPool = useMemo(() => {
     const list = activePool.filter((h) => filters.match(h) && heroMatchesQuery(h, deferredQuery));
     // During ranked bans, surface the highest ban-rate heroes first to reduce search time during the turn timer.
-    if (active?.kind === "ban") list.sort((a, b) => b.stat.banRate - a.stat.banRate || b.stat.pickRate - a.stat.pickRate);
+    if (rank && active?.kind === "ban") list.sort((a, b) => b.stat.banRate - a.stat.banRate || b.stat.pickRate - a.stat.pickRate);
     return list;
   }, [activePool, filters.match, deferredQuery, active]);
 
