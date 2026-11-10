@@ -5,9 +5,12 @@ import {
   BarChart3,
   BookOpen,
   Ban,
+  ClipboardList,
   Check,
   Flame,
   Hammer,
+  Heart,
+  Handshake,
   Library,
   ListOrdered,
   NotebookPen,
@@ -58,14 +61,43 @@ const GLOW = { gold: "232 163 61" } as const;
 const glow = (rgb: string) => ({ "--glow": rgb }) as CSSProperties;
 
 // ลำดับเดียวกับ Sidebar / MobileDrawer (Draft Assistant เป็นการ์ดใหญ่ด้านบนแยกต่างหาก)
-const TOOLS: { to: string; title: string; desc: string; icon: IconType }[] = [
-  { to: "/tier-list", title: "Tier List", desc: "ดูว่าฮีโร่ตัวไหนแรงในเมต้านี้ พร้อมเหตุผลต่อฮีโร่", icon: ListOrdered },
-  { to: "/counter-pick", title: "Counter Pick", desc: "เลือกฮีโร่ศัตรู แล้วดูว่าใครสวนได้และสวนอย่างไร", icon: Swords },
-  { to: "/matchup", title: "Matchup", desc: "เทียบฮีโร่สองตัวในเลน ช่วงต้น กลาง ปลายเกม", icon: Scale },
-  { to: "/heroes", title: "ฮีโร่ทั้งหมด", desc: "ค้นหาและกรองตาม Role / Lane ดูจุดแข็งจุดอ่อน", icon: HeroHelmetIcon },
-  { to: "/build", title: "Item Build", desc: "เลือกฮีโร่เพื่อดูบิลด์แนะนำพร้อมเหตุผล", icon: Hammer },
-  { to: "/game-data", title: "คลังข้อมูลเกม", desc: "รวมไอเทม รูน และข้อมูลเกมให้ค้นหาได้", icon: Library },
-  { to: "/patch-notes", title: "Patch Notes", desc: "ดูประวัติการปรับสมดุลฮีโร่ในแต่ละแพตช์", icon: ScrollText },
+const TOOL_GROUPS: {
+  label: string;
+  items: { to: string; title: string; desc: string; icon: IconType; featured?: boolean }[];
+}[] = [
+  {
+    label: "เครื่องมือการแข่งขัน",
+    items: [
+      { to: "/draft", title: "Draft Assistant", desc: "เลือกฮีโร่ทีละช่อง ดูว่าทีมขาดอะไร แล้วรับคำแนะนำตัวถัดไปพร้อมเหตุผล", icon: NotebookPen, featured: true },
+      { to: "/tier-list", title: "Tier List", desc: "ดูว่าฮีโร่ตัวไหนแรงในเมต้านี้ พร้อมเหตุผลต่อฮีโร่", icon: ListOrdered },
+      { to: "/counter-pick", title: "Counter Pick", desc: "เลือกฮีโร่ศัตรู แล้วดูว่าใครสวนได้และสวนอย่างไร", icon: Swords },
+      { to: "/combo", title: "Combo", desc: "ค้นหาและดูคอมโบฮีโร่ที่ทำงานร่วมกัน", icon: Handshake },
+      { to: "/matchup", title: "Matchup", desc: "เทียบฮีโร่สองตัวในเลน ช่วงต้น กลาง ปลายเกม", icon: Scale },
+    ],
+  },
+  {
+    label: "ข้อมูลเกม",
+    items: [
+      { to: "/heroes", title: "ฮีโร่ทั้งหมด", desc: "ค้นหาและกรองตาม Role / Lane ดูจุดแข็งจุดอ่อน", icon: HeroHelmetIcon },
+      { to: "/build", title: "Item Build", desc: "เลือกฮีโร่เพื่อดูบิลด์แนะนำพร้อมเหตุผล", icon: Hammer },
+      { to: "/game-data", title: "คลังข้อมูลเกม", desc: "รวมไอเทม รูน และข้อมูลเกมให้ค้นหาได้", icon: Library },
+      { to: "/patch-notes", title: "Patch Notes", desc: "ดูประวัติการปรับสมดุลฮีโร่ในแต่ละแพตช์", icon: ScrollText },
+    ],
+  },
+  {
+    label: "วิเคราะห์และเรียนรู้",
+    items: [
+      { to: "/stats", title: "สถิติ", desc: "จัดอันดับ Win / Pick / Ban Rate แยกตาม Lane", icon: BarChart3 },
+      { to: "/matches", title: "วิเคราะห์เกม", desc: "บันทึกและวิเคราะห์ผลการแข่งขันของคุณ", icon: ClipboardList },
+      { to: "/learn", title: "คู่มือ", desc: "เรียนรู้ Macro การเล่นเลน และการดราฟต์", icon: BookOpen },
+    ],
+  },
+  {
+    label: "ของฉัน",
+    items: [
+      { to: "/favorites", title: "รายการโปรด", desc: "เข้าถึงฮีโร่ที่บันทึกไว้ได้อย่างรวดเร็ว", icon: Heart },
+    ],
+  },
 ];
 
 const DRAFT_POINTS = [
@@ -147,57 +179,58 @@ export function Home() {
         <AccountCountLine />
       </div>
 
-      {/* 2. Tools: Draft Assistant leads, the rest follow in the same order as the Sidebar */}
-      <section aria-labelledby="tools-heading" className="space-y-4">
-        <SectionHeading id="tools-heading" index="01" title="เครื่องมือ" sub="ทุกอย่างที่ต้องใช้ตั้งแต่ดราฟต์จนจบเกม" />
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <Link
-            to="/draft"
-            style={glow(GLOW.gold)}
-            className={cn(
-              "home-glow group relative flex min-h-11 items-center gap-4 overflow-hidden rounded-card border border-accent/50 bg-gradient-to-br from-accent/15 via-bg-surface to-bg-surface p-5 sm:col-span-2 lg:col-span-3",
-              FOCUS
-            )}
-          >
-            <span className="home-glow-tile relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl">
-              <NotebookPen className="h-7 w-7" strokeWidth={2} />
-            </span>
-            <div className="relative min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <p className="font-display text-lg font-semibold leading-tight">Draft Assistant</p>
-                <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent-fg">
-                  แนะนำ
-                </span>
-              </div>
-              <p className="mt-1 text-sm text-text-muted">
-                เลือกฮีโร่ทีละช่อง ดูว่าทีมขาดอะไร แล้วรับคำแนะนำตัวถัดไปพร้อมเหตุผล
-              </p>
+      {/* 2. ทางลัดเครื่องมือ แบ่งหมวดเดียวกับ Sidebar */}
+      <section aria-labelledby="tools-heading" className="space-y-6">
+        <SectionHeading id="tools-heading" index="01" title="เครื่องมือ" sub="เลือกใช้งานได้ตามหมวดหมู่เดียวกับเมนูด้านข้าง" />
+        {TOOL_GROUPS.map((group) => (
+          <div key={group.label} className="space-y-3">
+            <h3 className="font-display text-sm font-semibold text-text-muted">{group.label}</h3>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {group.items.map(({ to, title, desc, icon: Icon, featured }) => (
+                <Link
+                  key={to}
+                  to={to}
+                  style={featured ? glow(GLOW.gold) : undefined}
+                  className={cn(
+                    featured
+                      ? "home-glow group relative flex min-h-11 items-center gap-4 overflow-hidden rounded-card border border-accent/50 bg-gradient-to-br from-accent/15 via-bg-surface to-bg-surface p-5 sm:col-span-2 lg:col-span-3"
+                      : "group flex min-h-11 flex-col gap-3 rounded-card border border-border bg-bg-surface p-4 transition-colors hover:border-accent/50",
+                    FOCUS
+                  )}
+                >
+                  {featured ? (
+                    <>
+                      <span className="home-glow-tile relative flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl">
+                        <Icon className="h-7 w-7" strokeWidth={2} />
+                      </span>
+                      <div className="relative min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-display text-lg font-semibold leading-tight">{title}</p>
+                          <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent-fg">แนะนำ</span>
+                        </div>
+                        <p className="mt-1 text-sm text-text-muted">{desc}</p>
+                      </div>
+                      <ArrowRight className="relative hidden h-5 w-5 shrink-0 text-accent transition-transform group-hover:translate-x-1 sm:block" />
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex items-center justify-between">
+                        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-bg-raised text-text-muted transition-colors group-hover:text-accent">
+                          <Icon className="h-5 w-5" strokeWidth={2} />
+                        </span>
+                        <ArrowRight className="h-4 w-4 -translate-x-1 text-text-faint opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100" />
+                      </div>
+                      <div>
+                        <p className="font-display text-sm font-semibold leading-tight">{title}</p>
+                        <p className="mt-1 text-xs leading-relaxed text-text-muted">{desc}</p>
+                      </div>
+                    </>
+                  )}
+                </Link>
+              ))}
             </div>
-            <ArrowRight className="relative hidden h-5 w-5 shrink-0 text-accent transition-transform group-hover:translate-x-1 sm:block" />
-          </Link>
-
-          {TOOLS.map(({ to, title, desc, icon: Icon }) => (
-            <Link
-              key={to}
-              to={to}
-              className={cn(
-                "group flex min-h-11 flex-col gap-3 rounded-card border border-border bg-bg-surface p-4 transition-colors hover:border-accent/50",
-                FOCUS
-              )}
-            >
-              <div className="flex items-center justify-between">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-bg-raised text-text-muted transition-colors group-hover:text-accent">
-                  <Icon className="h-5 w-5" strokeWidth={2} />
-                </span>
-                <ArrowRight className="h-4 w-4 -translate-x-1 text-text-faint opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100" />
-              </div>
-              <div>
-                <p className="font-display text-sm font-semibold leading-tight">{title}</p>
-                <p className="mt-1 text-xs leading-relaxed text-text-muted">{desc}</p>
-              </div>
-            </Link>
-          ))}
-        </div>
+          </div>
+        ))}
       </section>
 
       {/* 3. What Draft Assistant evaluates. Right column: static preview, swapped for the most-liked community draft once it scrolls near the viewport */}
@@ -296,17 +329,7 @@ export function Home() {
         )}
       </section>
 
-      {/* 5. More */}
-      <section aria-labelledby="more-heading" className="space-y-4">
-        <SectionHeading id="more-heading" index="04" title="เรียนรู้และดูสถิติเพิ่ม" />
-        <div className="grid gap-3 sm:grid-cols-2">
-          <MoreLink to="/stats" icon={BarChart3} title="สถิติฮีโร่" desc="จัดอันดับ Win / Pick / Ban Rate แยกตาม Lane" />
-          <MoreLink to="/learn" icon={BookOpen} title="คู่มือ" desc="บทเรียน Macro, การเล่นเลน และการดราฟต์ (กำลังทยอยเพิ่ม)" />
-        </div>
-        <p className="flex items-center gap-1.5 text-xs text-text-faint">
-          <Sparkles className="h-3.5 w-3.5 text-accent" /> Coach Ai อยู่ใน Draft Assistant ที่ปุ่ม &ldquo;ถาม Coach Ai&rdquo; บนการ์ดแนะนำ
-        </p>
-      </section>
+
 
       {/* 6. ปิดท้ายด้วย CTA */}
       <section
@@ -519,37 +542,6 @@ function MetaPill({ children }: { children: ReactNode }) {
     <span className="shrink-0 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-xs font-medium text-accent">
       {children}
     </span>
-  );
-}
-
-function MoreLink({
-  to,
-  icon: Icon,
-  title,
-  desc,
-}: {
-  to: string;
-  icon: IconType;
-  title: string;
-  desc: string;
-}) {
-  return (
-    <Link
-      to={to}
-      className={cn(
-        "group flex min-h-11 items-center gap-3 rounded-card border border-border bg-bg-surface p-4 transition-colors hover:border-accent/50",
-        FOCUS
-      )}
-    >
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-bg-raised text-text-muted transition-colors group-hover:text-accent">
-        <Icon className="h-5 w-5" strokeWidth={2} />
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="font-display text-sm font-semibold leading-tight">{title}</p>
-        <p className="mt-0.5 text-xs text-text-muted">{desc}</p>
-      </div>
-      <ArrowRight className="h-4 w-4 shrink-0 text-text-faint transition-transform group-hover:translate-x-1 group-hover:text-accent" />
-    </Link>
   );
 }
 
