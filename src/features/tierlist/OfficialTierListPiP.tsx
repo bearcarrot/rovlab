@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PictureInPicture2 } from "lucide-react";
+import { ExternalLink, PictureInPicture2 } from "lucide-react";
 import type { HeroSummary } from "@/types/hero";
 import { imageFailure, loadImage, loadImages } from "@/lib/share-image/assets";
 import type { ImageSource } from "@/lib/share-image/types";
@@ -650,7 +650,7 @@ export function OfficialTierListPiP({
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-sm font-semibold text-text">Tier List · หน้าต่างลอย</p>
+            <p className="text-sm font-semibold text-text">Tier List · เปิดหน้าต่างลอย</p>
             {active ? (
               <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> กำลังแสดง
@@ -671,8 +671,8 @@ export function OfficialTierListPiP({
         </button>
       ) : (
         <button type="button" onClick={openPiP} disabled={!supported || busy || grid.rows.length === 0} className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-sm font-bold text-[#0A0B0E] shadow-[0_4px_14px_rgba(232,163,61,0.2)] transition-all hover:-translate-y-0.5 hover:brightness-110 hover:shadow-[0_6px_18px_rgba(232,163,61,0.28)] active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none">
-          {busy ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current/30 border-t-current" /> : <PictureInPicture2 className="h-4 w-4" />}
-          {busy ? "กำลังเตรียมหน้าต่างลอย…" : prepared ? "เปิดหน้าต่างลอย" : "เตรียมหน้าต่างลอย"}
+          {busy ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current/30 border-t-current" /> : <ExternalLink className="h-4 w-4" />}
+          {busy ? "กำลังเตรียมหน้าต่างลอย…" : "เปิดหน้าต่างลอย"}
         </button>
       )}
       <canvas ref={canvasRef} width={WIDTH} height={HEIGHT} className="pointer-events-none fixed left-0 top-0 h-px w-px opacity-0" aria-hidden="true" />
