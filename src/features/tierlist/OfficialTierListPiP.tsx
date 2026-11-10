@@ -677,9 +677,9 @@ export function OfficialTierListPiP({
   };
 
   return (
-    <div className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-gradient-to-br from-bg-surface to-bg-raised/70 p-3 shadow-sm sm:p-4">
+    <div className="my-4 flex items-center justify-between gap-3 rounded-xl border border-border bg-gradient-to-br from-bg-surface to-bg-raised/70 px-3 py-2 shadow-sm">
       <div className="flex min-w-0 flex-1 items-center gap-3">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-accent/25 bg-accent/10 text-accent">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-accent/25 bg-accent/10 text-accent">
           <PictureInPicture2 className="h-5 w-5" />
         </div>
         <div className="min-w-0 flex-1">
@@ -693,17 +693,17 @@ export function OfficialTierListPiP({
               <span className="rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 text-[10px] font-semibold text-accent">พร้อมเปิด</span>
             ) : null}
           </div>
-          <p className="mt-0.5 break-words text-xs leading-relaxed text-text-faint">
+          <p className="break-words text-xs leading-snug text-text-faint">
             {status || (supported ? "ดู Tier List แบบลอยทับระหว่างเล่นเกมได้" : "Browser นี้อาจไม่รองรับ Video PiP")}
           </p>
         </div>
       </div>
       {active ? (
-        <button type="button" onClick={closePiP} aria-label="ปิดหน้าต่างลอย" title="ปิดหน้าต่างลอย" className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-bg-surface text-text transition-colors hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-400">
+        <button type="button" onClick={closePiP} aria-label="ปิดหน้าต่างลอย" title="ปิดหน้าต่างลอย" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-bg-surface text-text transition-colors hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-400">
           <PictureInPicture2 className="h-4 w-4" />
         </button>
       ) : (
-        <button type="button" onClick={openPiP} disabled={!supported || busy || grid.rows.length === 0} aria-label="เปิดหน้าต่างลอย" title={busy ? "กำลังเตรียมหน้าต่างลอย…" : "เปิดหน้าต่างลอย"} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-[#0A0B0E] shadow-[0_4px_14px_rgba(232,163,61,0.2)] transition-all hover:-translate-y-0.5 hover:brightness-110 hover:shadow-[0_6px_18px_rgba(232,163,61,0.28)] active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none">
+        <button type="button" onClick={openPiP} disabled={!supported || busy || grid.rows.length === 0} aria-label="เปิดหน้าต่างลอย" title={busy ? "กำลังเตรียมหน้าต่างลอย…" : "เปิดหน้าต่างลอย"} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent text-[#0A0B0E] shadow-[0_4px_14px_rgba(232,163,61,0.2)] transition-all hover:-translate-y-0.5 hover:brightness-110 hover:shadow-[0_6px_18px_rgba(232,163,61,0.28)] active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none">
           {busy ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current/30 border-t-current" /> : <ExternalLink className="h-4 w-4" />}
         </button>
       )}
