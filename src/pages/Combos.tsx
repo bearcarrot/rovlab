@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Handshake, LogIn, Plus, Search } from "lucide-react";
+import { Handshake, LogIn, Plus } from "lucide-react";
+import { SearchField } from "@/components/ui/search-field";
 import { getHeroes } from "@/services/heroes";
 import { comboError, deleteCombo, listCommunityCombos, listFeaturedCombos, listMyCombos, setComboPublic, type Combo } from "@/services/combos";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -138,16 +139,13 @@ export function Combos() {
       </div>
 
       <div className="flex items-center gap-2">
-        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-border bg-bg-surface px-3 py-2.5">
-          <Search className="h-4 w-4 shrink-0 text-text-faint" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="ค้นหาฮีโร่ใน Combo..."
-            aria-label="ค้นหาฮีโร่ใน Combo"
-            className="w-full min-w-0 bg-transparent text-base outline-none placeholder:text-text-faint sm:text-sm"
-          />
-        </div>
+        <SearchField
+          value={query}
+          onChange={setQuery}
+          placeholder="ค้นหาฮีโร่ใน Combo..."
+          ariaLabel="ค้นหาฮีโร่ใน Combo"
+          className="flex-1"
+        />
         {user ? (
           <button type="button" disabled={heroesQ.status !== "success"} onClick={() => setEditor({ combo: null })} className={`${CTA} disabled:opacity-60`}>
             <Plus className="h-4 w-4" />
