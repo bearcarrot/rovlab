@@ -250,8 +250,8 @@ export function Profile() {
     return (
       <div className="space-y-4">
         <h1 className="font-display text-xl font-semibold">โปรไฟล์</h1>
-        <EmptyState icon={LogIn} title="ยังไม่ได้ล็อกอิน" description="เข้าสู่ระบบเพื่อดูและแก้ไขโปรไฟล์ของคุณ" />
-        <Link to="/login" className="block text-center text-sm text-accent">ไปหน้าล็อกอิน →</Link>
+        <EmptyState icon={LogIn} title="ยังไม่ได้เข้าสู่ระบบ" description="เข้าสู่ระบบเพื่อดูและแก้ไขโปรไฟล์ของคุณ" />
+        <Link to="/login" className="block text-center text-sm text-accent">ไปหน้าเข้าสู่ระบบ →</Link>
       </div>
     );
   }
