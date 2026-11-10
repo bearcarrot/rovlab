@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { AtSign, Bell, CheckCheck, MessageCircle, ThumbsUp, UserPlus, type LucideIcon } from "lucide-react";
+import { AtSign, Bell, CheckCheck, MessageCircle, ThumbsUp, UserPlus, Users, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useNotifications } from "@/features/notifications/NotificationsContext";
 import { useAsync } from "@/hooks/useAsync";
@@ -8,6 +8,7 @@ import { listNotifications, markNotificationRead } from "@/services/community";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { Skeleton } from "@/components/layout/Skeleton";
+import { UserAvatar } from "@/components/UserAvatar";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { useToast } from "@/components/ui/toast";
 import { timeAgo } from "@/lib/timeAgo";
@@ -16,20 +17,21 @@ import type { NotificationItem, NotificationType } from "@/types/community";
 
 type FilterKey = "all" | "unread" | NotificationType;
 
-const META: Record<NotificationType, { icon: LucideIcon; text: string; label: string; tone: string }> = {
-  mention: { icon: AtSign, text: "แท็กคุณในความคิดเห็น", label: "การแท็ก", tone: "bg-sky-500 text-white" },
-  reply: { icon: MessageCircle, text: "ตอบกลับความคิดเห็นของคุณ", label: "ความคิดเห็น", tone: "bg-cyan-500 text-white" },
-  like: { icon: ThumbsUp, text: "ถูกใจความคิดเห็นของคุณ", label: "การถูกใจ", tone: "bg-rose-500 text-white" },
-  follow: { icon: UserPlus, text: "เริ่มติดตามคุณ", label: "ผู้ติดตาม", tone: "bg-emerald-500 text-white" },
+// สีป้ายประเภทใช้เฉพาะ token ของธีม (accent / rift / loss / win) ไม่ใช้สีนอกพาเลตต์
+const META: Record<NotificationType, { icon: LucideIcon; text: string; tone: string }> = {
+  mention: { icon: AtSign, text: "แท็กคุณในความคิดเห็น", tone: "bg-accent text-accent-fg" },
+  reply: { icon: MessageCircle, text: "ตอบกลับความคิดเห็นของคุณ", tone: "bg-rift text-white" },
+  like: { icon: ThumbsUp, text: "ถูกใจความคิดเห็นของคุณ", tone: "bg-loss text-white" },
+  follow: { icon: UserPlus, text: "เริ่มติดตามคุณ", tone: "bg-win text-bg" },
 };
 
 const FILTERS: { id: FilterKey; label: string }[] = [
-  { id: "all", label: "กิจกรรมทั้งหมด" },
+  { id: "all", label: "ทั้งหมด" },
+  { id: "unread", label: "ยังไม่อ่าน" },
   { id: "like", label: "ถูกใจ" },
   { id: "reply", label: "ความคิดเห็น" },
   { id: "mention", label: "การกล่าวถึง" },
   { id: "follow", label: "ผู้ติดตาม" },
-  { id: "unread", label: "ยังไม่อ่าน" },
 ];
 
 function hrefFor(n: NotificationItem): string {
@@ -38,9 +40,8 @@ function hrefFor(n: NotificationItem): string {
   return "/";
 }
 
-function getInitials(name: string): string {
-  const clean = name.trim().replace(/^@/, "");
-  return clean.slice(0, 1).toUpperCase() || "?";
+function isToday(iso: string): boolean {
+  return new Date(iso).toDateString() === new Date().toDateString();
 }
 
 export function Notifications() {
@@ -58,8 +59,15 @@ export function Notifications() {
     return items.filter((item) => item.type === filter);
   }, [filter, q.data]);
 
-  const newItems = visibleItems.filter((item) => !item.readAt);
-  const previousItems = visibleItems.filter((item) => !!item.readAt);
+  // แบ่งกลุ่มแบบ Facebook: ใหม่ (ยังไม่อ่าน) → วันนี้ → ก่อนหน้านี้
+  const sections = useMemo(
+    () => [
+      { title: "ใหม่", items: visibleItems.filter((item) => !item.readAt) },
+      { title: "วันนี้", items: visibleItems.filter((item) => !!item.readAt && isToday(item.createdAt)) },
+      { title: "ก่อนหน้านี้", items: visibleItems.filter((item) => !!item.readAt && !isToday(item.createdAt)) },
+    ],
+    [visibleItems]
+  );
 
   async function handleMarkAllRead() {
     try {
@@ -91,30 +99,40 @@ export function Notifications() {
           to={hrefFor(n)}
           onClick={() => void handleOpenNotification(n)}
           className={cn(
-            "group flex min-h-[76px] items-center gap-3 px-3 py-3 transition-colors hover:bg-bg-elevated/60 sm:px-4",
-            unread && "bg-accent/[0.035]"
+            "group flex min-h-[72px] items-center gap-3 px-3 py-3 transition-colors sm:px-4",
+            "hover:bg-bg-raised/60 active:bg-bg-raised focus-visible:bg-bg-raised/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent/60",
+            unread && "bg-accent/[0.06]"
           )}
         >
-          <span className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-bg-elevated text-sm font-semibold text-text ring-1 ring-border">
-            {getInitials(who)}
-            <span className={cn("absolute -bottom-0.5 -right-0.5 flex h-[21px] w-[21px] items-center justify-center rounded-full border-2 border-bg-surface", tone)}>
-              <Icon className="h-3 w-3" strokeWidth={2.2} />
+          <span className="relative shrink-0">
+            <UserAvatar name={who} className="h-12 w-12 text-base ring-1 ring-border" />
+            <span
+              className={cn(
+                "absolute -bottom-0.5 -right-0.5 flex h-[22px] w-[22px] items-center justify-center rounded-full border-2 border-bg-surface",
+                tone
+              )}
+            >
+              <Icon className="h-3 w-3" strokeWidth={2.4} />
             </span>
           </span>
           <span className="min-w-0 flex-1">
-            <span className="flex flex-wrap items-center gap-x-1.5 text-sm leading-5">
-              <span className="inline-flex min-w-0 items-center gap-1">
+            <span className="block text-sm leading-5">
+              <span className="inline-flex max-w-full items-center gap-1 align-middle">
                 <span className={cn("truncate", unread ? "font-semibold text-text" : "font-medium text-text/90")}>{who}</span>
                 <VerifiedBadge category={n.actorVerifiedCategory} />
-              </span>
-              <span className="text-text-muted">{text}</span>
+              </span>{" "}
+              <span className={unread ? "text-text/90" : "text-text-muted"}>{text}</span>
             </span>
-            <span className="mt-1 block text-xs text-text-faint">{timeAgo(n.createdAt)}</span>
+            <span className={cn("mt-0.5 block text-xs", unread ? "font-medium text-accent" : "text-text-faint")}>
+              {timeAgo(n.createdAt)}
+            </span>
           </span>
           {unread ? (
-            <span className="h-2 w-2 shrink-0 rounded-full bg-accent" aria-label="ยังไม่อ่าน" />
+            <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent">
+              <span className="sr-only">ยังไม่อ่าน</span>
+            </span>
           ) : (
-            <span className="h-2 w-2 shrink-0 rounded-full bg-transparent" />
+            <span className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
           )}
         </Link>
       </li>
@@ -122,32 +140,37 @@ export function Notifications() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4">
+    <div className="mx-auto w-full max-w-3xl space-y-3">
       <header className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="font-display text-xl font-semibold text-text">การแจ้งเตือน</h1>
-          <p className="mt-0.5 text-xs text-text-muted">กิจกรรมที่เกี่ยวข้องกับคุณ</p>
-        </div>
-        {unreadCount > 0 && q.status === "success" && (
-          <button
-            type="button"
-            onClick={() => void handleMarkAllRead()}
-            className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-accent transition-colors hover:bg-accent/10"
+        <h1 className="font-display text-xl font-semibold text-text">การแจ้งเตือน</h1>
+        <div className="flex shrink-0 items-center gap-1 text-xs font-medium">
+          <Link
+            to="/feed"
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-text-muted transition-colors hover:bg-bg-raised hover:text-text"
           >
-            <CheckCheck className="h-4 w-4" />
-            อ่านทั้งหมด
-          </button>
-        )}
+            <Users className="h-4 w-4" />
+            ฟีดคนที่ติดตาม
+          </Link>
+          {unreadCount > 0 && q.status === "success" && (
+            <button
+              type="button"
+              onClick={() => void handleMarkAllRead()}
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-accent transition-colors hover:bg-accent/10"
+            >
+              <CheckCheck className="h-4 w-4" />
+              อ่านทั้งหมด
+            </button>
+          )}
+        </div>
       </header>
 
-      <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="group" aria-label="กรองการแจ้งเตือน">
+      <div
+        className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        role="group"
+        aria-label="กรองการแจ้งเตือน"
+      >
         {FILTERS.map((item) => {
           const active = filter === item.id;
-          const count = item.id === "unread"
-            ? unreadCount
-            : item.id === "all"
-              ? q.data?.length ?? 0
-              : q.data?.filter((n) => n.type === item.id).length ?? 0;
           return (
             <button
               key={item.id}
@@ -157,41 +180,56 @@ export function Notifications() {
               className={cn(
                 "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors",
                 active
-                  ? "border-text bg-text text-bg"
-                  : "border-border bg-bg-surface text-text-muted hover:border-text/30 hover:text-text"
+                  ? "border-accent/60 bg-accent/15 text-accent"
+                  : "border-border bg-bg-surface text-text-muted hover:border-accent/30 hover:text-text"
               )}
             >
               {item.label}
-              <span className={cn("tabular-nums", active ? "opacity-70" : "text-text-faint")}>{count}</span>
+              {item.id === "unread" && unreadCount > 0 && (
+                <span className="min-w-[18px] rounded-full bg-accent px-1.5 text-center text-[11px] font-semibold leading-[18px] tabular-nums text-accent-fg">
+                  {unreadCount > 99 ? "99+" : unreadCount}
+                </span>
+              )}
             </button>
           );
         })}
       </div>
 
       {q.status === "loading" && (
-        <div className="space-y-2">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-[76px]" />)}</div>
+        <div className="divide-y divide-border/70 overflow-hidden rounded-card border border-border bg-bg-surface">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="flex min-h-[72px] items-center gap-3 px-3 py-3 sm:px-4">
+              <Skeleton className="h-12 w-12 shrink-0 rounded-full" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-3.5 w-3/4" />
+                <Skeleton className="h-3 w-1/4" />
+              </div>
+            </div>
+          ))}
+        </div>
       )}
       {q.status === "error" && <ErrorState message={q.message} onRetry={q.refetch} />}
 
-      {q.status === "success" && q.data.length > 0 && (
-        <div className="overflow-hidden rounded-xl border border-border bg-bg-surface">
-          {newItems.length > 0 && (
-            <section>
-              <h2 className="border-b border-border px-4 py-2.5 text-xs font-semibold text-text">ใหม่</h2>
-              <ul className="divide-y divide-border/70">{newItems.map(renderItem)}</ul>
-            </section>
-          )}
-          {previousItems.length > 0 && (
-            <section>
-              <h2 className="border-b border-border px-4 py-2.5 text-xs font-semibold text-text">ก่อนหน้านี้</h2>
-              <ul className="divide-y divide-border/70">{previousItems.map(renderItem)}</ul>
-            </section>
+      {q.status === "success" && visibleItems.length > 0 && (
+        <div className="divide-y divide-border overflow-hidden rounded-card border border-border bg-bg-surface">
+          {sections.map(
+            (s) =>
+              s.items.length > 0 && (
+                <section key={s.title}>
+                  <h2 className="bg-bg-raised/40 px-4 py-2 font-display text-sm font-semibold text-text">{s.title}</h2>
+                  <ul className="divide-y divide-border/70">{s.items.map(renderItem)}</ul>
+                </section>
+              )
           )}
         </div>
       )}
 
       {q.status === "success" && q.data.length > 0 && visibleItems.length === 0 && (
-        <EmptyState icon={Bell} title="ไม่พบการแจ้งเตือนประเภทนี้" description="ลองเลือกตัวกรองประเภทอื่น" />
+        <EmptyState
+          icon={Bell}
+          title={filter === "unread" ? "อ่านครบทุกรายการแล้ว" : "ไม่พบการแจ้งเตือนประเภทนี้"}
+          description={filter === "unread" ? "ไม่มีการแจ้งเตือนที่ยังไม่อ่าน" : "ลองเลือกตัวกรองประเภทอื่น"}
+        />
       )}
       {q.status === "success" && q.data.length === 0 && (
         <EmptyState icon={Bell} title="ยังไม่มีการแจ้งเตือน" description="เมื่อมีคนแท็ก ตอบกลับ ถูกใจ หรือติดตามคุณ การแจ้งเตือนจะแสดงที่นี่" />
