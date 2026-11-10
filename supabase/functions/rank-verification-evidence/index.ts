@@ -1,3 +1,4 @@
+import { withCors } from "../_shared/cors.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { r2Fetch } from "../_shared/r2.ts";
 
@@ -13,7 +14,7 @@ const json = (body: unknown, status = 200) =>
   });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-Deno.serve(async (req) => {
+Deno.serve(withCors(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "GET") return json({ error: "METHOD_NOT_ALLOWED" }, 405);
 
@@ -74,4 +75,4 @@ Deno.serve(async (req) => {
   } catch {
     return json({ error: "EVIDENCE_UNAVAILABLE" }, 502);
   }
-});
+}, ["GET"]));
