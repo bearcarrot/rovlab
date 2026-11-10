@@ -14,6 +14,9 @@ import {
   ThumbsUp,
   Trash2,
   UserX,
+  UserCog,
+  ShieldCheck,
+  Crown,
 } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { Skeleton } from "@/components/layout/Skeleton";
@@ -242,7 +245,19 @@ export function CommentItem({
             compact={isReply}
           />
           {mine && <span className="text-[11px] text-accent">(คุณ)</span>}
-          {c.isAdmin && <span className="rounded bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-accent-fg">แอดมิน</span>}
+          {c.authorRole !== "member" && (() => {
+            const RoleIcon = c.authorRole === "moderator" ? UserCog : c.authorRole === "super_admin" ? Crown : ShieldCheck;
+            const roleLabel = c.authorRole === "moderator" ? "Moderator" : c.authorRole === "super_admin" ? "Super Admin" : "Admin";
+            return (
+              <span
+                title={roleLabel}
+                aria-label={roleLabel}
+                className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-accent/35 bg-accent/10 text-accent"
+              >
+                <RoleIcon className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
+            );
+          })()}
           {c.pinned && (
             <span className="flex items-center gap-0.5 text-accent">
               <Pin className="h-3 w-3" /> ปักหมุด
