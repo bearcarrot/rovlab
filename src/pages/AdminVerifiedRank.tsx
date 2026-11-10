@@ -238,7 +238,7 @@ export function AdminVerifiedRank() {
 
       <div className="flex flex-wrap gap-1.5">
         {([["pending", "รอตรวจ"], ["approved", "อนุมัติแล้ว"], ["rejected", "ปฏิเสธ"], ["revoked", "ถอดป้าย"], ["all", "ทั้งหมด"]] as const).map(([value, label]) => (
-          <Button key={value} type="button" onClick={() => { setStatus(value); setPage(0); }} className={`min-h-9 rounded-full border px-3 text-xs ${status === value ? "border-accent bg-accent/10 text-accent" : "border-border text-text-muted"}`}>{label}</Button>
+          <FilterChip key={value} active={status === value} onClick={() => { setStatus(value); setPage(0); }} label={label} />
         ))}
       </div>
 
