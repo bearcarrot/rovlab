@@ -121,10 +121,14 @@ The source inventory confirms that the app previously had no shared Button, Inpu
 - Select: Contact topic selector, Guide Editor metadata/block fields, Admin Game Data editor fields, Admin Import/Balance dropdowns, and Admin Users controls.
 - Input: SearchField uses the shared Input primitive; Guide Editor, Build Editor, Admin Game Data, Admin Maintenance, Admin Sponsors, Admin Announcements, Admin Users, and Verified Rank review fields use Input.\n- Textarea: Admin Maintenance, Admin Announcements, Admin Users, Admin Coach Feedback, Admin Contact, and Verified Rank review fields use the shared Textarea.\n- Auth pages and Contact retain their existing shared auth style tokens, now aligned to the same 44px control height and visible focus/disabled treatment.\n- No new dependencies, database queries, or Supabase behavior were added.
 
+- Input: shared Input is now used by Login, Register, Forgot Password, Reset Password, Contact, Profile, Guide Editor, Build Editor, and Admin Game Data; hidden file inputs, checkboxes, and specialized upload controls intentionally remain native.
+- SearchField: admin Combo, Community, Users, and Game Data lists now use the same clearable search control as the public listing pages.
+- Form action sizing: shared auth style tokens keep submit/secondary actions at a consistent 44px minimum height with focus and disabled states.
+
 ### Remaining migration work
 
-- Admin list search controls and admin form dropdowns still need to be moved to the shared primitives where their interaction matches.
-- Login/register/password forms continue to use the shared auth style tokens; file inputs, checkboxes, textareas, and highly specialized editor controls remain native where their behavior differs. Preserve input types, autocomplete, validation, and mobile keyboard behavior.
+- Remaining admin list and operational controls need targeted adoption only where the control is functionally equivalent; keep moderation actions, destructive confirmations, and import flows semantically distinct.
+- File inputs, checkboxes, textareas, and highly specialized editor controls remain native where their behavior differs. Preserve input types, autocomplete, validation, and mobile keyboard behavior.
 - Feature-specific action buttons (hero slots, card selection, dialogs, icon-only actions, destructive confirmations) should keep their semantics and only adopt shared variants/classes where equivalent. Do not globally restyle all `button` elements. A few specialized admin controls (file upload, checkbox, pagination, moderation action buttons, and dense filter dropdowns) remain native or feature-specific by design; only standard text/select controls were migrated. These still need visual QA at mobile and desktop widths.
 - Filter selection should be consistent by task, not by blanket rule: short, frequently switched option sets remain visible as chips; long/searchable lists remain dropdowns. Multi-select and single-select must stay explicit.
 
