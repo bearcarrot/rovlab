@@ -207,14 +207,14 @@ function AttentionRow({ label, hint, n, onOpen }: { label: string; hint?: string
 type Item = { label: string; hint?: string; n: number; to: DashboardTarget };
 
 function ModerationSection({ m, onOpen }: { m: DashboardExtras["moderation"]; onOpen?: (t: DashboardTarget) => void }) {
-  const DISLIKE_HINT = "ดิสไลค์ตั้งแต่ 5 และมากกว่าไลค์";
+  const DISLIKE_HINT = "มีคะแนนไม่ถูกใจอย่างน้อย 5 คะแนน และมากกว่าคะแนนถูกใจ";
   const reviewAll: Item[] = [
-    { label: "คอมเมนต์ที่ถูกรายงาน (ยังแสดงอยู่)", hint: "ใช้ตัวกรอง “ถูกรายงาน” ในแท็บผู้ใช้", n: m.reportedVisible, to: "users" },
-    { label: "Community Draft ที่ถูกดิสไลค์", hint: DISLIKE_HINT, n: m.dislikedDrafts, to: "community" },
-    { label: "Community Tier List ที่ถูกดิสไลค์", hint: DISLIKE_HINT, n: m.dislikedTierLists, to: "community" },
+    { label: "ความคิดเห็นที่ถูกรายงาน (ยังแสดงอยู่)", hint: "ใช้ตัวกรอง “ถูกรายงาน” ในแท็บผู้ใช้", n: m.reportedVisible, to: "users" },
+    { label: "Community Draft ที่ถูกไม่ถูกใจ", hint: DISLIKE_HINT, n: m.dislikedDrafts, to: "community" },
+    { label: "Community Tier List ที่ถูกไม่ถูกใจ", hint: DISLIKE_HINT, n: m.dislikedTierLists, to: "community" },
   ];
   const hiddenAll: Item[] = [
-    { label: "คอมเมนต์ที่ถูกซ่อน (มีรายงาน)", n: m.reportedHidden, to: "users" },
+    { label: "ความคิดเห็นที่ถูกซ่อน (มีรายงาน)", n: m.reportedHidden, to: "users" },
     { label: "Community Draft ที่ซ่อนอยู่", n: m.hiddenDrafts, to: "community" },
     { label: "Community Tier List ที่ซ่อนอยู่", n: m.hiddenTierLists, to: "community" },
     { label: "Combo ที่ซ่อนอยู่", n: m.hiddenCombos, to: "combo" },
@@ -245,7 +245,7 @@ function ModerationSection({ m, onOpen }: { m: DashboardExtras["moderation"]; on
         </ul>
       )}
       <p className="text-[11px] text-text-faint">
-        Draft / Tier List / Combo / Build ยังไม่มีระบบให้ผู้ใช้รายงาน จึงใช้จำนวนดิสไลค์เป็นสัญญาณแทนสำหรับ Draft และ Tier List
+        Draft / Tier List / Combo / Build ยังไม่มีระบบให้ผู้ใช้รายงาน จึงใช้จำนวนไม่ถูกใจเป็นสัญญาณแทนสำหรับ Draft และ Tier List
       </p>
     </section>
   );
@@ -363,7 +363,7 @@ export function AdminDashboard({ onOpen }: { onOpen?: (target: DashboardTarget) 
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h1 className="font-display text-xl font-semibold">Dashboard</h1>
-          <p className="mt-1 text-xs text-text-faint">นับจากกิจกรรมของผู้ใช้ที่ล็อกอินเท่านั้น · วันนี้ = วันตามเวลาไทย · เก็บย้อนหลังเป้าหมาย 90 วัน</p>
+          <p className="mt-1 text-xs text-text-faint">นับจากกิจกรรมของผู้ใช้ที่เข้าสู่ระบบเท่านั้น · วันนี้ = วันตามเวลาไทย · เก็บย้อนหลังเป้าหมาย 90 วัน</p>
         </div>
         <button
           type="button"
