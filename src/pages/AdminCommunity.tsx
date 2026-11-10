@@ -235,7 +235,7 @@ function ModerationPanel({ tab }: { tab: Tab }) {
                 <li key={r.id} className="rounded-card border border-border bg-bg-surface p-3">
                   <div className="flex items-start gap-2">
                     <div className="min-w-0 flex-1">
-                      <p className="break-words font-medium">{r.title}</p>
+                      <a href={`${HREF[tab]}${r.id}`} target="_blank" rel="noreferrer" className="inline-block break-words font-medium text-text hover:text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm" aria-label={`เปิดดู ${NOUN[tab]}: ${r.title} (แท็บใหม่)`}>{r.title}</a>
                       {r.author && <CreatorIdentity userId={r.author.id} handle={r.author.handle} name={r.author.displayName} avatarUrl={r.author.avatarUrl} verifiedCategory={r.author.verifiedCategory} verifiedRank={r.author.verifiedRank} rankCode={r.author.rankCode} compact className="mt-1" />}
                       <p className="mt-0.5 break-words text-xs text-text-muted">{r.sub}</p>
                       {r.votes && (
