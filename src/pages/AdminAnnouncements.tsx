@@ -1,5 +1,7 @@
 import { useId, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { Megaphone, Plus, RefreshCw, Upload } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { useAsync } from "@/hooks/useAsync";
 import { Chip } from "@/features/heroes/HeroFilters";
 import { Skeleton } from "@/components/layout/Skeleton";
@@ -303,11 +305,11 @@ function AnnouncementForm({
 
       <div className="space-y-4 rounded-card border border-border bg-bg-surface p-3">
         <Field id={`${uid}-title`} label={`หัวข้อ (${codePointLength(v.title.trim())}/120)`} error={err("title")}>
-          <input id={`${uid}-title`} value={v.title} onChange={(e) => set("title", e.target.value)} className={INPUT} />
+          <Input id={`${uid}-title`} value={v.title} onChange={(e) => set("title", e.target.value)} className={INPUT} />
         </Field>
 
         <Field id={`${uid}-content`} label={`เนื้อหา (${codePointLength(v.content.trim())}/4000)`} error={err("content")}>
-          <textarea
+          <Textarea
             id={`${uid}-content`}
             value={v.content}
             onChange={(e) => set("content", e.target.value)}
@@ -327,7 +329,7 @@ function AnnouncementForm({
 
         {v.mediaType !== "none" && (
           <Field id={`${uid}-media`} label={mediaLabel} error={err("mediaUrl")}>
-            <input
+            <Input
               id={`${uid}-media`}
               value={v.mediaUrl}
               onChange={(e) => set("mediaUrl", e.target.value)}
@@ -366,7 +368,7 @@ function AnnouncementForm({
 
         {v.mediaType !== "link" && (
           <Field id={`${uid}-link`} label="ลิงก์ของปุ่ม (ไม่บังคับ)" error={err("linkUrl")}>
-            <input
+            <Input
               id={`${uid}-link`}
               value={v.linkUrl}
               onChange={(e) => set("linkUrl", e.target.value)}
@@ -378,7 +380,7 @@ function AnnouncementForm({
         )}
 
         <Field id={`${uid}-label`} label="ข้อความบนปุ่ม (ไม่บังคับ ไม่เกิน 40 ตัวอักษร)" error={err("linkLabel")}>
-          <input id={`${uid}-label`} value={v.linkLabel} onChange={(e) => set("linkLabel", e.target.value)} className={INPUT} />
+          <Input id={`${uid}-label`} value={v.linkLabel} onChange={(e) => set("linkLabel", e.target.value)} className={INPUT} />
         </Field>
 
         <div className="space-y-1">
@@ -407,7 +409,7 @@ function AnnouncementForm({
             hint="เว้นว่าง = แสดงทันทีเมื่อเผยแพร่"
             error={err("startsLocal")}
           >
-            <input
+            <Input
               id={`${uid}-starts`}
               type="datetime-local"
               value={v.startsLocal}
@@ -421,7 +423,7 @@ function AnnouncementForm({
             hint="เว้นว่าง = ไม่มีวันหมดอายุ"
             error={err("endsLocal")}
           >
-            <input
+            <Input
               id={`${uid}-ends`}
               type="datetime-local"
               value={v.endsLocal}
@@ -613,7 +615,7 @@ export function AdminAnnouncements() {
         ))}
       </div>
 
-      <input
+      <Input
         type="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
