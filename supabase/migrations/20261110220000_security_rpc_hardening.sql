@@ -8,6 +8,9 @@ DO $security_hardening$
 DECLARE
   fn record;
 BEGIN
+  -- Keep regprocedure output schema-qualified in generated GRANT statements.
+  PERFORM pg_catalog.set_config('search_path', 'pg_catalog', true);
+
   FOR fn IN
     SELECT p.oid::regprocedure AS signature
     FROM pg_proc AS p
