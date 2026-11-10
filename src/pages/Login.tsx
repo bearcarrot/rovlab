@@ -37,7 +37,7 @@ export function Login() {
         <EmptyState
           icon={UserRound}
           title="ยังไม่ได้เชื่อม Supabase"
-          description="ใส่ VITE_SUPABASE_URL และ VITE_SUPABASE_ANON_KEY ใน .env เพื่อเปิดใช้งานระบบล็อกอิน ระหว่างนี้ใช้งานแบบ Guest ได้ตามปกติ"
+          description="ใส่ VITE_SUPABASE_URL และ VITE_SUPABASE_ANON_KEY ใน .env เพื่อเปิดใช้งานระบบสมาชิก ระหว่างนี้ใช้งานแบบ Guest ได้ตามปกติ"
         />
       </div>
     );
