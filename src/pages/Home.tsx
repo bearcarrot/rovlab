@@ -35,7 +35,7 @@ import type { HeroSummary, Tier } from "@/types/hero";
 
 // ---------------------------------------------------------------------------
 // Every destination below exists in App.tsx. Do not add a link here before the
-// route exists (Draft Series, Community and a standalone Coach Ai page are not
+// route exists (Draft Series, Community and a standalone Coach AI page are not
 // routed yet, so they are intentionally not advertised).
 // Icons match Sidebar / MobileDrawer so each tool looks the same everywhere.
 //
@@ -74,7 +74,7 @@ const DRAFT_POINTS = [
   "ประเมินดาเมจกายภาพ/เวทของทีมที่เลือกไว้",
   "ดูแนวหน้า Crowd Control ความคล่องตัว ความคงทน และกำลังช่วงต้น-ปลายเกม",
   "แนะนำฮีโร่ตัวถัดไปพร้อมระดับดาว ความเสี่ยง และเหตุผล",
-  "กดถาม Coach Ai ให้อธิบายเหตุผลของแต่ละตัวเลือก (ต้องล็อกอิน)",
+  "กดถาม Coach AI ให้อธิบายเหตุผลของแต่ละตัวเลือก (ต้องเข้าสู่ระบบ)",
 ];
 
 const PLACEHOLDER_PATCHES = new Set(["", "current", "N/A"]);
