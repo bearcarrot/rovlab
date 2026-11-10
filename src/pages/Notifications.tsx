@@ -11,6 +11,7 @@ import { ErrorState } from "@/components/layout/ErrorState";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { UserAvatar } from "@/components/UserAvatar";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { RankBadge } from "@/components/RankBadge";
 import { useToast } from "@/components/ui/toast";
 import { timeAgo } from "@/lib/timeAgo";
 import { cn } from "@/lib/utils";
@@ -149,6 +150,7 @@ export function Notifications() {
                 <span className="inline-flex max-w-full items-center gap-1 align-middle">
                   <span className={cn("truncate", unread ? "font-semibold text-text" : "font-medium text-text/90")}>{who}</span>
                   <VerifiedBadge category={n.actorVerifiedCategory} />
+                  <RankBadge rank={n.actorVerifiedRank} className="h-4 w-4" />
                 </span>{" "}
                 <span className={unread ? "text-text/90" : "text-text-muted"}>{text}</span>
               </span>
@@ -229,7 +231,7 @@ export function Notifications() {
       </div>
 
       {q.status === "loading" && (
-        <div className="divide-y divide-border/70 overflow-hidden rounded-card border border-border bg-bg-surface">
+        <div className="divide-y divide-border/70">
           {Array.from({ length: 5 }).map((_, i) => (
             <div key={i} className="flex min-h-[72px] items-center gap-3 px-3 py-3 sm:px-4">
               <Skeleton className="h-12 w-12 shrink-0 rounded-full" />
@@ -244,12 +246,12 @@ export function Notifications() {
       {q.status === "error" && <ErrorState message={q.message} onRetry={q.refetch} />}
 
       {q.status === "success" && visibleItems.length > 0 && (
-        <div className="divide-y divide-border overflow-hidden rounded-card border border-border bg-bg-surface">
+        <div className="space-y-4">
           {sections.map(
             (s) =>
               s.items.length > 0 && (
                 <section key={s.title}>
-                  <h2 className="px-4 pb-1 pt-3 font-display text-sm font-semibold text-text">{s.title}</h2>
+                  <h2 className="pb-1 font-display text-sm font-semibold text-text">{s.title}</h2>
                   <ul className="divide-y divide-border/70">{s.items.map(renderItem)}</ul>
                 </section>
               )
