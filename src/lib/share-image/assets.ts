@@ -87,7 +87,8 @@ async function viaFetch(
   url: string,
   timeoutMs: number,
   onTimeout: () => void,
-  cache?: RequestCache
+  cache?: RequestCache,
+  cacheBust = false
 ): Promise<ImageBitmap | null> {
   const tag = cache ? "bypass-" : "";
   if (typeof fetch === "undefined" || typeof createImageBitmap === "undefined") {
@@ -102,7 +103,12 @@ async function viaFetch(
   try {
     let res: Response;
     try {
-      res = await fetch(url, {
+      // Query string creates a distinct CDN cache key under Cloudflare's default cache-key behavior.
+      // This is needed because cache:"reload" only bypasses the browser cache, not an existing edge HIT.
+      const requestUrl = cacheBust
+        ? `${url}${url.includes("?") ? "&" : "?"}__cors_retry=1`
+        : url;
+      res = await fetch(requestUrl, {
         mode: "cors",
         referrerPolicy: "no-referrer",
         signal: ctrl.signal,
@@ -154,10 +160,11 @@ export async function loadImage(url: string, timeoutMs = DEFAULT_TIMEOUT): Promi
       let img = (await viaImgElement(url, timeoutMs, markTimeout)) ?? (await viaFetch(url, timeoutMs, markTimeout));
       // ถ้า CORS ปกติไม่ผ่าน ให้ retry fetch(mode:"cors") โดยข้าม Browser Cache 1 ครั้งต่อรูปต่อเซสชัน
       // เพื่อรับ response/header ล่าสุดจาก CDN ก่อนตัดสินใจใช้ placeholder
-      // retry แม้ได้ HTTP error รอบแรก เพราะ cache/CDN อาจส่ง response เก่าหรือผิดพลาดชั่วคราว
+      // cache:"reload" ข้ามได้เฉพาะ Browser Cache; เพิ่ม query param เพื่อสร้าง CDN cache key ใหม่ด้วย
+      // ทำเพียงครั้งเดียวต่อ URL ต่อ session และไม่เปลี่ยน URL ต้นฉบับที่เก็บใน cache
       if (!img && !state.timedOut && !bypassTried.has(url)) {
         bypassTried.add(url);
-        img = await viaFetch(url, timeoutMs, markTimeout, "reload");
+        img = await viaFetch(url, timeoutMs, markTimeout, "reload", true);
       }
       const result = await Promise.race([Promise.resolve(img), guard.promise]);
       if (result) {
