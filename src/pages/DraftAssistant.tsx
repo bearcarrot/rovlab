@@ -717,6 +717,7 @@ export function DraftAssistant() {
               resetGame: () => {
                 ds.resetGame();
                 setSkips({ ...skips, [ds.gameNumber]: { mine: 0, enemy: 0 } });
+                setRankBanSkipped({ ...rankBanSkipped, [ds.gameNumber]: false });
               },
               resetSeries: () => {
                 ds.resetSeries();
@@ -819,7 +820,7 @@ export function DraftAssistant() {
                   onMove={(from, to) => moveSlot(team, from, to)}
                 />
                 {/* แสดงในแรงค์ (ทีมละ 5), โหมดซีรีส์/จับเวลา, หรือเมื่อ Draft นี้มีแบนอยู่แล้ว (เช่น Draft ที่บันทึกแล้วเปิดใหม่ — ไม่ซ่อนแบนที่ยังตัดฮีโร่ออกจากพูล) */}
-                {(rank || seriesMode || comp.on || ds.game[team].bans.length > 0) && (
+                {((rank && (!skipRankBan || ds.game[team].bans.length > 0)) || seriesMode || comp.on || ds.game[team].bans.length > 0) && (
                   <BanRow
                     label="แบน"
                     bans={ds.game[team].bans.map((slug) => ({ slug, hero: bySlug.get(slug) }))}
