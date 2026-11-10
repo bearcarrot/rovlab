@@ -111,21 +111,21 @@ The source inventory confirms that the app previously had no shared Button, Inpu
 - `src/components/ui/input.tsx`: shared text input sizing, surface, border, placeholder, focus, and disabled styles.
 - `src/components/ui/select.tsx`: shared native select wrapper with consistent styling and a chevron indicator; native select semantics are retained.
 - `src/components/ui/search-field.tsx`: shared search layout, icon, 44px field height, focus treatment, accessible label, and clear action. It uses the shared Input internally.
-- `src/components/ui/filter-chip.tsx`: shared pressed-state filter chip with small/medium sizes and optional icon support. Existing hero filter imports remain compatible through the HeroFilters re-export.
+- `src/components/ui/filter-chip.tsx`: shared pressed-state filter chip with small/medium sizes and optional icon support. Existing hero filter imports remain compatible through the HeroFilters re-export.\n- `src/components/ui/textarea.tsx`: shared multiline field with consistent border, surface, spacing, focus, and disabled states.
 
 ### Adoption completed in this pass
 
 - SearchField: Heroes, Counter Pick, Combo, Item Build, Game Data, Patch Notes, Stats, Admin Combos, Admin Community, Admin Users, and Admin Game Data.
 - FilterChip: hero role/lane/tier filters and Game Data catalog filters; existing feature-level imports continue to work through a compatibility re-export.
 - Button: Combo primary create action and Build Editor save action; semantic variants are available for staged adoption across the remaining pages.
-- Select: Contact topic selector, Guide Editor metadata/block fields, and Admin Game Data editor fields.
-- Input: SearchField uses the shared Input primitive; Guide Editor, Build Editor, and Admin Game Data editor text fields also use Input.\n- Auth pages and Contact retain their existing shared auth style tokens, now aligned to the same 44px control height and visible focus/disabled treatment.\n- No new dependencies, database queries, or Supabase behavior were added.
+- Select: Contact topic selector, Guide Editor metadata/block fields, Admin Game Data editor fields, Admin Import/Balance dropdowns, and Admin Users controls.
+- Input: SearchField uses the shared Input primitive; Guide Editor, Build Editor, Admin Game Data, Admin Maintenance, Admin Sponsors, Admin Announcements, Admin Users, and Verified Rank review fields use Input.\n- Textarea: Admin Maintenance, Admin Announcements, Admin Users, Admin Coach Feedback, Admin Contact, and Verified Rank review fields use the shared Textarea.\n- Auth pages and Contact retain their existing shared auth style tokens, now aligned to the same 44px control height and visible focus/disabled treatment.\n- No new dependencies, database queries, or Supabase behavior were added.
 
 ### Remaining migration work
 
 - Admin list search controls and admin form dropdowns still need to be moved to the shared primitives where their interaction matches.
 - Login/register/password forms continue to use the shared auth style tokens; file inputs, checkboxes, textareas, and highly specialized editor controls remain native where their behavior differs. Preserve input types, autocomplete, validation, and mobile keyboard behavior.
-- Feature-specific action buttons (hero slots, card selection, dialogs, icon-only actions, destructive confirmations) should keep their semantics and only adopt shared variants/classes where equivalent. Do not globally restyle all `button` elements. Admin moderation, import, and account-operation controls remain a separate targeted pass because their actions and form semantics differ.
+- Feature-specific action buttons (hero slots, card selection, dialogs, icon-only actions, destructive confirmations) should keep their semantics and only adopt shared variants/classes where equivalent. Do not globally restyle all `button` elements. A few specialized admin controls (file upload, checkbox, pagination, moderation action buttons, and dense filter dropdowns) remain native or feature-specific by design; only standard text/select controls were migrated. These still need visual QA at mobile and desktop widths.
 - Filter selection should be consistent by task, not by blanket rule: short, frequently switched option sets remain visible as chips; long/searchable lists remain dropdowns. Multi-select and single-select must stay explicit.
 
 ## Findings and follow-up
