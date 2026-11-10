@@ -501,6 +501,7 @@ export function OfficialTierListPiP({
     // the video is still HAVE_NOTHING.
     setBusy(true);
     const step = { current: "start" };
+    let probe = "";
     try {
       stopStream();
       setStatus("กำลังเตรียมวิดีโอ…");
@@ -510,11 +511,16 @@ export function OfficialTierListPiP({
       let mode = "stream";
       if (typeof video.webkitSetPresentationMode === "function" && typeof MediaRecorder !== "undefined") {
         // WebKit (iOS/iPadOS/macOS Safari): play a recorded blob, not a MediaStream.
-        const blob = await recordSnapshot(step);
+        const recorded = await recordSnapshot(step);
+        // Safari's recorder reports a type with a codecs parameter (e.g. "video/mp4; codecs=avc1.42000a").
+        // Re-wrap with the bare container type so <video> does not reject the blob on the codecs string.
+        const baseType = (recorded.type.split(";")[0] || "video/mp4").trim();
+        const blob = new Blob([recorded], { type: baseType });
+        probe = ` canPlay(${baseType})=${video.canPlayType(baseType) || "no"}`;
         const url = URL.createObjectURL(blob);
         blobUrlRef.current = url;
-        mode = blob.type.includes("mp4") ? "mp4" : "webm";
-        step.current = `video.src(${blob.type}, ${blob.size}B)`;
+        mode = baseType.includes("mp4") ? "mp4" : "webm";
+        step.current = `video.src(${recorded.type} -> ${baseType}, ${blob.size}B)`;
         video.srcObject = null;
         video.loop = true;
         video.src = url;
@@ -537,10 +543,11 @@ export function OfficialTierListPiP({
     } catch (error) {
       const errorName = error instanceof DOMException ? error.name : "PiPError";
       const errorMessage = error instanceof Error ? error.message : String(error);
-      // MediaError (from <video>.error) is not an Error; surface its code.
-      const mediaCode = (error as { code?: number } | null)?.code;
+      // The <video> element's own MediaError tells a bad source (code 4) apart from a play() rejection.
+      const mediaErr = video.error ? ` mediaError=${video.error.code}${video.error.message ? ` "${video.error.message}"` : ""}` : "";
+      const ready = ` readyState=${video.readyState} networkState=${video.networkState}`;
       stopStream();
-      setStatus(`เตรียมวิดีโอไม่สำเร็จ [${step.current}] (${errorName}${mediaCode ? ` code ${mediaCode}` : ""}): ${errorMessage}`);
+      setStatus(`เตรียมวิดีโอไม่สำเร็จ [${step.current}] (${errorName}): ${errorMessage}${mediaErr}${ready}${probe}`);
     } finally {
       setBusy(false);
     }
