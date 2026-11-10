@@ -305,7 +305,7 @@ function AddHeroModal({
             <input value={query} onChange={(e) => setQuery(e.target.value)} className="mt-1 block min-h-10 w-full rounded-lg border border-border bg-bg-surface px-2 text-sm text-text" />
           </label>
         </div>
-        <HeroFilterBar role={filters.role} lane={filters.lane} onRole={filters.setRole} onLane={filters.setLane} />
+        <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} />
         <div className="grid max-h-[50vh] grid-cols-4 gap-2 overflow-y-auto sm:grid-cols-6">
           {shown.map((h) => {
             const cur = labelOf(laneTierOf(lanes, laneCode, h.id));
