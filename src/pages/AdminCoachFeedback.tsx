@@ -1,7 +1,9 @@
+import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, MessageSquareWarning, RefreshCw, ThumbsDown, ThumbsUp } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
 import { useAsync } from "@/hooks/useAsync";
-import { Chip } from "@/features/heroes/HeroFilters";
+import { FilterChip } from "@/components/ui/filter-chip";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
@@ -161,7 +163,7 @@ function FeedbackCard({ row, onChanged }: { row: FeedbackRow; onChanged: () => v
           <label className="block text-xs text-text-faint" htmlFor={`note-${row.id}`}>
             โน้ตของแอดมิน {row.reviewedAt ? `· ตรวจเมื่อ ${fmt(row.reviewedAt)}` : ""}
           </label>
-          <textarea
+          <Textarea
             id={`note-${row.id}`}
             value={note}
             onChange={(e) => setNote(e.target.value)}
@@ -172,14 +174,14 @@ function FeedbackCard({ row, onChanged }: { row: FeedbackRow; onChanged: () => v
           />
           <div className="flex flex-wrap gap-2">
             {SET_STATUS.filter(([s]) => s !== row.status).map(([s, label]) => (
-              <button key={s} type="button" disabled={busy} onClick={() => void setStatus(s)} className={BTN_SECONDARY}>
+              <Button key={s} type="button" disabled={busy} onClick={() => void setStatus(s)} className={BTN_SECONDARY}>
                 {label}
-              </button>
+              </Button>
             ))}
             {note.trim() !== (row.adminNote ?? "") && (
-              <button type="button" disabled={busy} onClick={() => void setStatus(row.status)} className={BTN_SECONDARY}>
+              <Button type="button" disabled={busy} onClick={() => void setStatus(row.status)} className={BTN_SECONDARY}>
                 บันทึกโน้ต
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -216,19 +218,20 @@ export function AdminCoachFeedback() {
               : "ผู้ใช้กดรีวิวใต้คำตอบ ถ้าไม่ถูกจะมีข้อความบอกว่าผิดตรงไหน"}
           </p>
         </div>
-        <button
+        <Button
+          size="icon"
           type="button"
           onClick={refresh}
           aria-label="รีเฟรช"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border text-text-muted hover:text-text"
+          className="h-9 w-9 p-0 shrink-0 rounded-lg border border-border text-text-muted hover:text-text"
         >
           <RefreshCw className="h-4 w-4" />
-        </button>
+        </Button>
       </div>
 
       <div role="group" aria-label="กรองสถานะ" className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
         {STATUS_FILTERS.map(([k, label]) => (
-          <Chip
+          <FilterChip
             key={k}
             active={status === k}
             onClick={() => {
@@ -241,7 +244,7 @@ export function AdminCoachFeedback() {
       </div>
       <div role="group" aria-label="กรองประเภทรีวิว" className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
         {RATING_FILTERS.map(([k, label]) => (
-          <Chip
+          <FilterChip
             key={k}
             active={rating === k}
             onClick={() => {
@@ -271,12 +274,12 @@ export function AdminCoachFeedback() {
             ))}
           </ul>
           <div className="flex items-center justify-between gap-2">
-            <button type="button" className={BTN_SECONDARY} disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
+            <Button type="button" className={BTN_SECONDARY} disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
               <ChevronLeft className="h-4 w-4" /> ก่อนหน้า
-            </button>
-            <button type="button" className={BTN_SECONDARY} disabled={page + 1 >= pages} onClick={() => setPage((p) => p + 1)}>
+            </Button>
+            <Button type="button" className={BTN_SECONDARY} disabled={page + 1 >= pages} onClick={() => setPage((p) => p + 1)}>
               ถัดไป <ChevronRight className="h-4 w-4" />
-            </button>
+            </Button>
           </div>
         </>
       )}

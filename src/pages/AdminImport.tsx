@@ -1,6 +1,8 @@
+import { Button } from "@/components/ui/button";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, Check, FileUp, Link2 } from "lucide-react";
+import { Select } from "@/components/ui/select";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/components/ui/toast";
 import { ProStatsImport } from "@/features/admin/ProStatsImport";
@@ -255,7 +257,7 @@ export function AdminImport() {
                   {r.name} <span className="text-text-muted">· hero_id {r.id}</span>
                 </p>
                 <div className="flex flex-col gap-2 sm:flex-row">
-                  <select
+                  <Select
                     className={ctl}
                     value={linkSel[r.id] ?? ""}
                     onChange={(e) => setLinkSel((s) => ({ ...s, [r.id]: e.target.value }))}
@@ -266,15 +268,15 @@ export function AdminImport() {
                         {h.name || h.name_th}
                       </option>
                     ))}
-                  </select>
-                  <button
+                  </Select>
+                  <Button
                     type="button"
                     disabled={!linkSel[r.id]}
                     onClick={() => void link(r)}
                     className={`${btn} border border-border bg-bg-surface hover:border-text-faint`}
                   >
                     <Link2 className="h-4 w-4" /> ผูก
-                  </button>
+                  </Button>
                 </div>
               </li>
             ))}
@@ -288,13 +290,13 @@ export function AdminImport() {
 
           <div>
             <span className="mb-1.5 block text-xs font-medium text-text-muted">แพตช์ที่จะบันทึกสถิติลง</span>
-            <select className={ctl} value={patchId} onChange={(e) => setPatchId(e.target.value)}>
+            <Select className={ctl} value={patchId} onChange={(e) => setPatchId(e.target.value)}>
               {patches.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.code}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div>
@@ -304,7 +306,7 @@ export function AdminImport() {
                 ["high", "แรงก์สูง (high)"],
                 ["all", "ทุกแรงก์ (all)"],
               ] as const).map(([k, label]) => (
-                <button
+                <Button
                   key={k}
                   type="button"
                   aria-pressed={rank === k}
@@ -316,7 +318,7 @@ export function AdminImport() {
                   }`}
                 >
                   {label}
-                </button>
+                </Button>
               ))}
             </div>
           </div>
@@ -364,14 +366,14 @@ export function AdminImport() {
           )}
 
           {!confirming ? (
-            <button
+            <Button
               type="button"
               disabled={!patchId || busy}
               onClick={() => setConfirming(true)}
               className={`${btn} w-full bg-accent text-accent-fg hover:brightness-110 sm:w-auto`}
             >
               นำเข้าข้อมูล
-            </button>
+            </Button>
           ) : (
             <div className="space-y-2 rounded-lg border border-accent/40 bg-bg-raised p-3">
               <p className="text-sm">
@@ -381,21 +383,21 @@ export function AdminImport() {
                 {unmatched.length > 0 && ` (ข้าม ${unmatched.length} ตัวที่ยังจับคู่ไม่ได้)`} ยืนยันหรือไม่?
               </p>
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                <button
+                <Button
                   type="button"
                   onClick={() => setConfirming(false)}
                   className={`${btn} border border-border bg-bg-surface hover:border-text-faint`}
                 >
                   ยกเลิก
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
                   disabled={busy}
                   onClick={() => void runImport()}
                   className={`${btn} bg-accent text-accent-fg hover:brightness-110`}
                 >
                   {busy ? "กำลังนำเข้า..." : "ยืนยันนำเข้า"}
-                </button>
+                </Button>
               </div>
             </div>
           )}

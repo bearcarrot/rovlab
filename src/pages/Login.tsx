@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Input } from "@/components/ui/input";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { LogIn, UserRound } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -78,7 +79,7 @@ export function Login() {
       <h1 className="font-display text-xl font-semibold">เข้าสู่ระบบ</h1>
 
       <form onSubmit={handleSubmit} noValidate className="space-y-3">
-        <input
+        <Input
           type="email"
           inputMode="email"
           autoCapitalize="none"
@@ -88,7 +89,7 @@ export function Login() {
           onChange={(e) => setEmail(e.target.value)}
           className={inputCls}
         />
-        <input
+        <Input
           type="password"
           autoComplete="current-password"
           placeholder="รหัสผ่าน"

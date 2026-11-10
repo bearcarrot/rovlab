@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { GitCompareArrows, Search } from "lucide-react";
+import { GitCompareArrows } from "lucide-react";
+import { SearchField } from "@/components/ui/search-field";
 import { getHeroBySlug, getHeroes } from "@/services/heroes";
 import { useAsync } from "@/hooks/useAsync";
 import { Skeleton } from "@/components/layout/Skeleton";
@@ -147,15 +148,13 @@ export function CounterPick() {
 
       {showGrid && (
         <>
-          <div className="flex items-center gap-2 rounded-lg border border-border bg-bg-surface px-3 py-2.5 md:max-w-md">
-            <Search className="h-4 w-4 shrink-0 text-text-faint" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="ค้นหาฮีโร่ศัตรู..."
-              className="w-full bg-transparent text-sm outline-none placeholder:text-text-faint"
-            />
-          </div>
+          <SearchField
+            value={query}
+            onChange={setQuery}
+            placeholder="ค้นหาฮีโร่ศัตรู..."
+            ariaLabel="ค้นหาฮีโร่ศัตรู"
+            className="md:max-w-md"
+          />
 
           <HeroFilterBar role={filters.role} lane={filters.lane} onRole={filters.setRole} onLane={filters.setLane} />
 

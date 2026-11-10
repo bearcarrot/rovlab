@@ -1,5 +1,7 @@
+import { Button } from "@/components/ui/button";
 import { useMemo, useState } from "react";
-import { Handshake, Pencil, Plus, Search, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
+import { Handshake, Pencil, Plus, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
+import { SearchField } from "@/components/ui/search-field";
 import { getHeroes } from "@/services/heroes";
 import { comboError, deleteCombo, listAllCombos, setComboFlags, type Combo } from "@/services/combos";
 import { RATIO_MIN_VOTES, sortByReactions, type ModerationSort } from "@/services/adminModeration";
@@ -10,7 +12,7 @@ import { useToast } from "@/components/ui/toast";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
-import { Chip } from "@/features/heroes/HeroFilters";
+import { FilterChip } from "@/components/ui/filter-chip";
 import { ComboCard } from "@/features/combo/ComboCard";
 import { ComboEditor } from "@/features/combo/ComboEditor";
 import { Switch } from "@/features/community/Switch";
@@ -38,7 +40,7 @@ const SORTS: [ModerationSort, string][] = [
   ["ratio", "สัดส่วนไม่ถูกใจสูงสุด"],
 ];
 
-const ICON_BTN = "flex h-10 w-10 items-center justify-center rounded-lg border border-border text-text-muted hover:text-text disabled:opacity-60";
+const ICON_BTN = "h-9 w-9 p-0 rounded-lg border border-border text-text-muted hover:text-text disabled:opacity-60";
 
 // แท็บ Combo ในหน้าแอดมิน: เพิ่ม Combo แนะนำ (ฮีโร่ 2–5 ตัว) · ตั้ง Combo ของ Community เป็นแนะนำ · ซ่อนของที่ไม่เหมาะสม · แก้/ลบ
 // สิทธิ์บังคับที่ RLS + trigger (เฉพาะแอดมินเปลี่ยน is_featured / hidden ได้)
@@ -118,17 +120,14 @@ export function AdminCombos() {
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row">
-        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-border bg-bg-surface px-3 py-2.5">
-          <Search className="h-4 w-4 shrink-0 text-text-faint" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="ค้นหาชื่อ Combo หรือฮีโร่..."
-            aria-label="ค้นหา Combo"
-            className="w-full min-w-0 bg-transparent text-base outline-none placeholder:text-text-faint sm:text-sm"
-          />
-        </div>
-        <button
+        <SearchField
+          value={query}
+          onChange={setQuery}
+          placeholder="ค้นหาชื่อ Combo หรือฮีโร่..."
+          ariaLabel="ค้นหา Combo"
+          className="flex-1"
+        />
+        <Button
           type="button"
           disabled={!user || heroesQ.status !== "success"}
           onClick={() => setEditor({ combo: null })}
@@ -136,19 +135,19 @@ export function AdminCombos() {
         >
           <Plus className="h-4 w-4" />
           เพิ่ม Combo แนะนำ
-        </button>
+        </Button>
       </div>
 
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0" role="group" aria-label="กรอง Combo">
         {FILTERS.map(([f, label]) => (
-          <Chip key={f} active={filter === f} onClick={() => setFilter(f)} label={label} />
+          <FilterChip key={f} active={filter === f} onClick={() => setFilter(f)} label={label} />
         ))}
       </div>
 
       <div>
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0" role="group" aria-label="เรียงตาม">
           {SORTS.map(([k, label]) => (
-            <Chip key={k} active={sort === k} onClick={() => setSort(k)} label={label} />
+            <FilterChip key={k} active={sort === k} onClick={() => setSort(k)} label={label} />
           ))}
         </div>
         {sort === "ratio" && (
@@ -201,12 +200,12 @@ export function AdminCombos() {
                       label="ซ่อน"
                     />
                     <div className="ml-auto flex gap-1.5">
-                      <button type="button" aria-label="แก้ไข Combo" disabled={busyId === c.id} onClick={() => setEditor({ combo: c })} className={ICON_BTN}>
+                      <Button size="icon" type="button" aria-label="แก้ไข Combo" disabled={busyId === c.id} onClick={() => setEditor({ combo: c })} className={ICON_BTN}>
                         <Pencil className="h-4 w-4" />
-                      </button>
-                      <button type="button" aria-label="ลบ Combo" disabled={busyId === c.id} onClick={() => void remove(c)} className={`${ICON_BTN} hover:text-loss`}>
+                      </Button>
+                      <Button size="icon" type="button" aria-label="ลบ Combo" disabled={busyId === c.id} onClick={() => void remove(c)} className={`${ICON_BTN} hover:text-loss`}>
                         <Trash2 className="h-4 w-4" />
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 </div>

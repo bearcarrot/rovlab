@@ -1,8 +1,13 @@
+import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, Crown, Download, RefreshCw, Search, ShieldCheck, UserCog, Users } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Crown, Download, RefreshCw, ShieldCheck, UserCog, Users } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { SearchField } from "@/components/ui/search-field";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useAsync } from "@/hooks/useAsync";
-import { Chip } from "@/features/heroes/HeroFilters";
+import { FilterChip } from "@/components/ui/filter-chip";
 import { UserAvatar } from "@/components/UserAvatar";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { RankBadge } from "@/components/RankBadge";
@@ -228,39 +233,37 @@ function UserList({ onOpen }: { onOpen: (id: string) => void }) {
           <p className="mt-1 text-xs text-text-faint">แอดมินเห็นอีเมลเต็ม · ทุกการจัดการถูกบันทึกประวัติ</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
-          <button
+          <Button
+            size="icon"
             type="button"
             onClick={() => listQ.status === "success" && exportUsersCsv(listQ.data.rows)}
             disabled={listQ.status !== "success" || listQ.data.rows.length === 0}
             aria-label="ส่งออกรายชื่อในหน้านี้เป็น CSV"
             title="ส่งออกเฉพาะรายชื่อในหน้านี้ (CSV)"
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-border text-text-muted hover:text-text disabled:pointer-events-none disabled:opacity-50"
+            className="h-9 w-9 p-0 rounded-lg border border-border text-text-muted hover:text-text disabled:pointer-events-none disabled:opacity-50"
           >
             <Download className="h-4 w-4" />
-          </button>
-          <button type="button" onClick={listQ.refetch} aria-label="รีเฟรช" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border text-text-muted hover:text-text">
+          </Button>
+          <Button size="icon" type="button" onClick={listQ.refetch} aria-label="รีเฟรช" className="h-9 w-9 p-0 shrink-0 rounded-lg border border-border text-text-muted hover:text-text">
             <RefreshCw className="h-4 w-4" />
-          </button>
+          </Button>
         </div>
       </div>
 
       <StatsStrip />
 
-      <div className="flex items-center gap-2 rounded-lg border border-border bg-bg-surface px-3 py-2.5">
-        <Search className="h-4 w-4 shrink-0 text-text-faint" />
-        <input
-          type="search"
-          autoComplete="off"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="ค้นหาชื่อ / handle / อีเมล..."
-          className="w-full bg-transparent text-base outline-none placeholder:text-text-faint sm:text-sm"
-        />
-      </div>
+      <SearchField
+        value={input}
+        onChange={setInput}
+        placeholder="ค้นหาชื่อ / handle / อีเมล..."
+        ariaLabel="ค้นหาผู้ใช้"
+        inputType="search"
+        autoComplete="off"
+      />
 
       <div role="group" aria-label="ตัวกรองผู้ใช้" className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
         {FILTERS.map(([k, label]) => (
-          <Chip
+          <FilterChip
             key={k}
             active={filter === k}
             onClick={() => {
@@ -273,7 +276,7 @@ function UserList({ onOpen }: { onOpen: (id: string) => void }) {
       </div>
 
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        <select
+        <Select
           aria-label="กรองตามบทบาท"
           className={INPUT}
           value={role}
@@ -288,8 +291,8 @@ function UserList({ onOpen }: { onOpen: (id: string) => void }) {
               {r.label}
             </option>
           ))}
-        </select>
-        <select
+        </Select>
+        <Select
           aria-label="กรองตามสถานะ Verified"
           className={INPUT}
           value={verified}
@@ -301,8 +304,8 @@ function UserList({ onOpen }: { onOpen: (id: string) => void }) {
           <option value="">Verified: ทั้งหมด</option>
           <option value="yes">Verified แล้ว</option>
           <option value="no">ยังไม่ Verified</option>
-        </select>
-        <select
+        </Select>
+        <Select
           aria-label="กรองตามสถานะบัญชี"
           className={INPUT}
           value={status}
@@ -314,8 +317,8 @@ function UserList({ onOpen }: { onOpen: (id: string) => void }) {
           <option value="">บัญชี: ทั้งหมด</option>
           <option value="active">ใช้งานปกติ</option>
           <option value="suspended">ถูกระงับ</option>
-        </select>
-        <select
+        </Select>
+        <Select
           aria-label="เรียงลำดับ"
           className={INPUT}
           value={sort}
@@ -329,7 +332,7 @@ function UserList({ onOpen }: { onOpen: (id: string) => void }) {
               {label}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       {listQ.status === "loading" && (
@@ -345,7 +348,7 @@ function UserList({ onOpen }: { onOpen: (id: string) => void }) {
           <ul className="space-y-2">
             {listQ.data.rows.map((u) => (
               <li key={u.id}>
-                <button
+                <Button
                   type="button"
                   onClick={() => onOpen(u.id)}
                   className="flex w-full items-start gap-3 rounded-card border border-border bg-bg-surface p-3 text-left transition hover:border-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
@@ -381,17 +384,17 @@ function UserList({ onOpen }: { onOpen: (id: string) => void }) {
                       Draft {u.draftCount} · Tier List {u.tierListCount} · Combo {u.comboCount} · Build {u.buildCount} · คอมเมนต์ {u.commentCount}
                     </span>
                   </span>
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
           <div className="flex items-center justify-between gap-2">
-            <button type="button" className={BTN_SECONDARY} disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
+            <Button type="button" className={BTN_SECONDARY} disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
               <ChevronLeft className="h-4 w-4" /> ก่อนหน้า
-            </button>
-            <button type="button" className={BTN_SECONDARY} disabled={page + 1 >= pages} onClick={() => setPage((p) => p + 1)}>
+            </Button>
+            <Button type="button" className={BTN_SECONDARY} disabled={page + 1 >= pages} onClick={() => setPage((p) => p + 1)}>
               ถัดไป <ChevronRight className="h-4 w-4" />
-            </button>
+            </Button>
           </div>
         </>
       )}
@@ -450,14 +453,15 @@ function RolePanel({ d, self, canEdit, busy, ask }: { d: AdminUserDetail; self: 
       </p>
       {canEdit ? (
         <div className="flex flex-col gap-2 sm:flex-row">
-          <select aria-label="บทบาท" className={`${INPUT} sm:max-w-xs`} value={next} disabled={self || busy} onChange={(e) => setNext(e.target.value as SystemRole)}>
+          <Select aria-label="บทบาท" className={`${INPUT} sm:max-w-xs`} value={next} disabled={self || busy} onChange={(e) => setNext(e.target.value as SystemRole)}>
             {SYSTEM_ROLES.map((r) => (
               <option key={r.value} value={r.value}>
                 {r.label}
               </option>
             ))}
-          </select>
-          <button
+          </Select>
+          <Button
+            size="icon"
             type="button"
             className={BTN_DANGER}
             disabled={self || busy || next === d.role}
@@ -471,7 +475,7 @@ function RolePanel({ d, self, canEdit, busy, ask }: { d: AdminUserDetail; self: 
             }
           >
             <ShieldCheck className="h-4 w-4" /> เปลี่ยนบทบาท
-          </button>
+          </Button>
         </div>
       ) : (
         <p className="text-xs text-text-faint">การเปลี่ยนบทบาทต้องเป็น Super Admin</p>
@@ -526,26 +530,27 @@ function VerificationPanel({ d, busy, ask }: { d: AdminUserDetail; busy: boolean
       <div className="space-y-3">
         <label className="block">
           <span className="mb-1.5 block text-xs font-medium text-text-muted">หมวดครีเอเตอร์</span>
-          <select className={INPUT} value={cat} disabled={busy} onChange={(e) => setCat(e.target.value)}>
+          <Select className={INPUT} value={cat} disabled={busy} onChange={(e) => setCat(e.target.value)}>
             <option value="">— เลือกหมวด —</option>
             {CREATOR_CATEGORIES.map((c) => (
               <option key={c.value} value={c.value}>
                 {c.label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className="block">
           <span className="mb-1.5 block text-xs font-medium text-text-muted">ลิงก์สาธารณะ (บรรทัดละ 1 ลิงก์)</span>
-          <textarea className={TEXTAREA} rows={3} value={links} disabled={busy} placeholder="https://..." onChange={(e) => setLinks(e.target.value)} />
+          <Textarea className={TEXTAREA} rows={3} value={links} disabled={busy} placeholder="https://..." onChange={(e) => setLinks(e.target.value)} />
         </label>
         <label className="block">
           <span className="mb-1.5 block text-xs font-medium text-text-muted">อ้างอิงหลักฐาน (เห็นเฉพาะแอดมิน)</span>
-          <input className={INPUT} value={evidence} maxLength={300} disabled={busy} onChange={(e) => setEvidence(e.target.value)} />
+          <Input className={INPUT} value={evidence} maxLength={300} disabled={busy} onChange={(e) => setEvidence(e.target.value)} />
         </label>
         <p className="text-[11px] text-text-faint">การใส่ลิงก์โซเชียลไม่ได้ทำให้ผู้ใช้ Verified เอง ต้องกดอนุมัติที่นี่เท่านั้น</p>
         <div className="flex flex-col gap-2 sm:flex-row">
-          <button
+          <Button
+            size="icon"
             type="button"
             className={BTN_PRIMARY}
             disabled={busy || !cat}
@@ -560,9 +565,9 @@ function VerificationPanel({ d, busy, ask }: { d: AdminUserDetail; busy: boolean
             }}
           >
             {d.verifiedCategory ? "บันทึกการแก้ไข" : "ให้ป้าย Verified"}
-          </button>
+          </Button>
           {d.verifiedCategory && (
-            <button
+            <Button
               type="button"
               className={BTN_DANGER}
               disabled={busy}
@@ -576,7 +581,7 @@ function VerificationPanel({ d, busy, ask }: { d: AdminUserDetail; busy: boolean
               }
             >
               ถอดป้าย Verified
-            </button>
+            </Button>
           )}
         </div>
       </div>
@@ -591,7 +596,7 @@ function StatusPanel({ d, self, busy, ask }: { d: AdminUserDetail; self: boolean
       <p className="text-sm text-text-muted">
         ปัจจุบัน: <span className={suspended ? "font-medium text-loss" : "font-medium text-text"}>{suspended ? "ถูกระงับ" : "ใช้งานปกติ"}</span>
       </p>
-      <button
+      <Button
         type="button"
         className={suspended ? BTN_SECONDARY : BTN_DANGER}
         disabled={self || busy}
@@ -606,7 +611,7 @@ function StatusPanel({ d, self, busy, ask }: { d: AdminUserDetail; self: boolean
         }
       >
         {suspended ? "คืนสถานะบัญชี" : "ระงับบัญชี"}
-      </button>
+      </Button>
       <p className="text-[11px] text-text-faint">
         บัญชีที่ถูกระงับจะคอมเมนต์/แก้คอมเมนต์ เผยแพร่ Draft และ Tier List และสร้างหรือแก้ Combo / Item Build ไม่ได้ (ฐานข้อมูลบังคับ) · ไม่ได้บล็อกการล็อกอิน
       </p>
@@ -653,9 +658,9 @@ function UserDetail({ id, onBack }: { id: string; onBack: () => void }) {
 
   return (
     <div className="space-y-4 pb-24">
-      <button type="button" onClick={onBack} className="flex items-center gap-1.5 text-sm text-text-muted hover:text-text">
+      <Button type="button" variant="ghost" size="sm" onClick={onBack} className="flex items-center gap-1.5 text-text-muted hover:text-text">
         <ArrowLeft className="h-4 w-4" /> กลับไปรายชื่อ
-      </button>
+      </Button>
 
       {detailQ.status === "loading" && <Skeleton className="h-48" />}
       {detailQ.status === "error" && <ErrorState message={detailQ.message} onRetry={detailQ.refetch} />}
@@ -687,7 +692,7 @@ function UserDetail({ id, onBack }: { id: string; onBack: () => void }) {
               <div role="alertdialog" aria-label="ยืนยันการทำรายการ" className="sticky top-2 z-20 space-y-3 rounded-card border border-accent/40 bg-bg-surface p-4 shadow-card">
                 <p className="text-sm">{pending.title}</p>
                 {pending.reason && (
-                  <textarea
+                  <Textarea
                     className={TEXTAREA}
                     rows={2}
                     maxLength={500}
@@ -699,12 +704,12 @@ function UserDetail({ id, onBack }: { id: string; onBack: () => void }) {
                   />
                 )}
                 <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                  <button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => setPending(null)}>
+                  <Button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => setPending(null)}>
                     ยกเลิก
-                  </button>
-                  <button type="button" className={pending.danger ? BTN_DANGER_SOLID : BTN_PRIMARY} disabled={busy} onClick={() => void confirm()}>
+                  </Button>
+                  <Button type="button" className={pending.danger ? BTN_DANGER_SOLID : BTN_PRIMARY} disabled={busy} onClick={() => void confirm()}>
                     {busy ? "กำลังทำรายการ..." : "ยืนยัน"}
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}
@@ -777,7 +782,7 @@ function UserDetail({ id, onBack }: { id: string; onBack: () => void }) {
             <Panel title="จัดการเนื้อหา">
               <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                 {acts.map((a) => (
-                  <button
+                  <Button
                     key={a.key}
                     type="button"
                     className={a.key === "unhide_comments" ? BTN_SECONDARY : BTN_DANGER}
@@ -785,7 +790,7 @@ function UserDetail({ id, onBack }: { id: string; onBack: () => void }) {
                     onClick={() => ask({ title: a.ask, danger: a.key !== "unhide_comments", run: () => moderateUser(d.id, a.key) })}
                   >
                     {a.label}
-                  </button>
+                  </Button>
                 ))}
               </div>
               {acts.length === 0 && <p className="text-xs text-text-faint">ไม่มีเนื้อหาให้จัดการ (รูป แนะนำตัว ชื่อในเกม ช่องทางติดต่อ คอมเมนต์)</p>}

@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
+import { Input } from "@/components/ui/input";
 import { Link, useSearchParams } from "react-router-dom";
 import { CheckCircle2, Mail, Send } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { validateEmail } from "@/features/auth/email";
 import { useCooldown } from "@/features/auth/useCooldown";
 import { inputCls, outlineBtnCls, primaryBtnCls } from "@/features/auth/styles";
+import { Select } from "@/components/ui/select";
 import { SITE } from "@/lib/siteConfig";
 import {
   CONTACT_TOPICS,
@@ -110,7 +112,7 @@ export function Contact() {
         >
           <label className={labelCls}>
             <span>ชื่อ</span>
-            <input
+            <Input
               type="text"
               autoComplete="name"
               maxLength={MAX_NAME}
@@ -122,7 +124,7 @@ export function Contact() {
 
           <label className={labelCls}>
             <span>อีเมลสำหรับตอบกลับ</span>
-            <input
+            <Input
               type="email"
               inputMode="email"
               autoCapitalize="none"
@@ -136,13 +138,13 @@ export function Contact() {
 
           <label className={labelCls}>
             <span>หัวข้อ</span>
-            <select value={topic} onChange={(e) => setTopic(e.target.value as ContactTopic)} className={inputCls}>
+            <Select value={topic} onChange={(e) => setTopic(e.target.value as ContactTopic)} className={inputCls}>
               {CONTACT_TOPICS.map((t) => (
                 <option key={t.value} value={t.value}>
                   {t.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
 
           <label className={labelCls}>
@@ -164,7 +166,7 @@ export function Contact() {
           <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
             <label>
               Website
-              <input
+              <Input
                 type="text"
                 tabIndex={-1}
                 autoComplete="off"

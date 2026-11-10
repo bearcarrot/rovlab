@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Input } from "@/components/ui/input";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthContext";
 import { Skeleton } from "@/components/layout/Skeleton";
@@ -49,7 +50,7 @@ export function ResetPassword() {
     <div className="mx-auto max-w-sm space-y-5">
       <h1 className="font-display text-xl font-semibold">ตั้งรหัสผ่านใหม่</h1>
       <form onSubmit={handleSubmit} className="space-y-3">
-        <input
+        <Input
           type="password"
           required
           minLength={6}
@@ -59,7 +60,7 @@ export function ResetPassword() {
           onChange={(e) => setPassword(e.target.value)}
           className={inputCls}
         />
-        <input
+        <Input
           type="password"
           required
           minLength={6}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Input } from "@/components/ui/input";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Mail, UserPlus, UserRound } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -131,7 +132,7 @@ export function Register() {
 
       <form onSubmit={handleSubmit} noValidate className="space-y-3">
         <div className="space-y-1">
-          <input
+          <Input
             type="text"
             maxLength={20}
             autoComplete="username"
@@ -143,7 +144,7 @@ export function Register() {
           />
           <p className="text-[11px] text-text-faint">3–20 ตัวอักษร ใช้ a-z, 0-9 และ _ ได้</p>
         </div>
-        <input
+        <Input
           type="email"
           inputMode="email"
           autoCapitalize="none"
@@ -153,7 +154,7 @@ export function Register() {
           onChange={(e) => setEmail(e.target.value)}
           className={inputCls}
         />
-        <input
+        <Input
           type="password"
           autoComplete="new-password"
           placeholder="รหัสผ่าน"
@@ -161,7 +162,7 @@ export function Register() {
           onChange={(e) => setPassword(e.target.value)}
           className={inputCls}
         />
-        <input
+        <Input
           type="password"
           autoComplete="new-password"
           placeholder="ยืนยันรหัสผ่าน"

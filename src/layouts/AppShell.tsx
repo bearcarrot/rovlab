@@ -12,6 +12,7 @@ import { CoachChatProvider } from "@/features/coach/CoachChatContext";
 import { CoachFabLoader } from "@/features/coach/CoachFabLoader";
 import { SeasonalEffects } from "@/features/seasonal/SeasonalEffects";
 import { useRank } from "@/lib/rank";
+import { PageLoadingState } from "@/components/layout/PageLoadingState";
 
 // App shell: persistent sidebar on desktop, header + bottom nav + slide-out
 // drawer on mobile. Every route renders inside <Outlet/> here, followed by the
@@ -38,7 +39,7 @@ export function AppShell() {
                 Suspense: หน้าอื่นโหลดแบบ lazy ระหว่างโหลดให้ shell (เมนู/หัว/ท้าย) ยังอยู่คงที่ */}
             <div key={rank} className="mx-auto w-full max-w-6xl">
               <ErrorBoundary resetKey={pathname}>
-                <Suspense fallback={<div className="min-h-[60vh]" aria-busy="true" />}>
+                <Suspense fallback={<PageLoadingState />}>
                   <Outlet />
                 </Suspense>
               </ErrorBoundary>

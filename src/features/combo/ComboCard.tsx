@@ -19,7 +19,7 @@ export interface MineActions {
   onPublic: (next: boolean) => void;
 }
 
-const ICON_BTN = "flex h-10 w-10 items-center justify-center rounded-lg border border-border text-text-muted hover:text-text disabled:opacity-60";
+const ICON_BTN = "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border text-text-muted hover:text-text disabled:opacity-60";
 
 // การ์ด Combo: แถวไอคอนฮีโร่ (2–5 ตัว คั่นด้วย +) เรียงเต็มความกว้างการ์ด จึงพอดีจอมือถือ 360px — ทุกไอคอนกดไปหน้าฮีโร่ได้
 // ใช้ร่วมกันทั้ง 3 แท็บ: แนะนำ (featured) / ของฉัน (mine = สวิตช์เผยแพร่ + แก้ไข + ลบ) / Community (ปุ่มถูกใจ-ไม่ถูกใจ)

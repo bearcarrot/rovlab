@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowDown, ArrowUp, ImagePlus, Plus, Trash2 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { useAuth } from "@/features/auth/AuthContext";
 import { supabase } from "@/lib/supabase";
 import { getCommunityGuideEditorOptions, getCommunityGuideForEdit, saveCommunityGuide } from "@/services/communityGuides";
@@ -238,12 +240,12 @@ export function GuideEditor() {
 
       <section className="space-y-3 rounded-card border border-border bg-bg-surface p-4">
         <h2 className="font-medium">ข้อมูลคู่มือ</h2>
-        <label className="block space-y-1.5"><span className="text-xs text-text-muted">ชื่อคู่มือ</span><input className={INPUT} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} placeholder="เช่น วิธีอ่านแผนที่และคุม Objective" /></label>
+        <label className="block space-y-1.5"><span className="text-xs text-text-muted">ชื่อคู่มือ</span><Input className={INPUT} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} placeholder="เช่น วิธีอ่านแผนที่และคุม Objective" /></label>
         <label className="block space-y-1.5"><span className="text-xs text-text-muted">คำโปรย (ไม่เกิน 240 ตัวอักษร)</span><textarea className={INPUT} rows={2} value={excerpt} onChange={(e) => setExcerpt(e.target.value)} maxLength={240} /></label>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="space-y-1.5"><span className="block text-xs text-text-muted">หมวดหมู่</span><select className={INPUT} value={categoryId} onChange={(e) => setCategoryId(e.target.value)}><option value="">ไม่ระบุ</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name_th}</option>)}</select></label>
-          <label className="space-y-1.5"><span className="block text-xs text-text-muted">ความยาก</span><select className={INPUT} value={difficulty} onChange={(e) => setDifficulty(e.target.value)}><option value="">ไม่ระบุ</option><option value="easy">ง่าย</option><option value="medium">ปานกลาง</option><option value="hard">ยาก</option></select></label>
-          <label className="space-y-1.5"><span className="block text-xs text-text-muted">แพตช์ (เลือกได้เฉพาะแพตช์ล่าสุด)</span><select className={INPUT} value={patchId} onChange={(e) => setPatchId(e.target.value)}><option value="">ไม่ระบุ</option>{patches.map((p) => <option key={p.id} value={p.id}>{p.code}</option>)}{patchId && !patches.some((p) => p.id === patchId) && <option value={patchId} disabled>แพตช์เดิม (ไม่สามารถเลือกใหม่)</option>}</select></label>
+          <label className="space-y-1.5"><span className="block text-xs text-text-muted">หมวดหมู่</span><Select className={INPUT} value={categoryId} onChange={(e) => setCategoryId(e.target.value)}><option value="">ไม่ระบุ</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name_th}</option>)}</Select></label>
+          <label className="space-y-1.5"><span className="block text-xs text-text-muted">ความยาก</span><Select className={INPUT} value={difficulty} onChange={(e) => setDifficulty(e.target.value)}><option value="">ไม่ระบุ</option><option value="easy">ง่าย</option><option value="medium">ปานกลาง</option><option value="hard">ยาก</option></Select></label>
+          <label className="space-y-1.5"><span className="block text-xs text-text-muted">แพตช์ (เลือกได้เฉพาะแพตช์ล่าสุด)</span><Select className={INPUT} value={patchId} onChange={(e) => setPatchId(e.target.value)}><option value="">ไม่ระบุ</option>{patches.map((p) => <option key={p.id} value={p.id}>{p.code}</option>)}{patchId && !patches.some((p) => p.id === patchId) && <option value={patchId} disabled>แพตช์เดิม (ไม่สามารถเลือกใหม่)</option>}</Select></label>
           <div className="space-y-1.5">
             <span className="block text-xs text-text-muted">รูปปกคู่มือ</span>
             <div className="flex flex-wrap items-center gap-2">
@@ -253,7 +255,7 @@ export function GuideEditor() {
               </label>
               <span className="text-[11px] text-text-faint">JPEG / PNG / WebP · ไม่เกิน 2 MB</span>
             </div>
-            <input className={INPUT} value={coverUrl} onChange={(e) => setCoverUrl(e.target.value)} placeholder="https://assets.rovlab.app/..." />
+            <Input className={INPUT} value={coverUrl} onChange={(e) => setCoverUrl(e.target.value)} placeholder="https://assets.rovlab.app/..." />
             {coverUrl && <img src={coverUrl} alt="ตัวอย่างรูปปกคู่มือ" className="max-h-36 max-w-full rounded-lg border border-border object-contain" />}
           </div>
         </div>
@@ -278,9 +280,9 @@ export function GuideEditor() {
         {blocks.map((block, index) => (
           <div key={block.id} className="space-y-2 rounded-lg border border-border p-3">
             <div className="flex items-center gap-2">
-              <select className={INPUT} value={block.type} onChange={(e) => updateBlock(index, { type: e.target.value as BlockType })}>
+              <Select className={INPUT} value={block.type} onChange={(e) => updateBlock(index, { type: e.target.value as BlockType })}>
                 <option value="heading">หัวข้อ</option><option value="paragraph">ย่อหน้า</option><option value="list">รายการ</option><option value="quote">ข้อความเน้น</option>
-              </select>
+              </Select>
               <button type="button" aria-label="เลื่อนขึ้น" className={BUTTON} disabled={index === 0} onClick={() => moveBlock(index, -1)}><ArrowUp className="h-4 w-4" /></button>
               <button type="button" aria-label="เลื่อนลง" className={BUTTON} disabled={index === blocks.length - 1} onClick={() => moveBlock(index, 1)}><ArrowDown className="h-4 w-4" /></button>
               <button type="button" aria-label="ลบบล็อก" className={BUTTON} disabled={blocks.length === 1} onClick={() => setBlocks((current) => current.filter((_, i) => i !== index))}><Trash2 className="h-4 w-4" /></button>

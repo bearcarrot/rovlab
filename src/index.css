@@ -18,6 +18,14 @@
     @apply font-display;
   }
   /* กันคลิกขวา/กดค้าง/ลากรูปเพื่อบันทึกไอคอน (คลิกทะลุไปที่ลิงก์หรือปุ่มที่ครอบอยู่ตามปกติ) */
+  /* Keep keyboard focus visible and consistent across every route. */
+  :where(a, button, input, select, textarea, [role="button"], [tabindex]):focus-visible {
+    outline: 2px solid #E8A33D;
+    outline-offset: 2px;
+  }
+  :where(button, input, select, textarea) {
+    font: inherit;
+  }
   img {
     pointer-events: none;
     -webkit-user-drag: none;
@@ -110,6 +118,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .animate-pulse { animation: none !important; }
   .home-float, .home-ping, .home-marquee-track, .home-cta:hover::after {
     animation: none !important;
   }

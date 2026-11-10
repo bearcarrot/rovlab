@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Input } from "@/components/ui/input";
 import { Link } from "react-router-dom";
 import { UserRound } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -51,7 +52,7 @@ export function ForgotPassword() {
       <p className="text-sm text-text-muted">กรอกอีเมลที่ใช้สมัคร เราจะส่งลิงก์สำหรับตั้งรหัสผ่านใหม่ให้</p>
 
       <form onSubmit={handleSubmit} noValidate className="space-y-3">
-        <input
+        <Input
           type="email"
           inputMode="email"
           autoCapitalize="none"

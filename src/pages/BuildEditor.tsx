@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Hammer, Loader2 } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { getHeroes } from "@/services/heroes";
 import {
   getCatalogEnchantments, getCatalogItems, getCatalogRunes, getCatalogSpells,
@@ -254,7 +256,7 @@ export function BuildEditor() {
       <div className="grid gap-3">
         <label className="block">
           <span className="mb-1.5 block text-xs font-medium text-text-muted">ชื่อบิลด์</span>
-          <input className={`${ctl} h-11`} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="เช่น สายดาเมจเน้นคริ" />
+          <Input className={`${ctl} h-11`} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="เช่น สายดาเมจเน้นคริ" />
         </label>
         <label className="block">
           <span className="mb-1.5 block text-xs font-medium text-text-muted">โน๊ต (ไม่บังคับ)</span>
@@ -320,9 +322,9 @@ export function BuildEditor() {
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Link to="/build?tab=mine" className={`${btn} border border-border bg-bg-raised text-text`}>ยกเลิก</Link>
-        <button type="button" disabled={busy} onClick={() => void save()} className={`${btn} bg-accent text-accent-fg hover:brightness-110`}>
+        <Button type="button" variant="primary" disabled={busy} onClick={() => void save()} className={btn}>
           {busy && <Loader2 className="h-4 w-4 animate-spin" />}บันทึกบิลด์
-        </button>
+        </Button>
       </div>
     </div>
   );

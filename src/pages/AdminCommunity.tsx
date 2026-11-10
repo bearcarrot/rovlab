@@ -1,5 +1,7 @@
+import { Button } from "@/components/ui/button";
 import { useEffect, useMemo, useState } from "react";
-import { ExternalLink, ShieldCheck, Search, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
+import { ExternalLink, ShieldCheck, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react";
+import { SearchField } from "@/components/ui/search-field";
 import {
   deleteCommunityContent,
   listCommunityContent,
@@ -18,7 +20,7 @@ import { useToast } from "@/components/ui/toast";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
-import { Chip } from "@/features/heroes/HeroFilters";
+import { FilterChip } from "@/components/ui/filter-chip";
 import { CreatorIdentity } from "@/components/CreatorIdentity";
 import type { PublicAuthor } from "@/services/publicAuthors";
 import { Switch } from "@/features/community/Switch";
@@ -49,7 +51,7 @@ const DELETE_NOTE: Record<Tab, string> = {
   build: "จะถูกลบถาวรจากบัญชีของเจ้าของด้วย (รวมถึงคะแนนถูกใจ/ไม่ถูกใจ) กู้คืนไม่ได้",
 };
 
-const ICON_BTN = "flex h-10 w-10 items-center justify-center rounded-lg border border-border text-text-muted hover:text-text disabled:opacity-60";
+const ICON_BTN = "inline-flex h-9 w-9 shrink-0 items-center justify-center p-0 rounded-lg border border-border text-text-muted hover:text-text disabled:opacity-60";
 
 interface Row {
   id: string;
@@ -113,7 +115,7 @@ export function AdminCommunity({ initialTab }: { initialTab?: CommunityTab }) {
 
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0" role="group" aria-label="ประเภทเนื้อหา">
         {TABS.map(([k, label]) => (
-          <Chip key={k} active={tab === k} onClick={() => setTab(k)} label={label} />
+          <FilterChip key={k} active={tab === k} onClick={() => setTab(k)} label={label} />
         ))}
       </div>
 
@@ -191,23 +193,20 @@ function ModerationPanel({ tab }: { tab: Tab }) {
       <ConfirmHost />
 
       <div className="flex flex-col gap-2 sm:flex-row">
-        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-border bg-bg-surface px-3 py-2.5">
-          <Search className="h-4 w-4 shrink-0 text-text-faint" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={tab === "build" ? "ค้นหาชื่อบิลด์หรือฮีโร่..." : "ค้นหาชื่อหรือผู้สร้าง..."}
-            aria-label="ค้นหา"
-            className="w-full min-w-0 bg-transparent text-base outline-none placeholder:text-text-faint sm:text-sm"
-          />
-        </div>
-        <Chip active={onlyHidden} onClick={() => setOnlyHidden(!onlyHidden)} label="ซ่อนอยู่" />
+        <SearchField
+          value={query}
+          onChange={setQuery}
+          placeholder={tab === "build" ? "ค้นหาชื่อบิลด์หรือฮีโร่..." : "ค้นหาชื่อหรือผู้สร้าง..."}
+          ariaLabel="ค้นหา"
+          className="flex-1"
+        />
+        <FilterChip active={onlyHidden} onClick={() => setOnlyHidden(!onlyHidden)} label="ซ่อนอยู่" />
       </div>
 
       <div>
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0" role="group" aria-label="เรียงตาม">
           {SORTS.map(([k, label]) => (
-            <Chip key={k} active={sort === k} onClick={() => setSort(k)} label={label} />
+            <FilterChip key={k} active={sort === k} onClick={() => setSort(k)} label={label} />
           ))}
         </div>
         {sort === "ratio" && (
@@ -236,7 +235,7 @@ function ModerationPanel({ tab }: { tab: Tab }) {
                 <li key={r.id} className="rounded-card border border-border bg-bg-surface p-3">
                   <div className="flex items-start gap-2">
                     <div className="min-w-0 flex-1">
-                      <p className="break-words font-medium">{r.title}</p>
+                      <a href={`${HREF[tab]}${r.id}`} target="_blank" rel="noreferrer" className="inline-block break-words font-medium text-text hover:text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm" aria-label={`เปิดดู ${NOUN[tab]}: ${r.title} (แท็บใหม่)`}>{r.title}</a>
                       {r.author && <CreatorIdentity userId={r.author.id} handle={r.author.handle} name={r.author.displayName} avatarUrl={r.author.avatarUrl} verifiedCategory={r.author.verifiedCategory} verifiedRank={r.author.verifiedRank} rankCode={r.author.rankCode} compact className="mt-1" />}
                       <p className="mt-0.5 break-words text-xs text-text-muted">{r.sub}</p>
                       {r.votes && (
@@ -273,9 +272,9 @@ function ModerationPanel({ tab }: { tab: Tab }) {
                       >
                         <ExternalLink className="h-4 w-4" />
                       </a>
-                      <button type="button" aria-label={`ลบ ${NOUN[tab]}`} disabled={busyId === r.id} onClick={() => void remove(r)} className={`${ICON_BTN} hover:text-loss`}>
+                      <Button size="icon" type="button" aria-label={`ลบ ${NOUN[tab]}`} disabled={busyId === r.id} onClick={() => void remove(r)} className={`${ICON_BTN} hover:text-loss`}>
                         <Trash2 className="h-4 w-4" />
-                      </button>
+                      </Button>
                     </div>
                   </div>
                 </li>

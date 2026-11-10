@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Search, Swords } from "lucide-react";
+import { Swords } from "lucide-react";
+import { SearchField } from "@/components/ui/search-field";
 import { getHeroes } from "@/services/heroes";
 import { useAsync } from "@/hooks/useAsync";
 import { usePersistedState } from "@/hooks/usePersistedState";
@@ -34,15 +35,13 @@ export function Heroes() {
     <div className="space-y-4">
       <h1 className="font-display text-xl font-semibold">ฮีโร่ทั้งหมด</h1>
 
-      <div className="flex items-center gap-2 rounded-lg border border-border bg-bg-surface px-3 py-2.5 md:max-w-md">
-        <Search className="h-4 w-4 shrink-0 text-text-faint" />
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="ค้นหาชื่อฮีโร่"
-          className="w-full bg-transparent text-base outline-none placeholder:text-text-faint sm:text-sm"
-        />
-      </div>
+      <SearchField
+        value={query}
+        onChange={setQuery}
+        placeholder="ค้นหาชื่อฮีโร่"
+        ariaLabel="ค้นหาชื่อฮีโร่"
+        className="md:max-w-md"
+      />
 
       <div className="space-y-2">
         <RoleFilterRow value={role} onChange={setRole} />
