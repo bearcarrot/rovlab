@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, Check, FileUp, Link2 } from "lucide-react";
+import { Select } from "@/components/ui/select";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/components/ui/toast";
 import { ProStatsImport } from "@/features/admin/ProStatsImport";
@@ -255,7 +256,7 @@ export function AdminImport() {
                   {r.name} <span className="text-text-muted">· hero_id {r.id}</span>
                 </p>
                 <div className="flex flex-col gap-2 sm:flex-row">
-                  <select
+                  <Select
                     className={ctl}
                     value={linkSel[r.id] ?? ""}
                     onChange={(e) => setLinkSel((s) => ({ ...s, [r.id]: e.target.value }))}
@@ -266,7 +267,7 @@ export function AdminImport() {
                         {h.name || h.name_th}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   <button
                     type="button"
                     disabled={!linkSel[r.id]}
@@ -288,13 +289,13 @@ export function AdminImport() {
 
           <div>
             <span className="mb-1.5 block text-xs font-medium text-text-muted">แพตช์ที่จะบันทึกสถิติลง</span>
-            <select className={ctl} value={patchId} onChange={(e) => setPatchId(e.target.value)}>
+            <Select className={ctl} value={patchId} onChange={(e) => setPatchId(e.target.value)}>
               {patches.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.code}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div>
