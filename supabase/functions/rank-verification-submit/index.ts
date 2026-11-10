@@ -1,3 +1,4 @@
+import { withCors } from "../_shared/cors.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { r2Fetch } from "../_shared/r2.ts";
 
@@ -119,7 +120,7 @@ async function analyzeEvidence(bytes: Uint8Array, mime: string, openid: string, 
   }
 }
 
-Deno.serve(async (req) => {
+Deno.serve(withCors(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "METHOD_NOT_ALLOWED" }, 405);
 
@@ -280,4 +281,4 @@ Deno.serve(async (req) => {
       rankReadable: ai.analysis.rank_readable,
     } : { recommendation: "manual_review", uidReadable: false, rankReadable: false },
   }, 201);
-});
+}, ["POST"]));
