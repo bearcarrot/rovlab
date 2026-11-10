@@ -23,7 +23,7 @@ export function RankPanel({
   banEnabled: boolean;
   onBanEnabledChange: (enabled: boolean) => void;
 }) {
-  const showBanControl = turn !== null && madeBans < RANK_BANS;
+  const showBanControl = turn?.kind === "ban" && madeBans < RANK_BANS;
 
   return (
     <section className="space-y-2 rounded-card border border-border bg-bg-surface p-3" aria-label="โหมดแรงค์">
@@ -84,11 +84,13 @@ export function RankPanel({
               เริ่มดราฟต์ใหม่
             </button>
           </div>
-        ) : (
+        ) : turn?.kind === "pick" ? (
           <p className="font-medium">
             {teamLabel[turn.team]} ({turn.side === "first" ? "First Pick" : "Second Pick"}) กำลังเลือกฮีโร่
             <span className="text-text-muted"> · เหลืออีก {turn.left} ตัว</span>
           </p>
+        ) : (
+          <p className="font-medium text-text-muted">กำลังจัดการช่วงแบน</p>
         )}
       </div>
     </section>
