@@ -129,10 +129,10 @@ export function ComboCard({
           <Switch checked={combo.isPublic} disabled={mine.busy || combo.hidden} onChange={mine.onPublic} label="เผยแพร่" />
           <div className="flex gap-1.5">
             <button type="button" aria-label="แก้ไข Combo" disabled={mine.busy} onClick={mine.onEdit} className={ICON_BTN}>
-              <Pencil className="h-4 w-4" />
+              <Pencil className="h-5 w-5" />
             </button>
             <button type="button" aria-label="ลบ Combo" disabled={mine.busy} onClick={mine.onDelete} className={cn(ICON_BTN, "hover:text-loss")}>
-              <Trash2 className="h-4 w-4" />
+              <Trash2 className="h-5 w-5" />
             </button>
           </div>
         </div>
