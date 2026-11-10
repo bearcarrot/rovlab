@@ -10,13 +10,21 @@ export function RankPanel({
   onFirstPick,
   teamLabel,
   onNew,
+  madeBans,
+  skipBan,
+  onSkipBanChange,
 }: {
   turn: RankTurn | null;
   firstPick: TeamKey;
   onFirstPick: (team: TeamKey) => void;
   teamLabel: Record<TeamKey, string>;
   onNew: () => void;
+  madeBans: number;
+  skipBan: boolean;
+  onSkipBanChange: (skip: boolean) => void;
 }) {
+  const showBanControl = turn !== null && madeBans < RANK_BANS;
+
   return (
     <section className="space-y-2 rounded-card border border-border bg-bg-surface p-3" aria-label="โหมดแรงค์">
       <div className="flex flex-wrap items-center gap-1.5 text-xs text-text-faint" role="group" aria-label="First Pick">
@@ -38,18 +46,38 @@ export function RankPanel({
       </div>
 
       <div aria-live="polite" className="text-sm">
-        {turn === null ? (
+        {showBanControl ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              role="switch"
+              aria-checked={skipBan}
+              aria-label="ข้ามช่วงแบน"
+              onClick={() => onSkipBanChange(!skipBan)}
+              className={cn(
+                "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg-surface",
+                skipBan ? "border-accent bg-accent" : "border-border bg-bg-hover"
+              )}
+            >
+              <span
+                className={cn(
+                  "pointer-events-none block h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-transform",
+                  skipBan ? "translate-x-[18px]" : "translate-x-[3px]"
+                )}
+              />
+            </button>
+            <p className="font-medium">
+              แบนฮีโร่ {madeBans}/{RANK_BANS} ตัว
+              <span className="text-text-muted"> · ทีมละ {RANK_BANS_PER_TEAM} ตัว แบนฝั่งไหนก่อนก็ได้</span>
+            </p>
+          </div>
+        ) : turn === null ? (
           <div className="flex flex-wrap items-center gap-2">
             <p className="font-medium text-accent">ดราฟต์เสร็จสมบูรณ์</p>
             <button type="button" onClick={onNew} className="rounded-lg border border-border px-3 py-1.5 text-text-muted hover:text-text">
               เริ่มดราฟต์ใหม่
             </button>
           </div>
-        ) : turn.kind === "ban" ? (
-          <p className="font-medium">
-            แบนฮีโร่ {turn.made}/{RANK_BANS} ตัว
-            <span className="text-text-muted"> · ทีมละ {RANK_BANS_PER_TEAM} ตัว แบนฝั่งไหนก่อนก็ได้</span>
-          </p>
         ) : (
           <p className="font-medium">
             {teamLabel[turn.team]} ({turn.side === "first" ? "First Pick" : "Second Pick"}) กำลังเลือกฮีโร่
