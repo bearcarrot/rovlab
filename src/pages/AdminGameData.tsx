@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { AlertCircle, ChevronLeft, ChevronRight, Loader2, Plus, ShieldCheck, Trash2, X } from "lucide-react";
@@ -14,6 +15,7 @@ import {
 
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
 import { SearchField } from "@/components/ui/search-field";
 
 // ใช้ client แบบ untyped เหมือน Admin.tsx เพราะตารางถูกกำหนดแบบ config
@@ -142,9 +144,9 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
       <div className="relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-card border border-border bg-bg-surface shadow-card sm:max-w-2xl sm:rounded-card">
         <div className="flex items-center justify-between border-b border-border px-4 py-3">
           <h2 className="font-display text-base font-semibold">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="ปิด" className="rounded p-1 text-text-muted hover:text-text">
+          <Button type="button" onClick={onClose} aria-label="ปิด" className="rounded p-1 text-text-muted hover:text-text">
             <X className="h-5 w-5" />
-          </button>
+          </Button>
         </div>
         <div className="overflow-y-auto p-4" style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom, 0px))" }}>{children}</div>
       </div>
@@ -241,10 +243,10 @@ function EditorModal({ kind, row, trees, onClose, onSaved }: { kind: CatalogKind
             </div>
             {row!.status === "test_server" && <p className="text-xs text-rift">เนื้อหานี้มาจาก Test Server — ห้ามแสดงเป็นข้อมูลเกมจริงจนกว่าจะยืนยัน</p>}
             {verified && <p className="text-xs text-text-muted">การแก้เนื้อหาใด ๆ จะล้างสถานะ "ยืนยันแล้ว" อัตโนมัติ ต้องตรวจกับเกมใหม่</p>}
-            <button type="button" disabled={busy} onClick={() => void setVerified(!verified)} className={`${btnSecondary} w-full sm:w-auto`}>
+            <Button type="button" disabled={busy} onClick={() => void setVerified(!verified)} className={`${btnSecondary} w-full sm:w-auto`}>
               <ShieldCheck className="h-4 w-4" />
               {verified ? "ยกเลิกการยืนยัน" : "ตรวจกับเกมจริงแล้ว — ทำเครื่องหมายว่ายืนยัน"}
-            </button>
+            </Button>
           </div>
         )}
 
@@ -263,19 +265,19 @@ function EditorModal({ kind, row, trees, onClose, onSaved }: { kind: CatalogKind
                     const cur = (f.role_tags ?? "").split(",").filter(Boolean);
                     const on = cur.includes(o.value);
                     return (
-                      <button key={o.value} type="button" aria-pressed={on} onClick={() => set("role_tags", (on ? cur.filter((x) => x !== o.value) : [...cur, o.value]).join(","))}
+                      <Button key={o.value} type="button" aria-pressed={on} onClick={() => set("role_tags", (on ? cur.filter((x) => x !== o.value) : [...cur, o.value]).join(","))}
                         className={`h-10 rounded-full border px-4 text-sm transition ${on ? "border-accent bg-accent/15 font-medium text-accent" : "border-border bg-bg-raised text-text-muted hover:border-text-faint"}`}>
                         {o.label}
-                      </button>
+                      </Button>
                     );
                   })}
                 </div>
               </Field>
               <Field label="ค่าสถานะ (หนึ่งบรรทัดต่อหนึ่งค่า)" wide error={errs.stats}>
-                <textarea className={area} rows={3} value={f.stats ?? ""} onChange={(e) => set("stats", e.target.value)} />
+                <Textarea className={area} rows={3} value={f.stats ?? ""} onChange={(e) => set("stats", e.target.value)} />
               </Field>
               <Field label="อาวุธ/พาสซีฟ" wide error={errs.passive}>
-                <textarea className={area} rows={3} value={f.passive ?? ""} onChange={(e) => set("passive", e.target.value)} />
+                <Textarea className={area} rows={3} value={f.passive ?? ""} onChange={(e) => set("passive", e.target.value)} />
               </Field>
             </>
           )}
@@ -284,7 +286,7 @@ function EditorModal({ kind, row, trees, onClose, onSaved }: { kind: CatalogKind
             <>
               {select("color", "สี", RUNE_COLORS, "— ไม่ระบุ —")}
               <Field label="คำอธิบาย / ค่าสถานะ" wide error={errs.description}>
-                <textarea className={area} rows={3} value={f.description ?? ""} onChange={(e) => set("description", e.target.value)} />
+                <Textarea className={area} rows={3} value={f.description ?? ""} onChange={(e) => set("description", e.target.value)} />
               </Field>
             </>
           )}
@@ -295,7 +297,7 @@ function EditorModal({ kind, row, trees, onClose, onSaved }: { kind: CatalogKind
               {select("status", "สถานะ", STATUSES as any)}
               {text("sort_order", "ลำดับแสดง", { type: "number" })}
               <Field label="คำอธิบาย" wide error={errs.description}>
-                <textarea className={area} rows={3} value={f.description ?? ""} onChange={(e) => set("description", e.target.value)} />
+                <Textarea className={area} rows={3} value={f.description ?? ""} onChange={(e) => set("description", e.target.value)} />
               </Field>
             </>
           )}
@@ -308,7 +310,7 @@ function EditorModal({ kind, row, trees, onClose, onSaved }: { kind: CatalogKind
               {select("status", "สถานะ", STATUSES as any)}
               {text("sort_order", "ลำดับแสดง", { type: "number" })}
               <Field label="คำอธิบาย" wide error={errs.description}>
-                <textarea className={area} rows={3} value={f.description ?? ""} onChange={(e) => set("description", e.target.value)} />
+                <Textarea className={area} rows={3} value={f.description ?? ""} onChange={(e) => set("description", e.target.value)} />
               </Field>
             </>
           )}
@@ -319,7 +321,7 @@ function EditorModal({ kind, row, trees, onClose, onSaved }: { kind: CatalogKind
             <div className="space-y-2">
               <div className="flex items-center gap-2">
                 <Icon url={(f.icon_url ?? "").trim() || null} round={kind === "rune" || kind === "spells"} />
-                <input className={inp} placeholder="วาง URL รูป" value={f.icon_url ?? ""} onChange={(e) => set("icon_url", e.target.value)} aria-invalid={!!errs.icon_url} />
+                <Input className={inp} placeholder="วาง URL รูป" value={f.icon_url ?? ""} onChange={(e) => set("icon_url", e.target.value)} aria-invalid={!!errs.icon_url} />
               </div>
               <label className={`${btnSecondary} w-full cursor-pointer sm:w-auto`}>
                 อัปโหลดรูป
@@ -336,10 +338,10 @@ function EditorModal({ kind, row, trees, onClose, onSaved }: { kind: CatalogKind
         </div>
 
         <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
-          <button type="button" className={btnSecondary} onClick={onClose}>ยกเลิก</button>
-          <button type="button" className={btnPrimary} disabled={busy} onClick={() => void save()}>
+          <Button type="button" className={btnSecondary} onClick={onClose}>ยกเลิก</Button>
+          <Button type="button" className={btnPrimary} disabled={busy} onClick={() => void save()}>
             {busy && <Loader2 className="h-4 w-4 animate-spin" />} บันทึก
-          </button>
+          </Button>
         </div>
 
         {!isNew && (
@@ -348,19 +350,19 @@ function EditorModal({ kind, row, trees, onClose, onSaved }: { kind: CatalogKind
               confirmDel.n > 0 ? (
                 <div className="space-y-2 rounded-lg border border-loss/40 bg-loss/5 p-3 text-sm">
                   <p className="text-loss">ลบไม่ได้: รายการนี้ถูกอ้างอิงใน {confirmDel.n} แถวของบิลด์/เนื้อหา{hasStatus ? " — ใช้ \"ปิดการใช้งาน\" แทน" : ""}</p>
-                  <button type="button" className={btnSecondary} onClick={() => setConfirmDel(null)}>ปิด</button>
+                  <Button type="button" className={btnSecondary} onClick={() => setConfirmDel(null)}>ปิด</Button>
                 </div>
               ) : (
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                   <span className="text-sm text-text-muted sm:mr-auto">ไม่มีการอ้างอิง — ลบถาวร?</span>
-                  <button type="button" className={btnSecondary} onClick={() => setConfirmDel(null)}>ยกเลิก</button>
-                  <button type="button" className={btnDangerSolid} disabled={busy} onClick={() => void del()}><Trash2 className="h-4 w-4" />ยืนยันลบ</button>
+                  <Button type="button" className={btnSecondary} onClick={() => setConfirmDel(null)}>ยกเลิก</Button>
+                  <Button type="button" className={btnDangerSolid} disabled={busy} onClick={() => void del()}><Trash2 className="h-4 w-4" />ยืนยันลบ</Button>
                 </div>
               )
             ) : (
               <div className="flex flex-col gap-2 sm:flex-row">
-                {hasStatus && row!.status !== "inactive" && <button type="button" className={btnSecondary} disabled={busy} onClick={() => void deactivate()}>ปิดการใช้งาน (แนะนำแทนการลบ)</button>}
-                <button type="button" className={btnDanger} disabled={busy} onClick={() => void askDelete()}><Trash2 className="h-4 w-4" />ลบ</button>
+                {hasStatus && row!.status !== "inactive" && <Button type="button" className={btnSecondary} disabled={busy} onClick={() => void deactivate()}>ปิดการใช้งาน (แนะนำแทนการลบ)</Button>}
+                <Button type="button" className={btnDanger} disabled={busy} onClick={() => void askDelete()}><Trash2 className="h-4 w-4" />ลบ</Button>
               </div>
             )}
           </div>
@@ -436,10 +438,10 @@ function Catalog({ kind }: { kind: CatalogKind }) {
   const setFilter = (k: string, v: string) => { setFilters((x) => ({ ...x, [k]: v })); setPage(0); };
   const pages = Math.max(1, Math.ceil(total / PAGE));
   const sel = (k: string, label: string, opts: { value: string; label: string }[]) => (
-    <select aria-label={label} className={`${inp} sm:w-auto sm:min-w-[9rem]`} value={filters[k] ?? ""} onChange={(e) => setFilter(k, e.target.value)}>
+    <Select aria-label={label} className={`${inp} sm:w-auto sm:min-w-[9rem]`} value={filters[k] ?? ""} onChange={(e) => setFilter(k, e.target.value)}>
       <option value="">{label}: ทั้งหมด</option>
       {opts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-    </select>
+    </Select>
   );
 
   return (
@@ -461,10 +463,10 @@ function Catalog({ kind }: { kind: CatalogKind }) {
         {kind === "enchantments" && sel("tree", "สาย", trees.map((t) => ({ value: t.id, label: t.name })))}
         {kind === "enchantments" && sel("tier", "Tier", [{ value: "1", label: "Tier 1" }, { value: "2", label: "Tier 2" }, { value: "3", label: "Tier 3" }, { value: "none", label: "ไม่ระบุ" }])}
         {kind === "enchantments" && sel("category", "ประเภท", ENCH_CATEGORIES)}
-        <select aria-label="เรียงตาม" className={`${inp} sm:w-auto`} value={sortIdx} onChange={(e) => { setSortIdx(Number(e.target.value)); setPage(0); }}>
+        <Select aria-label="เรียงตาม" className={`${inp} sm:w-auto`} value={sortIdx} onChange={(e) => { setSortIdx(Number(e.target.value)); setPage(0); }}>
           {SORTS[kind].map((s, i) => <option key={s.label} value={i}>เรียง: {s.label}</option>)}
-        </select>
-        <button type="button" className={`${btnPrimary} sm:ml-auto`} onClick={() => setEditing("new")}><Plus className="h-4 w-4" />เพิ่ม</button>
+        </Select>
+        <Button type="button" className={`${btnPrimary} sm:ml-auto`} onClick={() => setEditing("new")}><Plus className="h-4 w-4" />เพิ่ม</Button>
       </div>
 
       {kind === "spells" || kind === "enchantments" ? (
@@ -475,7 +477,7 @@ function Catalog({ kind }: { kind: CatalogKind }) {
         <div className="flex items-start gap-2 rounded-card border border-loss/40 bg-loss/5 p-4 text-sm text-loss">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span className="flex-1">โหลดข้อมูลไม่สำเร็จ: {error}</span>
-          <button type="button" className="underline" onClick={() => setTick((n) => n + 1)}>ลองอีกครั้ง</button>
+          <Button type="button" className="underline" onClick={() => setTick((n) => n + 1)}>ลองอีกครั้ง</Button>
         </div>
       ) : loading && rows.length === 0 ? (
         <div className="flex items-center gap-2 p-6 text-sm text-text-muted"><Loader2 className="h-4 w-4 animate-spin" />กำลังโหลด...</div>
@@ -484,7 +486,7 @@ function Catalog({ kind }: { kind: CatalogKind }) {
       ) : (
         <div className={`grid gap-2 lg:grid-cols-2 ${loading ? "opacity-60" : ""}`}>
           {rows.map((row) => (
-            <button key={row.id} type="button" onClick={() => setEditing(row)} className="flex min-w-0 items-center gap-3 rounded-card border border-border bg-bg-surface p-3 text-left shadow-card transition hover:border-accent/40">
+            <Button key={row.id} type="button" onClick={() => setEditing(row)} className="flex min-w-0 items-center gap-3 rounded-card border border-border bg-bg-surface p-3 text-left shadow-card transition hover:border-accent/40">
               <Icon url={row.icon_url} round={kind === "rune" || kind === "spells"} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium">{row.name}{row.name_th ? ` · ${row.name_th}` : ""}</span>
@@ -503,7 +505,7 @@ function Catalog({ kind }: { kind: CatalogKind }) {
                   {!row.icon_url && <span className="rounded-full border border-border px-2 py-0.5 text-[11px] leading-none text-text-faint">ไม่มีไอคอน</span>}
                 </span>
               </span>
-            </button>
+            </Button>
           ))}
         </div>
       )}
@@ -511,8 +513,8 @@ function Catalog({ kind }: { kind: CatalogKind }) {
       <div className="flex items-center justify-between text-sm text-text-muted">
         <span>{total} รายการ · หน้า {page + 1}/{pages}</span>
         <div className="flex gap-2">
-          <button type="button" className={btnSecondary} disabled={page === 0 || loading} onClick={() => setPage((p) => p - 1)} aria-label="หน้าก่อนหน้า"><ChevronLeft className="h-4 w-4" /></button>
-          <button type="button" className={btnSecondary} disabled={page + 1 >= pages || loading} onClick={() => setPage((p) => p + 1)} aria-label="หน้าถัดไป"><ChevronRight className="h-4 w-4" /></button>
+          <Button type="button" className={btnSecondary} disabled={page === 0 || loading} onClick={() => setPage((p) => p - 1)} aria-label="หน้าก่อนหน้า"><ChevronLeft className="h-4 w-4" /></Button>
+          <Button type="button" className={btnSecondary} disabled={page + 1 >= pages || loading} onClick={() => setPage((p) => p + 1)} aria-label="หน้าถัดไป"><ChevronRight className="h-4 w-4" /></Button>
         </div>
       </div>
 
@@ -593,28 +595,28 @@ function RankEditorModal({ row, nextOrder, onClose, onSaved }: { row: RankAsset 
       <div className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label="รหัสแรงค์ (rank_code)" hint={isNew ? "a-z 0-9 และ _ ขึ้นต้นด้วยตัวอักษร เปลี่ยนไม่ได้หลังสร้าง" : "เปลี่ยนรหัสไม่ได้หลังสร้าง"}>
-            <input className={inp} value={f.rankCode} disabled={!isNew} maxLength={64} placeholder="เช่น challenger" onChange={(e) => set("rankCode", e.target.value)} />
+            <Input className={inp} value={f.rankCode} disabled={!isNew} maxLength={64} placeholder="เช่น challenger" onChange={(e) => set("rankCode", e.target.value)} />
           </Field>
           <Field label="ชื่อที่แสดง">
-            <input className={inp} value={f.name} maxLength={80} placeholder="เช่น Challenger" onChange={(e) => set("name", e.target.value)} />
+            <Input className={inp} value={f.name} maxLength={80} placeholder="เช่น Challenger" onChange={(e) => set("name", e.target.value)} />
           </Field>
           <Field label="ชื่ออื่น / คำที่ OCR ใช้เทียบ (คั่นด้วย ,)" wide>
-            <input className={inp} value={f.aliases} placeholder="เช่น Challenger, ชาเลนเจอร์" onChange={(e) => set("aliases", e.target.value)} />
+            <Input className={inp} value={f.aliases} placeholder="เช่น Challenger, ชาเลนเจอร์" onChange={(e) => set("aliases", e.target.value)} />
           </Field>
           <Field label="ลำดับแสดง">
-            <input className={inp} type="number" inputMode="numeric" min={0} value={f.sortOrder} onChange={(e) => set("sortOrder", e.target.value)} />
+            <Input className={inp} type="number" inputMode="numeric" min={0} value={f.sortOrder} onChange={(e) => set("sortOrder", e.target.value)} />
           </Field>
           <Field label="สถานะ">
-            <select className={inp} value={f.active} onChange={(e) => set("active", e.target.value)}>
+            <Select className={inp} value={f.active} onChange={(e) => set("active", e.target.value)}>
               <option value="1">เปิดใช้งาน</option>
               <option value="0">ปิดใช้งาน</option>
-            </select>
+            </Select>
           </Field>
           <Field label="ไอคอน" wide>
             <div className="space-y-2">
               <div className="flex items-center gap-2">
                 <Icon url={f.imageUrl.trim() || null} contain size={56} />
-                <input className={inp} placeholder="วาง URL รูป (HTTPS)" value={f.imageUrl} onChange={(e) => set("imageUrl", e.target.value)} />
+                <Input className={inp} placeholder="วาง URL รูป (HTTPS)" value={f.imageUrl} onChange={(e) => set("imageUrl", e.target.value)} />
               </div>
               <label className={`${btnSecondary} w-full cursor-pointer sm:w-auto`}>
                 อัปโหลดรูป
@@ -631,10 +633,10 @@ function RankEditorModal({ row, nextOrder, onClose, onSaved }: { row: RankAsset 
         </div>
 
         <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:justify-end">
-          <button type="button" className={btnSecondary} onClick={onClose}>ยกเลิก</button>
-          <button type="button" className={btnPrimary} disabled={busy || !f.rankCode.trim() || !f.name.trim()} onClick={() => void save()}>
+          <Button type="button" className={btnSecondary} onClick={onClose}>ยกเลิก</Button>
+          <Button type="button" className={btnPrimary} disabled={busy || !f.rankCode.trim() || !f.name.trim()} onClick={() => void save()}>
             {busy && <Loader2 className="h-4 w-4 animate-spin" />} บันทึก
-          </button>
+          </Button>
         </div>
 
         {!isNew && (
@@ -642,13 +644,13 @@ function RankEditorModal({ row, nextOrder, onClose, onSaved }: { row: RankAsset 
             {confirmDel ? (
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                 <span className="text-sm text-text-muted sm:mr-auto">ลบแรงค์นี้ถาวร? หากมีสมาชิกหรือคำขอใช้งานอยู่ ระบบจะไม่ให้ลบ</span>
-                <button type="button" className={btnSecondary} onClick={() => setConfirmDel(false)}>ยกเลิก</button>
-                <button type="button" className={btnDangerSolid} disabled={busy} onClick={() => void del()}><Trash2 className="h-4 w-4" />ยืนยันลบ</button>
+                <Button type="button" className={btnSecondary} onClick={() => setConfirmDel(false)}>ยกเลิก</Button>
+                <Button type="button" className={btnDangerSolid} disabled={busy} onClick={() => void del()}><Trash2 className="h-4 w-4" />ยืนยันลบ</Button>
               </div>
             ) : (
               <div className="flex flex-col gap-2 sm:flex-row">
-                {row!.isActive && <button type="button" className={btnSecondary} disabled={busy} onClick={() => void deactivate()}>ปิดการใช้งาน (แนะนำแทนการลบ)</button>}
-                <button type="button" className={btnDanger} disabled={busy} onClick={() => setConfirmDel(true)}><Trash2 className="h-4 w-4" />ลบ</button>
+                {row!.isActive && <Button type="button" className={btnSecondary} disabled={busy} onClick={() => void deactivate()}>ปิดการใช้งาน (แนะนำแทนการลบ)</Button>}
+                <Button type="button" className={btnDanger} disabled={busy} onClick={() => setConfirmDel(true)}><Trash2 className="h-4 w-4" />ลบ</Button>
               </div>
             )}
           </div>
@@ -699,17 +701,17 @@ function RankCatalog() {
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
         <div className="relative sm:w-72">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-faint" />
-          <input type="search" className={`${inp} pl-9`} placeholder="ค้นหาชื่อ / รหัสแรงค์..." value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} />
+          <Input type="search" className={`${inp} pl-9`} placeholder="ค้นหาชื่อ / รหัสแรงค์..." value={q} onChange={(e) => { setQ(e.target.value); setPage(0); }} />
         </div>
-        <select aria-label="สถานะ" className={`${inp} sm:w-auto sm:min-w-[9rem]`} value={status} onChange={(e) => { setStatus(e.target.value); setPage(0); }}>
+        <Select aria-label="สถานะ" className={`${inp} sm:w-auto sm:min-w-[9rem]`} value={status} onChange={(e) => { setStatus(e.target.value); setPage(0); }}>
           <option value="">สถานะ: ทั้งหมด</option>
           <option value="active">เปิดใช้งาน</option>
           <option value="inactive">ปิดใช้งาน</option>
-        </select>
-        <select aria-label="เรียงตาม" className={`${inp} sm:w-auto`} value={sortIdx} onChange={(e) => { setSortIdx(Number(e.target.value)); setPage(0); }}>
+        </Select>
+        <Select aria-label="เรียงตาม" className={`${inp} sm:w-auto`} value={sortIdx} onChange={(e) => { setSortIdx(Number(e.target.value)); setPage(0); }}>
           {RANK_SORTS.map((s, i) => <option key={s.label} value={i}>เรียง: {s.label}</option>)}
-        </select>
-        <button type="button" className={`${btnPrimary} sm:ml-auto`} onClick={() => setEditing("new")}><Plus className="h-4 w-4" />เพิ่ม</button>
+        </Select>
+        <Button type="button" className={`${btnPrimary} sm:ml-auto`} onClick={() => setEditing("new")}><Plus className="h-4 w-4" />เพิ่ม</Button>
       </div>
 
       <p className="text-xs text-text-faint">แรงค์และรูปที่ใช้ใน Verified Rank · อัปโหลดรูปเข้า R2 หรือวาง HTTPS URL ได้ · รหัสแรงค์เปลี่ยนไม่ได้หลังสร้าง</p>
@@ -718,7 +720,7 @@ function RankCatalog() {
         <div className="flex items-start gap-2 rounded-card border border-loss/40 bg-loss/5 p-4 text-sm text-loss">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span className="flex-1">โหลดข้อมูลไม่สำเร็จ: {error}</span>
-          <button type="button" className="underline" onClick={() => setTick((n) => n + 1)}>ลองอีกครั้ง</button>
+          <Button type="button" className="underline" onClick={() => setTick((n) => n + 1)}>ลองอีกครั้ง</Button>
         </div>
       ) : loading && rows.length === 0 ? (
         <div className="flex items-center gap-2 p-6 text-sm text-text-muted"><Loader2 className="h-4 w-4 animate-spin" />กำลังโหลด...</div>
@@ -729,7 +731,7 @@ function RankCatalog() {
       ) : (
         <div className={`grid gap-2 lg:grid-cols-2 ${loading ? "opacity-60" : ""}`}>
           {view.map((row) => (
-            <button key={row.rankCode} type="button" onClick={() => setEditing(row)} className="flex min-w-0 items-center gap-3 rounded-card border border-border bg-bg-surface p-3 text-left shadow-card transition hover:border-accent/40">
+            <Button key={row.rankCode} type="button" onClick={() => setEditing(row)} className="flex min-w-0 items-center gap-3 rounded-card border border-border bg-bg-surface p-3 text-left shadow-card transition hover:border-accent/40">
               <Icon url={row.imageUrl} contain size={48} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium">{row.name}</span>
@@ -739,7 +741,7 @@ function RankCatalog() {
                   {!row.imageUrl && <span className="rounded-full border border-border px-2 py-0.5 text-[11px] leading-none text-text-faint">ไม่มีไอคอน</span>}
                 </span>
               </span>
-            </button>
+            </Button>
           ))}
         </div>
       )}
@@ -747,8 +749,8 @@ function RankCatalog() {
       <div className="flex items-center justify-between text-sm text-text-muted">
         <span>{filtered.length} รายการ · หน้า {cur + 1}/{pages}</span>
         <div className="flex gap-2">
-          <button type="button" className={btnSecondary} disabled={cur === 0 || loading} onClick={() => setPage(cur - 1)} aria-label="หน้าก่อนหน้า"><ChevronLeft className="h-4 w-4" /></button>
-          <button type="button" className={btnSecondary} disabled={cur + 1 >= pages || loading} onClick={() => setPage(cur + 1)} aria-label="หน้าถัดไป"><ChevronRight className="h-4 w-4" /></button>
+          <Button type="button" className={btnSecondary} disabled={cur === 0 || loading} onClick={() => setPage(cur - 1)} aria-label="หน้าก่อนหน้า"><ChevronLeft className="h-4 w-4" /></Button>
+          <Button type="button" className={btnSecondary} disabled={cur + 1 >= pages || loading} onClick={() => setPage(cur + 1)} aria-label="หน้าถัดไป"><ChevronRight className="h-4 w-4" /></Button>
         </div>
       </div>
 
@@ -772,10 +774,10 @@ export function AdminGameData() {
     <div className="space-y-4">
       <div role="tablist" aria-label="ฐานข้อมูลเกม" className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {KINDS.map(([key, label]) => (
-          <button key={key} type="button" role="tab" aria-selected={k === key} onClick={() => setKind(key)}
+          <Button key={key} type="button" role="tab" aria-selected={k === key} onClick={() => setKind(key)}
             className={`h-10 shrink-0 whitespace-nowrap rounded-full border px-4 text-sm transition ${k === key ? "border-accent bg-accent font-medium text-accent-fg" : "border-border bg-bg-surface text-text-muted hover:border-text-faint hover:text-text"}`}>
             {label}
-          </button>
+          </Button>
         ))}
       </div>
       {k === "rank" ? <RankCatalog /> : <Catalog key={k} kind={k} />}
