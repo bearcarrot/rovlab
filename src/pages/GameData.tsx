@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Library } from "lucide-react";
 import { SearchField } from "@/components/ui/search-field";
+import { FilterChip } from "@/components/ui/filter-chip";
 import { getCatalogEnchantments, getCatalogItems, getCatalogRunes, getCatalogSpells, type CatalogEnchantment, type CatalogItem, type CatalogRune, type CatalogSpell, type EnchantmentTree } from "@/services/gameCatalog";
 import { useAsync } from "@/hooks/useAsync";
 import { usePersistedState } from "@/hooks/usePersistedState";
@@ -27,15 +28,18 @@ const GRID = "grid gap-2 md:grid-cols-2";
 const RUNE_GRID = "grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 lg:grid-cols-6";
 const PANEL_ID = "gamedata-panel";
 
-const chip = (on: boolean) =>
-  `h-9 shrink-0 whitespace-nowrap rounded-full border px-3.5 text-sm transition ${on ? "border-accent bg-accent font-medium text-accent-fg" : "border-border bg-bg-surface text-text-muted hover:text-text"}`;
-
 function Chips<T extends string>({ value, onChange, all, opts }: { value: T | ""; onChange: (v: T | "") => void; all: string; opts: { value: T; label: string }[] }) {
   return (
     <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-      <button type="button" aria-pressed={value === ""} className={chip(value === "")} onClick={() => onChange("")}>{all}</button>
-      {opts.map((o) => (
-        <button key={o.value} type="button" aria-pressed={value === o.value} className={chip(value === o.value)} onClick={() => onChange(value === o.value ? "" : o.value)}>{o.label}</button>
+      <FilterChip size="md" active={value === ""} onClick={() => onChange("")} label={all} />
+      {opts.map((option) => (
+        <FilterChip
+          key={option.value}
+          size="md"
+          active={value === option.value}
+          onClick={() => onChange(value === option.value ? "" : option.value)}
+          label={option.label}
+        />
       ))}
     </div>
   );
