@@ -372,10 +372,7 @@ export function OfficialTierListPiP({
     const canRequestFrame = typeof videoTrack?.requestFrame === "function";
     // Request fresh encoded frames without changing any visible pixel.
     // The previous 1px corner toggle caused a distracting flicker in iOS PiP.
-    if (!canRequestFrame) {
-      stream.getTracks().forEach((track) => track.stop());
-      if (recordingStream !== stream) recordingStream.getTracks().forEach((track) => track.stop());
-    }
+    if (!canRequestFrame) stream.getTracks().forEach((track) => track.stop());
     const recordingStream = canRequestFrame ? stream : target.captureStream(10);
     try {
       let recorder: MediaRecorder;
@@ -411,6 +408,7 @@ export function OfficialTierListPiP({
       return blob;
     } finally {
       stream.getTracks().forEach((track) => track.stop());
+      if (recordingStream !== stream) recordingStream.getTracks().forEach((track) => track.stop());
     }
   }, [draw]);
 
