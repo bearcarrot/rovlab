@@ -15,7 +15,7 @@ type SearchFieldProps = {
 /** Shared search control for listing pages. Keeps height, icon, focus and clear action consistent. */
 export function SearchField({ value, onChange, placeholder, ariaLabel, inputType = "text", autoComplete, className }: SearchFieldProps) {
   return (
-    <label className={cn(
+    <div className={cn(
       "flex h-11 min-w-0 items-center gap-2 rounded-lg border border-border bg-bg-surface px-3 transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20",
       className
     )}>
@@ -35,11 +35,11 @@ export function SearchField({ value, onChange, placeholder, ariaLabel, inputType
           onClick={() => onChange("")}
           aria-label="ล้างคำค้นหา"
           title="ล้างคำค้นหา"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-text-faint transition-colors hover:bg-bg-raised hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-text-faint transition-colors hover:bg-bg-raised hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           <X aria-hidden="true" className="h-4 w-4" />
         </button>
       )}
-    </label>
+    </div>
   );
 }
