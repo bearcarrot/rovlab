@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PictureInPicture2 } from "lucide-react";
 import type { HeroSummary } from "@/types/hero";
+import { imageFailure, loadImage, loadImages } from "@/lib/share-image/assets";
+import type { ImageSource } from "@/lib/share-image/types";
 import type { LaneColumn } from "./LaneGrid";
 import type { LaneGrid as LaneGridData } from "./laneGrid";
 
@@ -22,19 +24,20 @@ const DIFFICULTY: Record<string, { color: string; label: string }> = {
 // iOS WebKit refuses Picture-in-Picture for a <video> backed by a MediaStream
 // (canvas.captureStream() included), so on WebKit we record a short in-memory clip
 // of the canvas and play that as a normal looping blob video instead.
+// (Playing the clip needs `blob:` in the CSP `media-src` in vercel.json.)
 //
-// Safari's own MediaRecorder mp4 output (reported as avc1.42000a) was not playable by its
-// <video> at 1280x720 (MediaError 4), so each format/size below is recorded and *verified by
-// actually loading it* before it is accepted. The first one that plays wins.
+// Formats are recorded and *verified by actually loading them* before being accepted;
+// the first one that plays wins.
 const RECORD_MS = 1000;
 const FRAME_TIMEOUT_MS = 4000;
 type RecordAttempt = { mime: string; scale: number };
 const RECORD_ATTEMPTS: RecordAttempt[] = [
+  { mime: "video/mp4", scale: 1 },
+  { mime: "video/mp4;codecs=avc1.640028", scale: 1 },
+  { mime: "video/mp4", scale: 0.5 },
   { mime: "video/webm;codecs=vp9", scale: 1 },
   { mime: "video/webm;codecs=vp8", scale: 1 },
   { mime: "video/webm", scale: 1 },
-  { mime: "video/mp4", scale: 0.5 },
-  { mime: "video/mp4;codecs=avc1.640028", scale: 1 },
 ];
 
 type WebKitVideoElement = HTMLVideoElement & {
@@ -43,16 +46,8 @@ type WebKitVideoElement = HTMLVideoElement & {
   webkitPresentationMode?: "picture-in-picture" | "inline" | "fullscreen";
 };
 
-// Cross-origin images must be requested with CORS or they taint the canvas, which
-// makes captured/recorded frames blank. Without CORS headers the image simply fails
-// to load and the initials fallback is drawn instead.
-function needsCors(url: string): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    return new URL(url, window.location.href).origin !== window.location.origin;
-  } catch {
-    return false;
-  }
+function sourceWidth(img: ImageSource): number {
+  return "naturalWidth" in img ? img.naturalWidth : img.width;
 }
 
 function waitForFrame(video: HTMLVideoElement): Promise<void> {
@@ -96,7 +91,12 @@ export function OfficialTierListPiP({
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const imageCache = useRef(new Map<string, HTMLImageElement>());
+  // Icons go through the same loader as the share-image feature (CORS <img>, then CORS fetch,
+  // then a cache-bypassing retry) so a browser-cached copy without CORS headers is recovered
+  // and canvas frames are never tainted.
+  const imagesRef = useRef(new Map<string, ImageSource | null>());
+  const requestedRef = useRef(new Set<string>());
+  const failuresRef = useRef(new Map<string, string>());
   const drawRef = useRef<() => void>(() => {});
   const streamRef = useRef<MediaStream | null>(null);
   const blobUrlRef = useRef<string | null>(null);
@@ -109,16 +109,18 @@ export function OfficialTierListPiP({
 
   const getImage = useCallback((url?: string) => {
     if (!url) return null;
-    const cached = imageCache.current.get(url);
-    if (cached) return cached;
-    const img = new Image();
-    if (needsCors(url)) img.crossOrigin = "anonymous";
-    img.decoding = "async";
-    img.onload = () => drawRef.current();
-    img.onerror = () => drawRef.current();
-    imageCache.current.set(url, img);
-    img.src = url;
-    return img;
+    const store = imagesRef.current;
+    if (store.has(url)) return store.get(url) ?? null;
+    if (!requestedRef.current.has(url)) {
+      requestedRef.current.add(url);
+      void loadImage(url).then((img) => {
+        store.set(url, img);
+        if (img) failuresRef.current.delete(url);
+        else failuresRef.current.set(url, imageFailure(url));
+        drawRef.current();
+      });
+    }
+    return null;
   }, []);
 
   const draw = useCallback(() => {
@@ -223,12 +225,13 @@ export function OfficialTierListPiP({
       ctx.fill();
       ctx.stroke();
       const laneIcon = getImage(lane.icon);
+      const hasLaneIcon = !!laneIcon && sourceWidth(laneIcon) > 0;
       const text = lane.label;
       const iconDrawSize = 18 * scale;
       const textWidth = ctx.measureText(text).width;
-      const groupWidth = (laneIcon?.complete && laneIcon.naturalWidth > 0 ? iconDrawSize + 6 * scale : 0) + textWidth;
+      const groupWidth = (hasLaneIcon ? iconDrawSize + 6 * scale : 0) + textWidth;
       let itemX = x + (scaledColumnWidth - groupWidth) / 2;
-      if (laneIcon?.complete && laneIcon.naturalWidth > 0) {
+      if (laneIcon && hasLaneIcon) {
         ctx.drawImage(laneIcon, itemX, y + (scaledHeaderHeight - iconDrawSize) / 2, iconDrawSize, iconDrawSize);
         itemX += iconDrawSize + 6 * scale;
       }
@@ -277,7 +280,7 @@ export function OfficialTierListPiP({
           ctx.beginPath();
           ctx.roundRect(iconX, iconY, scaledIcon, scaledIcon, 7 * scale);
           ctx.fill();
-          if (img?.complete && img.naturalWidth > 0) {
+          if (img && sourceWidth(img) > 0) {
             ctx.save();
             ctx.beginPath();
             ctx.roundRect(iconX, iconY, scaledIcon, scaledIcon, 7 * scale);
@@ -309,10 +312,44 @@ export function OfficialTierListPiP({
   }, [grid, columns, patch, rankLabel, getImage]);
   drawRef.current = draw;
 
+  // Load every icon the grid needs *before* recording, retrying icons that failed earlier.
+  // Returns how many icons are still missing (those are drawn as initials).
+  const ensureImages = useCallback(async (): Promise<number> => {
+    const urls = new Set<string>();
+    columns.forEach((column) => {
+      if (column.icon) urls.add(column.icon);
+    });
+    grid.rows.forEach((row) => {
+      Object.values(row.cells).forEach((heroes) => heroes?.forEach((hero) => hero.icon && urls.add(hero.icon)));
+      row.unassigned.forEach((hero) => hero.icon && urls.add(hero.icon));
+    });
+    const store = imagesRef.current;
+    const list = [...urls];
+    list.forEach((url) => {
+      if (store.get(url) === null) {
+        store.delete(url);
+        requestedRef.current.delete(url);
+        failuresRef.current.delete(url);
+      }
+    });
+    const missing = list.filter((url) => !store.get(url));
+    if (missing.length > 0) {
+      const loaded = await loadImages(missing);
+      loaded.forEach((img, url) => {
+        store.set(url, img);
+        requestedRef.current.add(url);
+        if (img) failuresRef.current.delete(url);
+        else failuresRef.current.set(url, imageFailure(url));
+      });
+    }
+    draw();
+    return list.filter((url) => !store.get(url)).length;
+  }, [columns, grid, draw]);
+
   // Record a short in-memory clip of the current canvas (never uploaded or persisted).
   // The 1px corner toggle between two near-identical colours forces the canvas to emit
   // frames even though the picture itself is static. When scale < 1 the frame is copied
-  // onto a smaller offscreen canvas first (smaller H.264 level = more likely to decode).
+  // onto a smaller offscreen canvas first.
   const recordSnapshot = useCallback(async (attempt: RecordAttempt): Promise<Blob> => {
     const canvas = canvasRef.current;
     if (!canvas || typeof MediaRecorder === "undefined") {
@@ -513,13 +550,14 @@ export function OfficialTierListPiP({
       return;
     }
 
-    // Stage 1: prepare a playing video with a decoded frame. PiP cannot start while
-    // the video is still HAVE_NOTHING.
+    // Stage 1: load icons, then prepare a playing video with a decoded frame. PiP cannot
+    // start while the video is still HAVE_NOTHING.
     setBusy(true);
     try {
       stopStream();
+      setStatus("กำลังโหลดไอคอน…");
+      const missingIcons = await ensureImages();
       setStatus("กำลังเตรียมวิดีโอ…");
-      draw();
       video.muted = true;
 
       let mode = "stream";
@@ -570,7 +608,11 @@ export function OfficialTierListPiP({
         throw new DOMException("Safari has not decoded a canvas frame", "InvalidStateError");
       }
       setPrepared(true);
-      setStatus(`พร้อมแล้ว (${mode}) แตะ “เปิด PiP” อีกครั้งเพื่อเปิดหน้าต่างลอย`);
+      const iconNote =
+        missingIcons > 0
+          ? ` · ไอคอนโหลดไม่ได้ ${missingIcons} รูป (แทนด้วยตัวย่อ): ${[...failuresRef.current.values()][0] ?? "unknown"}`
+          : "";
+      setStatus(`พร้อมแล้ว (${mode}) แตะ “เปิด PiP” อีกครั้งเพื่อเปิดหน้าต่างลอย${iconNote}`);
     } catch (error) {
       const errorName = error instanceof DOMException ? error.name : "PiPError";
       const errorMessage = error instanceof Error ? error.message : String(error);
