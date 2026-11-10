@@ -36,6 +36,14 @@ deploy Edge Functions, or modify production data.
   setting, not a repository migration; enable it separately after reviewing
   the user-facing password policy.
 
+
+- Focused policy review: `admin_users` and `rank_verification_requests`
+  explicitly deny client access; `profiles`, `favorites`, and
+  `notifications` are owner-scoped; Community content filters hidden rows and
+  allows owners/admins to see their own content; user activity is owner-insert
+  and admin-read. `follows` has an explicit public-read policy, so confirm
+  that public discoverability of the follow graph is intentional.
+
 ## API and Edge Function changes
 
 - Eight tracked Edge Functions now use the shared exact-origin CORS wrapper.
