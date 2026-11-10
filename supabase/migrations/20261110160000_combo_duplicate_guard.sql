@@ -1,6 +1,8 @@
--- Prevent new public Community Combos from reusing an existing hero set.
--- Existing duplicates are intentionally preserved; no user content is merged or deleted.
--- The guard runs only when the hero set changes or a row becomes publicly visible.
+-- Prevent exact duplicate public Community Combos without blocking distinct strategies.
+-- Matching requires the same complete hero set AND the same non-empty note
+-- (whitespace/case normalized), or the same name when both notes are empty.
+-- Different strategies using the same heroes remain allowed.
+-- Existing rows are preserved; no user content is merged or deleted.
 
 create or replace function public.combo_hero_ids_key(p_ids uuid[])
 returns uuid[]
@@ -26,12 +28,16 @@ declare
   v_should_check boolean := false;
   v_key uuid[];
   v_existing_name text;
+  v_new_note text;
+  v_new_name text;
 begin
   if tg_op = 'INSERT' then
     v_should_check := true;
   else
     v_should_check :=
       new.hero_ids is distinct from old.hero_ids
+      or new.name is distinct from old.name
+      or new.note is distinct from old.note
       or (new.is_public and not new.hidden and (not old.is_public or old.hidden));
   end if;
 
@@ -40,8 +46,10 @@ begin
   end if;
 
   v_key := public.combo_hero_ids_key(new.hero_ids);
+  v_new_note := lower(pg_catalog.regexp_replace(pg_catalog.btrim(coalesce(new.note, '')), '\s+', ' ', 'g'));
+  v_new_name := lower(pg_catalog.regexp_replace(pg_catalog.btrim(coalesce(new.name, '')), '\s+', ' ', 'g'));
 
-  -- Serialize attempts for the same hero set so simultaneous saves cannot both pass.
+  -- Serialize saves for the same complete hero set to prevent race conditions.
   perform pg_catalog.pg_advisory_xact_lock(
     pg_catalog.hashtextextended(v_key::text, 0)
   );
@@ -53,11 +61,22 @@ begin
     and c.is_public
     and not c.hidden
     and public.combo_hero_ids_key(c.hero_ids) = v_key
+    and (
+      (
+        v_new_note <> ''
+        and lower(pg_catalog.regexp_replace(pg_catalog.btrim(coalesce(c.note, '')), '\s+', ' ', 'g')) = v_new_note
+      )
+      or (
+        v_new_note = ''
+        and lower(pg_catalog.regexp_replace(pg_catalog.btrim(coalesce(c.note, '')), '\s+', ' ', 'g')) = ''
+        and lower(pg_catalog.regexp_replace(pg_catalog.btrim(coalesce(c.name, '')), '\s+', ' ', 'g')) = v_new_name
+      )
+    )
   limit 1;
 
   if found then
     raise exception using
-      message = pg_catalog.format('ชุดฮีโร่นี้มี Combo อยู่แล้ว: %s', v_existing_name),
+      message = pg_catalog.format('คอมโบนี้มีอยู่แล้ว: %s', v_existing_name),
       detail = 'DUPLICATE_COMBO',
       errcode = 'P0001';
   end if;
