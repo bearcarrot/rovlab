@@ -385,7 +385,7 @@ export function DraftAssistant() {
     // During ranked bans, surface the highest ban-rate heroes first to reduce search time during the turn timer.
     if (rank && active?.kind === "ban") list.sort((a, b) => b.stat.banRate - a.stat.banRate || b.stat.pickRate - a.stat.pickRate);
     return list;
-  }, [activePool, filters.match, deferredQuery, active]);
+  }, [activePool, filters.match, deferredQuery, active, rank]);
 
   // สิทธิ์แบนที่เสียไปเพราะหมดเวลา แยกตามเกม (ล้างเมื่อเริ่ม/โหลด Draft ใหม่ หรือรีเซ็ตเกม/ซีรีส์)
   const [skips, setSkips] = usePersistedState<Record<number, { mine: number; enemy: number }>>("rovlab:draft:ban-skips", {});
