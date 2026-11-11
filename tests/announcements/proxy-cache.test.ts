@@ -69,7 +69,7 @@ test("announcement snapshot never caches imminent boundaries or upstream errors"
     }) as typeof fetch;
     const imminent = await handler(new Request("https://rovlab.app/api/sb?t=announcement_snapshot"));
     assert.equal(imminent.status, 200);
-    assert.match(imminent.headers.get("cache-control") ?? "", /s-maxage=0/);
+    assert.equal(imminent.headers.get("cache-control"), "no-store");
 
     globalThis.fetch = (async () => new Response("upstream error", { status: 500 })) as typeof fetch;
     const failed = await handler(new Request("https://rovlab.app/api/sb?t=announcement_snapshot"));
