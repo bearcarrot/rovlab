@@ -21,10 +21,12 @@ async function withEnv<T>(fn: () => Promise<T>): Promise<T> {
 test("announcement snapshot combines public rows and schedule with a bounded shared-cache TTL", () =>
   withEnv(async () => {
     const calls: { url: string; headers: Record<string, string> }[] = [];
+    const serverNow = new Date().toISOString();
+    const nextChange = new Date(Date.now() + 10 * 60_000).toISOString();
     globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
       calls.push({ url: String(input), headers: init?.headers as Record<string, string> });
       if (String(input).includes("/rpc/get_announcement_schedule")) {
-        return Response.json([{ server_now: "2026-11-11T10:00:00.000Z", next_change: "2026-11-11T10:10:00.000Z" }]);
+        return Response.json([{ server_now: serverNow, next_change: nextChange }]);
       }
       return Response.json([{ id: "public-1", status: "published" }]);
     }) as typeof fetch;
@@ -35,7 +37,7 @@ test("announcement snapshot combines public rows and schedule with a bounded sha
     assert.match(response.headers.get("cache-control") ?? "", /stale-while-revalidate=0/);
     assert.deepEqual(await response.json(), {
       items: [{ id: "public-1", status: "published" }],
-      schedule: { serverNow: "2026-11-11T10:00:00.000Z", nextChange: "2026-11-11T10:10:00.000Z" },
+      schedule: { serverNow, nextChange },
     });
     assert.equal(calls.length, 2);
     assert.equal(calls.every((call) => call.headers.apikey === "anon-key"), true);
@@ -57,7 +59,7 @@ test("announcement snapshot shortens cache lifetime before the next schedule bou
     assert.ok(ttl >= 1 && ttl < 20, `expected boundary-aware TTL below 20s, got ${ttl}`);
   }));
 
-test("announcement snapshot never caches imminent boundaries, invalid data, or upstream errors", () =>
+test("announcement snapshot never caches imminent boundaries or upstream errors", () =>
   withEnv(async () => {
     globalThis.fetch = (async (input: string | URL | Request) => {
       if (String(input).includes("/rpc/get_announcement_schedule")) {
