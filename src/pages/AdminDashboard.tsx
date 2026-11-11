@@ -210,8 +210,8 @@ function ModerationSection({ m, onOpen }: { m: DashboardExtras["moderation"]; on
   const DISLIKE_HINT = "มีคะแนนไม่ถูกใจอย่างน้อย 5 คะแนน และมากกว่าคะแนนถูกใจ";
   const reviewAll: Item[] = [
     { label: "ความคิดเห็นที่ถูกรายงาน (ยังแสดงอยู่)", hint: "ใช้ตัวกรอง “ถูกรายงาน” ในแท็บผู้ใช้", n: m.reportedVisible, to: "users" },
-    { label: "Community Draft ที่ถูกไม่ถูกใจ", hint: DISLIKE_HINT, n: m.dislikedDrafts, to: "community" },
-    { label: "Community Tier List ที่ถูกไม่ถูกใจ", hint: DISLIKE_HINT, n: m.dislikedTierLists, to: "community" },
+    { label: "Community Draft ที่ได้รับคะแนนไม่ถูกใจ", hint: DISLIKE_HINT, n: m.dislikedDrafts, to: "community" },
+    { label: "Community Tier List ที่ได้รับคะแนนไม่ถูกใจ", hint: DISLIKE_HINT, n: m.dislikedTierLists, to: "community" },
   ];
   const hiddenAll: Item[] = [
     { label: "ความคิดเห็นที่ถูกซ่อน (มีรายงาน)", n: m.reportedHidden, to: "users" },
