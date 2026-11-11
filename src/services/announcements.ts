@@ -1,4 +1,5 @@
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { isCacheBypassed } from "@/lib/ttlCache";
 import type { Announcement, Status } from "@/features/announcements/types";
 import { ERROR_TH, type SaveInput } from "@/features/announcements/form";
 import { checkImageFile, objectNameFromUrl } from "@/features/announcements/upload";
