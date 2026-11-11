@@ -32,7 +32,7 @@ export default {
       return new Response(cached.body, { status: cached.status, headers });
     }
 
-    const base = env.SUPABASE_URL?.replace(/\\/+$/, "");
+    const base = env.SUPABASE_URL?.replace(/\/+$/, "");
     const key = env.SUPABASE_ANON_KEY;
     if (!base || !key) return json(503, { error: "Cache upstream is not configured" });
 
