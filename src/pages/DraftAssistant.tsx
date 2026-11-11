@@ -486,6 +486,8 @@ export function DraftAssistant() {
 
   function clearSlot(team: TeamKey, index: number) {
     ds.setPick(team, index, null);
+    setActive({ team, kind: "pick", index });
+    setGridOpen(true);
   }
 
   // สลับ/ย้ายช่องในทีมเดียวกัน (ลากหรือปุ่มลูกศร) แล้วให้ช่องที่กำลังเลือกตามตัวฮีโร่ไป ไม่ชี้ผิดตัว
@@ -525,6 +527,26 @@ export function DraftAssistant() {
   }
 
   const teamFull = analysis.filledSlots === 5;
+  const allPicksFull = myTeam.every(Boolean) && enemyTeam.every(Boolean);
+  const wasAllPicksFull = useRef(allPicksFull);
+
+  // Collapse the hero grid when both teams have completed all five picks.
+  // If Undo or clearing a slot reopens a pick, restore the grid and point to the first empty slot.
+  useEffect(() => {
+    if (allPicksFull) {
+      setGridOpen(false);
+    } else if (wasAllPicksFull.current) {
+      setGridOpen(true);
+      if (!comp.on && !rank) {
+        const mineEmpty = myTeam.findIndex((hero) => hero === null);
+        const enemyEmpty = enemyTeam.findIndex((hero) => hero === null);
+        if (mineEmpty >= 0) setActive({ team: "mine", kind: "pick", index: mineEmpty });
+        else if (enemyEmpty >= 0) setActive({ team: "enemy", kind: "pick", index: enemyEmpty });
+      }
+    }
+    wasAllPicksFull.current = allPicksFull;
+  }, [allPicksFull, comp.on, rank, myTeam, enemyTeam]);
+
   const winProbability = useMemo(
     () => estimateDraftWinProbability(myTeam, enemyTeam, relations),
     [myTeam, enemyTeam, relations]
