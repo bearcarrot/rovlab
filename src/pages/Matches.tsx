@@ -281,7 +281,7 @@ export function Matches() {
     <div className="space-y-6">
       <header className="space-y-1">
         <h1 className="font-display text-xl font-semibold">วิเคราะห์เกม</h1>
-        <p className="text-sm text-text-muted">อัปโหลดภาพหน้าจอหน้า &ldquo;ประวัติการเล่น&rdquo; ระบบอ่านตัวเลขให้ คุณตรวจแล้วบันทึก</p>
+        <p className="text-sm text-text-muted">อัปโหลดภาพหน้าจอจากหน้า &ldquo;ประวัติการเล่น&rdquo; ระบบจะอ่านตัวเลขให้ คุณตรวจสอบแล้วบันทึกได้</p>
       </header>
 
       {/* Upload / review */}
@@ -303,7 +303,7 @@ export function Matches() {
                   <div className="space-y-1.5 p-2">
                     <img
                       src={current.imageUrl}
-                      alt="ภาพหน้าจอหน้าประวัติการเล่นของแมตช์นี้"
+                      alt="ภาพหน้าจอประวัติการเล่นของแมตช์นี้"
                       className="max-h-[60vh] w-full rounded-md border border-border object-contain"
                     />
                     <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-text-faint">
