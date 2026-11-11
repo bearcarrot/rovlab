@@ -1,31 +1,35 @@
-# Cloudflare announcement cache
+# Public announcement CDN cache
 
-This Worker serves the public announcement snapshot at `https://rovlab.app/api/announcements-cache`.
-It uses Cloudflare Workers Cache API (no KV, R2, Durable Object, or database migration).
+Public announcement data is served by the existing Vercel Edge Function at
+`/api/sb?t=announcement_snapshot`. No Cloudflare Worker, KV, R2, Durable Object,
+new environment variable, or database migration is required.
 
-## Deploy
+## Cloudflare Cache Rule
 
-1. In Cloudflare Dashboard, open **Workers & Pages** and create a Worker named `rovlab-announcements-cache`.
-2. Paste the contents of `worker.js` into the Worker editor and deploy it.
-3. Add Worker settings:
-   - Variable `SUPABASE_URL`: `https://mttcdaiwuasnkqlxbeqs.supabase.co`
-   - Secret `SUPABASE_ANON_KEY`: the existing Supabase anon/publishable key used by the frontend. Never use the service-role key.
-4. Add a Worker Route on the active `rovlab.app` zone:
-   - Route: `rovlab.app/api/announcements-cache*`
-   - Worker: `rovlab-announcements-cache`
-5. Deploy the matching frontend commit. Until the Worker route is active, the frontend safely falls back to its direct Supabase reads.
+Create one Cache Rule for the active `rovlab.app` zone:
+
+- **When incoming requests match:** URI Path equals `/api/sb` AND Query String contains `t=announcement_snapshot`
+- **Cache eligibility:** Eligible for cache
+- **Edge TTL:** Respect origin cache-control header (the API response supplies `s-maxage`)
+- **Browser TTL:** Respect origin
+- **Cache key:** Keep the default full URL/query-string cache key
+
+Do not apply this rule to all of `/api/sb`; other proxy tables have their own TTL and access rules.
+Do not cache requests containing user authorization. The announcement endpoint itself is public-only
+and always uses the Supabase anon/publishable key, with RLS deciding which rows are visible.
 
 ## Cache and safety behavior
 
-- Only GET requests to the exact endpoint are served.
-- Supabase reads use the anon/publishable key; database RLS remains the source of authorization.
-- The cached payload contains only the public announcement rows and the schedule timestamps.
-- Maximum cache age is 60 seconds, shortened to expire at least one second before the next scheduled start/end boundary.
-- A zero-second boundary window, upstream error, invalid response, or missing Worker configuration is never cached.
-- Admin clients bypass this endpoint so the admin RLS policy can continue to return drafts and archived announcements.
-- Cache is per Cloudflare data center. There is no persistent storage and no additional paid storage product.
-- The frontend falls back to direct Supabase reads if the Worker is unavailable or returns an invalid response.
+- The existing proxy fetches announcement rows and `get_announcement_schedule` in parallel and returns one public snapshot.
+- Maximum shared-cache lifetime is 60 seconds, shortened to expire at least one second before the next scheduled start/end boundary.
+- A zero-second boundary window, upstream error, or invalid response is never cached.
+- Admin clients bypass the shared proxy and read Supabase directly, preserving access to drafts and archived rows under admin RLS.
+- If the proxy is unavailable or returns invalid data, the frontend falls back to the existing direct Supabase reads.
+- The proxy uses the existing anon/publishable key. Never use the service-role key.
 
 ## Verify
 
-Request `GET /api/announcements-cache` twice. The first response should have `x-rovlab-cache: MISS`; a subsequent request in the same Cloudflare data center should show `HIT`. Check that the `max-age` value is no greater than 60 and is shorter when a schedule boundary is near.
+Request `GET https://rovlab.app/api/sb?t=announcement_snapshot` twice from the same location.
+Inspect `CF-Cache-Status` on the Cloudflare response: the first request should normally be
+`MISS`, followed by `HIT` while the response is fresh. Inspect `Cache-Control`: `s-maxage`
+must be no greater than 60 and should be shorter when a schedule boundary is near.
