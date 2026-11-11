@@ -122,7 +122,7 @@ export function AdminImportSkills() {
     const ex = prepared.reduce((n, p) => n + p.ex, 0);
     const skipped = prepared.reduce((n, p) => n + p.skipped, 0);
     toast.success(`นำเข้าสกิลแล้ว ${ok} แถว จาก ${prepared.length} ฮีโร่${ex ? ` (ร่างเสริม -ex ${ex})` : ""}${skipped ? ` · ข้าม ${skipped} สกิลที่ไม่ใช่ช่อง passive/1-4` : ""}`);
-    if (unmatched.length > 0) toast.error(`ข้าม ${unmatched.length} ตัวที่ไม่มีฮีโร่ hero_id นี้ในฐานข้อมูล: ${unmatched.join(", ")}`);
+    if (unmatched.length > 0) toast.error(`ข้าม ${unmatched.length} ตัวที่ไม่พบในฐานข้อมูล: ${unmatched.join(", ")}`);
     setFetched(new Map());
     setFileName("");
     void load();
@@ -150,7 +150,7 @@ export function AdminImportSkills() {
             <Check className="mt-0.5 h-4 w-4 shrink-0" />
             <span>
               พร้อมนำเข้า {prepared.length} ฮีโร่ · {totalRows} แถว
-              {unmatched.length > 0 && ` · จับคู่ไม่ได้ ${unmatched.length} ตัว (จะถูกข้าม)`}
+              {unmatched.length > 0 && ` · ไม่พบฮีโร่ที่ตรงกัน ${unmatched.length} ตัว (จะถูกข้าม)`}
             </span>
           </p>
           <div className="max-h-72 overflow-auto rounded-lg border border-border">
