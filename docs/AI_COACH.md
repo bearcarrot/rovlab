@@ -136,6 +136,10 @@ always use the same build.
   (retry once, then error), same idea as the hero-name check. Item names shorter than 6 Thai / 5 Latin characters are
   skipped (too ambiguous). This check does nothing for requests without a build, so other pages are unaffected.
 
+## Coach AI prompt regression tests
+
+`tests/coach/prompt.test.ts` checks the player-facing prompt contract: consistent CC terminology, skill-slot grounding, actionable combo/counterplay guidance, separation of facts from heuristic estimates, grounded game plans, and omission of unsupported claims. Run with `npm test`.
+
 ## CC terminology
 
 Use **CC** as the standard player-facing term for Crowd Control in every Coach Ai response, for both the user's team and the enemy team. Do not replace it with longer Thai phrases such as "พลังควบคุมฝูงชน", "การควบคุมฝูงชน" or "การคุมฝูงชน". When the supplied skill data supports it, name the specific CC effect (for example: ลอยขึ้น, สตัน, สโลว์, ผลัก or ดึง) so the advice remains precise. This is terminology guidance only; it does not change draft scoring or skill data.
