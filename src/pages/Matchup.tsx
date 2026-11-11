@@ -11,6 +11,7 @@ import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { HeroIcon } from "@/components/HeroIcon";
 import { useCoachQuickChats } from "@/features/coach/CoachChatContext";
+import { buildCoachAbilities } from "@/features/heroes/coachSkills";
 import { HeroFilterBar, useHeroFilters } from "@/features/heroes/HeroFilterBar";
 import { useFilterLabels } from "@/features/heroes/HeroFilters";
 import { HeroBalanceBadge } from "@/features/balance/HeroBalanceBadge";
@@ -128,11 +129,7 @@ function heroContext(s: HeroSummary, d: HeroDetail | null, laneLabel: (code: str
     stat: s.stat.hasStats
       ? { patch: s.stat.patch, winRate: s.stat.winRate, pickRate: s.stat.pickRate, banRate: s.stat.banRate, tier: s.stat.tier, matches: s.stat.matches }
       : null,
-    abilities: (d?.abilities ?? []).slice(0, 6).map((x) => ({
-      slot: x.slot,
-      name: x.name,
-      description: (x.description ?? "").slice(0, 120),
-    })),
+    ...buildCoachAbilities(d?.abilities ?? []),
   };
 }
 
