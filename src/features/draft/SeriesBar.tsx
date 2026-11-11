@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 import { confirmDialog } from "@/features/community/confirm";
 import { Switch } from "@/features/community/Switch";
 import type { DraftSessionApi } from "./useDraftSession";
-import { droppedGameCount, findRestrictionConflicts, isGameEmpty, type Game7Rule, type SeriesFormat } from "./series";
+import { droppedGameCount, findRestrictionConflicts, isGameEmpty, type SeriesFormat } from "./series";
 
 export const FORMAT_LABEL: Record<SeriesFormat, string> = { single: "Single Game", bo3: "BO3", bo5: "BO5", bo7: "BO7" };
 
@@ -64,16 +64,6 @@ export function SeriesBar({ ds, heroName, rank = false }: { ds: DraftSessionApi;
           </span>
         )}
 
-        {series.format === "bo7" && series.globalBanPick && (
-          <label className="flex items-center gap-1.5 text-xs text-text-faint">
-            เกม 7
-            <select value={series.game7Rule} onChange={(e) => ds.setGame7(e.target.value as Game7Rule)} className={selectCls}>
-              <option value="normal">Normal Ban Pick</option>
-              <option value="global">Global Ban Pick</option>
-              <option value="ultimate" disabled>Ultimate Battle (เร็วๆ นี้)</option>
-            </select>
-          </label>
-        )}
 
         <div className="ml-auto flex items-center gap-1.5">
           <button type="button" className={iconBtn} disabled={!ds.canUndo} onClick={ds.undo} aria-label="เลิกทำ">
