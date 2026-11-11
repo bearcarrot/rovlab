@@ -59,23 +59,21 @@ async function fetchPublicSnapshotDirect(): Promise<PublicAnnouncementSnapshot> 
   };
 }
 
-// Public, identical-for-everyone data is served by the Cloudflare Worker in production.
-// Admins bypass it because the admin RLS policy also exposes drafts/archived rows.
+// Public snapshot uses the existing Vercel Supabase proxy. Admins/dev bypass shared caching.
 function fetchPublicSnapshot(): Promise<PublicAnnouncementSnapshot> {
   if (!import.meta.env.PROD || isCacheBypassed()) return fetchPublicSnapshotDirect();
   if (publicSnapshotRequest) return publicSnapshotRequest;
 
-  const request = fetch("/api/announcements-cache", {
+  const request = fetch("/api/sb?t=announcement_snapshot", {
     method: "GET",
-    cache: "no-store",
     headers: { Accept: "application/json" },
   }).then(async (response) => {
     if (!response.ok || !(response.headers.get("content-type") ?? "").includes("json")) {
-      throw new Error("announcement cache unavailable");
+      throw new Error("announcement proxy unavailable");
     }
     const payload = (await response.json()) as PublicAnnouncementSnapshot;
     if (!Array.isArray(payload.items) || typeof payload.schedule?.serverNow !== "string") {
-      throw new Error("invalid announcement cache response");
+      throw new Error("invalid announcement proxy response");
     }
     return payload;
   }).catch(() => fetchPublicSnapshotDirect());
