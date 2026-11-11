@@ -137,7 +137,7 @@ function RequestCard({ row, onChanged, rankLabels }: { row: AdminRankRequest; on
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs font-semibold">Gemini Shadow Analysis</p>
           <span className="rounded-full border border-border px-2 py-0.5 text-[10px] text-text-muted">
-            {recommendation === "likely_match" ? "อ่านตรงกัน · รอตรวจมือ" : recommendation === "mismatch" ? "พบข้อมูลไม่ตรง · รอตรวจมือ" : "ต้องตรวจด้วยตนเอง"}
+            {recommendation === "likely_match" ? "อ่านข้อมูลตรงกัน · รอตรวจสอบด้วยตนเอง" : recommendation === "mismatch" ? "พบข้อมูลไม่ตรงกัน · รอตรวจสอบด้วยตนเอง" : "ต้องตรวจด้วยตนเอง"}
           </span>
         </div>
         {ai ? (
@@ -149,8 +149,8 @@ function RequestCard({ row, onChanged, rankLabels }: { row: AdminRankRequest; on
             <div><span className="text-text-faint">แรงค์ตรงกัน</span><p>{ai.rank_match ? "ตรง" : ai.rank_readable ? "ไม่ตรง" : "ยืนยันไม่ได้"}</p></div>
             <div><span className="text-text-faint">คุณภาพภาพ</span><p>{ai.image_quality ?? "ไม่ทราบ"}</p></div>
           </div>
-        ) : <p className="mt-2 text-xs text-text-muted">AI วิเคราะห์ไม่สำเร็จหรือไม่ได้ใช้งาน — ตรวจหลักฐานด้วยตนเอง</p>}
-        <p className="mt-2 text-[10px] text-text-faint">AI เป็นเพียง OCR ช่วยอ่านข้อมูล ไม่ได้ตรวจสอบความแท้หรือการตัดต่อของภาพ และไม่มีสิทธิ์อนุมัติ</p>
+        ) : <p className="mt-2 text-xs text-text-muted">AI วิเคราะห์ไม่สำเร็จหรือไม่ได้ใช้งาน — โปรดตรวจสอบหลักฐานด้วยตนเอง</p>}
+        <p className="mt-2 text-[10px] text-text-faint">AI ช่วยอ่านข้อความจากภาพ (OCR) เท่านั้น ไม่สามารถตรวจสอบความแท้หรือการตัดต่อของภาพ และไม่มีสิทธิ์อนุมัติ</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -231,7 +231,7 @@ export function AdminVerifiedRank() {
       <div className="flex items-center justify-between gap-2">
         <div>
           <h1 className="flex items-center gap-2 font-display text-xl font-semibold"><ShieldCheck className="h-5 w-5 text-accent" /> Verified Rank</h1>
-          <p className="mt-1 text-xs text-text-faint">ตรวจหลักฐานและกำหนดวันหมดอายุด้วยตนเอง · Gemini เป็นเพียงตัวช่วย OCR</p>
+          <p className="mt-1 text-xs text-text-faint">ตรวจสอบหลักฐานและกำหนดวันหมดอายุด้วยตนเอง · Gemini เป็นเพียงตัวช่วยอ่านข้อความจากภาพ (OCR)</p>
         </div>
         <Button size="icon" type="button" onClick={() => void refresh()} aria-label="รีเฟรชรายการ" className="h-9 w-9 p-0 rounded-lg border border-border text-text-muted hover:text-text"><RefreshCw className="h-4 w-4" /></Button>
       </div>
