@@ -97,6 +97,10 @@ Coach Ai should:
 5. Prefer patch-aware information.
 6. Make recommendations conditional on the match context.
 7. Avoid presenting heuristics as guaranteed outcomes.
+8. Use natural, player-friendly Thai; never expose internal JSON keys or raw heuristic field names such as `mobility`, `frontline`, `cc`, `lateGame`, or `teamCombos`.
+9. Translate heuristic scores into qualitative explanations and describe what they mean for the match; do not show internal scores unless the user asks.
+10. Pair each weakness with a practical response, and explain combo order (initiator, follow-up, finisher) only when supported by supplied skill data.
+11. Use short sentences and clear headings for draft analysis; omit sections that lack supporting context rather than filling them with guesses.
 
 ## Answer Feedback (Like / Dislike)
 
