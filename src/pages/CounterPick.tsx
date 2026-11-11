@@ -100,7 +100,7 @@ export function CounterPick() {
     <>
       <div>
         <h1 className="font-display text-xl font-semibold">Counter Pick</h1>
-        <p className="mt-1 text-sm text-text-muted">เลือกฮีโร่ฝั่งศัตรู ระบบจะบอกว่าใครชนะทางได้ และทำไม</p>
+        <p className="mt-1 text-sm text-text-muted">เลือกฮีโร่ฝั่งศัตรู เพื่อดูว่าฮีโร่ตัวไหนได้เปรียบและเพราะอะไร</p>
       </div>
       <div className="flex gap-2" role="tablist" aria-label="หมวด Counter">
         <Chip active={tab === "recommended"} onClick={() => setTab("recommended")} label="Counter แนะนำ" />
@@ -219,7 +219,7 @@ export function CounterPick() {
           {detailQ.status === "success" && counters.length === 0 && (
             <EmptyState
               icon={GitCompareArrows}
-              title="ยังไม่มีข้อมูลว่าฮีโร่นี้แพ้ทางใคร"
+              title="ยังไม่มีข้อมูลว่าฮีโร่ตัวนี้เสียเปรียบฮีโร่ตัวไหน"
               description="ทีมงานกำลังเพิ่มข้อมูลเชิงลึกสำหรับฮีโร่ทุกตัว"
             />
           )}
