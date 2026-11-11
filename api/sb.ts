@@ -71,7 +71,7 @@ async function announcementSnapshot(base: string, key: string): Promise<Response
       status: 200,
       headers: {
         "content-type": "application/json; charset=utf-8",
-        "cache-control": `public, max-age=0, s-maxage=${ttl}, stale-while-revalidate=0`,
+        "cache-control": ttl > 0 ? `public, max-age=0, s-maxage=${ttl}, stale-while-revalidate=0` : "no-store",
       },
     });
   } catch {
