@@ -524,7 +524,11 @@ export function DraftAssistant() {
     });
   }
 
-  const teamFull = analysis.filledSlots === 5;\n  const winProbability = useMemo(\n    () => estimateDraftWinProbability(myTeam, enemyTeam, relations),\n    [myTeam, enemyTeam, relations]\n  );
+  const teamFull = analysis.filledSlots === 5;
+  const winProbability = useMemo(
+    () => estimateDraftWinProbability(myTeam, enemyTeam, relations),
+    [myTeam, enemyTeam, relations]
+  );
 
   // FAB Coach Ai: "ประเมินดราฟต์" (คำตอบถูกส่งไปใส่ในรูปแชร์ด้วย) + "ถามเรื่อง ..." ของฮีโร่ที่ระบบแนะนำ (เดิมเป็นปุ่มบนการ์ดแต่ละใบ)
   // memo ไว้เพื่อไม่ต้องสร้าง context/stringify ใหม่ทุกครั้งที่พิมพ์ค้นหา
@@ -899,6 +903,7 @@ export function DraftAssistant() {
               <TeamMeters
                 analysis={analysis}
                 enemy={enemyAnalysis.filledSlots >= SKEW_MIN_HEROES ? enemyAnalysis : undefined}
+                winProbability={winProbability}
               />
             </div>
 
