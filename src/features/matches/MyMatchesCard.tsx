@@ -58,7 +58,7 @@ export function MyMatchesCard() {
             <ClipboardList className="h-5 w-5" strokeWidth={2} />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="font-display text-sm font-semibold leading-tight">อัปโหลดสกรีนชอตแมตช์แรกของคุณ</p>
+            <p className="font-display text-sm font-semibold leading-tight">อัปโหลดภาพหน้าจอแมตช์แรกของคุณ</p>
             <p className="mt-1 text-xs leading-relaxed text-text-muted">
               ระบบอ่านตัวเลขจากหน้าสรุปผลให้ แล้วสรุปสถิติและข้อสังเกตจากแมตช์ที่คุณบันทึก
             </p>
