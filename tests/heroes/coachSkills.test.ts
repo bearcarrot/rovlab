@@ -13,7 +13,7 @@ test("maps base skill slots and passive to player-facing labels", () => {
 test("marks extra forms as variants of their original slot", () => {
   assert.equal(coachSkillSlotLabel("1-ex"), "สกิล 1 (ร่างเสริม)");
   assert.equal(coachSkillSlotLabel("2-ex2"), "สกิล 2 (ร่างเสริม)");
-  assert.equal(coachSkillSlotLabel("passive-ex"), null);
+  assert.equal(coachSkillSlotLabel("passive-ex"), "สกิลติดตัว (ร่างเสริม)");
 });
 
 test("does not guess unknown slots and keeps names even when slot is unknown", () => {
