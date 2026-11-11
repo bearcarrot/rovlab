@@ -48,11 +48,18 @@ export function GlobalRestrictionPanel({
         <h3 className="font-display text-sm font-semibold">Global Ban — ทีมคุณ</h3>
         <p className="text-xs text-text-faint">ฮีโร่เหล่านี้ถูกใช้โดยทีมคุณในเกมก่อนหน้า จึงไม่สามารถเลือกซ้ำได้</p>
       </div>
-      {hasHeroes(mine) ? (
-        <GameRows rows={mine} />
-      ) : (
-        <p className="text-xs text-text-faint">ทีมคุณยังไม่มีฮีโร่ที่ถูกห้ามซ้ำ</p>
-      )}
+      <details className="text-xs text-text-muted" open>
+        <summary className="cursor-pointer">
+          ทีมคุณ ({mine.reduce((n, r) => n + r.heroes.length, 0)}) — ฮีโร่ที่ทีมคุณเลือกซ้ำไม่ได้
+        </summary>
+        <div className="mt-2">
+          {hasHeroes(mine) ? (
+            <GameRows rows={mine} />
+          ) : (
+            <p className="text-xs text-text-faint">ทีมคุณยังไม่มีฮีโร่ที่ถูกห้ามซ้ำ</p>
+          )}
+        </div>
+      </details>
       {hasHeroes(enemy) && (
         <details className="text-xs text-text-muted">
           <summary className="cursor-pointer">
