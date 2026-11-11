@@ -190,7 +190,7 @@ export function AdminImportBalance() {
     // ผลทั้งหมดแจ้งด้วย toast (ไม่มีการ์ดผลลัพธ์ inline ซ้ำ)
     const r = data as { saved: number; unmatched: { id: number; name: string }[] };
     toast.success(`นำเข้ารายการปรับสมดุลแล้ว ${r.saved} รายการ`);
-    if (r.unmatched.length > 0) toast.error(`ข้ามที่ไม่มีในฐานข้อมูล: ${r.unmatched.map((u) => u.name).join(", ")}`);
+    if (r.unmatched.length > 0) toast.error(`ข้ามรายการที่ไม่พบในฐานข้อมูล: ${r.unmatched.map((u) => u.name).join(", ")}`);
     void loadSaved();
   }
 
@@ -292,7 +292,7 @@ export function AdminImportBalance() {
 
       <section className={card}>
         <h2 className="font-display text-base font-semibold">รายการที่บันทึกไว้ ({saved.length})</h2>
-        <p className="text-xs text-text-muted">แก้ประเภท (บัฟ/เนิฟ/ปรับสมดุล/รีเวิร์ก) หรือลบได้ที่นี่ ไอคอนบนการ์ดฮีโร่แสดงเฉพาะการปรับที่ไม่เกิน 60 วัน</p>
+        <p className="text-xs text-text-muted">เปลี่ยนประเภท (บัฟ/เนิฟ/ปรับสมดุล/รีเวิร์ก) หรือลบรายการได้ที่นี่ ไอคอนบนการ์ดฮีโร่แสดงเฉพาะการปรับที่ไม่เกิน 60 วัน</p>
         {saved.length === 0 && <p className="text-sm text-text-muted">ยังไม่มีรายการ</p>}
         <ul className="space-y-2">
           {saved.map((s) => (
