@@ -1,4 +1,5 @@
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { isCacheBypassed } from "@/lib/ttlCache";
 import type { Announcement, Status } from "@/features/announcements/types";
 import { ERROR_TH, type SaveInput } from "@/features/announcements/form";
 import { checkImageFile, objectNameFromUrl } from "@/features/announcements/upload";
@@ -32,26 +33,66 @@ function ensureConfigured(): void {
 
 // ---------------- public ----------------
 
-// RLS returns only published rows inside their schedule window; the caller sorts/filters further (visibility.ts).
-export async function fetchActiveAnnouncements(): Promise<Announcement[]> {
+type PublicAnnouncementSnapshot = {
+  items: Announcement[];
+  schedule: { serverNow: string; nextChange: string | null };
+};
+
+let publicSnapshotRequest: Promise<PublicAnnouncementSnapshot> | null = null;
+
+async function fetchPublicSnapshotDirect(): Promise<PublicAnnouncementSnapshot> {
   ensureConfigured();
-  const { data, error } = await supabase
-    .from("announcements")
-    .select(ANNOUNCEMENT_COLUMNS)
-    .order("created_at", { ascending: false })
-    .limit(50);
-  if (error) throw toError(error, "โหลดประกาศไม่สำเร็จ");
-  return (data ?? []) as unknown as Announcement[];
+  const [itemsResult, scheduleResult] = await Promise.all([
+    supabase.from("announcements").select(ANNOUNCEMENT_COLUMNS).order("created_at", { ascending: false }).limit(50),
+    supabase.rpc("get_announcement_schedule"),
+  ]);
+  if (itemsResult.error) throw toError(itemsResult.error, "โหลดประกาศไม่สำเร็จ");
+  if (scheduleResult.error) throw toError(scheduleResult.error, "โหลดเวลาประกาศไม่สำเร็จ");
+  const row = (Array.isArray(scheduleResult.data) ? scheduleResult.data[0] : scheduleResult.data) as
+    | { server_now?: string; next_change?: string | null }
+    | null
+    | undefined;
+  if (!row || typeof row.server_now !== "string") throw new Error("invalid schedule response");
+  return {
+    items: (itemsResult.data ?? []) as unknown as Announcement[],
+    schedule: { serverNow: row.server_now, nextChange: row.next_change ?? null },
+  };
+}
+
+// Public snapshot uses the existing Vercel Supabase proxy. Admins/dev bypass shared caching.
+function fetchPublicSnapshot(): Promise<PublicAnnouncementSnapshot> {
+  if (!import.meta.env.PROD || isCacheBypassed()) return fetchPublicSnapshotDirect();
+  if (publicSnapshotRequest) return publicSnapshotRequest;
+
+  const request = fetch("/api/sb?t=announcement_snapshot", {
+    method: "GET",
+    headers: { Accept: "application/json" },
+  }).then(async (response) => {
+    if (!response.ok || !(response.headers.get("content-type") ?? "").includes("json")) {
+      throw new Error("announcement proxy unavailable");
+    }
+    const payload = (await response.json()) as PublicAnnouncementSnapshot;
+    if (!Array.isArray(payload.items) || typeof payload.schedule?.serverNow !== "string") {
+      throw new Error("invalid announcement proxy response");
+    }
+    return payload;
+  }).catch(() => fetchPublicSnapshotDirect());
+
+  publicSnapshotRequest = request;
+  const clear = () => {
+    if (publicSnapshotRequest === request) publicSnapshotRequest = null;
+  };
+  void request.then(clear, clear);
+  return request;
+}
+
+export async function fetchActiveAnnouncements(): Promise<Announcement[]> {
+  return (await fetchPublicSnapshot()).items;
 }
 
 // Server clock + next instant at which the public set changes (timestamps only, no content).
 export async function fetchSchedule(): Promise<{ serverNow: string; nextChange: string | null }> {
-  ensureConfigured();
-  const { data, error } = await supabase.rpc("get_announcement_schedule");
-  if (error) throw toError(error, "โหลดเวลาประกาศไม่สำเร็จ");
-  const row = (Array.isArray(data) ? data[0] : data) as { server_now?: string; next_change?: string | null } | null | undefined;
-  if (!row || typeof row.server_now !== "string") throw new Error("invalid schedule response");
-  return { serverNow: row.server_now, nextChange: row.next_change ?? null };
+  return (await fetchPublicSnapshot()).schedule;
 }
 
 // Signed-in users only (RLS: own rows).
