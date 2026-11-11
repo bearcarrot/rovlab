@@ -2,7 +2,7 @@ type DraftWinProbabilityProps = { mine: number; enemy: number };
 
 export function DraftWinProbability({ mine, enemy }: DraftWinProbabilityProps) {
   return (
-    <div className="rounded-lg border border-border bg-bg-raised/60 p-3">
+    <div className="space-y-2">
       <div className="mb-2 flex items-center justify-between gap-2">
         <p className="text-sm font-semibold text-text">โอกาสชนะโดยประมาณ</p>
         <span className="text-[10px] text-text-faint">Draft Estimate</span>
