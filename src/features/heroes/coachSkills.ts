@@ -1,0 +1,27 @@
+import type { HeroAbility } from "@/types/hero";
+
+/**
+ * hero_abilities.slot stores the game's skill index:
+ * passive, 1-4; repeated forms use -ex / -ex2 suffixes for the same index.
+ * Unknown values deliberately remain unmapped rather than guessed.
+ */
+export function coachSkillSlotLabel(slot: string): string | null {
+  const value = slot.trim().toLowerCase();
+  if (value === "passive") return "สกิลติดตัว";
+  const match = value.match(/^([1-4])(-ex\\d*)?$/);
+  if (!match) return null;
+  return `สกิล ${match[1]}${match[2] ? " (ร่างเสริม)" : ""}`;
+}
+
+/** Compact, explicit skill facts shared by Hero Detail, Counter Pick and Matchup. */
+export function buildCoachAbilities(abilities: readonly HeroAbility[], descriptionLimit = 120) {
+  const rows = abilities
+    .filter((ability) => ability.name.trim() !== "")
+    .map((ability) => ({
+      slot: ability.slot || null,
+      slotLabel: coachSkillSlotLabel(ability.slot),
+      name: ability.name,
+      description: (ability.description ?? "").replace(/\\s+/g, " ").trim().slice(0, descriptionLimit),
+    }));
+  return { skillsAvailable: rows.length > 0, abilities: rows };
+}
