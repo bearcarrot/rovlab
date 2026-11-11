@@ -6,25 +6,22 @@ import { createSeries, isGlobalRuleActive, type DraftSeries } from "../../src/fe
 // Run: node --experimental-strip-types --test tests/draft/aiPlan.test.ts
 const future = (s: DraftSeries, game: number) => countFutureRestricted((g) => isGlobalRuleActive(s, g), game, s.games.length);
 
-test("futureRestricted follows isGlobalRuleActive: single / bo3 / Global BP off", () => {
+test("futureRestricted follows the single Global BP switch and excludes each final game", () => {
   assert.equal(future(createSeries("single"), 1), 0);
-  const bo3 = createSeries("bo3");
-  assert.equal(future(bo3, 1), 2);
-  assert.equal(future(bo3, 2), 1);
-  assert.equal(future(bo3, 3), 0);
-  assert.equal(future(createSeries("bo5", { globalBanPick: false }), 1), 0);
-});
 
-test("Game 7: normal resets the pool, global restricts, ultimate has no behaviour (same as normal)", () => {
-  const normal = createSeries("bo7", { game7Rule: "normal" });
-  const global = createSeries("bo7", { game7Rule: "global" });
-  const ultimate = createSeries("bo7", { game7Rule: "ultimate" });
-  assert.equal(future(normal, 1), 5); // games 2..6
-  assert.equal(future(normal, 6), 0); // game 7 is unrestricted
-  assert.equal(future(global, 1), 6); // games 2..7
-  assert.equal(future(global, 6), 1);
-  assert.equal(future(ultimate, 1), 5);
-  assert.equal(future(ultimate, 6), 0);
+  const bo3 = createSeries("bo3");
+  assert.equal(future(bo3, 1), 1); // game 2 only; game 3 resets
+  assert.equal(future(bo3, 2), 0);
+
+  const bo5 = createSeries("bo5");
+  assert.equal(future(bo5, 1), 3); // games 2..4; game 5 resets
+  assert.equal(future(bo5, 4), 0);
+
+  const bo7 = createSeries("bo7", { game7Rule: "global" });
+  assert.equal(future(bo7, 1), 5); // games 2..6; game 7 resets even if legacy setting says global
+  assert.equal(future(bo7, 6), 0);
+
+  assert.equal(future(createSeries("bo5", { globalBanPick: false }), 1), 0);
 });
 
 test("Pro never shrinks by sample size; All / Commander+ use the floor", () => {

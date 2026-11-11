@@ -50,10 +50,10 @@ export function getGame(series: DraftSeries, gameNumber: number): DraftGame | un
   return series.games.find((g) => g.gameNumber === gameNumber);
 }
 
-/** Whether global restriction is in force for this game (Game 1, single, GBP off, BO7 game 7 normal => false). */
+/** Global BP applies between games, but the final game of every series resets hero restrictions. */
 export function isGlobalRuleActive(series: DraftSeries, gameNumber: number): boolean {
   if (!series.globalBanPick || series.format === "single" || gameNumber <= 1) return false;
-  if (series.format === "bo7" && gameNumber === 7 && series.game7Rule !== "global") return false;
+  if (gameNumber >= GAME_COUNT[series.format]) return false;
   return true;
 }
 
