@@ -27,7 +27,7 @@ export function communityError(e: unknown, fallback: string): string {
   if (err?.details && KNOWN_CODES.has(err.details) && err.message) return err.message;
   if (err?.message?.includes("comment_rate_limited")) return "ส่งถี่เกินไป รอสักครู่แล้วลองใหม่";
   if (err?.code === "23505") return "ทำรายการนี้ไปแล้ว";
-  if (err?.code === "42501") return "ไม่มีสิทธิ์ทำรายการนี้ (ต้องล็อกอิน)";
+  if (err?.code === "42501") return "ไม่มีสิทธิ์ทำรายการนี้ (กรุณาเข้าสู่ระบบ)";
   return fallback;
 }
 
