@@ -7,10 +7,10 @@ import type { HeroAbility } from "@/types/hero";
  */
 export function coachSkillSlotLabel(slot: string): string | null {
   const value = slot.trim().toLowerCase();
-  if (value === "passive") return "สกิลติดตัว";
-  const match = value.match(/^([1-4])(-ex\\d*)?$/);
+  const match = value.match(/^(passive|[1-4])(-ex\d*)?$/);
   if (!match) return null;
-  return `สกิล ${match[1]}${match[2] ? " (ร่างเสริม)" : ""}`;
+  const label = match[1] === "passive" ? "สกิลติดตัว" : \`สกิล \${match[1]}\`;
+  return \`\${label}\${match[2] ? " (ร่างเสริม)" : ""}\`;
 }
 
 /** Compact, explicit skill facts shared by Hero Detail, Counter Pick and Matchup. */
@@ -21,7 +21,7 @@ export function buildCoachAbilities(abilities: readonly HeroAbility[], descripti
       slot: ability.slot || null,
       slotLabel: coachSkillSlotLabel(ability.slot),
       name: ability.name,
-      description: (ability.description ?? "").replace(/\\s+/g, " ").trim().slice(0, descriptionLimit),
+      description: (ability.description ?? "").replace(/\s+/g, " ").trim().slice(0, descriptionLimit),
     }));
   return { skillsAvailable: rows.length > 0, abilities: rows };
 }
