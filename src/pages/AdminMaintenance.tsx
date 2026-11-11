@@ -160,7 +160,7 @@ function Panel({ data, onChanged, onRefresh }: { data: FetchResult; onChanged: (
       <div className="flex items-center justify-between gap-2">
         <div>
           <h1 className="font-display text-xl font-semibold">บำรุงรักษา</h1>
-          <p className="mt-1 text-xs text-text-faint">ปิดเว็บทั้งหมดตามช่วงเวลา · เวลาไทย (UTC+7) · ช่วง [เริ่ม, สิ้นสุด)</p>
+          <p className="mt-1 text-xs text-text-faint">กำหนดช่วงเวลาปิดเว็บไซต์ · เวลาไทย (UTC+7)</p>
         </div>
         <Button
           size="icon"
@@ -187,10 +187,10 @@ function Panel({ data, onChanged, onRefresh }: { data: FetchResult; onChanged: (
         </label>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <Field id={`${uid}-start`} label="เริ่ม · เวลาไทย (UTC+7)" hint="เริ่มปิดเว็บ ณ นาทีนี้พอดี" error={err("startLocal")}>
+          <Field id={`${uid}-start`} label="เริ่ม · เวลาไทย (UTC+7)" hint="เว็บไซต์จะเริ่มปิดตั้งแต่เวลานี้" error={err("startLocal")}>
             <Input id={`${uid}-start`} type="datetime-local" value={v.startLocal} onChange={(e) => set("startLocal", e.target.value)} className={INPUT} />
           </Field>
-          <Field id={`${uid}-end`} label="สิ้นสุด · เวลาไทย (UTC+7)" hint="เว็บกลับมาเปิดตั้งแต่นาทีนี้พอดี" error={err("endLocal")}>
+          <Field id={`${uid}-end`} label="สิ้นสุด · เวลาไทย (UTC+7)" hint="เว็บไซต์จะกลับมาเปิดตั้งแต่เวลานี้" error={err("endLocal")}>
             <Input id={`${uid}-end`} type="datetime-local" value={v.endLocal} onChange={(e) => set("endLocal", e.target.value)} className={INPUT} />
           </Field>
         </div>
@@ -246,9 +246,9 @@ function Panel({ data, onChanged, onRefresh }: { data: FetchResult; onChanged: (
         title={pending?.kind === "disable" ? "ปิดกำหนดการปิดปรับปรุง?" : "บันทึกและเปิดกำหนดการ?"}
         description={
           pending?.kind === "disable"
-            ? "เว็บจะกลับมาเปิดตามปกติทันที (เวลาและข้อความที่ตั้งไว้ยังอยู่ เปิดใหม่ได้ภายหลัง)"
+            ? "เว็บไซต์จะกลับมาเปิดตามปกติทันที โดยยังเก็บเวลาและข้อความที่ตั้งค่าไว้"
             : pending?.kind === "save"
-              ? `ผู้เข้าชมทุกคนที่ไม่ใช่แอดมินจะเห็นหน้าปรับปรุงระบบตั้งแต่ ${fmt(pending.input.startsAt)} ถึงก่อน ${fmt(pending.input.endsAt)} (เวลาไทย)`
+              ? `ผู้เข้าชมทั่วไปจะเห็นหน้าปรับปรุงระบบตั้งแต่ ${fmt(pending.input.startsAt)} ถึงก่อน ${fmt(pending.input.endsAt)} (เวลาไทย)`
               : ""
         }
         confirmLabel={pending?.kind === "disable" ? "ปิดกำหนดการ" : "บันทึกและเปิด"}
