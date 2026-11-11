@@ -32,7 +32,7 @@ function DamageBar({ a, tag }: { a: TeamAnalysis; tag?: string }) {
 export function TeamMeters({ analysis, enemy, winProbability }: { analysis: TeamAnalysis; enemy?: TeamAnalysis; winProbability?: number | null }) {
   const phaseHeroes = analysis.phaseHeroes ?? 0;
   return (
-    <div className="space-y-3">
+    <div className="space-y-3">\n      {winProbability !== null && winProbability !== undefined && enemy && (\n        <DraftWinProbability mine={winProbability} enemy={100 - winProbability} />\n      )}
       <div>
         <div className="mb-1 flex justify-between text-xs text-text-muted">
           <span>ดาเมจกายภาพ</span>
