@@ -32,7 +32,7 @@ export function VerifyEmailNotice() {
         <span>กรุณายืนยันอีเมลก่อนจึงจะแสดงความคิดเห็นหรือใช้ฟีเจอร์ชุมชนได้</span>
       </p>
       <button type="button" onClick={resend} disabled={busy || cooldown.remaining > 0} className={outlineBtnCls}>
-        {cooldown.remaining > 0 ? `ส่งอีกครั้งได้ใน ${cooldown.remaining} วินาที` : "Resend verification email"}
+        {cooldown.remaining > 0 ? `ส่งอีกครั้งได้ใน ${cooldown.remaining} วินาที` : "ส่งอีเมลยืนยันอีกครั้ง"}
       </button>
     </div>
   );
