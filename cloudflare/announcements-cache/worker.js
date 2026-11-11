@@ -78,7 +78,7 @@ export default {
         items,
         schedule: { serverNow: schedule.server_now, nextChange: schedule.next_change ?? null },
       }, {
-        "cache-control": `public, max-age=0, s-maxage=${ttl}`,
+        "cache-control": `public, max-age=${ttl}`,
         "x-rovlab-cache": "MISS",
       });
 
