@@ -17,7 +17,11 @@ function teamStrength(team: HeroSummary[]): number {
 }
 
 /** Indicative heuristic from already-loaded stats and relations; not a validated match win rate. */
-export function estimateDraftWinProbability(myTeam: Team, enemyTeam: Team, relations: DraftRelations): number | null {
+export function estimateDraftWinProbability(
+  myTeam: Team,
+  enemyTeam: Team,
+  relations: DraftRelations = { counters: [], synergies: [] }
+): number | null {
   if (myTeam.length !== 5 || enemyTeam.length !== 5 || myTeam.some((h) => !h) || enemyTeam.some((h) => !h)) return null;
   const mine = myTeam as HeroSummary[];
   const enemies = enemyTeam as HeroSummary[];
