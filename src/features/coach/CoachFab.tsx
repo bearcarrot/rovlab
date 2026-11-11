@@ -17,7 +17,7 @@ type Msg = { id: number; role: "user" | "coach" | "error"; text: string; q?: Qui
 function Mascot({ className }: { className?: string }) {
   return (
     <img
-      src="/Coach AI.webp"
+      src="/CoachAi.webp"
       alt=""
       aria-hidden
       width={64}
