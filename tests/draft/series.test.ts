@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   createSeries, setPickAt, addBan, resetGame, resetSeries, getGlobalRestrictedHeroes,
   getAvailableHeroes, findRestrictionConflicts, parseSeries, changeFormat, droppedGameCount, legacyTeams, MAX_BANS,
+  isGlobalRuleActive,
   type DraftSeries, type TeamKey,
 } from "../../src/features/draft/series.ts";
 import { timeAgo, copyName } from "../../src/features/community/format.ts";
@@ -70,12 +71,24 @@ test("single / GBP off: no global history", () => {
   assert.equal(avail(off, 2, "mine").has("A"), true);
 });
 
-test("bo7 game 7 rule is configurable, not hard-coded", () => {
-  const base = createSeries("bo7", { game7Rule: "normal" });
-  const s = pickAll(base, 1, "mine", ["A"]);
-  assert.equal(avail(s, 6, "mine").has("A"), false);
-  assert.equal(avail(s, 7, "mine").has("A"), true); // normal => pool resets
-  assert.equal(avail({ ...s, game7Rule: "global" }, 7, "mine").has("A"), false);
+test("final game resets Global BP restrictions in BO3, BO5 and BO7", () => {
+  for (const [format, finalGame] of [["bo3", 3], ["bo5", 5], ["bo7", 7]] as const) {
+    let s = createSeries(format, { globalBanPick: true, game7Rule: "global" });
+    s = pickAll(s, 1, "mine", ["A"]);
+    assert.equal(isGlobalRuleActive(s, 2), true);
+    assert.equal(avail(s, 2, "mine").has("A"), false);
+    assert.equal(isGlobalRuleActive(s, finalGame), false);
+    assert.equal(avail(s, finalGame, "mine").has("A"), true);
+    assert.equal(getGlobalRestrictedHeroes({ series: s, gameNumber: finalGame, team: "mine" }).size, 0);
+  }
+});
+
+test("Global BP switch controls every non-final game; final game always resets", () => {
+  const s = pickAll(createSeries("bo7", { globalBanPick: false, game7Rule: "global" }), 1, "mine", ["A"]);
+  assert.equal(isGlobalRuleActive(s, 2), false);
+  assert.equal(avail(s, 2, "mine").has("A"), true);
+  assert.equal(avail({ ...s, globalBanPick: true }, 6, "mine").has("A"), false);
+  assert.equal(avail({ ...s, globalBanPick: true }, 7, "mine").has("A"), true);
 });
 
 test("editing an earlier game surfaces conflicts instead of deleting data", () => {
