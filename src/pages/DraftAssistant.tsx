@@ -14,6 +14,7 @@ import { ErrorState } from "@/components/layout/ErrorState";
 import { useCoachQuickChats, type QuickChat } from "@/features/coach/CoachChatContext";
 import { TeamSlots } from "@/features/draft/TeamSlots";
 import { TeamMeters } from "@/features/draft/TeamMeters";
+import { estimateDraftWinProbability } from "@/features/draft/estimateDraftWinProbability";
 import { TeamGaps } from "@/features/draft/TeamGaps";
 import { RecommendedPickCard } from "@/features/draft/RecommendedPickCard";
 import { HeroPickButton } from "@/features/draft/HeroPickButton";
@@ -523,7 +524,7 @@ export function DraftAssistant() {
     });
   }
 
-  const teamFull = analysis.filledSlots === 5;
+  const teamFull = analysis.filledSlots === 5;\n  const winProbability = useMemo(\n    () => estimateDraftWinProbability(myTeam, enemyTeam, relations),\n    [myTeam, enemyTeam, relations]\n  );
 
   // FAB Coach Ai: "ประเมินดราฟต์" (คำตอบถูกส่งไปใส่ในรูปแชร์ด้วย) + "ถามเรื่อง ..." ของฮีโร่ที่ระบบแนะนำ (เดิมเป็นปุ่มบนการ์ดแต่ละใบ)
   // memo ไว้เพื่อไม่ต้องสร้าง context/stringify ใหม่ทุกครั้งที่พิมพ์ค้นหา
