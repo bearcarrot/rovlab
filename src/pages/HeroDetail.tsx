@@ -27,6 +27,7 @@ import { HeroVideos } from "@/features/heroes/HeroVideos";
 import { HeroCombos } from "@/features/combo/HeroCombos";
 import { useHeroBuilds, type HeroBuildsState } from "@/features/heroes/useHeroBuilds";
 import { buildForCoach, noBuildForCoach } from "@/features/heroes/buildCoachContext";
+import { buildCoachAbilities } from "@/features/heroes/coachSkills";
 
 const DIFFICULTY_LABEL: Record<string, string> = { easy: "ง่าย", medium: "ปานกลาง", hard: "ยาก" };
 
@@ -49,7 +50,7 @@ function buildHeroQuickChats(h: HeroFull, roleLabel: string, laneLabel: string, 
       : null,
     strengths: h.strengths,
     weaknesses: h.weaknesses,
-    abilities: h.abilities.map((a) => ({ slot: a.slot, name: a.name, description: a.description })),
+    ...buildCoachAbilities(h.abilities),
   };
   const chats: QuickChat[] = [
     {
@@ -92,7 +93,7 @@ function buildHeroQuickChats(h: HeroFull, roleLabel: string, laneLabel: string, 
       hero: h.nameTh,
       roles: roleLabel,
       lane: laneLabel,
-      abilities: h.abilities.map((a) => ({ slot: a.slot, name: a.name })),
+      ...buildCoachAbilities(h.abilities, 0),
     };
     const buildContext = builds.selected
       ? buildForCoach(builds.selected, builds.data.items, builds.data.latestPatch, base)
