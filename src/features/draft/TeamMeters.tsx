@@ -1,4 +1,5 @@
 import { Progress } from "@/components/ui/progress";
+import { DraftWinProbability } from "./DraftWinProbability";
 import type { TeamAnalysis } from "./analyzeTeam";
 
 const MAX = 10; // heuristic ceiling per dimension, for bar scaling only
@@ -28,7 +29,7 @@ function DamageBar({ a, tag }: { a: TeamAnalysis; tag?: string }) {
 }
 
 // enemy = ผลวิเคราะห์ทีมศัตรู (ส่งมาเมื่อเลือกศัตรูมากพอแล้วเท่านั้น); ไม่ส่ง = แสดงเฉพาะทีมเรา
-export function TeamMeters({ analysis, enemy }: { analysis: TeamAnalysis; enemy?: TeamAnalysis }) {
+export function TeamMeters({ analysis, enemy, winProbability }: { analysis: TeamAnalysis; enemy?: TeamAnalysis; winProbability?: number | null }) {
   const phaseHeroes = analysis.phaseHeroes ?? 0;
   return (
     <div className="space-y-3">
