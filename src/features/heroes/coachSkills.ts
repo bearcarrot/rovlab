@@ -9,8 +9,8 @@ export function coachSkillSlotLabel(slot: string): string | null {
   const value = slot.trim().toLowerCase();
   const match = value.match(/^(passive|[1-4])(-ex\d*)?$/);
   if (!match) return null;
-  const label = match[1] === "passive" ? "สกิลติดตัว" : \`สกิล \${match[1]}\`;
-  return \`\${label}\${match[2] ? " (ร่างเสริม)" : ""}\`;
+  const label = match[1] === "passive" ? "สกิลติดตัว" : "สกิล " + match[1];
+  return label + (match[2] ? " (ร่างเสริม)" : "");
 }
 
 /** Compact, explicit skill facts shared by Hero Detail, Counter Pick and Matchup. */
