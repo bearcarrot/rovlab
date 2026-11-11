@@ -155,7 +155,7 @@ test("S8 listeners and timer live only while subscribed (ref-counted); last unsu
   assert.equal(e.timers.size, 0);
 });
 test("S9 becoming visible again: re-filters immediately and refetches only when stale or a boundary passed", async () => {
-  const e = setup([row("R", { starts_at: iso(START + 10 * 60_000) })]);
+  const e = setup([row("R", { starts_at: iso(START + 30 * 60_000) })]);
   e.store.subscribe(() => {});
   await flush();
   const base = e.ctl.itemsCalls;
@@ -168,7 +168,7 @@ test("S9 becoming visible again: re-filters immediately and refetches only when 
   e.reg.visibleCb!();
   await flush();
   assert.equal(e.ctl.itemsCalls, base + 1);
-  e.setDevice(START + 10 * 60_000 + 1); // background timer was throttled: boundary passed without firing
+  e.setDevice(START + 30 * 60_000 + 1); // background timer was throttled: boundary passed without firing
   e.reg.visibleCb!();
   await flush();
   assert.equal(e.ctl.itemsCalls, base + 2);
