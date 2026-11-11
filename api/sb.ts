@@ -1,17 +1,10 @@
-// Read-through CDN cache for public, read-only Supabase tables (GET /api/sb?t=<table>&q=<PostgREST query string>).
-//
-// Why: the hero list, stats, tier lists, draft relations and balance changes are identical for every anonymous visitor but were
-// fetched from Supabase by each one (about 80% of the project's egress). Behind this handler Vercel's CDN keeps the response for
-// `s-maxage` seconds, so Supabase only answers a cache miss instead of every visitor.
-//
-// Safety: only the tables in PROXY_TTL, GET only, and the public anon key only (RLS decides what is visible, same as a direct
-// request from the browser). The client (src/lib/restProxy.ts + supabase.ts) uses it for logged-out visitors only and falls back
-// to a direct Supabase request if this handler is missing or fails. Admins/logged-in users never come through here.
+// Read-through CDN cache for public, read-only Supabase data.
+// Ordinary table reads use /api/sb?t=<table>&q=<PostgREST query string>.
+// Public announcements use /api/sb?t=announcement_snapshot, combining rows + schedule so both
+// the Vercel CDN and Cloudflare can cache one consistent public response.
 
 export const config = { runtime: "edge" };
 
-// table -> [s-maxage, stale-while-revalidate] in seconds. Keep the table names in step with PROXY_TABLES in src/lib/restProxy.ts
-// (tests/lib/restProxy.test.ts checks they match).
 export const PROXY_TTL: Record<string, [number, number]> = {
   heroes: [1800, 86400],
   hero_stats: [1800, 86400],
@@ -25,7 +18,10 @@ export const PROXY_TTL: Record<string, [number, number]> = {
 };
 
 const MAX_QUERY = 2000;
-const BAD_QUERY = /[\u0000-\u001f\u007f#]/; // control characters / fragments never belong in a PostgREST query
+const BAD_QUERY = /[\u0000-\u001f\u007f#]/;
+const ANNOUNCEMENT_COLUMNS =
+  "id,title,content,media_type,media_url,link_url,link_label,status,priority,is_dismissible,starts_at,ends_at,created_at,updated_at";
+const ANNOUNCEMENT_TTL_SECONDS = 60;
 
 type Env = Record<string, string | undefined>;
 const readEnv = (): Env => (globalThis as { process?: { env?: Env } }).process?.env ?? {};
@@ -33,33 +29,84 @@ const readEnv = (): Env => (globalThis as { process?: { env?: Env } }).process?.
 const plain = (status: number, body: string, extra: Record<string, string> = {}) =>
   new Response(body, { status, headers: { "cache-control": "no-store", "content-type": "text/plain; charset=utf-8", ...extra } });
 
+function supabaseHeaders(key: string): Record<string, string> {
+  const headers: Record<string, string> = { apikey: key, Accept: "application/json" };
+  if (!key.startsWith("sb_")) headers.Authorization = `Bearer ${key}`;
+  return headers;
+}
+
+async function announcementSnapshot(base: string, key: string): Promise<Response> {
+  const headers = supabaseHeaders(key);
+  const ctrl = new AbortController();
+  const startedAt = Date.now();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const [itemsResponse, scheduleResponse] = await Promise.all([
+      fetch(`${base}/rest/v1/announcements?select=${encodeURIComponent(ANNOUNCEMENT_COLUMNS)}&order=created_at.desc&limit=50`, { headers, signal: ctrl.signal }),
+      fetch(`${base}/rest/v1/rpc/get_announcement_schedule`, {
+        method: "POST", headers: { ...headers, "content-type": "application/json" }, body: "{}", signal: ctrl.signal,
+      }),
+    ]);
+    if (!itemsResponse.ok || !scheduleResponse.ok) return plain(502, "Announcement source unavailable");
+
+    const [items, scheduleData] = await Promise.all([itemsResponse.json(), scheduleResponse.json()]);
+    const schedule = Array.isArray(scheduleData) ? scheduleData[0] : scheduleData;
+    if (!Array.isArray(items) || !schedule || typeof schedule.server_now !== "string") {
+      return plain(502, "Invalid announcement response");
+    }
+    const serverNow = Date.parse(schedule.server_now);
+    const nextChange = schedule.next_change == null ? null : Date.parse(schedule.next_change);
+    if (!Number.isFinite(serverNow) || (nextChange !== null && !Number.isFinite(nextChange))) {
+      return plain(502, "Invalid announcement schedule");
+    }
+
+    const boundaryTtl = nextChange === null
+      ? ANNOUNCEMENT_TTL_SECONDS
+      : Math.floor((nextChange - serverNow - (Date.now() - startedAt)) / 1000) - 1;
+    const ttl = Math.max(0, Math.min(ANNOUNCEMENT_TTL_SECONDS, boundaryTtl));
+    return new Response(JSON.stringify({
+      items,
+      schedule: { serverNow: schedule.server_now, nextChange: schedule.next_change ?? null },
+    }), {
+      status: 200,
+      headers: {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": `public, max-age=0, s-maxage=${ttl}, stale-while-revalidate=0`,
+      },
+    });
+  } catch {
+    return plain(502, "Announcement source unavailable");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export default async function handler(request: Request): Promise<Response> {
   if (request.method !== "GET") return plain(405, "Method not allowed", { allow: "GET" });
   const url = new URL(request.url);
   const table = url.searchParams.get("t") ?? "";
   const query = url.searchParams.get("q") ?? "";
+  const env = readEnv();
+  const baseValue = env.VITE_SUPABASE_URL || env.SUPABASE_URL;
+  const key = env.VITE_SUPABASE_ANON_KEY || env.SUPABASE_ANON_KEY;
+  if (!baseValue || !key) return plain(503, "Not configured");
+  const base = baseValue.replace(/\/+$/, "");
+
+  if (table === "announcement_snapshot") {
+    if (query) return plain(400, "Unexpected query");
+    return announcementSnapshot(base, key);
+  }
+
   if (!Object.prototype.hasOwnProperty.call(PROXY_TTL, table)) return plain(403, "Table not allowed");
   if (!query || query.length > MAX_QUERY || BAD_QUERY.test(query)) return plain(400, "Bad query");
-
-  const env = readEnv();
-  const base = env.VITE_SUPABASE_URL || env.SUPABASE_URL;
-  const key = env.VITE_SUPABASE_ANON_KEY || env.SUPABASE_ANON_KEY;
-  if (!base || !key) return plain(503, "Not configured");
-
-  const headers: Record<string, string> = { apikey: key, Accept: "application/json" };
-  // New-style publishable keys are not JWTs and must not be sent as a bearer token.
-  if (!key.startsWith("sb_")) headers.Authorization = `Bearer ${key}`;
 
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 8000);
   try {
-    const upstream = await fetch(`${base.replace(/\/+$/, "")}/rest/v1/${table}?${query}`, { headers, signal: ctrl.signal });
+    const upstream = await fetch(`${base}/rest/v1/${table}?${query}`, { headers: supabaseHeaders(key), signal: ctrl.signal });
     const body = await upstream.text();
     const type = upstream.headers.get("content-type") ?? "application/json";
-    if (!upstream.ok) {
-      // never cache an error; the client retries the request directly against Supabase
-      return new Response(body, { status: upstream.status, headers: { "cache-control": "no-store", "content-type": type } });
-    }
+    if (!upstream.ok) return new Response(body, { status: upstream.status, headers: { "cache-control": "no-store", "content-type": type } });
     const [maxAge, swr] = PROXY_TTL[table];
     return new Response(body, {
       status: 200,
