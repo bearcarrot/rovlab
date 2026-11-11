@@ -4,7 +4,7 @@ import { isCacheBypassed } from "@/lib/ttlCache";
 // page reload does not ask Supabase again within SITE_PERSIST_TTL_MS. Same namespace as ttlCache, so setCacheBypass(true)
 // (admins) wipes it; reads and writes are also skipped while bypassed. Never store per-user data here.
 const KEY = "rovlab:cache:v2:site:";
-export const SITE_PERSIST_TTL_MS = 5 * 60 * 1000;
+export const SITE_PERSIST_TTL_MS = 15 * 60 * 1000;
 
 export function readSiteCache<T>(name: string): T | null {
   if (isCacheBypassed()) return null;
