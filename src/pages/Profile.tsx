@@ -196,7 +196,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
         <VerifiedRankRequestCard onRankChange={setRankCode} />
         <Field
           label="ช่องทางติดต่อ"
-          hint="แสดงเฉพาะผู้ที่ล็อกอินเท่านั้น รับเฉพาะลิงก์ทางการของแอปที่เลือก และคนที่กดจะเห็นคำเตือนก่อนเปิดลิงก์"
+          hint="แสดงเฉพาะผู้ที่เข้าสู่ระบบเท่านั้น รับเฉพาะลิงก์ทางการของแอปที่เลือก และคนที่กดจะเห็นคำเตือนก่อนเปิดลิงก์"
         >
           <ContactLinksEditor value={contactLinks} onChange={setContactLinks} />
         </Field>
@@ -250,8 +250,8 @@ export function Profile() {
     return (
       <div className="space-y-4">
         <h1 className="font-display text-xl font-semibold">โปรไฟล์</h1>
-        <EmptyState icon={LogIn} title="ยังไม่ได้ล็อกอิน" description="เข้าสู่ระบบเพื่อดูและแก้ไขโปรไฟล์ของคุณ" />
-        <Link to="/login" className="block text-center text-sm text-accent">ไปหน้าล็อกอิน →</Link>
+        <EmptyState icon={LogIn} title="ยังไม่ได้เข้าสู่ระบบ" description="เข้าสู่ระบบเพื่อดูและแก้ไขโปรไฟล์ของคุณ" />
+        <Link to="/login" className="block text-center text-sm text-accent">ไปหน้าเข้าสู่ระบบ →</Link>
       </div>
     );
   }

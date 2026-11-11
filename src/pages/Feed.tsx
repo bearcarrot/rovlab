@@ -33,7 +33,7 @@ export function Feed() {
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-3">
-      <h1 className="font-display text-xl font-semibold text-text">ฟีดคนที่ติดตาม</h1>
+      <h1 className="font-display text-xl font-semibold text-text">ฟีดจากผู้เล่นที่ติดตาม</h1>
 
       {q.status === "loading" && (
         <div className="space-y-2">
@@ -52,7 +52,7 @@ export function Feed() {
       {q.status === "error" && <ErrorState message={q.message} onRetry={q.refetch} />}
 
       {q.status === "success" && (!q.data || q.data.items.length === 0) && (
-        <EmptyState icon={Rss} title="ฟีดยังว่าง" description="กดติดตามผู้ใช้จากหน้าโปรไฟล์ผู้เล่น แล้วความคิดเห็นล่าสุดของเขาจะมาแสดงที่นี่" />
+        <EmptyState icon={Rss} title="ฟีดยังว่าง" description="ติดตามผู้เล่นจากหน้าโปรไฟล์ แล้วความคิดเห็นล่าสุดของพวกเขาจะแสดงที่นี่" />
       )}
 
       {q.status === "success" && q.data && q.data.items.length > 0 && (

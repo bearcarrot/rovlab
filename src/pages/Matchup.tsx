@@ -337,7 +337,7 @@ export function Matchup() {
     <div className="space-y-5">
       <div>
         <h1 className="font-display text-xl font-semibold">Matchup</h1>
-        <p className="mt-1 text-sm text-text-muted">เทียบฮีโร่สองตัวในเลนเดียวกัน เพื่อดูจังหวะได้เปรียบ-เสียเปรียบ</p>
+        <p className="mt-1 text-sm text-text-muted">เปรียบเทียบฮีโร่สองตัวในเลนเดียวกัน เพื่อดูความได้เปรียบในแต่ละช่วงเกม</p>
       </div>
 
       {heroesQ.status === "loading" && <Skeleton className="h-48" />}

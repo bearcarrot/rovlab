@@ -23,7 +23,7 @@ const EMPTY_NOTIFICATIONS: NotificationItem[] = [];
 
 // สีป้ายประเภทใช้เฉพาะ token ของธีม (accent / rift / loss / win) ไม่ใช้สีนอกพาเลตต์
 const META: Record<NotificationType, { icon: LucideIcon; text: string; tone: string }> = {
-  mention: { icon: AtSign, text: "แท็กคุณในความคิดเห็น", tone: "bg-accent text-accent-fg" },
+  mention: { icon: AtSign, text: "กล่าวถึงคุณในความคิดเห็น", tone: "bg-accent text-accent-fg" },
   reply: { icon: MessageCircle, text: "ตอบกลับความคิดเห็นของคุณ", tone: "bg-win text-white" },
   like: { icon: ThumbsUp, text: "ถูกใจความคิดเห็นของคุณ", tone: "bg-loss text-white" },
   follow: { icon: UserPlus, text: "เริ่มติดตามคุณ", tone: "bg-rift text-white" },
@@ -184,7 +184,7 @@ export function Notifications() {
             className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-text-muted transition-colors hover:bg-bg-raised hover:text-text"
           >
             <Users className="h-4 w-4" />
-            ฟีดคนที่ติดตาม
+            ฟีดจากผู้เล่นที่ติดตาม
           </Link>
           {unreadCount > 0 && q.status === "success" && (
             <button

@@ -17,11 +17,11 @@ type Props = {
   resetKey?: string;
   /** แจ้งคำตอบล่าสุดให้หน้าแม่ (ส่ง "" เมื่อล้างคำตอบ) — ใช้กับการใส่ผล AI ในรูปแชร์ */
   onAdvice?: (text: string) => void;
-  /** ใช้รูป CoachAi แทนไอคอน Sparkles (ทดสอบเฉพาะบางหน้า) */
+  /** ใช้รูป Coach AI แทนไอคอน Sparkles (ทดสอบเฉพาะบางหน้า) */
   imageIcon?: boolean;
 };
 
-export function AskCoach({ prompt, context, label = "ถาม Coach Ai", resetKey, onAdvice, imageIcon }: Props) {
+export function AskCoach({ prompt, context, label = "ถาม Coach AI", resetKey, onAdvice, imageIcon }: Props) {
   const { user, loading } = useAuth();
   const toast = useToast();
   const [advice, setAdvice] = useState("");
@@ -53,7 +53,7 @@ export function AskCoach({ prompt, context, label = "ถาม Coach Ai", resetK
         setAsked((a) => ({ question: prompt, context, seq: (a?.seq ?? 0) + 1 }));
       }
     } catch (e) {
-      if (id === reqId.current) toast.error(e instanceof Error ? e.message : "ถาม Coach Ai ไม่สำเร็จ");
+      if (id === reqId.current) toast.error(e instanceof Error ? e.message : "ถาม Coach AI ไม่สำเร็จ");
     } finally {
       if (id === reqId.current) setBusy(false);
     }
@@ -69,7 +69,7 @@ export function AskCoach({ prompt, context, label = "ถาม Coach Ai", resetK
         ) : (
           <Sparkles className="mr-1 inline h-3.5 w-3.5" />
         )}
-        <Link to="/login" className="text-accent underline">เข้าสู่ระบบ</Link> เพื่อถาม Coach Ai
+        <Link to="/login" className="text-accent underline">เข้าสู่ระบบ</Link> เพื่อถาม Coach AI
       </p>
     );
   }

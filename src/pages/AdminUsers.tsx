@@ -46,7 +46,7 @@ const FILTERS: [UserFilter, string][] = [
 const SORTS: [UserSort, string][] = [
   ["newest", "เรียง: สมัครล่าสุด"],
   ["oldest", "เรียง: สมัครเก่าสุด"],
-  ["sign_in", "เรียง: ล็อกอินล่าสุด"],
+  ["sign_in", "เรียง: เข้าสู่ระบบล่าสุด"],
   ["reported", "เรียง: ถูกรายงานมากสุด"],
 ];
 
@@ -63,8 +63,8 @@ const AUDIT_LABEL: Record<string, string> = {
   clear_bio: "ล้างแนะนำตัว",
   clear_game_name: "ล้างชื่อในเกม",
   clear_contacts: "ล้างช่องทางติดต่อ",
-  hide_comments: "ซ่อนคอมเมนต์ทั้งหมด",
-  unhide_comments: "เลิกซ่อนคอมเมนต์",
+  hide_comments: "ซ่อนความคิดเห็นทั้งหมด",
+  unhide_comments: "เลิกซ่อนความคิดเห็น",
 };
 
 const EVENT_LABEL: Record<string, string> = {
@@ -255,7 +255,7 @@ function UserList({ onOpen }: { onOpen: (id: string) => void }) {
       <SearchField
         value={input}
         onChange={setInput}
-        placeholder="ค้นหาชื่อ / handle / อีเมล..."
+        placeholder="ค้นหาชื่อ / ชื่อผู้ใช้ / อีเมล..."
         ariaLabel="ค้นหาผู้ใช้"
         inputType="search"
         autoComplete="off"
@@ -302,8 +302,8 @@ function UserList({ onOpen }: { onOpen: (id: string) => void }) {
           }}
         >
           <option value="">Verified: ทั้งหมด</option>
-          <option value="yes">Verified แล้ว</option>
-          <option value="no">ยังไม่ Verified</option>
+          <option value="yes">มีป้าย Verified</option>
+          <option value="no">ไม่มีป้าย Verified</option>
         </Select>
         <Select
           aria-label="กรองตามสถานะบัญชี"
@@ -381,7 +381,7 @@ function UserList({ onOpen }: { onOpen: (id: string) => void }) {
                       สมัคร {fmt(u.createdAt)} · ใช้งานล่าสุด {fmt(u.lastActiveAt)}
                     </span>
                     <span className="mt-0.5 block text-[11px] text-text-faint">
-                      Draft {u.draftCount} · Tier List {u.tierListCount} · Combo {u.comboCount} · Build {u.buildCount} · คอมเมนต์ {u.commentCount}
+                      Draft {u.draftCount} · Tier List {u.tierListCount} · Combo {u.comboCount} · Build {u.buildCount} · ความคิดเห็น {u.commentCount}
                     </span>
                   </span>
                 </Button>
@@ -415,13 +415,13 @@ function moderationActions(d: AdminUserDetail): Act[] {
     d.contactLinks.length > 0 && { key: "clear_contacts", label: "ล้างช่องทางติดต่อ", ask: "ล้างช่องทางติดต่อทั้งหมดของผู้ใช้นี้?" },
     d.counts.comments - d.counts.hiddenComments > 0 && {
       key: "hide_comments",
-      label: "ซ่อนคอมเมนต์ทั้งหมด",
-      ask: "ซ่อนคอมเมนต์ทั้งหมดของผู้ใช้นี้? (เลิกซ่อนได้ภายหลัง)",
+      label: "ซ่อนความคิดเห็นทั้งหมด",
+      ask: "ซ่อนความคิดเห็นทั้งหมดของผู้ใช้นี้? (เลิกซ่อนได้ภายหลัง)",
     },
     d.counts.hiddenComments > 0 && {
       key: "unhide_comments",
-      label: "เลิกซ่อนคอมเมนต์",
-      ask: "เลิกซ่อนคอมเมนต์ที่ถูกซ่อนของผู้ใช้นี้?",
+      label: "เลิกซ่อนความคิดเห็น",
+      ask: "เลิกซ่อนความคิดเห็นที่ถูกซ่อนของผู้ใช้นี้?",
     },
   ];
   return list.filter((a): a is Act => !!a);
@@ -612,7 +612,7 @@ function StatusPanel({ d, self, busy, ask }: { d: AdminUserDetail; self: boolean
         {suspended ? "คืนสถานะบัญชี" : "ระงับบัญชี"}
       </Button>
       <p className="text-[11px] text-text-faint">
-        บัญชีที่ถูกระงับจะคอมเมนต์/แก้คอมเมนต์ เผยแพร่ Draft และ Tier List และสร้างหรือแก้ Combo / Item Build ไม่ได้ (ฐานข้อมูลบังคับ) · ไม่ได้บล็อกการล็อกอิน
+        บัญชีที่ถูกระงับจะความคิดเห็น/แก้ความคิดเห็น เผยแพร่ Draft และ Tier List และสร้างหรือแก้ Combo / Item Build ไม่ได้ (ฐานข้อมูลบังคับ) · ไม่ได้ปิดกั้นการเข้าสู่ระบบ
       </p>
     </Panel>
   );
@@ -716,9 +716,9 @@ function UserDetail({ id, onBack }: { id: string; onBack: () => void }) {
             <section className="space-y-2 rounded-card border border-border bg-bg-surface p-4">
               <dl className="space-y-2">
                 <InfoRow label="สมัครเมื่อ">{fmt(d.createdAt)}</InfoRow>
-                <InfoRow label="ช่องทางล็อกอิน">{d.authProvider ?? "—"}</InfoRow>
+                <InfoRow label="ช่องทางเข้าสู่ระบบ">{d.authProvider ?? "—"}</InfoRow>
                 <InfoRow label="ยืนยันอีเมล">{d.emailConfirmedAt ? fmt(d.emailConfirmedAt) : "ยังไม่ได้ยืนยัน"}</InfoRow>
-                <InfoRow label="ล็อกอินล่าสุด">{fmt(d.lastSignInAt)}</InfoRow>
+                <InfoRow label="เข้าสู่ระบบล่าสุด">{fmt(d.lastSignInAt)}</InfoRow>
                 <InfoRow label="ใช้งานล่าสุด">{fmt(d.lastActiveAt)}</InfoRow>
                 <InfoRow label="ชื่อในเกม">{d.gameName || "—"}</InfoRow>
                 <InfoRow label="แนะนำตัว">{d.bio ? <span className="whitespace-pre-wrap">{d.bio}</span> : "—"}</InfoRow>
@@ -750,7 +750,7 @@ function UserDetail({ id, onBack }: { id: string; onBack: () => void }) {
                   ["Tier List", `${d.counts.tierLists} (เผยแพร่ ${d.counts.publicTierLists})`],
                   ["Combo", `${d.counts.combos} (เผยแพร่ ${d.counts.publicCombos})`],
                   ["Item Build", `${d.counts.builds} (เผยแพร่ ${d.counts.publicBuilds})`],
-                  ["คอมเมนต์", `${d.counts.comments} (ซ่อน ${d.counts.hiddenComments})`],
+                  ["ความคิดเห็น", `${d.counts.comments} (ซ่อน ${d.counts.hiddenComments})`],
                   ["แมตช์ที่บันทึก", String(d.counts.matches)],
                   ["ถูกรายงาน", String(d.counts.reportsReceived)],
                   ["เนื้อหาที่ถูกซ่อน", String(hiddenContent)],
@@ -792,7 +792,7 @@ function UserDetail({ id, onBack }: { id: string; onBack: () => void }) {
                   </Button>
                 ))}
               </div>
-              {acts.length === 0 && <p className="text-xs text-text-faint">ไม่มีเนื้อหาให้จัดการ (รูป แนะนำตัว ชื่อในเกม ช่องทางติดต่อ คอมเมนต์)</p>}
+              {acts.length === 0 && <p className="text-xs text-text-faint">ไม่มีเนื้อหาให้จัดการ (รูป แนะนำตัว ชื่อในเกม ช่องทางติดต่อ ความคิดเห็น)</p>}
               <p className="text-[11px] text-text-faint">
                 ลบรูปโปรไฟล์จะล้างลิงก์รูปในโปรไฟล์เท่านั้น ไฟล์รูปใน Storage ยังอยู่ · ทุกการกระทำถูกบันทึกในประวัติ · ซ่อน/ลบ Draft, Tier List, Combo และ Item Build ทำที่แท็บ Community / Combo
               </p>
@@ -825,9 +825,9 @@ function UserDetail({ id, onBack }: { id: string; onBack: () => void }) {
             </section>
 
             <section className="space-y-2">
-              <h2 className="font-display text-base font-semibold">คอมเมนต์ล่าสุด</h2>
+              <h2 className="font-display text-base font-semibold">ความคิดเห็นล่าสุด</h2>
               {d.recentComments.length === 0 ? (
-                <p className="text-sm text-text-faint">ยังไม่มีคอมเมนต์</p>
+                <p className="text-sm text-text-faint">ยังไม่มีความคิดเห็น</p>
               ) : (
                 <ul className="divide-y divide-border rounded-card border border-border bg-bg-surface">
                   {d.recentComments.map((c) => (
@@ -856,7 +856,7 @@ function UserDetail({ id, onBack }: { id: string; onBack: () => void }) {
                     </li>
                   ))}
                 </ul>
-                <p className="text-[11px] text-text-faint">รายงานมีเฉพาะคอมเมนต์ (Draft / Tier List / Combo / Build ยังไม่มีระบบรายงาน)</p>
+                <p className="text-[11px] text-text-faint">รายงานมีเฉพาะความคิดเห็น (Draft / Tier List / Combo / Build ยังไม่มีระบบรายงาน)</p>
               </section>
             )}
           </>

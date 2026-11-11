@@ -162,7 +162,7 @@ export function PatchNotes() {
                 ))}
                 {heroRows.length > 12 && <span className="flex h-9 items-center px-2 text-xs text-text-faint">+{heroRows.length - 12}</span>}
               </div>
-              <p className="mt-2 text-xs text-text-faint">แตะไอคอนฮีโร่เพื่อดูรายละเอียดของตัวนั้น</p>
+              <p className="mt-2 text-xs text-text-faint">เลือกไอคอนฮีโร่เพื่อดูรายละเอียดของฮีโร่ตัวนั้น</p>
             </div>
             {expandedPatch === group.code && selectedHeroId && (
               <CardContent className="space-y-3 border-t border-border pt-4">

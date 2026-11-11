@@ -65,7 +65,7 @@ export async function fileToScoreboardBase64(file: File): Promise<string> {
   }
   if (bitmap.width < bitmap.height * 1.2) {
     bitmap.close();
-    throw new Error("รูปนี้ไม่ใช่แนวนอน กรุณาใช้สกรีนชอตหน้าสรุปผลการเล่นที่เห็นผู้เล่นครบ 10 คน");
+    throw new Error("รูปนี้ไม่ใช่แนวนอน กรุณาใช้ภาพหน้าจอสรุปผลการเล่นที่เห็นผู้เล่นครบ 10 คน");
   }
 
   const srcH = Math.round(bitmap.height * (1 - SCOREBOARD_CROP_BOTTOM));

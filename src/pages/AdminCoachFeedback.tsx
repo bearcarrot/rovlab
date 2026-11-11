@@ -28,7 +28,7 @@ const STATUS_FILTERS: [FeedbackStatus | "all", string][] = [
   ["all", "ทั้งหมด"],
 ];
 const RATING_FILTERS: [FeedbackRating | "all", string][] = [
-  ["dislike", "ไม่ถูก"],
+  ["dislike", "ไม่ถูกต้อง"],
   ["like", "ถูกต้อง"],
   ["all", "ทั้งหมด"],
 ];
@@ -106,7 +106,7 @@ function FeedbackCard({ row, onChanged }: { row: FeedbackRow; onChanged: () => v
           )}
         >
           {isDislike ? <ThumbsDown className="h-3 w-3" aria-hidden /> : <ThumbsUp className="h-3 w-3" aria-hidden />}
-          {isDislike ? "ไม่ถูก" : "ถูกต้อง"}
+          {isDislike ? "ไม่ถูกต้อง" : "ถูกต้อง"}
         </span>
         <span className={cn("rounded-full border px-2 py-0.5 leading-none", STATUS_STYLE[row.status])}>
           {STATUS_LABEL[row.status]}
@@ -143,7 +143,7 @@ function FeedbackCard({ row, onChanged }: { row: FeedbackRow; onChanged: () => v
       )}
 
       <details className="rounded-lg border border-border bg-bg-raised/50 px-3 py-2 text-sm">
-        <summary className="cursor-pointer select-none text-xs text-text-muted">คำตอบของ Coach Ai</summary>
+        <summary className="cursor-pointer select-none text-xs text-text-muted">คำตอบของ Coach AI</summary>
         <p className="mt-2 whitespace-pre-wrap break-words">{row.answer}</p>
       </details>
 
@@ -190,7 +190,7 @@ function FeedbackCard({ row, onChanged }: { row: FeedbackRow; onChanged: () => v
   );
 }
 
-// แท็บ "รีวิว Coach Ai" ในหน้า /admin: รายการ 👍/👎 ของคำตอบ Coach Ai ให้แอดมินตรวจและเปลี่ยนสถานะ
+// แท็บ "รีวิว Coach AI" ในหน้า /admin: รายการ 👍/👎 ของคำตอบ Coach AI ให้แอดมินตรวจและเปลี่ยนสถานะ
 // ทุกการเรียกผ่าน RPC ที่เช็ค is_admin() ฝั่งเซิร์ฟเวอร์
 export function AdminCoachFeedback() {
   const [status, setStatus] = useState<FeedbackStatus | "all">("new");
@@ -211,11 +211,11 @@ export function AdminCoachFeedback() {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h1 className="font-display text-xl font-semibold">รีวิว Coach Ai</h1>
+          <h1 className="font-display text-xl font-semibold">รีวิว Coach AI</h1>
           <p className="mt-1 text-xs text-text-faint">
             {countsQ.status === "success"
-              ? `ถูกต้อง ${countsQ.data.likes.toLocaleString()} · ไม่ถูก ${countsQ.data.dislikes.toLocaleString()} · รอตรวจ ${countsQ.data.newReports.toLocaleString()}`
-              : "ผู้ใช้กดรีวิวใต้คำตอบ ถ้าไม่ถูกจะมีข้อความบอกว่าผิดตรงไหน"}
+              ? `ถูกต้อง ${countsQ.data.likes.toLocaleString()} · ไม่ถูกต้อง ${countsQ.data.dislikes.toLocaleString()} · รอตรวจ ${countsQ.data.newReports.toLocaleString()}`
+              : "ผู้ใช้กดรีวิวใต้คำตอบ หากคำตอบไม่ถูกต้อง ผู้ใช้สามารถระบุจุดที่ต้องแก้ไขได้"}
           </p>
         </div>
         <Button

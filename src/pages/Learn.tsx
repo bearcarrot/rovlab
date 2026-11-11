@@ -40,7 +40,7 @@ export function Learn() {
     <div className="space-y-4">
       <div>
         <h1 className="font-display text-xl font-semibold">คู่มือ</h1>
-        <p className="mt-1 text-sm text-text-muted">บทเรียน Macro, Micro, การเล่นเลน, Objective และการดราฟต์</p>
+        <p className="mt-1 text-sm text-text-muted">เรียนรู้ Macro, Micro, การเล่นแต่ละเลน, Objective และการดราฟต์</p>
       </div>
 
       <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">

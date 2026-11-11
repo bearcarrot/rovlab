@@ -37,7 +37,7 @@ export function Login() {
         <EmptyState
           icon={UserRound}
           title="ยังไม่ได้เชื่อม Supabase"
-          description="ใส่ VITE_SUPABASE_URL และ VITE_SUPABASE_ANON_KEY ใน .env เพื่อเปิดใช้งานระบบล็อกอิน ระหว่างนี้ใช้งานแบบ Guest ได้ตามปกติ"
+          description="ใส่ VITE_SUPABASE_URL และ VITE_SUPABASE_ANON_KEY ใน .env เพื่อเปิดใช้งานระบบสมาชิก ระหว่างนี้ใช้งานแบบ Guest ได้ตามปกติ"
         />
       </div>
     );
@@ -100,7 +100,7 @@ export function Login() {
         {error && <p className="text-sm text-loss">{error}</p>}
         {unverified && (
           <button type="button" onClick={handleResend} disabled={busy || cooldown.remaining > 0} className={outlineBtnCls}>
-            {cooldown.remaining > 0 ? `ส่งอีกครั้งได้ใน ${cooldown.remaining} วินาที` : "Resend verification email"}
+            {cooldown.remaining > 0 ? `ส่งอีกครั้งได้ใน ${cooldown.remaining} วินาที` : "ส่งอีเมลยืนยันอีกครั้ง"}
           </button>
         )}
         <button type="submit" disabled={busy} className={primaryBtnCls}>

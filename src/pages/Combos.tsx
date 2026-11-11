@@ -155,7 +155,7 @@ export function Combos() {
         ) : (
           <Link to="/login" className={CTA}>
             <LogIn className="h-4 w-4" />
-            ล็อกอิน
+            เข้าสู่ระบบ
           </Link>
         )}
       </div>
@@ -172,8 +172,8 @@ export function Combos() {
 
       {guestOnMine && (
         <div className="space-y-3">
-          <EmptyState icon={LogIn} title="ต้องล็อกอินก่อน" description="เข้าสู่ระบบเพื่อสร้างและเก็บ Combo ของคุณ" />
-          <Link to="/login" className="block text-center text-sm text-accent">ไปหน้าล็อกอิน →</Link>
+          <EmptyState icon={LogIn} title="ต้องเข้าสู่ระบบก่อน" description="เข้าสู่ระบบเพื่อสร้างและเก็บ Combo ของคุณ" />
+          <Link to="/login" className="block text-center text-sm text-accent">ไปหน้าเข้าสู่ระบบ →</Link>
         </div>
       )}
 

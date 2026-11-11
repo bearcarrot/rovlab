@@ -35,7 +35,7 @@ import type { HeroSummary, Tier } from "@/types/hero";
 
 // ---------------------------------------------------------------------------
 // Every destination below exists in App.tsx. Do not add a link here before the
-// route exists (Draft Series, Community and a standalone Coach Ai page are not
+// route exists (Draft Series, Community and a standalone Coach AI page are not
 // routed yet, so they are intentionally not advertised).
 // Icons match Sidebar / MobileDrawer so each tool looks the same everywhere.
 //
@@ -65,7 +65,7 @@ const TOOL_GROUPS: {
       { to: "/tier-list", title: "Tier List", desc: "ดูว่าฮีโร่ตัวไหนแรงในเมต้านี้ พร้อมเหตุผลต่อฮีโร่", icon: ListOrdered },
       { to: "/counter-pick", title: "Counter Pick", desc: "เลือกฮีโร่ศัตรู แล้วดูว่าใครสวนได้และสวนอย่างไร", icon: Swords },
       { to: "/combo", title: "Combo", desc: "ค้นหาและดูคอมโบฮีโร่ที่ทำงานร่วมกัน", icon: Handshake },
-      { to: "/matchup", title: "Matchup", desc: "เทียบฮีโร่สองตัวในเลน ช่วงต้น กลาง ปลายเกม", icon: Scale },
+      { to: "/matchup", title: "Matchup", desc: "เปรียบเทียบฮีโร่สองตัว พร้อมดูความได้เปรียบในแต่ละช่วงเกม", icon: Scale },
     ],
   },
 ];
@@ -74,7 +74,7 @@ const DRAFT_POINTS = [
   "ประเมินดาเมจกายภาพ/เวทของทีมที่เลือกไว้",
   "ดูแนวหน้า Crowd Control ความคล่องตัว ความคงทน และกำลังช่วงต้น-ปลายเกม",
   "แนะนำฮีโร่ตัวถัดไปพร้อมระดับดาว ความเสี่ยง และเหตุผล",
-  "กดถาม Coach Ai ให้อธิบายเหตุผลของแต่ละตัวเลือก (ต้องล็อกอิน)",
+  "กดถาม Coach AI ให้อธิบายเหตุผลของแต่ละตัวเลือก (ต้องเข้าสู่ระบบ)",
 ];
 
 const PLACEHOLDER_PATCHES = new Set(["", "current", "N/A"]);
@@ -310,7 +310,7 @@ export function Home() {
             ดราฟต์ให้ขาด <span className="home-gold-text">ชนะตั้งแต่ก่อนเริ่มเกม</span>
           </h2>
           <p className="mx-auto max-w-md text-sm text-text-muted">
-            ลองจัดทีมใน Draft Assistant แล้วดูว่าทีมคุณขาดอะไร
+            จัดทีมใน Draft Assistant เพื่อดูจุดแข็งและสิ่งที่ทีมยังขาด
           </p>
           <div className="flex flex-col items-center justify-center gap-2 sm:flex-row">
             <Link

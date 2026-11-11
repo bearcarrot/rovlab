@@ -121,7 +121,7 @@ function ContactCard({ row, onChanged }: { row: ContactRow; onChanged: () => voi
 
       <div className="space-y-2">
         <label className="block text-xs text-text-faint" htmlFor={`contact-note-${row.id}`}>
-          โน้ตของแอดมิน {row.reviewedAt ? `· อัปเดตเมื่อ ${fmt(row.reviewedAt)}` : ""}
+          บันทึกของแอดมิน {row.reviewedAt ? `· อัปเดตเมื่อ ${fmt(row.reviewedAt)}` : ""}
         </label>
         <Textarea
           id={`contact-note-${row.id}`}
@@ -148,7 +148,7 @@ function ContactCard({ row, onChanged }: { row: ContactRow; onChanged: () => voi
           ))}
           {note.trim() !== (row.adminNote ?? "") && (
             <Button type="button" disabled={busy} onClick={() => void setStatus(row.status)} className={BTN_SECONDARY}>
-              บันทึกโน้ต
+              บันทึกข้อความ
             </Button>
           )}
         </div>

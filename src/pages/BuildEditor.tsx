@@ -27,7 +27,7 @@ import type { EnchOpt, SelectionType } from "@/lib/enchantmentRules";
 
 // ตัวสร้าง/แก้ไข "Build ของฉัน": ใช้ตัวแก้ไขชุดเดียวกับฝั่งแอดมิน — สล็อตไอเทม/รูน (ลากวางได้), กระดานพลังแฝง, ตัวเลือกสกิลชาเลนเจอร์ —
 // และเลือกได้เฉพาะรายการที่ยืนยันกับเกมแล้ว ต่างกันที่การเก็บข้อมูล: แอดมินเขียน DB ทันที ส่วนที่นี่เก็บใน state จนกดบันทึก
-// บันทึกผ่าน RPC save_user_build (ตรวจซ้ำที่ฐานข้อมูลและกรองคำไม่เหมาะสมที่ชื่อ/โน๊ต) สิทธิ์ทั้งหมดบังคับที่ RLS/RPC ไม่ใช่ที่ฝั่งหน้าจอ
+// บันทึกผ่าน RPC save_user_build (ตรวจซ้ำที่ฐานข้อมูลและกรองคำไม่เหมาะสมที่ชื่อ/โน้ต) สิทธิ์ทั้งหมดบังคับที่ RLS/RPC ไม่ใช่ที่ฝั่งหน้าจอ
 
 type ItemRow = { id: string; item_id: string; phase: string; sort_order: number };
 type RuneRow = { id: string; rune_id: string; quantity: number; sort_order: number };
@@ -259,7 +259,7 @@ export function BuildEditor() {
           <Input className={`${ctl} h-11`} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="เช่น สายดาเมจเน้นคริ" />
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-xs font-medium text-text-muted">โน๊ต (ไม่บังคับ)</span>
+          <span className="mb-1.5 block text-xs font-medium text-text-muted">โน้ต (ไม่บังคับ)</span>
           <textarea className={`${ctl} min-h-[88px] resize-y py-2.5`} value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} placeholder="อธิบายแนวคิดหรือจังหวะซื้อไอเทม" />
         </label>
       </div>
@@ -315,7 +315,7 @@ export function BuildEditor() {
         <Switch checked={isPublic} onChange={setIsPublic} label={<span className="font-medium">เผยแพร่เป็น Community Build</span>} />
         <p className="text-xs text-text-muted">
           {isPublic
-            ? "คนอื่นเห็นชื่อบิลด์ โน๊ต และชื่อผู้สร้าง ชื่อและโน๊ตถูกตรวจคำไม่เหมาะสม และแอดมินซ่อนบิลด์ได้หากฝ่าฝืนกฎชุมชน"
+            ? "คนอื่นเห็นชื่อบิลด์ โน้ต และชื่อผู้สร้าง ชื่อและโน้ตถูกตรวจคำไม่เหมาะสม และแอดมินซ่อนบิลด์ได้หากฝ่าฝืนกฎชุมชน"
             : "ส่วนตัว — เห็นเฉพาะคุณ"}
         </p>
       </section>
