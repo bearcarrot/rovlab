@@ -1,6 +1,7 @@
 import type { HeroSummary } from "@/types/hero";
 import type { AbilitiesByHero } from "@/services/abilities";
 import { analyzeTeam, type Recommendation } from "./analyzeTeam";
+import { coachSkillSlotLabel } from "@/features/heroes/coachSkills";
 
 // Edge function ai-coach ตัด context ที่ 8000 ตัวอักษร (JSON.stringify(...).slice(0, 8000))
 // ถ้าเกิน JSON จะขาดกลางทาง AI อ่านไม่ออก จึงเผื่อไว้ที่ 7200 แล้วค่อยๆ ย่อข้อความสกิลจนพอดี
@@ -37,8 +38,9 @@ function teamProfile(team: HeroSummary[]) {
 }
 
 function skillsOf(skills: AbilitiesByHero, hero: HeroSummary, n: number) {
-  return (skills[hero.id] ?? []).map((a) => ({
+  return (skills[hero.id] ?? []).filter((a) => a.name.trim() !== "").map((a) => ({
     slot: a.slot,
+    slotLabel: coachSkillSlotLabel(a.slot),
     name: a.name,
     // แท็กชนิดสกิลจากเกม (ฮีล/โล่/บัฟ ...) ส่งเฉพาะสกิลที่มีแท็ก เพื่อไม่กินงบตัวอักษร
     ...(a.effectTags.length > 0 ? { tags: a.effectTags } : {}),
@@ -47,7 +49,8 @@ function skillsOf(skills: AbilitiesByHero, hero: HeroSummary, n: number) {
 }
 
 function heroBlock(skills: AbilitiesByHero, hero: HeroSummary, n: number) {
-  return { name: hero.nameTh, role: hero.role, skills: skillsOf(skills, hero, n) };
+  const list = skillsOf(skills, hero, n);
+  return { name: hero.nameTh, role: hero.role, skillsAvailable: list.length > 0, skills: list };
 }
 
 // ข้อความที่แอดมินกรอก (reason / laneTip) ไม่จำกัดความยาว → ย่อตามขั้นเดียวกับข้อความสกิล (ครึ่งหนึ่งของ n) และจำกัดจำนวน matchup

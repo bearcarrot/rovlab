@@ -37,7 +37,7 @@ Depending on the feature, Coach Ai may receive assembled information such as:
 - heuristic labels
 - user-selected context
 
-The model should reason from supplied context instead of inventing unavailable statistics.
+The model should reason from supplied context instead of inventing unavailable statistics or skill names/slots. Hero skill context includes the original database slot, a normalized `slotLabel`, and an explicit availability flag.
 
 ## AI Limitations
 
@@ -100,7 +100,10 @@ Coach Ai should:
 8. Use natural, player-friendly Thai; never expose internal JSON keys or raw heuristic field names such as `mobility`, `frontline`, `cc`, `lateGame`, or `teamCombos`.
 9. Translate heuristic scores into qualitative explanations and describe what they mean for the match; do not show internal scores unless the user asks.
 10. Pair each weakness with a practical response, and explain combo order (initiator, follow-up, finisher) only when supported by supplied skill data.
-11. Use short sentences and clear headings for draft analysis; omit sections that lack supporting context rather than filling them with guesses.
+11. Whenever an answer discusses a hero skill, identify both its slot (Skill 1, Skill 2, Ultimate, or passive) and its supplied skill name when the context explicitly maps the name to that slot.
+12. Never infer a skill slot from a skill name or its order in a list. Frontend context maps `hero_abilities.slot` values `1`–`4` to Skill 1–4 and `passive` to passive; `-ex` / `-ex2` variants retain the original slot and are labeled as an extra form. Use only the supplied `slotLabel`; unknown slots remain unmapped. If `skillsAvailable` is false, do not describe specific skills.
+13. For combos and enemy counterplay, connect each named skill to its practical role or threat, then explain the response in actionable terms. Counter Pick now sends the selected enemy’s actual skill data alongside counter records; Matchup sends all available skill rows without an arbitrary six-row cap.
+14. Use short sentences and clear headings for draft analysis; omit sections that lack supporting context rather than filling them with guesses.
 
 ## Answer Feedback (Like / Dislike)
 
@@ -132,6 +135,10 @@ always use the same build.
 - When the context has `build.items`, `ai-coach` also checks the answer for item names that are not in the context
   (retry once, then error), same idea as the hero-name check. Item names shorter than 6 Thai / 5 Latin characters are
   skipped (too ambiguous). This check does nothing for requests without a build, so other pages are unaffected.
+
+## Skill slot context mapping
+
+`src/features/heroes/coachSkills.ts` is the shared mapper used by Hero Detail, Counter Pick, and Matchup. It preserves the raw slot, adds a player-facing `slotLabel`, trims descriptions, and explicitly marks whether skill data is available. Draft Assistant uses the same slot-label mapper in its per-hero skill context. Extra-form suffixes (`-ex`, `-ex2`) are variants of the base slot, not a new skill number. Unknown slot values are intentionally left unmapped.
 
 ## Updating Coach Ai
 
