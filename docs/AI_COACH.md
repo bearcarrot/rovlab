@@ -136,7 +136,11 @@ always use the same build.
   (retry once, then error), same idea as the hero-name check. Item names shorter than 6 Thai / 5 Latin characters are
   skipped (too ambiguous). This check does nothing for requests without a build, so other pages are unaffected.
 
-## Skill slot context mapping\n\n`src/features/heroes/coachSkills.ts` is the shared mapper used by Hero Detail, Counter Pick, and Matchup. It preserves the raw slot, adds a player-facing `slotLabel`, trims descriptions, and explicitly marks whether skill data is available. Draft Assistant uses the same slot-label mapper in its per-hero skill context. Extra-form suffixes (`-ex`, `-ex2`) are variants of the base slot, not a new skill number. Unknown slot values are intentionally left unmapped.\n\n## Updating Coach Ai
+## Skill slot context mapping
+
+`src/features/heroes/coachSkills.ts` is the shared mapper used by Hero Detail, Counter Pick, and Matchup. It preserves the raw slot, adds a player-facing `slotLabel`, trims descriptions, and explicitly marks whether skill data is available. Draft Assistant uses the same slot-label mapper in its per-hero skill context. Extra-form suffixes (`-ex`, `-ex2`) are variants of the base slot, not a new skill number. Unknown slot values are intentionally left unmapped.
+
+## Updating Coach Ai
 
 When changing Coach Ai:
 
