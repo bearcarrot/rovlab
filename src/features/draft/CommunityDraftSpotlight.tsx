@@ -5,6 +5,8 @@ import { supabase } from "@/lib/supabase";
 import { parseEffectTags } from "@/lib/effectTags";
 import type { AbilitiesByHero } from "@/services/abilities";
 import { parseSeries, TEAM_SIZE, type HeroKey, type SeriesFormat } from "@/features/draft/series";
+import { analyzeTeam } from "@/features/draft/analyzeTeam";
+import { findTeamGaps } from "@/features/draft/teamGaps";
 import { buildKits, type KitsByHero } from "@/features/draft/skillTags";
 import { DraftPreviewPanel } from "@/features/draft/DraftPreviewPanel";
 import { TeamAnalysisPanel } from "@/features/draft/TeamAnalysisPanel";
