@@ -5,12 +5,9 @@ import { supabase } from "@/lib/supabase";
 import { parseEffectTags } from "@/lib/effectTags";
 import type { AbilitiesByHero } from "@/services/abilities";
 import { parseSeries, TEAM_SIZE, type HeroKey, type SeriesFormat } from "@/features/draft/series";
-import { analyzeTeam } from "@/features/draft/analyzeTeam";
-import { findTeamGaps } from "@/features/draft/teamGaps";
 import { buildKits, type KitsByHero } from "@/features/draft/skillTags";
 import { DraftPreviewPanel } from "@/features/draft/DraftPreviewPanel";
-import { TeamGaps } from "@/features/draft/TeamGaps";
-import { TeamMeters } from "@/features/draft/TeamMeters";
+import { TeamAnalysisPanel } from "@/features/draft/TeamAnalysisPanel";
 import { HeroIcon } from "@/components/HeroIcon";
 import { CreatorIdentity } from "@/components/CreatorIdentity";
 import { cn } from "@/lib/utils";
@@ -194,8 +191,11 @@ export default function CommunityDraftSpotlight({ heroes }: { heroes: HeroSummar
       {teamStats && (
         <div className="border-t border-border pt-3">
           <p className="mb-2 text-xs font-medium text-text-muted">ภาพรวมทีม</p>
-          {teamStats.full && <TeamGaps gaps={teamStats.gaps} filledSlots={teamStats.analysis.filledSlots} />}
-          <TeamMeters analysis={teamStats.analysis} />
+          <TeamAnalysisPanel
+            analysis={teamStats.analysis}
+            gaps={teamStats.gaps}
+            showGaps={teamStats.full}
+          />
         </div>
       )}
     </section>
