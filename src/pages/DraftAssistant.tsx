@@ -464,10 +464,12 @@ export function DraftAssistant() {
     if (outOfTurn(active.team, active.kind)) return;
     if (active.kind === "ban") {
       ds.addBan(active.team, hero.slug);
+      setQuery("");
       if (!rank && ds.game[active.team].bans.length + 1 >= MAX_BANS) setActive(null);
       return;
     }
     ds.setPick(active.team, active.index, hero.slug);
+    setQuery("");
     // auto-advance to next empty slot in the same team
     const team = active.team === "mine" ? myTeam : enemyTeam;
     const nextEmpty = team.findIndex((h, i) => h === null && i !== active.index);
