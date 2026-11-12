@@ -232,7 +232,7 @@ function SponsorForm({ initial, onClose, onSaved }: { initial: Sponsor | null; o
   const shownLogo = pendingPreview ?? (logoUrl || null);
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-5 sm:space-y-6">
+    <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
         <h1 className="font-display text-xl font-semibold">{initial ? "แก้ไขผู้สนับสนุน" : "เพิ่มผู้สนับสนุน"}</h1>
         <Button type="button" className={BTN_SECONDARY} onClick={onClose} disabled={saving}>
@@ -447,10 +447,10 @@ export function AdminSponsors() {
   const rows = listQ.status === "success" ? listQ.data.filter((s) => filter === "all" || s.status === filter) : [];
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
+    <div className="mx-auto w-full max-w-5xl space-y-5 sm:space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-xl font-semibold">ผู้สนับสนุน</h1>
+          <h1 className="font-display text-2xl font-semibold tracking-tight">ผู้สนับสนุน</h1>
           <p className="mt-1 text-xs text-text-faint">
             {listQ.status === "success"
               ? `ทั้งหมด ${listQ.data.length.toLocaleString()} รายการ · แสดงสูงสุด 6 รายท้ายหน้าแรก (เรียงตามวันที่สร้าง เก่าสุดก่อน)`
