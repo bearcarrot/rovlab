@@ -117,7 +117,7 @@ export function parseSkillsMap(text: string): Map<number, Skill[]> {
 //  - เฉพาะช่อง passive (idx 0) และ 1-4
 //  - slot ซ้ำ (ร่างที่สอง/สาม) ใช้รูปแบบ -ex: 1, 1-ex, 1-ex2 ...
 //  - sort_order: ร่างปกติก่อน (passive,1,2,3,4) แล้วตามด้วยร่าง ex
-//  - ชื่อ: คงชื่อเดิมใน DB ไว้ (ถ้ามี) เว้นแต่ overwriteName · ไอคอน: ถ้า API ไม่มีไอคอนจะคงไอคอนเดิม ไม่ทับเป็นว่าง
+//  - ชื่อ: คงชื่อเดิมใน DB ไว้ (ถ้ามี) เว้นแต่ overwriteName · ไอคอน: ถ้ามีไอคอนเดิมใน DB จะคงไว้เสมอ แม้ API จะส่งไอคอนใหม่มา
 export function buildAbilityRows(
   gameId: number,
   skills: Skill[],
@@ -148,7 +148,7 @@ export function buildAbilityRows(
         name: overwriteName ? s.name : (old?.name ?? s.name),
         description: s.desc,
         sort_order: 0,
-        icon_url: s.icon !== "" ? s.icon : (old?.icon_url ?? null),
+        icon_url: old?.icon_url || (s.icon !== "" ? s.icon : null),
         effect_tags: s.tags,
       },
     });

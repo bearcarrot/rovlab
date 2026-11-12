@@ -52,13 +52,17 @@ test("S5 buildAbilityRows names ex slots, orders normal forms first and skips no
   assert.ok(rows.every((r) => r.game_id === 7));
 });
 
-test("S6 keeps the stored name unless overwriteName, and never blanks an existing icon", () => {
-  const existing = new Map([["1", { name: "ชื่อที่แก้เอง", icon_url: "https://old/q.png" }]]);
-  const keep = buildAbilityRows(1, [sk(1, "Q ใหม่", "")], existing, false).rows[0];
+test("S6 preserves any existing skill icon even when the game returns a PNG", () => {
+  const existing = new Map([["1", { name: "ชื่อที่แก้เอง", icon_url: "https://assets.rovlab.app/skills/q.webp" }]]);
+  const keep = buildAbilityRows(1, [sk(1, "Q ใหม่", "https://game.example/q.png")], existing, false).rows[0];
   assert.equal(keep.name, "ชื่อที่แก้เอง");
-  assert.equal(keep.icon_url, "https://old/q.png");
-  const over = buildAbilityRows(1, [sk(1, "Q ใหม่", "https://new/q.png")], existing, true).rows[0];
-  assert.equal(over.name, "Q ใหม่");
-  assert.equal(over.icon_url, "https://new/q.png");
-  assert.equal(buildAbilityRows(1, [sk(2, "W")], new Map(), false).rows[0].icon_url, null);
+  assert.equal(keep.icon_url, "https://assets.rovlab.app/skills/q.webp");
+
+  const overwriteName = buildAbilityRows(1, [sk(1, "Q ใหม่", "https://game.example/q.png")], existing, true).rows[0];
+  assert.equal(overwriteName.name, "Q ใหม่");
+  assert.equal(overwriteName.icon_url, "https://assets.rovlab.app/skills/q.webp");
+
+  const noExistingIcon = buildAbilityRows(1, [sk(2, "W", "https://game.example/w.png")], new Map(), false).rows[0];
+  assert.equal(noExistingIcon.icon_url, "https://game.example/w.png");
+  assert.equal(buildAbilityRows(1, [sk(3, "E")], new Map(), false).rows[0].icon_url, null);
 });
