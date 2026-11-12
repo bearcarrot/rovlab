@@ -335,12 +335,8 @@ export function Matchup() {
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
-      <header className="flex items-start gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-accent/25 bg-accent/10 text-accent">
-          <GitCompareArrows className="h-5 w-5" />
-        </span>
+      <header>
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">Hero matchup</p>
           <h1 className="font-display text-xl font-semibold sm:text-2xl">Matchup</h1>
           <p className="mt-1 max-w-2xl text-sm leading-relaxed text-text-muted">เปรียบเทียบฮีโร่สองตัวเพื่อดูสถิติ ความได้เปรียบ และแนวทางรับมือในแต่ละช่วงเกม</p>
         </div>
