@@ -57,10 +57,13 @@ function HeroGrid({ heroes, slot, current, exclude, onPick }: { heroes: HeroSumm
   const filters = useHeroFilters("matchup");
   const list = heroes.filter((h) => h.slug !== exclude && filters.match(h));
   return (
-    <div className="min-w-0 space-y-2">
-      <p className="text-xs font-medium text-text-faint">
-        กำลังเลือก: <span className="text-accent">{slot === "a" ? "ฮีโร่ของคุณ" : "ฮีโร่ศัตรู"}</span>
-      </p>
+    <div className="min-w-0 space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-medium text-text-faint">
+          กำลังเลือก: <span className="text-accent">{slot === "a" ? "ฮีโร่ของคุณ" : "ฮีโร่ศัตรู"}</span>
+        </p>
+        <span className="text-[11px] tabular-nums text-text-faint">{list.length} ฮีโร่</span>
+      </div>
       <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} />
       {list.length === 0 ? (
         <p className="text-sm text-text-faint">ไม่พบฮีโร่ที่ตรงกับตัวกรอง</p>
@@ -331,16 +334,22 @@ export function Matchup() {
   }
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="font-display text-xl font-semibold">Matchup</h1>
-        <p className="mt-1 text-sm text-text-muted">เปรียบเทียบฮีโร่สองตัวในเลนเดียวกัน เพื่อดูความได้เปรียบในแต่ละช่วงเกม</p>
-      </div>
+    <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
+      <header className="flex items-start gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-accent/25 bg-accent/10 text-accent">
+          <GitCompareArrows className="h-5 w-5" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">Hero matchup</p>
+          <h1 className="font-display text-xl font-semibold sm:text-2xl">Matchup</h1>
+          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-text-muted">เปรียบเทียบฮีโร่สองตัวเพื่อดูสถิติ ความได้เปรียบ และแนวทางรับมือในแต่ละช่วงเกม</p>
+        </div>
+      </header>
 
       {heroesQ.status === "loading" && <Skeleton className="h-48" />}
       {heroesQ.status === "error" && <ErrorState message={heroesQ.message} onRetry={heroesQ.refetch} />}
       {heroesQ.status === "success" && (
-        <div className="space-y-3">
+        <section aria-label="เลือกฮีโร่เพื่อเปรียบเทียบ" className="space-y-3 rounded-xl border border-border bg-bg-surface p-3 sm:p-4">
           <div className="flex items-center gap-2">
             <HeroSlot label="ฮีโร่ของคุณ" hero={a} active={showGrid && activeSlot === "a"} onSelect={() => selectSlot("a")} onClear={() => clearSlot("a")} />
             <button
@@ -377,13 +386,19 @@ export function Matchup() {
             </div>
           )}
           {showGrid && (
-            <HeroGrid heroes={heroes} slot={activeSlot} current={activeSlot === "a" ? a : b} exclude={activeSlot === "a" ? b?.slug : a?.slug} onPick={pick} />
+            <div className="border-t border-border pt-3">
+              <HeroGrid heroes={heroes} slot={activeSlot} current={activeSlot === "a" ? a : b} exclude={activeSlot === "a" ? b?.slug : a?.slug} onPick={pick} />
+            </div>
           )}
-        </div>
+        </section>
       )}
 
       {a && b && (
-        <div ref={resultRef} className="scroll-mt-20 space-y-3 border-t border-border pt-4">
+        <section ref={resultRef} aria-label="ผลการเปรียบเทียบ Matchup" className="scroll-mt-20 space-y-4 rounded-xl border border-border bg-bg-surface p-3 sm:p-4">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-text-faint">Matchup analysis</p>
+            <span className="rounded-full border border-accent/25 bg-accent/10 px-2.5 py-1 text-[11px] font-medium text-accent">ผลเปรียบเทียบ</span>
+          </div>
           <div className="flex items-center justify-center gap-4 text-center">
             <MatchupHeroIcon hero={a} />
             <GitCompareArrows className="h-5 w-5 text-accent" />
@@ -402,7 +417,7 @@ export function Matchup() {
               detailB={details ? details[1] : null}
             />
           )}
-        </div>
+        </section>
       )}
 
       {(!a || !b) && heroesQ.status === "success" && (
