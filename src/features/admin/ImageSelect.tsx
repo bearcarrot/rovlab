@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown, Search } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
+import { SearchField } from "@/components/ui/search-field";
 
 export type ImgOpt = { id: string; label: string; icon?: string; alt?: string };
 
@@ -106,14 +107,14 @@ export function ImageSelect({
       {open && (
         <div className="mt-1 overflow-hidden rounded-lg border border-border bg-bg-surface">
           {options.length > 8 && (
-            <div className="flex items-center gap-2 border-b border-border px-3">
-              <Search className="h-4 w-4 shrink-0 text-text-faint" />
-              <input
-                autoFocus
+            <div className="border-b border-border">
+              <SearchField
                 value={q}
-                onChange={(e) => setQ(e.target.value)}
+                onChange={setQ}
                 placeholder="ค้นหา..."
-                className="h-10 w-full bg-transparent text-base outline-none placeholder:text-text-faint sm:text-sm"
+                ariaLabel="ค้นหารายการ"
+                autoFocus
+                className="rounded-none border-0 bg-bg-surface"
               />
             </div>
           )}
