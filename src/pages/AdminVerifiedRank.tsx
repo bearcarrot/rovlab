@@ -227,10 +227,10 @@ export function AdminVerifiedRank() {
 
   const pages = Math.max(1, Math.ceil(total / PAGE));
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
+    <div className="mx-auto w-full max-w-5xl space-y-5 sm:space-y-6">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 font-display text-xl font-semibold"><ShieldCheck className="h-5 w-5 text-accent" /> Verified Rank</h1>
+          <h1 className="flex items-center gap-2 font-display text-2xl font-semibold tracking-tight"><ShieldCheck className="h-5 w-5" /> Verified Rank</h1>
           <p className="mt-1 text-xs text-text-faint">ตรวจสอบหลักฐานและกำหนดวันหมดอายุด้วยตนเอง · Gemini เป็นเพียงตัวช่วยอ่านข้อความจากภาพ (OCR)</p>
         </div>
         <Button size="icon" type="button" onClick={() => void refresh()} aria-label="รีเฟรชรายการ" className="h-9 w-9 p-0 rounded-lg border border-border text-text-muted hover:text-text"><RefreshCw className="h-4 w-4" /></Button>
@@ -248,7 +248,7 @@ export function AdminVerifiedRank() {
       {!loading && !error && rows.length > 0 && (
         <>
           <p className="text-xs text-text-muted">{total.toLocaleString()} รายการ · หน้า {page + 1}/{pages}</p>
-          <ul className="space-y-3">{rows.map((row) => <RequestCard key={row.id} row={row} rankLabels={rankLabels} onChanged={() => void refresh()} />)}</ul>
+          <ul className="space-y-4">{rows.map((row) => <RequestCard key={row.id} row={row} rankLabels={rankLabels} onChanged={() => void refresh()} />)}</ul>
           <div className="flex items-center justify-between gap-2">
             <Button type="button" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))} className="min-h-10 rounded-lg border border-border px-3 text-xs disabled:opacity-50">ก่อนหน้า</Button>
             <Button type="button" disabled={(page + 1) * PAGE >= total} onClick={() => setPage((p) => p + 1)} className="min-h-10 rounded-lg border border-border px-3 text-xs disabled:opacity-50">ถัดไป</Button>
