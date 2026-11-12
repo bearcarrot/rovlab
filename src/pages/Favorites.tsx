@@ -64,12 +64,14 @@ export function Favorites() {
         <EmptyState icon={Heart} title="ไม่พบฮีโร่โปรดในหมวดนี้" description="ลองเปลี่ยนตัวกรอง Role หรือ Lane" />
       )}
       {!loading && heroes.length > 0 && (
+        <div className="space-y-3">
         <div className="mb-1 flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold">ฮีโร่ที่บันทึกไว้</h2>
           <span className="text-xs text-text-faint">{heroes.length} / {favorites.length} ฮีโร่</span>
         </div>
         <div className="grid grid-cols-4 gap-2 sm:grid-cols-5 sm:gap-3 md:grid-cols-6 xl:grid-cols-8">
           {heroes.map((h) => <HeroCard key={h.id} hero={h} compact />)}
+        </div>
         </div>
       )}
     </div>
