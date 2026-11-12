@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Search, Users } from "lucide-react";
+import { Users } from "lucide-react";
+import { SearchField } from "@/components/ui/search-field";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useToast } from "@/components/ui/toast";
 import { useAsync } from "@/hooks/useAsync";
@@ -132,16 +133,13 @@ export function CommunityTierLists({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-border bg-bg px-3 py-2">
-          <Search className="h-4 w-4 shrink-0 text-text-faint" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="ค้นหาชื่อ Tier List, Patch หรือผู้สร้าง"
-            aria-label="ค้นหา Community Tier List"
-            className="w-full bg-transparent text-sm outline-none placeholder:text-text-faint"
-          />
-        </div>
+        <SearchField
+          value={query}
+          onChange={setQuery}
+          placeholder="ค้นหาชื่อ Tier List, Patch หรือผู้สร้าง"
+          ariaLabel="ค้นหา Community Tier List"
+          className="min-w-0 flex-1"
+        />
         <select value={sort} onChange={(e) => setSort(e.target.value as CommunitySort)} aria-label="เรียงตาม" className="rounded-lg border border-border bg-bg px-2.5 py-2 text-sm">
           {SORTS.map((s) => (
             <option key={s.value} value={s.value}>{s.label}</option>

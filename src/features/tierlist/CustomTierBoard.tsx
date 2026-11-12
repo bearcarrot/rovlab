@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, Plus, RotateCcw, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Plus, RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import { HeroIcon } from "@/components/HeroIcon";
+import { SearchField } from "@/components/ui/search-field";
 import { useToast } from "@/components/ui/toast";
 import { HeroFilterBar, useHeroFilters } from "@/features/heroes/HeroFilterBar";
 import { confirmDialog } from "@/features/community/confirm";
@@ -426,15 +427,7 @@ export function CustomTierBoard({
 
         <section data-tour="custom-pool" className="space-y-2 rounded-card border border-border bg-bg-surface p-3">
           <h2 className="font-display text-sm font-semibold">{allow ? `ฮีโร่ทั้งหมด (ใส่ได้หลาย Tier) (${pool.length})` : `ฮีโร่ที่ยังไม่ได้จัด (${pool.length})`}</h2>
-          <div className="flex items-center gap-2 rounded-lg border border-border bg-bg px-3 py-2">
-            <Search className="h-4 w-4 shrink-0 text-text-faint" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="ค้นหาชื่อฮีโร่"
-              className="w-full bg-transparent text-sm outline-none placeholder:text-text-faint"
-            />
-          </div>
+          <SearchField value={query} onChange={setQuery} placeholder="ค้นหาชื่อฮีโร่" ariaLabel="ค้นหาชื่อฮีโร่" />
           <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} />
           {pool.length === 0 ? (
             <p className="text-sm text-text-faint">ไม่พบฮีโร่ที่ตรงกับตัวกรอง</p>

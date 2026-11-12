@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown } from "lucide-react";
+import { SearchClearButton } from "@/components/ui/search-field";
 import { norm } from "@/features/matches/scan";
 import { cn } from "@/lib/utils";
 import type { ItemSummary } from "@/types/item";
@@ -205,6 +206,7 @@ export function ItemPicker({
             className="z-[60] flex flex-col overflow-hidden rounded-lg border border-border bg-bg-surface shadow-card"
           >
             <div className="shrink-0 border-b border-border p-1.5">
+              <div className="relative">
               <input
                 ref={searchRef}
                 role="combobox"
@@ -221,8 +223,10 @@ export function ItemPicker({
                   setActive(0);
                 }}
                 onKeyDown={onSearchKeyDown}
-                className="w-full rounded-md border border-border bg-bg px-2 py-1.5 text-sm text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="w-full rounded-md border border-border bg-bg py-1.5 pl-2 pr-10 text-sm text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               />
+              {query.length > 0 && <SearchClearButton onClear={() => { setQuery(""); setActive(0); searchRef.current?.focus(); }} className="absolute right-0.5 top-1/2 h-8 w-8 -translate-y-1/2" />}
+              </div>
             </div>
             <ul
               ref={listRef}

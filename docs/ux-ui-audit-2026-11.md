@@ -122,7 +122,7 @@ The source inventory confirms that the app previously had no shared Button, Inpu
 - Input: SearchField uses the shared Input primitive; Guide Editor, Build Editor, Admin Game Data, Admin Maintenance, Admin Sponsors, Admin Announcements, Admin Users, and Verified Rank review fields use Input.\n- Textarea: Admin Maintenance, Admin Announcements, Admin Users, Admin Coach Feedback, Admin Contact, and Verified Rank review fields use the shared Textarea.\n- Auth pages and Contact retain their existing shared auth style tokens, now aligned to the same 44px control height and visible focus/disabled treatment.\n- No new dependencies, database queries, or Supabase behavior were added.
 
 - Input: shared Input is now used by Login, Register, Forgot Password, Reset Password, Contact, Profile, Guide Editor, Build Editor, and Admin Game Data; hidden file inputs, checkboxes, and specialized upload controls intentionally remain native.
-- SearchField: admin Combo, Community, Users, and Game Data lists now use the same clearable search control as the public listing pages.
+- SearchField: public Heroes, Counter Pick, Combo, Item Build, Game Data, Patch Notes, Stats, Community Tier Lists, Custom Tier Board, and Favorites; admin Announcements, Combos, Community, Users, and Game Data; Draft Assistant; and the searchable ImageSelect use the same clearable search control. Specialized match-review hero/item comboboxes use the shared SearchClearButton so their combobox keyboard and accessibility behavior remains intact.
 - Form action sizing: shared auth style tokens keep submit/secondary actions at a consistent 44px minimum height with focus and disabled states.
 
 ### Filter control consistency rules

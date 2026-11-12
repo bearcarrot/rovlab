@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { Bookmark, ChevronDown, ChevronUp, FilePlus2, HelpCircle, Link2, Search, Swords, Users } from "lucide-react";
+import { Bookmark, ChevronDown, ChevronUp, FilePlus2, HelpCircle, Link2, Swords, Users } from "lucide-react";
 import { getHeroes } from "@/services/heroes";
 import { getDraftRelations } from "@/services/draft";
 import { getAllAbilities } from "@/services/abilities";
@@ -67,6 +67,7 @@ import { Modal } from "@/features/community/Modal";
 import { ConfirmHost, confirmDialog } from "@/features/community/confirm";
 import { HeroFilterBar, useHeroFilters } from "@/features/heroes/HeroFilterBar";
 import { Chip, useFilterLabels } from "@/features/heroes/HeroFilters";
+import { SearchField } from "@/components/ui/search-field";
 import { heroLanes } from "@/lib/heroPositions";
 import { heroMatchesQuery } from "@/lib/heroSearch";
 import type { HeroLane, HeroSummary } from "@/types/hero";
@@ -483,7 +484,10 @@ export function DraftAssistant() {
 
   // แตะไอคอนฮีโร่แนะนำใต้ปุ่ม [+ แบน]: แบนให้ทีมเรา แล้วปิดโหมดเลือกแบนเมื่อแบนครบเหมือนการเลือกจากกริด
   function applyBanSuggestion(slug: string) {
-    if (banSuggest.apply(slug) && !rank && ds.game.mine.bans.length + 1 >= MAX_BANS) setActive(null);
+    if (banSuggest.apply(slug)) {
+      setQuery("");
+      if (!rank && ds.game.mine.bans.length + 1 >= MAX_BANS) setActive(null);
+    }
   }
 
   function clearSlot(team: TeamKey, index: number) {
@@ -519,6 +523,7 @@ export function DraftAssistant() {
     const idx = myTeam.findIndex((h) => h === null);
     if (idx < 0 || outOfTurn("mine", "pick")) return;
     ds.setPick("mine", idx, hero.slug);
+    setQuery("");
     // ถ้าช่องที่กำลังเลือกอยู่คือช่องที่เพิ่งถูกเติม ให้เลื่อนไปช่องว่างถัดไปเหมือนตอนเลือกจากกล่องตัวเลือก
     // (ไม่งั้นการกดฮีโร่ถัดไปจะไปทับตัวที่เพิ่งเลือก) — ถ้ากำลังเลือกช่องอื่น/โหมดแบน/ปิดกล่องอยู่ ไม่แตะต้อง
     setActive((cur) => {
@@ -883,20 +888,17 @@ export function DraftAssistant() {
 
           {active && (
             <div data-tour="picker" className="space-y-2 rounded-card border border-border bg-bg-surface p-3 sm:p-4">
-              <div className="flex items-center gap-2 rounded-lg border border-border bg-bg px-3 py-2">
-                <Search className="h-4 w-4 shrink-0 text-text-faint" />
-                <input
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  aria-label="ค้นหาฮีโร่"
-                  placeholder={
-                    active.kind === "ban"
-                      ? `เลือกฮีโร่ที่จะแบน (${TEAM_LABEL[active.team]})`
-                      : `เลือกฮีโร่สำหรับ ${TEAM_LABEL[active.team]} ช่อง ${active.index + 1}`
-                  }
-                  className="w-full bg-transparent text-base outline-none placeholder:text-text-faint sm:text-sm"
-                />
-              </div>
+              <SearchField
+                value={query}
+                onChange={setQuery}
+                ariaLabel="ค้นหาฮีโร่"
+                placeholder={
+                  active.kind === "ban"
+                    ? `เลือกฮีโร่ที่จะแบน (${TEAM_LABEL[active.team]})`
+                    : `เลือกฮีโร่สำหรับ ${TEAM_LABEL[active.team]} ช่อง ${active.index + 1}`
+                }
+                className="bg-bg"
+              />
               <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} />
               <button
                 type="button"

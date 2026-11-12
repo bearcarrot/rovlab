@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { useId, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { Megaphone, Plus, RefreshCw, Upload } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { SearchField } from "@/components/ui/search-field";
 import { Textarea } from "@/components/ui/textarea";
 import { useAsync } from "@/hooks/useAsync";
 import { FilterChip } from "@/components/ui/filter-chip";
@@ -617,13 +618,12 @@ export function AdminAnnouncements() {
         ))}
       </div>
 
-      <Input
-        type="search"
+      <SearchField
         value={query}
-        onChange={(e) => setQuery(e.target.value)}
+        onChange={setQuery}
         placeholder="ค้นหาจากหัวข้อหรือเนื้อหา"
-        aria-label="ค้นหาประกาศ"
-        className={INPUT}
+        ariaLabel="ค้นหาประกาศ"
+        inputType="search"
       />
 
       {listQ.status === "loading" && (

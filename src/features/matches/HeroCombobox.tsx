@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { SearchClearButton } from "@/components/ui/search-field";
 import { useFilterLabels } from "@/features/heroes/HeroFilters";
 import { heroRoles } from "@/lib/heroPositions";
 import { norm } from "@/features/matches/scan";
@@ -79,6 +80,7 @@ export function HeroCombobox({
 
   return (
     <>
+      <div className="relative min-w-0">
       <input
         ref={inputRef}
         role="combobox"
@@ -118,8 +120,18 @@ export function HeroCombobox({
             setOpen(false);
           }
         }}
-        className={className}
+        className={cn(className, value && "pr-10")}
       />
+      {value.length > 0 && (
+        <SearchClearButton
+          onClear={() => {
+            onChange("");
+            inputRef.current?.focus();
+          }}
+          className="absolute right-1 top-1/2 -translate-y-1/2"
+        />
+      )}
+      </div>
       {showList &&
         createPortal(
           <ul
