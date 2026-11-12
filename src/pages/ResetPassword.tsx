@@ -47,8 +47,8 @@ export function ResetPassword() {
   }
 
   return (
-    <div className="mx-auto max-w-sm space-y-5">
-      <h1 className="font-display text-xl font-semibold">ตั้งรหัสผ่านใหม่</h1>
+    <div className="mx-auto w-full max-w-md"><section className="space-y-5 rounded-2xl border border-border bg-bg-surface p-5 shadow-[0_12px_32px_rgba(0,0,0,0.12)] sm:p-6">
+      <header className="space-y-1.5"><h1 className="font-display text-2xl font-semibold tracking-tight text-text">ตั้งรหัสผ่านใหม่</h1><p className="text-sm leading-6 text-text-muted">ตั้งรหัสผ่านใหม่เพื่อกลับเข้าใช้งานบัญชี RoV LAB</p></header>
       <form onSubmit={handleSubmit} className="space-y-3">
         <Input
           type="password"
@@ -78,6 +78,6 @@ export function ResetPassword() {
       <Link to="/login" className={`block ${linkBtnCls}`}>
         กลับไปเข้าสู่ระบบ
       </Link>
-    </div>
+    </section></div>
   );
 }
