@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Swords } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
-import { GitCompareArrows } from "lucide-react";
 import { SearchField } from "@/components/ui/search-field";
 import { getHeroBySlug, getHeroes } from "@/services/heroes";
 import { useAsync } from "@/hooks/useAsync";
@@ -214,14 +214,8 @@ export function CounterPick() {
 
       {selected && selectedHero && (
         <section ref={resultRef} aria-labelledby="counter-results-heading" className="scroll-mt-20 space-y-4 rounded-2xl border border-border bg-bg-surface p-3 sm:p-4">
-          <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent">
-              <GitCompareArrows className="h-4 w-4" />
-            </span>
-            <div className="min-w-0">
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-accent">Counter analysis</p>
-              <h2 id="counter-results-heading" className="font-display text-base font-semibold">{selectedHero.nameTh} แพ้ทางใครบ้าง</h2>
-            </div>
+          <div className="min-w-0">
+            <h2 id="counter-results-heading" className="font-display text-base font-semibold">{selectedHero.nameTh} แพ้ทางใครบ้าง</h2>
           </div>
 
           {detailQ.status === "loading" && <Skeleton className="h-40" />}
@@ -234,7 +228,7 @@ export function CounterPick() {
           )}
           {detailQ.status === "success" && counters.length === 0 && (
             <EmptyState
-              icon={GitCompareArrows}
+              icon={Swords}
               title="ยังไม่มีข้อมูลว่าฮีโร่ตัวนี้เสียเปรียบฮีโร่ตัวไหน"
               description="ทีมงานกำลังเพิ่มข้อมูลเชิงลึกสำหรับฮีโร่ทุกตัว"
             />
