@@ -449,6 +449,7 @@ function Hero({
         {/* Meta snapshot: ใช้ข้อมูลชุดเดียวกับสถิติด้านล่าง ไม่เพิ่ม request */}
         <div
           className="relative rounded-2xl border border-white/10 bg-black/20 p-4 sm:p-5"
+          role="group"
           aria-label={metaLabel || "ภาพรวมเมต้า"}
         >
           <div className="flex items-center justify-between gap-3">
@@ -495,11 +496,11 @@ function Hero({
             ))}
           </div>
 
-          <div className="mt-4 grid grid-cols-3 gap-2 border-t border-white/10 pt-3">
+          <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-white/10 pt-3">
             <HeroStat label="ฮีโร่ในระบบ" value={heroCount} to="/heroes" />
             <HeroStat label="Tier S+" value={topTierCount} to="/tier-list" />
             <HeroStat label={patch ? "Patch" : "ระดับแรงค์"} value={patch ?? rankLabel} text to={patch ? "/patch-notes" : undefined} />
-          </div>
+          </dl>
         </div>
       </div>
     </section>
