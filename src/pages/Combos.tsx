@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { LogIn, Plus } from "lucide-react";
+import { Handshake, LogIn, Plus } from "lucide-react";
 import { SearchField } from "@/components/ui/search-field";
 import { Button } from "@/components/ui/button";
 import { getHeroes } from "@/services/heroes";
