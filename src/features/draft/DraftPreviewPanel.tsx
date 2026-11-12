@@ -1,26 +1,33 @@
-import { Progress } from "@/components/ui/progress";
+import { TeamMeters } from "@/features/draft/TeamMeters";
+import type { TeamAnalysis } from "@/features/draft/analyzeTeam";
 
-const PREVIEW_METERS = [
-  { label: "แนวหน้า", value: 30 },
-  { label: "Crowd Control", value: 60 },
-  { label: "ความคล่องตัว", value: 80 },
-];
+// ค่าตัวอย่างสำหรับภาพ Preview เท่านั้น — ใช้ TeamMeters ตัวเดียวกับหน้า Draft Assistant
+// เพื่อให้รายการมิเตอร์และรูปแบบการแสดงผลตรงกัน โดยไม่ต้องยิง request เพิ่ม
+const PREVIEW_ANALYSIS: TeamAnalysis = {
+  physicalDamage: 6,
+  magicDamage: 4,
+  frontline: 6,
+  cc: 5,
+  mobility: 7,
+  sustain: 4,
+  earlyGame: 4,
+  midGame: 6,
+  lateGame: 8,
+  phaseHeroes: 3,
+  healShield: 1,
+  filledSlots: 5,
+};
 
 // ภาพประกอบแบบ static (ไม่มี request) ใช้เป็นค่าเริ่มต้นและเป็น fallback เมื่อยังไม่มีดราฟต์ชุมชนที่มียอดถูกใจ
-// min-h เท่ากับ CommunityDraftSpotlight (208px) เพื่อไม่ให้เลย์เอาต์ขยับตอนสลับ (กัน CLS) และจัดเนื้อหาให้อยู่กึ่งกลาง
+// แสดง TeamMeters ชุดเดียวกับ Draft Assistant แทนการทำ Progress bars คนละชุด
 export function DraftPreviewPanel() {
   return (
     <div
       aria-hidden="true"
-      className="flex min-h-[208px] flex-col justify-center gap-3 rounded-card border border-border bg-bg-surface p-4"
+      className="min-h-[208px] rounded-card border border-border bg-bg-surface p-4"
     >
-      {PREVIEW_METERS.map((m) => (
-        <div key={m.label}>
-          <p className="mb-1 text-xs text-text-muted">{m.label}</p>
-          <Progress value={m.value} />
-        </div>
-      ))}
-      <p className="pt-1 text-[11px] text-text-faint">ภาพประกอบเพื่ออธิบายหน้าตา ไม่ใช่ผลวิเคราะห์จริง</p>
+      <TeamMeters analysis={PREVIEW_ANALYSIS} />
+      <p className="pt-2 text-[11px] text-text-faint">ภาพประกอบเพื่ออธิบายหน้าตา ไม่ใช่ผลวิเคราะห์จริง</p>
     </div>
   );
 }
