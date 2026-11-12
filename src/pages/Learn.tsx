@@ -37,13 +37,13 @@ export function Learn() {
   }, [guidesQ, category, source]);
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
       <div>
-        <h1 className="font-display text-xl font-semibold">คู่มือ</h1>
+        <h1 className="font-display text-2xl font-semibold">คู่มือ</h1>
         <p className="mt-1 text-sm text-text-muted">เรียนรู้ Macro, Micro, การเล่นแต่ละเลน, Objective และการดราฟต์</p>
       </div>
 
-      <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+      <div className="flex gap-2 overflow-x-auto no-scrollbar rounded-2xl border border-border bg-bg-surface p-2 pb-2">
         <button
           type="button"
           onClick={() => setSource("official")}
@@ -110,22 +110,26 @@ export function Learn() {
         <EmptyState icon={BookOpen} title="ยังไม่มีคู่มือในหมวดนี้" description="ลองเลือกหมวดอื่น" />
       )}
       {guidesQ.status === "success" && filtered.length > 0 && (
+        <div className="mb-1 flex items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold">{source === "official" ? "คู่มือแนะนำ" : "คู่มือจากชุมชน"}</h2>
+          <span className="text-xs text-text-faint">{filtered.length} รายการ</span>
+        </div>
         <div className="grid gap-3 md:grid-cols-2">
           {filtered.map((g) => (
-            <article key={g.id} className="rounded-card border border-border bg-bg-surface p-4 hover:border-accent/40">
+            <article key={g.id} className="group rounded-2xl border border-border bg-bg-surface p-4 transition-colors hover:border-accent/40 hover:bg-bg-raised/40">
               <div className="mb-2 flex items-center gap-2 text-[11px] text-text-faint">
                 <span className={g.source === "community" ? "text-accent" : ""}>{g.source === "community" ? "Community" : "Official"}</span>
                 {g.patchCode && <><span>·</span><span>Patch {g.patchCode}</span></>}
               </div>
               <div className="flex items-start justify-between gap-2">
-                <Link to={`/learn/${g.slug}`} className="font-display text-sm font-medium leading-snug hover:text-accent">{g.title}</Link>
+                <Link to={`/learn/${g.slug}`} className="font-display text-sm font-semibold leading-snug transition-colors group-hover:text-accent">{g.title}</Link>
                 {g.difficulty && (
                   <Badge difficulty={g.difficulty} className="shrink-0">
                     {DIFFICULTY_LABEL[g.difficulty]}
                   </Badge>
                 )}
               </div>
-              <p className="mt-1.5 text-sm text-text-muted">{g.excerpt}</p>
+              <p className="mt-1.5 line-clamp-3 text-sm leading-relaxed text-text-muted">{g.excerpt}</p>
               <p className="mt-2 flex items-center gap-1 text-xs text-text-faint">
                 <Clock className="h-3 w-3" /> อ่าน {g.readingMinutes} นาที
               </p>
