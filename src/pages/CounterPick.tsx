@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Swords } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { SearchField } from "@/components/ui/search-field";
 import { getHeroBySlug, getHeroes } from "@/services/heroes";
@@ -228,7 +227,6 @@ export function CounterPick() {
           )}
           {detailQ.status === "success" && counters.length === 0 && (
             <EmptyState
-              icon={Swords}
               title="ยังไม่มีข้อมูลว่าฮีโร่ตัวนี้เสียเปรียบฮีโร่ตัวไหน"
               description="ทีมงานกำลังเพิ่มข้อมูลเชิงลึกสำหรับฮีโร่ทุกตัว"
             />
