@@ -18,7 +18,7 @@ import {
   type ContactTopic,
 } from "@/services/contact";
 
-const labelCls = "block space-y-1.5 text-sm font-medium";
+const labelCls = "block space-y-2 text-sm font-medium text-text";
 const inlineLink = "underline underline-offset-4 hover:text-text";
 
 // หน้าติดต่อเรา: ฟอร์มส่งข้อความ (ผู้ใช้ทั่วไปส่งได้โดยไม่ต้องล็อกอิน) + อีเมลสำรอง
@@ -71,10 +71,11 @@ export function Contact() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-4">
-      <header className="space-y-1">
-        <h1 className="font-display text-xl font-semibold">ติดต่อเรา</h1>
-        <p className="text-sm text-text-muted">
+    <div className="mx-auto max-w-3xl space-y-6 sm:space-y-7">
+      <header className="space-y-3 rounded-2xl border border-border bg-bg-surface p-5 shadow-[0_12px_36px_rgba(0,0,0,0.10)] sm:p-7">
+        <p className="text-[10px] font-semibold tracking-[0.16em] text-accent">ROV LAB · CONTACT</p>
+        <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">ติดต่อเรา</h1>
+        <p className="max-w-2xl text-sm leading-7 text-text-muted">
           ส่งคำถาม ข้อเสนอแนะ หรือแจ้งปัญหาถึงทีมงาน {SITE.name} เราจะตอบกลับทางอีเมลที่คุณกรอก
         </p>
       </header>
@@ -82,7 +83,7 @@ export function Contact() {
       {sent ? (
         <section
           role="status"
-          className="space-y-3 rounded-card border border-border bg-bg-surface p-5 text-center shadow-card"
+          className="space-y-3 rounded-2xl border border-border bg-bg-surface p-6 text-center shadow-[0_8px_24px_rgba(0,0,0,0.08)] sm:p-8"
         >
           <CheckCircle2 className="mx-auto h-9 w-9 text-accent" aria-hidden="true" />
           <h2 className="font-display text-base font-semibold">ส่งข้อความเรียบร้อยแล้ว</h2>
@@ -92,7 +93,7 @@ export function Contact() {
           </button>
         </section>
       ) : !isConfigured ? (
-        <section className="rounded-card border border-border bg-bg-surface p-4 text-sm text-text-muted shadow-card">
+        <section className="rounded-2xl border border-border bg-bg-surface p-5 text-sm leading-7 text-text-muted shadow-[0_8px_24px_rgba(0,0,0,0.08)]">
           ฟอร์มยังไม่พร้อมใช้งานในขณะนี้
           {SITE.contactEmail && (
             <>
@@ -108,7 +109,7 @@ export function Contact() {
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="space-y-4 rounded-card border border-border bg-bg-surface p-4 shadow-card"
+          className="space-y-5 rounded-2xl border border-border bg-bg-surface p-5 shadow-[0_12px_36px_rgba(0,0,0,0.10)] sm:p-7"
         >
           <label className={labelCls}>
             <span>ชื่อ</span>
@@ -201,7 +202,7 @@ export function Contact() {
       )}
 
       {SITE.contactEmail && (
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-text-muted">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-border bg-bg-surface px-4 py-3 text-sm text-text-muted">
           <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
           หรือส่งอีเมลหาเราโดยตรงที่{" "}
           <a className={`${inlineLink} break-all`} href={`mailto:${SITE.contactEmail}`}>
