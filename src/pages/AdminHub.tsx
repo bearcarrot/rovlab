@@ -97,12 +97,12 @@ export function AdminHub() {
   if (!isAdmin) return <Admin group="rest" />;
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto w-full max-w-6xl space-y-5 sm:space-y-6">
       <div ref={barRef} className="overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <div
           role="tablist"
           aria-label="โหมดแอดมิน"
-          className="relative flex w-max min-w-full gap-1 rounded-lg border border-border bg-bg-surface p-1"
+          className="relative flex w-max min-w-full gap-1.5 rounded-2xl border border-border bg-bg-surface p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.10)]"
         >
           {modes.map(([k, label]) => (
             <button
@@ -152,7 +152,7 @@ export function AdminHub() {
                 type="button"
                 onClick={() => setSettingsTab(key)}
                 aria-current={settingsTab === key ? "page" : undefined}
-                className={`min-h-10 rounded-full border px-4 text-sm transition ${
+                className={`min-h-10 rounded-xl border px-4 text-sm font-medium transition ${
                   settingsTab === key
                     ? "border-accent bg-accent font-medium text-accent-fg"
                     : "border-border bg-bg-surface text-text-muted hover:border-text-faint hover:text-text"

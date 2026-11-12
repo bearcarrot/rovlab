@@ -771,8 +771,8 @@ export function AdminGameData() {
   const [kind, setKind] = usePersistedState<GameTab>("admin:game:kind", "items");
   const k: GameTab = KINDS.some(([x]) => x === kind) ? kind : "items";
   return (
-    <div className="space-y-4">
-      <div role="tablist" aria-label="ฐานข้อมูลเกม" className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div className="mx-auto w-full max-w-6xl space-y-5 sm:space-y-6">
+      <div role="tablist" aria-label="ฐานข้อมูลเกม" className="flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {KINDS.map(([key, label]) => (
           <Button key={key} type="button" role="tab" aria-selected={k === key} onClick={() => setKind(key)}
             className={`h-10 shrink-0 whitespace-nowrap rounded-full border px-4 text-sm transition ${k === key ? "border-accent bg-accent font-medium text-accent-fg" : "border-border bg-bg-surface text-text-muted hover:border-text-faint hover:text-text"}`}>

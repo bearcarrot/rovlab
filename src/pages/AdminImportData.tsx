@@ -2,6 +2,7 @@ import { AdminImport } from "@/pages/AdminImport";
 import { AdminImportBalance } from "@/pages/AdminImportBalance";
 import { AdminImportSkills } from "@/pages/AdminImportSkills";
 import { usePersistedState } from "@/hooks/usePersistedState";
+import { FilterChip } from "@/components/ui/filter-chip";
 
 type Kind = "rank" | "balance" | "skills";
 const KINDS: [Kind, string][] = [
@@ -16,20 +17,10 @@ export function AdminImportData() {
   const [saved, setKind] = usePersistedState<Kind>("admin:import-kind", "rank");
   const kind = KINDS.some(([k]) => k === saved) ? saved : "rank";
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-3 gap-2" role="group" aria-label="ชนิดข้อมูลที่จะนำเข้า">
+    <div className="mx-auto w-full max-w-6xl space-y-5 sm:space-y-6">
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0" role="group" aria-label="ชนิดข้อมูลที่จะนำเข้า">
         {KINDS.map(([k, label]) => (
-          <button
-            key={k}
-            type="button"
-            aria-pressed={kind === k}
-            onClick={() => setKind(k)}
-            className={`min-h-[44px] rounded-lg border px-2 text-sm transition ${
-              kind === k ? "border-accent bg-accent/15 font-medium text-accent" : "border-border bg-bg-raised text-text-muted hover:border-text-faint"
-            }`}
-          >
-            {label}
-          </button>
+          <FilterChip key={k} active={kind === k} onClick={() => setKind(k)} label={label} />
         ))}
       </div>
       {kind === "rank" ? <AdminImport /> : kind === "balance" ? <AdminImportBalance /> : <AdminImportSkills />}

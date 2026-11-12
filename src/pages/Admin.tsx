@@ -205,8 +205,8 @@ export function Admin({ group = "rest" }: { group?: "build" | "rest" }) {
   if (!isAdmin) return <p className="text-loss">บัญชีนี้ไม่มีสิทธิ์แอดมิน {error && `(${error})`}</p>;
 
   return (
-    <div className="space-y-4">
-      <h1 className="font-display text-xl font-semibold">RoV LAB Admin</h1>
+    <div className="mx-auto w-full max-w-6xl space-y-5 sm:space-y-6">
+      <h1 className="font-display text-2xl font-semibold tracking-tight">RoV LAB Admin</h1>
 
       {/* แท็บ: มือถือเลื่อนแนวนอน (relative เพื่อให้คำนวณตำแหน่งเลื่อนได้) เดสก์ท็อปขึ้นบรรทัดใหม่ */}
       {group !== "build" && (

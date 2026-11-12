@@ -208,7 +208,7 @@ export function AdminCoachFeedback() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto w-full max-w-5xl space-y-5 sm:space-y-6">
       <div className="flex items-center justify-between gap-2">
         <div>
           <h1 className="font-display text-xl font-semibold">รีวิว Coach AI</h1>

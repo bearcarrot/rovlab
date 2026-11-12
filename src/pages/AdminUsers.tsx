@@ -190,7 +190,7 @@ function StatsStrip() {
   return (
     <section aria-label="สรุปผู้ใช้" className="grid grid-cols-2 gap-2 sm:grid-cols-5">
       {cells.map(([label, n]) => (
-        <div key={label} className="rounded-card border border-border bg-bg-surface p-3">
+        <div key={label} className="rounded-2xl border border-border bg-bg-surface p-4 shadow-[0_8px_24px_rgba(0,0,0,0.08)]">
           <p className="text-xs text-text-faint">{label}</p>
           <p className="mt-1 font-display text-xl font-semibold">{n == null ? (q.status === "error" ? "—" : "…") : n.toLocaleString()}</p>
         </div>
@@ -227,10 +227,10 @@ function UserList({ onOpen }: { onOpen: (id: string) => void }) {
   const reset = () => setPage(0);
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
+    <div className="mx-auto w-full max-w-6xl space-y-5 sm:space-y-6">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-xl font-semibold">ผู้ใช้</h1>
+          <h1 className="font-display text-2xl font-semibold tracking-tight">ผู้ใช้</h1>
           <p className="mt-1 text-xs text-text-faint">แอดมินเห็นอีเมลเต็ม · ทุกการจัดการถูกบันทึกประวัติ</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -352,7 +352,7 @@ function UserList({ onOpen }: { onOpen: (id: string) => void }) {
                 <Button
                   type="button"
                   onClick={() => onOpen(u.id)}
-                  className="flex w-full items-start gap-3 rounded-card border border-border bg-bg-surface p-3 text-left transition hover:border-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+                  className="flex w-full items-start gap-3 rounded-2xl border border-border bg-bg-surface p-3.5 text-left transition hover:border-accent/40 hover:bg-bg-raised/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
                 >
                   <UserAvatar name={nameOf(u)} url={u.avatarUrl} className="h-11 w-11 shrink-0 text-sm" />
                   <span className="min-w-0 flex-1">

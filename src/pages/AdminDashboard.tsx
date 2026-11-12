@@ -79,7 +79,7 @@ function fmtMeta(m: Record<string, unknown> | null): string {
 
 function StatCard({ label, value, hint }: { label: string; value: number; hint?: string }) {
   return (
-    <div className="min-w-0 rounded-card border border-border bg-bg-surface p-3.5">
+    <div className="min-w-0 rounded-2xl border border-border bg-bg-surface p-4 shadow-[0_8px_24px_rgba(0,0,0,0.08)] sm:p-5">
       <p className="truncate text-xs text-text-faint">{label}</p>
       <p className="mt-1 font-display text-2xl font-semibold">{value.toLocaleString()}</p>
       {hint && <p className="mt-0.5 truncate text-[11px] text-text-faint">{hint}</p>}
@@ -97,7 +97,7 @@ function RangeCard({ title, w, prev }: { title: string; w: ActivityWindow; prev?
     ["Tier List", w.tierList],
   ];
   return (
-    <div className="rounded-card border border-border bg-bg-surface p-4">
+    <div className="rounded-2xl border border-border bg-bg-surface p-4 shadow-[0_8px_24px_rgba(0,0,0,0.08)] sm:p-5">
       <p className="mb-2 font-display text-sm font-semibold">{title}</p>
       <dl className="space-y-1.5 text-sm">
         {rows.map(([label, v]) => (
@@ -231,7 +231,7 @@ function ModerationSection({ m, onOpen }: { m: DashboardExtras["moderation"]; on
       {review.length === 0 ? (
         <p className="rounded-card border border-dashed border-border py-4 text-center text-sm text-text-faint">ไม่มีรายการที่ต้องตรวจ</p>
       ) : (
-        <ul className="divide-y divide-border rounded-card border border-border bg-bg-surface">
+        <ul className="divide-y divide-border rounded-2xl border border-border bg-bg-surface shadow-[0_8px_24px_rgba(0,0,0,0.08)]">
           {review.map((r) => (
             <AttentionRow key={r.label} label={r.label} hint={r.hint} n={r.n} onOpen={onOpen ? () => onOpen(r.to) : undefined} />
           ))}
@@ -359,10 +359,10 @@ export function AdminDashboard({ onOpen, onOpenUser }: { onOpen?: (target: Dashb
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-start justify-between gap-2">
+    <div className="mx-auto w-full max-w-6xl space-y-6 sm:space-y-7">
+      <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="font-display text-xl font-semibold">Dashboard</h1>
+          <h1 className="font-display text-2xl font-semibold tracking-tight">Dashboard</h1>
           <p className="mt-1 text-xs text-text-faint">นับจากกิจกรรมของผู้ใช้ที่เข้าสู่ระบบเท่านั้น · วันนี้ = วันตามเวลาไทย · เก็บย้อนหลังเป้าหมาย 90 วัน</p>
         </div>
         <button

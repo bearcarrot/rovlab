@@ -176,10 +176,10 @@ export function AdminContact() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
+    <div className="mx-auto w-full max-w-5xl space-y-5 sm:space-y-6">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-xl font-semibold">ข้อความติดต่อ</h1>
+          <h1 className="font-display text-2xl font-semibold tracking-tight">ข้อความติดต่อ</h1>
           <p className="mt-1 text-xs text-text-faint">
             {countsQ.status === "success"
               ? `ใหม่ ${countsQ.data.newCount.toLocaleString()} · ทั้งหมด ${countsQ.data.total.toLocaleString()}`
@@ -223,7 +223,7 @@ export function AdminContact() {
           <p className="text-xs text-text-muted">
             {total.toLocaleString()} รายการ · หน้า {page + 1}/{pages}
           </p>
-          <ul className="space-y-3">
+          <ul className="space-y-3.5">
             {listQ.data.rows.map((r) => (
               <ContactCard key={r.id} row={r} onChanged={refresh} />
             ))}

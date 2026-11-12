@@ -588,10 +588,10 @@ export function AdminAnnouncements() {
       : [];
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
+    <div className="mx-auto w-full max-w-5xl space-y-5 sm:space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-xl font-semibold">ประกาศ</h1>
+          <h1 className="font-display text-2xl font-semibold tracking-tight">ประกาศ</h1>
           <p className="mt-1 text-xs text-text-faint">
             {listQ.status === "success" ? `ทั้งหมด ${listQ.data.length.toLocaleString()} รายการ` : "ประกาศที่แสดงบนหน้าเว็บให้ผู้เข้าชมทุกคน"}
           </p>
@@ -624,6 +624,7 @@ export function AdminAnnouncements() {
         placeholder="ค้นหาจากหัวข้อหรือเนื้อหา"
         ariaLabel="ค้นหาประกาศ"
         inputType="search"
+        className="w-full"
       />
 
       {listQ.status === "loading" && (

@@ -189,16 +189,16 @@ function ModerationPanel({ tab }: { tab: Tab }) {
         : `ยังไม่มี ${NOUN[tab]} ที่เผยแพร่`;
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto w-full max-w-6xl space-y-5 sm:space-y-6">
       <ConfirmHost />
 
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center">
         <SearchField
           value={query}
           onChange={setQuery}
           placeholder={tab === "build" ? "ค้นหาชื่อบิลด์หรือฮีโร่..." : "ค้นหาชื่อหรือผู้สร้าง..."}
           ariaLabel="ค้นหา"
-          className="flex-1"
+          className="w-full sm:min-w-0 sm:flex-1"
         />
         <FilterChip active={onlyHidden} onClick={() => setOnlyHidden(!onlyHidden)} label="ซ่อนอยู่" />
       </div>
@@ -230,9 +230,9 @@ function ModerationPanel({ tab }: { tab: Tab }) {
           {q.data.rows.length === 0 && <EmptyState icon={ShieldCheck} title={emptyTitle} description="รายการที่ผู้ใช้เผยแพร่จะแสดงที่นี่" />}
           {q.data.rows.length > 0 && shown.length === 0 && <p className="text-sm text-text-faint">ไม่มีรายการที่ถูกซ่อน</p>}
           {shown.length > 0 && (
-            <ul className="space-y-2">
+            <ul className="space-y-3">
               {shown.map((r) => (
-                <li key={r.id} className="rounded-card border border-border bg-bg-surface p-3">
+                <li key={r.id} className="rounded-2xl border border-border bg-bg-surface p-4 shadow-[0_8px_24px_rgba(0,0,0,0.08)]">
                   <div className="flex items-start gap-2">
                     <div className="min-w-0 flex-1">
                       <a href={`${HREF[tab]}${r.id}`} target="_blank" rel="noreferrer" className="inline-block break-words font-medium text-text hover:text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm" aria-label={`เปิดดู ${NOUN[tab]}: ${r.title} (แท็บใหม่)`}>{r.title}</a>
