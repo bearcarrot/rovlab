@@ -126,12 +126,21 @@ export function Combos() {
   const guestOnMine = tab === "mine" && !authLoading && !user;
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-4 pb-4">
+    <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
       <ConfirmHost />
-      <div>
-        <h1 className="font-display text-xl font-semibold">Combo</h1>
-        <p className="mt-1 text-sm text-text-muted">ฮีโร่ 2–5 ตัวที่เล่นด้วยกันแล้วเสริมกัน พร้อมวิธีต่อสกิล สร้างเองและแบ่งปันให้ Community ได้</p>
-      </div>
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-accent/25 bg-accent/10 text-accent">
+            <Handshake className="h-5 w-5" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">Team synergy</p>
+            <h1 className="font-display text-xl font-semibold sm:text-2xl">Combo</h1>
+            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-text-muted">รวมฮีโร่ 2–5 ตัวที่เสริมจังหวะและสกิลกัน พร้อมแนวทางการเล่น สร้าง Combo ของคุณและแบ่งปันให้ Community</p>
+          </div>
+        </div>
+        <span className="hidden shrink-0 rounded-full border border-border bg-bg-surface px-3 py-1.5 text-xs text-text-faint sm:inline-flex">2–5 ฮีโร่ · Team Synergy</span>
+      </header>
 
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0" role="tablist" aria-label="หมวด Combo">
         {TABS.map(([t, label]) => (
@@ -139,13 +148,13 @@ export function Combos() {
         ))}
       </div>
 
-      <div className="flex items-center gap-2">
+      <section aria-label="ค้นหาและสร้าง Combo" className="flex flex-col gap-2 rounded-xl border border-border bg-bg-surface p-3 sm:flex-row sm:items-center sm:p-3.5">
         <SearchField
           value={query}
           onChange={setQuery}
           placeholder="ค้นหาฮีโร่ใน Combo..."
           ariaLabel="ค้นหาฮีโร่ใน Combo"
-          className="flex-1"
+          className="min-w-0 flex-1"
         />
         {user ? (
           <Button type="button" variant="primary" disabled={heroesQ.status !== "success"} onClick={() => setEditor({ combo: null })}>
@@ -158,7 +167,7 @@ export function Combos() {
             เข้าสู่ระบบ
           </Link>
         )}
-      </div>
+      </section>
 
       {tab === "community" && (
         <div className="-mx-1 flex gap-2 overflow-x-auto px-1 no-scrollbar" role="group" aria-label="เรียงลำดับ Combo">
@@ -195,6 +204,10 @@ export function Combos() {
           )}
           {q.data.length > 0 && shown.length === 0 && <p className="text-sm text-text-faint">ไม่พบ Combo ของฮีโร่ที่ค้นหา</p>}
           {shown.length > 0 && (
+            <div className="mb-1 flex items-center justify-between gap-2">
+              <p className="text-xs font-medium text-text-muted">{tab === "community" ? "Combo จากผู้เล่น" : tab === "mine" ? "Combo ที่คุณสร้าง" : "Combo ที่คัดสรรโดยทีมงาน"}</p>
+              <span className="text-[11px] tabular-nums text-text-faint">{shown.length} รายการ</span>
+            </div>
             <div className="grid gap-3 md:grid-cols-2">
               {shown.map((c) => (
                 <ComboCard
