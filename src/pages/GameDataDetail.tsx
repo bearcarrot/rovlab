@@ -107,7 +107,7 @@ export function GameDataDetail() {
             <span>ยืนยันกับเกมแล้ว</span>
           </p>
         </div>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+        <div className="flex flex-row items-center gap-3 sm:gap-4">
           <Thumb src={icon} label={title} round={round} className="h-20 w-20 shrink-0 sm:h-24 sm:w-24" />
           <div className="min-w-0 flex-1">
             <h1 className="font-display text-2xl font-semibold leading-snug sm:text-3xl">{title}</h1>
