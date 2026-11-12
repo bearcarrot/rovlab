@@ -99,16 +99,20 @@ export function GameDataDetail() {
   return (
     <div className="mx-auto w-full max-w-4xl space-y-5 pb-4">
       {pager}
-      <section className="flex flex-col gap-4 rounded-2xl border border-border bg-gradient-to-br from-bg-surface to-bg-raised p-4 sm:flex-row sm:items-center sm:p-5">
-        <Thumb src={icon} label={title} round={round} className="h-20 w-20 shrink-0 sm:h-24 sm:w-24" />
-        <div className="min-w-0 flex-1">
-          <p className="mb-1 text-xs font-medium text-text-faint">{KIND_LABEL[f.k]}</p>
-          <h1 className="font-display text-2xl font-semibold leading-snug sm:text-3xl">{title}</h1>
-          {sub && <p className="mt-1 text-sm text-text-muted">{sub}</p>}
-          <p className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent/5 px-2.5 py-1 text-xs text-accent">
+      <section className="rounded-2xl border border-border bg-gradient-to-br from-bg-surface to-bg-raised p-4 sm:p-5">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <p className="text-xs font-medium text-text-faint">{KIND_LABEL[f.k]}</p>
+          <p className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-accent/30 bg-accent/5 px-2.5 py-1 text-xs text-accent">
             <BadgeCheck aria-hidden className="h-3.5 w-3.5 shrink-0" />
             <span>ยืนยันกับเกมแล้ว</span>
           </p>
+        </div>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+          <Thumb src={icon} label={title} round={round} className="h-20 w-20 shrink-0 sm:h-24 sm:w-24" />
+          <div className="min-w-0 flex-1">
+            <h1 className="font-display text-2xl font-semibold leading-snug sm:text-3xl">{title}</h1>
+            {sub && <p className="mt-1 text-sm text-text-muted">{sub}</p>}
+          </div>
         </div>
       </section>
 
