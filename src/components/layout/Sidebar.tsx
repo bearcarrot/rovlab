@@ -92,8 +92,8 @@ export function Sidebar() {
                     end={end}
                     className={({ isActive }) =>
                       cn(
-                        "group relative flex min-h-10 items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-text-muted transition-all hover:bg-bg-raised hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
-                        isActive && "bg-accent/10 font-medium text-accent shadow-[inset_2px_0_0_0_var(--color-accent)]"
+                        "group relative flex min-h-10 items-center gap-3 rounded-xl border-l-2 border-transparent px-3 py-2.5 text-sm text-text-muted transition-all hover:bg-bg-raised hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                        isActive && "border-l-accent bg-accent/10 font-medium text-accent"
                       )
                     }
                   >
