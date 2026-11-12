@@ -103,13 +103,8 @@ export function CounterPick() {
 
   const header = (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div className="flex min-w-0 items-start gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-accent/25 bg-accent/10 text-accent">
-          <GitCompareArrows className="h-5 w-5" />
-        </span>
-        <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">Matchup advantage</p>
-          <h1 className="font-display text-xl font-semibold sm:text-2xl">Counter Pick</h1>
+      <div className="min-w-0">
+        <h1 className="font-display text-xl font-semibold sm:text-2xl">Counter Pick</h1>
           <p className="mt-1 text-sm text-text-muted">เลือกฮีโร่ฝั่งศัตรู เพื่อดูตัวที่ได้เปรียบและเหตุผลในการชนะทาง</p>
         </div>
       </div>
