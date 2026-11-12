@@ -142,6 +142,7 @@ export function Stats() {
         />
       )}
       {heroesQ.status === "success" && sorted.length > 0 && (
+        <div className="space-y-3">
         <div className="mb-1 flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold">อันดับฮีโร่</h2>
           <span className="text-xs text-text-faint">{sorted.length} ฮีโร่</span>
@@ -164,6 +165,7 @@ export function Stats() {
               balanceKind={recentBalance?.get(h.id) ?? null}
             />
           ))}
+        </div>
         </div>
       )}
 
