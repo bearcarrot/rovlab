@@ -3,9 +3,9 @@ import type { CounterEntry } from "@/types/hero";
 import { cn } from "@/lib/utils";
 
 export const MATCHUP_STARS: Record<CounterEntry["strength"], { stars: number; label: string }> = {
-  best: { stars: 3, label: "Best" },
-  good: { stars: 2, label: "Good" },
-  situational: { stars: 1, label: "Situation" },
+  best: { stars: 3, label: "ดีที่สุด" },
+  good: { stars: 2, label: "ดี" },
+  situational: { stars: 1, label: "ตามสถานการณ์" },
 };
 
 export function StarRating({ stars, label, className }: { stars: number; label: string; className?: string }) {
