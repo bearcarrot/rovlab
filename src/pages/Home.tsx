@@ -145,6 +145,11 @@ export function Home() {
           topTierCount={topTierCount}
           patch={meta.patch}
           rankLabel={RANK_LABEL[rank]}
+          leaders={[
+            { label: "Win Rate", short: "WR", hero: meta.topWinRate[0] ?? null, value: meta.topWinRate[0]?.stat.winRate ?? null, tone: "text-win" },
+            { label: "Pick Rate", short: "PR", hero: meta.topPickRate[0] ?? null, value: meta.topPickRate[0]?.stat.pickRate ?? null, tone: "text-accent" },
+            { label: "Ban Rate", short: "BR", hero: meta.mostBanned[0] ?? null, value: meta.mostBanned[0]?.stat.banRate ?? null, tone: "text-loss-fg" },
+          ]}
         />
         <AccountCountLine />
       </div>
@@ -154,7 +159,7 @@ export function Home() {
         <SectionHeading id="tools-heading" index="01" title="เครื่องมือ" sub="เครื่องมือสำหรับวางแผนและตัดสินใจในการแข่งขัน" />
         {TOOL_GROUPS.map((group) => (
           <div key={group.label} className="space-y-3">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-2">
               {group.items.map(({ to, title, desc, icon: Icon, featured }) => (
                 <Link
                   key={to}
@@ -162,7 +167,7 @@ export function Home() {
                   style={featured ? glow(GLOW.gold) : undefined}
                   className={cn(
                     featured
-                      ? "home-glow group relative flex min-h-11 items-center gap-4 overflow-hidden rounded-card border border-accent/50 bg-gradient-to-br from-accent/15 via-bg-surface to-bg-surface p-5 sm:col-span-2 lg:col-span-3"
+                      ? "home-glow group relative flex min-h-11 items-center gap-4 overflow-hidden rounded-card border border-accent/50 bg-gradient-to-br from-accent/15 via-bg-surface to-bg-surface p-5 sm:col-span-2 lg:col-span-2"
                       : "group flex min-h-11 flex-col gap-3 rounded-card border border-border bg-bg-surface p-4 transition-colors hover:border-accent/50",
                     FOCUS
                   )}
@@ -356,12 +361,20 @@ function Hero({
   topTierCount,
   patch,
   rankLabel,
+  leaders,
 }: {
   metaLabel: string;
   heroCount: number | null;
   topTierCount: number | null;
   patch: string | null;
   rankLabel: string;
+  leaders: {
+    label: string;
+    short: string;
+    hero: HeroSummary | null;
+    value: number | null;
+    tone: "text-win" | "text-accent" | "text-loss-fg";
+  }[];
 }) {
   // แยกวรรคแรกของสโลแกนเป็นสีขาว ที่เหลือเป็นไล่สีทอง
   const [first, ...rest] = SITE.taglineTh.split(" ");
@@ -433,16 +446,61 @@ function Hero({
           </div>
         </div>
 
-        {/* สถิติสั้นๆ ของระบบ */}
-        <dl
-          className="grid max-w-md grid-cols-3 gap-2 md:max-w-none md:grid-cols-1 md:gap-3"
-          style={{ animationDelay: "320ms" }}
-          aria-label={metaLabel || "ภาพรวมข้อมูล"}
+        {/* Meta snapshot: ใช้ข้อมูลชุดเดียวกับสถิติด้านล่าง ไม่เพิ่ม request */}
+        <div
+          className="relative rounded-2xl border border-white/10 bg-black/20 p-4 sm:p-5"
+          aria-label={metaLabel || "ภาพรวมเมต้า"}
         >
-          <HeroStat label="ฮีโร่ในระบบ" value={heroCount} to="/heroes" />
-          <HeroStat label="Tier S+" value={topTierCount} to="/tier-list" />
-          <HeroStat label={patch ? "Patch" : "ระดับแรงค์"} value={patch ?? rankLabel} text to={patch ? "/patch-notes" : undefined} />
-        </dl>
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">Meta snapshot</p>
+              <p className="mt-1 font-display text-sm font-semibold text-text">ฮีโร่เด่นของเมต้า</p>
+            </div>
+            <span className="shrink-0 rounded-full border border-win/25 bg-win/10 px-2.5 py-1 text-[10px] font-medium text-win">
+              อิงสถิติจริง
+            </span>
+          </div>
+
+          <div className="mt-4 space-y-2">
+            {leaders.map(({ label, short, hero, value, tone }) => (
+              <div key={label} className="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.035] px-3 py-2.5">
+                <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/5 font-display text-[10px] font-bold tracking-wide text-text-faint">
+                  {short}
+                </span>
+                {hero ? (
+                  <>
+                    <HeroIcon
+                      icon={hero.icon}
+                      name={hero.nameTh}
+                      className="h-9 w-9 rounded-lg"
+                      decorative
+                    />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[10px] font-medium uppercase tracking-wide text-text-faint">{label}</p>
+                      <Link to={`/heroes/${hero.slug}`} className="block truncate text-sm font-medium text-text hover:text-accent">
+                        {hero.nameTh}
+                      </Link>
+                    </div>
+                    <p className={cn("shrink-0 font-display text-sm font-semibold tabular-nums", tone)}>
+                      {value != null ? `${value.toFixed(1)}%` : "–"}
+                    </p>
+                  </>
+                ) : (
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10px] font-medium uppercase tracking-wide text-text-faint">{label}</p>
+                    <p className="text-sm text-text-muted">กำลังโหลดข้อมูล</p>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-4 grid grid-cols-3 gap-2 border-t border-white/10 pt-3">
+            <HeroStat label="ฮีโร่ในระบบ" value={heroCount} to="/heroes" />
+            <HeroStat label="Tier S+" value={topTierCount} to="/tier-list" />
+            <HeroStat label={patch ? "Patch" : "ระดับแรงค์"} value={patch ?? rankLabel} text to={patch ? "/patch-notes" : undefined} />
+          </div>
+        </div>
       </div>
     </section>
   );
