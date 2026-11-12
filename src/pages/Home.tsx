@@ -145,11 +145,6 @@ export function Home() {
           topTierCount={topTierCount}
           patch={meta.patch}
           rankLabel={RANK_LABEL[rank]}
-          leaders={[
-            { label: "Win Rate", short: "WR", hero: meta.topWinRate[0] ?? null, value: meta.topWinRate[0]?.stat.winRate ?? null, tone: "text-win" },
-            { label: "Pick Rate", short: "PR", hero: meta.topPickRate[0] ?? null, value: meta.topPickRate[0]?.stat.pickRate ?? null, tone: "text-accent" },
-            { label: "Ban Rate", short: "BR", hero: meta.mostBanned[0] ?? null, value: meta.mostBanned[0]?.stat.banRate ?? null, tone: "text-loss-fg" },
-          ]}
         />
         <AccountCountLine />
       </div>
@@ -361,20 +356,12 @@ function Hero({
   topTierCount,
   patch,
   rankLabel,
-  leaders,
 }: {
   metaLabel: string;
   heroCount: number | null;
   topTierCount: number | null;
   patch: string | null;
   rankLabel: string;
-  leaders: {
-    label: string;
-    short: string;
-    hero: HeroSummary | null;
-    value: number | null;
-    tone: "text-win" | "text-accent" | "text-loss-fg";
-  }[];
 }) {
   // แยกวรรคแรกของสโลแกนเป็นสีขาว ที่เหลือเป็นไล่สีทอง
   const [first, ...rest] = SITE.taglineTh.split(" ");
@@ -390,7 +377,7 @@ function Hero({
     >
       {/* ฉากหลัง: ตาราง + แสงทอง/ฟ้า */}
 
-      {/* จอกว้าง: ข้อความซ้าย สถิติซ้อนเป็นคอลัมน์ขวา (แทนที่ว่างเดิมของโมเสก) / มือถือ: เรียงต่อกัน */}
+      {/* ข้อความหลักและสถิติย่อ: มือถือเรียงต่อกัน จอกว้างแบ่งสองคอลัมน์ */}
       <div className="grid items-center gap-8 md:grid-cols-[1.4fr_0.6fr] md:gap-10">
         <div className="space-y-5">
           <p className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-xs font-medium uppercase tracking-wide text-accent">
@@ -446,62 +433,16 @@ function Hero({
           </div>
         </div>
 
-        {/* Meta snapshot: ใช้ข้อมูลชุดเดียวกับสถิติด้านล่าง ไม่เพิ่ม request */}
-        <div
-          className="relative rounded-2xl border border-white/10 bg-black/20 p-4 sm:p-5"
-          role="group"
-          aria-label={metaLabel || "ภาพรวมเมต้า"}
+        {/* สถิติสั้นๆ ของระบบ */}
+        <dl
+          className="grid max-w-md grid-cols-3 gap-2 md:max-w-none md:grid-cols-1 md:gap-3"
+          style={{ animationDelay: "320ms" }}
+          aria-label={metaLabel || "ภาพรวมข้อมูล"}
         >
-          <div className="flex items-center justify-between gap-3">
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent">Meta snapshot</p>
-              <p className="mt-1 font-display text-sm font-semibold text-text">ฮีโร่เด่นของเมต้า</p>
-            </div>
-            <span className="shrink-0 rounded-full border border-win/25 bg-win/10 px-2.5 py-1 text-[10px] font-medium text-win">
-              อิงสถิติจริง
-            </span>
-          </div>
-
-          <div className="mt-4 space-y-2">
-            {leaders.map(({ label, short, hero, value, tone }) => (
-              <div key={label} className="flex items-center gap-3 rounded-xl border border-white/5 bg-white/[0.035] px-3 py-2.5">
-                <span aria-hidden="true" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/5 font-display text-[10px] font-bold tracking-wide text-text-faint">
-                  {short}
-                </span>
-                {hero ? (
-                  <>
-                    <HeroIcon
-                      icon={hero.icon}
-                      name={hero.nameTh}
-                      className="h-9 w-9 rounded-lg"
-                      decorative
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[10px] font-medium uppercase tracking-wide text-text-faint">{label}</p>
-                      <Link to={`/heroes/${hero.slug}`} className="block truncate text-sm font-medium text-text hover:text-accent">
-                        {hero.nameTh}
-                      </Link>
-                    </div>
-                    <p className={cn("shrink-0 font-display text-sm font-semibold tabular-nums", tone)}>
-                      {value != null ? `${value.toFixed(1)}%` : "–"}
-                    </p>
-                  </>
-                ) : (
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[10px] font-medium uppercase tracking-wide text-text-faint">{label}</p>
-                    <p className="text-sm text-text-muted">กำลังโหลดข้อมูล</p>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-
-          <dl className="mt-4 grid grid-cols-3 gap-2 border-t border-white/10 pt-3">
-            <HeroStat label="ฮีโร่ในระบบ" value={heroCount} to="/heroes" />
-            <HeroStat label="Tier S+" value={topTierCount} to="/tier-list" />
-            <HeroStat label={patch ? "Patch" : "ระดับแรงค์"} value={patch ?? rankLabel} text to={patch ? "/patch-notes" : undefined} />
-          </dl>
-        </div>
+          <HeroStat label="ฮีโร่ในระบบ" value={heroCount} to="/heroes" />
+          <HeroStat label="Tier S+" value={topTierCount} to="/tier-list" />
+          <HeroStat label={patch ? "Patch" : "ระดับแรงค์"} value={patch ?? rankLabel} text to={patch ? "/patch-notes" : undefined} />
+        </dl>
       </div>
     </section>
   );
