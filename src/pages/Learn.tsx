@@ -110,6 +110,7 @@ export function Learn() {
         <EmptyState icon={BookOpen} title="ยังไม่มีคู่มือในหมวดนี้" description="ลองเลือกหมวดอื่น" />
       )}
       {guidesQ.status === "success" && filtered.length > 0 && (
+        <div className="space-y-3">
         <div className="mb-1 flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold">{source === "official" ? "คู่มือแนะนำ" : "คู่มือจากชุมชน"}</h2>
           <span className="text-xs text-text-faint">{filtered.length} รายการ</span>
@@ -138,6 +139,7 @@ export function Learn() {
               )}
             </article>
           ))}
+        </div>
         </div>
       )}
     </div>
