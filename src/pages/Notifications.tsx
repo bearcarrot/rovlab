@@ -175,10 +175,10 @@ export function Notifications() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-3">
-      <header className="flex items-center justify-between gap-3">
+    <div className="mx-auto w-full max-w-4xl space-y-4 sm:space-y-5">
+      <header className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="font-display text-xl font-semibold text-text">การแจ้งเตือน</h1>
-        <div className="flex shrink-0 items-center gap-1 text-xs font-medium">
+        <div className="flex flex-wrap items-center gap-1 text-xs font-medium">
           <Link
             to="/feed"
             className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-text-muted transition-colors hover:bg-bg-raised hover:text-text"
@@ -249,13 +249,13 @@ export function Notifications() {
       {q.status === "error" && <ErrorState message={q.message} onRetry={q.refetch} />}
 
       {q.status === "success" && visibleItems.length > 0 && (
-        <div className="space-y-4">
+        <div className="space-y-5">
           {sections.map(
             (s) =>
               s.items.length > 0 && (
                 <section key={s.title}>
                   <h2 className="pb-1 font-display text-sm font-semibold text-text">{s.title}</h2>
-                  <ul className="space-y-2">{s.items.map(renderItem)}</ul>
+                  <ul className="space-y-2.5">{s.items.map(renderItem)}</ul>
                 </section>
               )
           )}
