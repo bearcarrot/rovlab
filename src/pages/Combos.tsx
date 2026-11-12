@@ -148,13 +148,13 @@ export function Combos() {
         ))}
       </div>
 
-      <section aria-label="ค้นหาและสร้าง Combo" className="flex flex-col gap-2 rounded-xl border border-border bg-bg-surface p-3 sm:flex-row sm:items-center sm:p-3.5">
+      <section aria-label="ค้นหาและสร้าง Combo" className="flex w-full flex-col gap-2 rounded-xl border border-border bg-bg-surface p-3 sm:flex-row sm:items-center sm:p-3.5">
         <SearchField
           value={query}
           onChange={setQuery}
           placeholder="ค้นหาฮีโร่ใน Combo..."
           ariaLabel="ค้นหาฮีโร่ใน Combo"
-          className="min-w-0 flex-1"
+          className="w-full sm:min-w-0 sm:flex-1"
         />
         {user ? (
           <Button type="button" variant="primary" disabled={heroesQ.status !== "success"} onClick={() => setEditor({ combo: null })}>
