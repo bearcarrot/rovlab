@@ -40,24 +40,24 @@ function HeroPicker({ heroes, value, onChange }: { heroes: HeroSummary[]; value:
   const showGrid = !value || editing;
   const list = heroes.filter((h) => filters.match(h) && heroMatchesQuery(h, query));
   return (
-    <div className="min-w-0 space-y-2">
-      <p className="text-xs font-medium text-text-faint">
+    <div className="min-w-0 space-y-3">
+      <p className="text-xs font-medium text-text-muted">
         เลือกฮีโร่
         {value && showGrid && <span className="ml-2 text-accent">เลือกอยู่: {value.nameTh}</span>}
       </p>
       {value && !showGrid && (
-        <div className="flex items-center gap-2 rounded-lg border border-accent bg-accent/10 p-2 md:max-w-md">
+        <div aria-label="ฮีโร่ที่เลือก" className="flex items-center gap-3 rounded-xl border border-accent/40 bg-gradient-to-r from-accent/10 to-bg-surface p-3 shadow-sm md:max-w-lg">
           <HeroIcon
             icon={value.icon}
             name={value.nameTh}
             fallback={value.name.slice(0, 2).toUpperCase()}
-            className="h-10 w-10 shrink-0 rounded-md border border-border"
+            className="h-11 w-11 shrink-0 rounded-lg border border-border"
           />
           <span className="min-w-0 flex-1 truncate text-sm">{value.nameTh}</span>
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="shrink-0 rounded-lg border border-border px-3 py-2 text-sm text-text-muted hover:text-text"
+            className="shrink-0 rounded-lg border border-border bg-bg-surface px-3 py-2 text-sm font-medium text-text-muted transition-colors hover:border-accent/50 hover:text-text"
           >
             เปลี่ยนฮีโร่
           </button>
@@ -65,18 +65,24 @@ function HeroPicker({ heroes, value, onChange }: { heroes: HeroSummary[]; value:
       )}
       {showGrid && (
         <>
-          <SearchField
-            value={query}
-            onChange={setQuery}
-            placeholder="ค้นหาชื่อฮีโร่"
-            ariaLabel="ค้นหาชื่อฮีโร่"
-            className="md:max-w-md"
-          />
-          <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} />
+          <section aria-label="ค้นหาและกรองฮีโร่" className="space-y-3 rounded-xl border border-border bg-bg-surface p-3 sm:p-4">
+            <SearchField
+              value={query}
+              onChange={setQuery}
+              placeholder="ค้นหาชื่อฮีโร่"
+              ariaLabel="ค้นหาชื่อฮีโร่"
+            />
+            <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} />
+          </section>
           {list.length === 0 ? (
-            <p className="text-sm text-text-faint">ไม่พบฮีโร่ที่ตรงกับคำค้นหาหรือตัวกรอง</p>
+            <p className="rounded-xl border border-dashed border-border px-3 py-5 text-center text-sm text-text-faint">ไม่พบฮีโร่ที่ตรงกับคำค้นหาหรือตัวกรอง</p>
           ) : (
-            <div className="grid grid-cols-5 gap-2 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-7 xl:grid-cols-9">
+            <section aria-label="รายชื่อฮีโร่" className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-medium text-text-muted">เลือกฮีโร่ที่ต้องการดูบิลด์</p>
+                <span className="text-[11px] tabular-nums text-text-faint">{list.length} / {heroes.length} ตัว</span>
+              </div>
+              <div className="grid grid-cols-5 gap-2 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-7 xl:grid-cols-9">
               {list.map((h) => (
                 <button
                   key={h.id}
@@ -98,7 +104,8 @@ function HeroPicker({ heroes, value, onChange }: { heroes: HeroSummary[]; value:
                   <span className="w-full truncate px-1 text-[11px] leading-tight sm:text-xs">{h.nameTh}</span>
                 </button>
               ))}
-            </div>
+              </div>
+            </section>
           )}
         </>
       )}
@@ -241,11 +248,11 @@ export function ItemBuild() {
   });
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-5 pb-4">
-      <div>
-        <h1 className="font-display text-xl font-semibold">Item Build</h1>
-        <p className="mt-1 text-sm text-text-muted">บิลด์แนะนำ ไอเทม รูน สกิลชาเลนเจอร์ พลังแฝง สร้างเอง และแบ่งปันให้คนอื่น</p>
-      </div>
+    <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
+      <header className="space-y-1">
+        <h1 className="font-display text-2xl font-semibold sm:text-3xl">Item Build</h1>
+        <p className="max-w-2xl text-sm leading-relaxed text-text-muted">เลือกฮีโร่เพื่อดูบิลด์แนะนำ หรือสร้างบิลด์ของตัวเองแล้วแบ่งปันให้ชุมชน</p>
+      </header>
 
       {heroesQ.status === "loading" && <Skeleton className="h-48" />}
       {heroesQ.status === "error" && <ErrorState message={heroesQ.message} onRetry={heroesQ.refetch} />}
@@ -261,7 +268,7 @@ export function ItemBuild() {
       )}
 
       {heroesQ.status === "success" && (
-        <div ref={resultRef} className="scroll-mt-20 space-y-4 border-t border-border pt-4">
+        <section ref={resultRef} aria-label="รายละเอียดบิลด์" className="scroll-mt-20 space-y-4 rounded-2xl border border-border bg-bg-surface p-3 sm:p-4">
           <div className="flex flex-wrap gap-2" role="tablist" aria-label="หมวดบิลด์">
             {TABS.map(([t, label]) => (
               <Chip key={t} active={tab === t} onClick={() => update("tab", t)} label={label} />
@@ -271,7 +278,7 @@ export function ItemBuild() {
           {tab !== "mine" && !selected && <EmptyState icon={Hammer} title="ยังไม่ได้เลือกฮีโร่" description="เลือกฮีโร่ด้านบนเพื่อดูบิลด์" />}
           {tab === "recommended" && selected && <Recommended hero={selected} />}
           {tab === "community" && selected && <Community hero={selected} />}
-        </div>
+        </section>
       )}
     </div>
   );
