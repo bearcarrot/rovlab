@@ -13,9 +13,8 @@ import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { useCoachQuickChats, type QuickChat } from "@/features/coach/CoachChatContext";
 import { TeamSlots } from "@/features/draft/TeamSlots";
-import { TeamMeters } from "@/features/draft/TeamMeters";
+import { TeamAnalysisPanel } from "@/features/draft/TeamAnalysisPanel";
 import { estimateDraftWinProbability } from "@/features/draft/estimateDraftWinProbability";
-import { TeamGaps } from "@/features/draft/TeamGaps";
 import { RecommendedPickCard } from "@/features/draft/RecommendedPickCard";
 import { HeroPickButton } from "@/features/draft/HeroPickButton";
 import { CustomTierPicker, useDraftTierSource } from "@/features/draft/DraftTierSource";
@@ -945,10 +944,10 @@ export function DraftAssistant() {
 
           <section className="space-y-2 rounded-card border border-border bg-bg-surface p-3 sm:p-4">
             <h2 className="font-display text-base font-semibold">ภาพรวมทีมของคุณ</h2>
-            <TeamGaps gaps={gaps} filledSlots={analysis.filledSlots} />
             <div data-tour="meters" className="rounded-card border border-border bg-bg-surface p-4">
-              <TeamMeters
+              <TeamAnalysisPanel
                 analysis={analysis}
+                gaps={gaps}
                 enemy={enemyAnalysis.filledSlots >= SKEW_MIN_HEROES ? enemyAnalysis : undefined}
                 winProbability={winProbability}
               />
