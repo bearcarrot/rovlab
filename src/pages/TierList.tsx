@@ -263,26 +263,18 @@ export function TierList() {
 
       {mode === "official" && (
         <>
-          <section className="space-y-3 rounded-card border border-border bg-bg-surface p-3 sm:p-4" aria-label="ตัวกรอง Tier List">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-display text-sm font-semibold">ตัวกรอง Meta</h2>
-              <span className="text-xs text-text-faint">เลือกเพื่อเจาะข้อมูลตามตำแหน่งและสถานการณ์</span>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="min-w-0 space-y-1.5">
-                <p className="text-xs font-medium text-text-muted">ตำแหน่งฮีโร่</p>
+          <section className="rounded-card border border-border bg-bg-surface p-3 sm:p-4" aria-label="ตัวกรอง Tier List">
+            <div className="grid gap-2 sm:grid-cols-2">
+              <div className="min-w-0">
                 <RoleFilterRow value={role} onChange={setRole} />
               </div>
-              <div className="min-w-0 space-y-1.5">
-                <p className="text-xs font-medium text-text-muted">เลน</p>
+              <div className="min-w-0">
                 <LaneFilterRow value={lane} onChange={setLane} />
               </div>
-              <div className="min-w-0 space-y-1.5">
-                <p className="text-xs font-medium text-text-muted">ช่วงเกม</p>
+              <div className="min-w-0">
                 <PhaseFilterRow value={phase} onChange={setPhase} />
               </div>
-              <div className="min-w-0 space-y-1.5">
-                <p className="text-xs font-medium text-text-muted">Tier</p>
+              <div className="min-w-0">
                 <TierFilterRow value={tier} onChange={setTier} />
               </div>
             </div>
