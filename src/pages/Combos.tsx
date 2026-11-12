@@ -204,7 +204,8 @@ export function Combos() {
           )}
           {q.data.length > 0 && shown.length === 0 && <p className="text-sm text-text-faint">ไม่พบ Combo ของฮีโร่ที่ค้นหา</p>}
           {shown.length > 0 && (
-            <div className="mb-1 flex items-center justify-between gap-2">
+            <>
+              <div className="mb-1 flex items-center justify-between gap-2">
               <p className="text-xs font-medium text-text-muted">{tab === "community" ? "Combo จากผู้เล่น" : tab === "mine" ? "Combo ที่คุณสร้าง" : "Combo ที่คัดสรรโดยทีมงาน"}</p>
               <span className="text-[11px] tabular-nums text-text-faint">{shown.length} รายการ</span>
             </div>
@@ -222,7 +223,8 @@ export function Combos() {
                   }
                 />
               ))}
-            </div>
+              </div>
+            </>
           )}
         </>
       )}
