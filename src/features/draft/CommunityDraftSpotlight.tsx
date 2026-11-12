@@ -5,7 +5,8 @@ import { supabase } from "@/lib/supabase";
 import { parseEffectTags } from "@/lib/effectTags";
 import type { AbilitiesByHero } from "@/services/abilities";
 import { parseSeries, TEAM_SIZE, type HeroKey, type SeriesFormat } from "@/features/draft/series";
-import { analyzeTeam } from "@/features/draft/analyzeTeam";
+import { analyzeTeam, SKEW_MIN_HEROES } from "@/features/draft/analyzeTeam";
+import { estimateDraftWinProbability } from "@/features/draft/estimateDraftWinProbability";
 import { findTeamGaps } from "@/features/draft/teamGaps";
 import { buildKits, type KitsByHero } from "@/features/draft/skillTags";
 import { DraftPreviewPanel } from "@/features/draft/DraftPreviewPanel";
@@ -138,7 +139,7 @@ export default function CommunityDraftSpotlight({ heroes }: { heroes: HeroSummar
         if (!cancelled) setTop(null);
         return;
       }
-      const ids = d.mine.map((s) => bySlug.get(s)?.id).filter((id): id is string => id !== undefined);
+      const ids = [...d.mine, ...d.enemy].map((s) => bySlug.get(s)?.id).filter((id): id is string => id !== undefined);
       const k = await fetchKits(ids).catch(() => null);
       if (!cancelled) {
         setKits(k);
@@ -160,11 +161,20 @@ export default function CommunityDraftSpotlight({ heroes }: { heroes: HeroSummar
     const picked = top.mine.map((s) => bySlug.get(s));
     const mineHeroes = picked.filter((h): h is HeroSummary => h !== undefined);
     if (mineHeroes.length === 0 || mineHeroes.length < picked.length) return null;
+    const enemyPicked = top.enemy.map((s) => bySlug.get(s));
+    const enemyHeroes = enemyPicked.filter((h): h is HeroSummary => h !== undefined);
+    if (enemyHeroes.length < enemyPicked.length) return null;
     const analysis = analyzeTeam(mineHeroes, kits ?? undefined);
+    const enemyAnalysis = analyzeTeam(enemyHeroes, kits ?? undefined);
     // ระบุว่า "ขาด" เฉพาะทีมครบ 5 ตัว ทีมที่ยังไม่ครบจะขาดอยู่แล้วโดยธรรมชาติ
     const full = mineHeroes.length >= TEAM_SIZE;
     const gaps = full ? findTeamGaps(analysis, mineHeroes, kits ?? undefined) : [];
-    return { analysis, gaps, full };
+    // ใช้ตัวประเมินเดียวกับ Draft Assistant; Home ไม่มีข้อมูล relations จึงประเมินจากสถิติฮีโร่และ Tier เท่านั้น
+    const winProbability = estimateDraftWinProbability(
+      Array.from({ length: TEAM_SIZE }, (_, i) => mineHeroes[i] ?? null),
+      Array.from({ length: TEAM_SIZE }, (_, i) => enemyHeroes[i] ?? null)
+    );
+    return { analysis, enemyAnalysis, gaps, full, winProbability };
   }, [top, kits, bySlug]);
 
   // ยังโหลดอยู่ / ไม่มีดราฟต์ที่มียอดถูกใจ / error → ภาพประกอบเดิม (ไม่โชว์เลข 0 หรือกล่องว่าง)
@@ -197,6 +207,8 @@ export default function CommunityDraftSpotlight({ heroes }: { heroes: HeroSummar
             analysis={teamStats.analysis}
             gaps={teamStats.gaps}
             showGaps={teamStats.full}
+            enemy={teamStats.enemyAnalysis.filledSlots >= SKEW_MIN_HEROES ? teamStats.enemyAnalysis : undefined}
+            winProbability={teamStats.winProbability}
           />
         </div>
       )}
