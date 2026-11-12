@@ -121,7 +121,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
   const nameTooShort = displayName.trim().length < PROFILE_LIMITS.displayNameMin;
 
   return (
-    <div className="space-y-5">
+    <div className="mx-auto w-full max-w-4xl space-y-5 sm:space-y-6">
       <ProfileHeroHeader
         name={shownName}
         avatarUrl={avatarUrl}
@@ -155,7 +155,8 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
 
       <HandleCard userId={profile.id} />
 
-      <div className="space-y-4 rounded-card border border-border bg-bg-surface p-4">
+      <section className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
+        <header className="space-y-1"><h2 className="font-display text-base font-semibold">ข้อมูลพื้นฐาน</h2><p className="text-xs text-text-faint">ชื่อที่แสดงและคำแนะนำตัวบนโปรไฟล์สาธารณะ</p></header>
         {nameFromEmail && (
           <p className="rounded-lg border border-accent/30 bg-accent/5 px-3 py-2 text-xs text-accent">
             ชื่อที่แสดงตอนนี้มาจากอีเมลของคุณ และจะปรากฏในความคิดเห็นและโปรไฟล์สาธารณะ แนะนำให้เปลี่ยนเป็นชื่อเล่นหรือชื่อในเกม
@@ -184,16 +185,14 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
             className={cn(INPUT_CLASS, "resize-none")}
           />
         </Field>
-        <Field label="ชื่อในเกม (RoV)" counter={`${gameName.length}/${PROFILE_LIMITS.gameName}`}>
-          <Input
-            value={gameName}
-            onChange={(e) => setGameName(e.target.value)}
-            maxLength={PROFILE_LIMITS.gameName}
-            className={INPUT_CLASS}
-          />
-        </Field>
+        </section>
 
-        <VerifiedRankRequestCard onRankChange={setRankCode} />
+        <section className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
+          <header className="space-y-1"><h2 className="font-display text-base font-semibold">ข้อมูลเกมและการติดต่อ</h2><p className="text-xs text-text-faint">ข้อมูลผู้เล่นและช่องทางที่ต้องการให้ผู้อื่นติดต่อ</p></header>
+          <Field label="ชื่อในเกม (RoV)" counter={`${gameName.length}/${PROFILE_LIMITS.gameName}`}>
+            <Input value={gameName} onChange={(e) => setGameName(e.target.value)} maxLength={PROFILE_LIMITS.gameName} className={INPUT_CLASS} />
+          </Field>
+          <VerifiedRankRequestCard onRankChange={setRankCode} />
         <Field
           label="ช่องทางติดต่อ"
           hint="แสดงเฉพาะผู้ที่เข้าสู่ระบบเท่านั้น รับเฉพาะลิงก์ทางการของแอปที่เลือก และคนที่กดจะเห็นคำเตือนก่อนเปิดลิงก์"
@@ -201,6 +200,10 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
           <ContactLinksEditor value={contactLinks} onChange={setContactLinks} />
         </Field>
 
+        </section>
+
+        <section className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
+          <header className="space-y-1"><h2 className="font-display text-base font-semibold">สไตล์การเล่น</h2><p className="text-xs text-text-faint">เลือกตำแหน่งและฮีโร่ที่คุณเล่นได้ถนัด</p></header>
         <div>
           <p className="mb-2 text-sm font-medium">Role ที่ถนัด</p>
           <RoleMultiSelect value={roles} onToggle={toggleRole} />
@@ -213,6 +216,9 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
           <FavoriteHeroesPicker value={heroIds} onChange={setHeroIds} heroes={heroes} max={PROFILE_LIMITS.favoriteHeroes} />
         </div>
 
+        </section>
+
+        <section className="rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
         <div className="space-y-2">
           <button
             type="button"
@@ -226,7 +232,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
             <p className="text-xs text-text-faint">ชื่อที่แสดงต้องยาวอย่างน้อย {PROFILE_LIMITS.displayNameMin} ตัวอักษร</p>
           )}
         </div>
-      </div>
+        </section>
     </div>
   );
 }
@@ -257,7 +263,7 @@ export function Profile() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="mx-auto w-full max-w-4xl space-y-5 sm:space-y-6">
       {(profileQ.status === "loading" || heroesQ.status === "loading") && <Skeleton className="h-48" />}
       {profileQ.status === "error" && <ErrorState message={profileQ.message} onRetry={profileQ.refetch} />}
       {heroesQ.status === "error" && <ErrorState message={heroesQ.message} onRetry={heroesQ.refetch} />}
