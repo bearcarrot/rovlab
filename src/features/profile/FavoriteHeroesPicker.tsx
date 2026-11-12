@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
-import { Plus, Search, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { HeroIcon } from "@/components/HeroIcon";
+import { SearchField } from "@/components/ui/search-field";
 import { HeroFilterBar, useHeroFilters } from "@/features/heroes/HeroFilterBar";
 import type { HeroSummary } from "@/types/hero";
 
@@ -77,15 +78,7 @@ export function FavoriteHeroesPicker({ value, onChange, heroes, max = 3 }: Props
 
       {open && selectedIds.length < max && (
         <div className="space-y-2 rounded-card border border-border bg-bg p-3">
-          <div className="flex items-center gap-2 rounded-lg border border-border bg-bg-surface px-3 py-2">
-            <Search className="h-4 w-4 shrink-0 text-text-faint" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="ค้นหาฮีโร่..."
-              className="w-full bg-transparent text-sm outline-none placeholder:text-text-faint"
-            />
-          </div>
+          <SearchField value={query} onChange={setQuery} placeholder="ค้นหาฮีโร่..." ariaLabel="ค้นหาฮีโร่" />
           <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} />
           {pool.length === 0 ? (
             <p className="text-sm text-text-faint">ไม่พบฮีโร่ที่ตรงกับตัวกรอง</p>
