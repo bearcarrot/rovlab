@@ -43,7 +43,7 @@ export function Learn() {
         <p className="mt-1 text-sm text-text-muted">เรียนรู้ Macro, Micro, การเล่นแต่ละเลน, Objective และการดราฟต์</p>
       </div>
 
-      <div className="flex gap-2 overflow-x-auto no-scrollbar rounded-2xl border border-border bg-bg-surface p-2 pb-2">
+      <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
         <button
           type="button"
           onClick={() => setSource("official")}
