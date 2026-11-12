@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ThumbsUp } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { getDraftRelations, type DraftRelations } from "@/services/draft";
 import { parseEffectTags } from "@/lib/effectTags";
 import type { AbilitiesByHero } from "@/services/abilities";
 import { parseSeries, TEAM_SIZE, type HeroKey, type SeriesFormat } from "@/features/draft/series";
@@ -128,7 +129,19 @@ function TeamRow({ label, slugs, bySlug }: { label: string; slugs: HeroKey[]; by
 export default function CommunityDraftSpotlight({ heroes }: { heroes: HeroSummary[] }) {
   const [top, setTop] = useState<TopDraft | null>(null);
   const [kits, setKits] = useState<KitsByHero | null>(null);
+  const [relations, setRelations] = useState<DraftRelations>();
   const bySlug = useMemo(() => new Map(heroes.map((h) => [h.slug, h])), [heroes]);
+
+  // โหลด relations ผ่าน service/cache ชุดเดียวกับ Draft Assistant (hero_counters + hero_synergies)
+  useEffect(() => {
+    let cancelled = false;
+    getDraftRelations().then((data) => {
+      if (!cancelled) setRelations(data);
+    }).catch(() => {
+      if (!cancelled) setRelations({ counters: [], synergies: [] });
+    });
+    return () => { cancelled = true; };
+  }, []);
 
   // โหลดดราฟต์ก่อน แล้วจึงดึงแท็กสกิลของทีมนั้น แล้ว set พร้อมกัน การ์ดจะขึ้นครั้งเดียว ไม่กระพริบจากค่า Role เป็นค่าจากสกิล
   useEffect(() => {
@@ -169,13 +182,14 @@ export default function CommunityDraftSpotlight({ heroes }: { heroes: HeroSummar
     // ระบุว่า "ขาด" เฉพาะทีมครบ 5 ตัว ทีมที่ยังไม่ครบจะขาดอยู่แล้วโดยธรรมชาติ
     const full = mineHeroes.length >= TEAM_SIZE;
     const gaps = full ? findTeamGaps(analysis, mineHeroes, kits ?? undefined) : [];
-    // ใช้ตัวประเมินเดียวกับ Draft Assistant; Home ไม่มีข้อมูล relations จึงประเมินจากสถิติฮีโร่และ Tier เท่านั้น
+    // ใช้ข้อมูล Counter/Synergy จาก service และ cache เดียวกับ Draft Assistant
     const winProbability = estimateDraftWinProbability(
       Array.from({ length: TEAM_SIZE }, (_, i) => mineHeroes[i] ?? null),
-      Array.from({ length: TEAM_SIZE }, (_, i) => enemyHeroes[i] ?? null)
+      Array.from({ length: TEAM_SIZE }, (_, i) => enemyHeroes[i] ?? null),
+      relations
     );
     return { analysis, enemyAnalysis, gaps, full, winProbability };
-  }, [top, kits, bySlug]);
+  }, [top, kits, bySlug, relations]);
 
   // ยังโหลดอยู่ / ไม่มีดราฟต์ที่มียอดถูกใจ / error → ภาพประกอบเดิม (ไม่โชว์เลข 0 หรือกล่องว่าง)
   if (!top) return <DraftPreviewPanel />;
