@@ -275,7 +275,7 @@ function TotalsSection({ t }: { t: DashboardExtras["totals"] }) {
 type UsageRow = { name: string; n: number; users: number | null };
 
 function FeatureUsage({ summary, extras }: { summary: ActivitySummary; extras: DashboardExtras | null }) {
-  const [range, setRange] = useState<Range>("d7");
+  const [range, setRange] = useState<Range>("today");
 
   const totals = new Map<string, number>();
   for (const f of summary.features) {
@@ -345,7 +345,7 @@ function FeatureUsage({ summary, extras }: { summary: ActivitySummary; extras: D
   );
 }
 
-export function AdminDashboard({ onOpen }: { onOpen?: (target: DashboardTarget) => void }) {
+export function AdminDashboard({ onOpen, onOpenUser }: { onOpen?: (target: DashboardTarget) => void; onOpenUser?: (userId: string) => void }) {
   const summaryQ = useAsync(() => getActivitySummary(), []);
   const recentQ = useAsync(() => getRecentActivity(30), []);
   // ข้อมูลเสริมโหลดครั้งเดียวตอนเปิดแท็บ (RPC เดียว ไม่ polling) ถ้าล้มเหลวส่วนหลักของ Dashboard ยังใช้ได้
@@ -440,7 +440,9 @@ export function AdminDashboard({ onOpen }: { onOpen?: (target: DashboardTarget) 
                   <div className="min-w-0 flex-1">
                     <p className="break-words text-sm">
                       <span className="font-medium">{meta?.feature ?? a.eventType}</span>
-                      <span className="text-text-muted"> · {who} {meta ? meta.text : ""}</span>
+                      <span className="text-text-muted"> · </span>{onOpenUser ? (
+                        <button type="button" onClick={() => onOpenUser(a.userId)} className="rounded-sm font-medium text-accent underline decoration-accent/50 underline-offset-2 transition-colors hover:text-accent/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60">{who}</button>
+                      ) : <span className="text-text-muted">{who}</span>}<span className="text-text-muted"> {meta ? meta.text : ""}</span>
                     </p>
                     {extra && <p className="truncate text-[11px] text-text-faint">{extra}</p>}
                   </div>
