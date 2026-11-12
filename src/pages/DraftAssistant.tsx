@@ -674,8 +674,8 @@ export function DraftAssistant() {
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-start justify-between gap-3">
+    <div className="space-y-6">
+      <div className="flex items-start justify-between gap-3 border-b border-border/70 pb-4">
         <div className="min-w-0">
           <h1 className="font-display text-xl font-semibold">Draft Assistant</h1>
           <p className="mt-1 text-sm text-text-muted">เลือกฮีโร่ทีละช่อง ระบบจะประเมินคอมโพสิชันและแนะนำตัวถัดไป</p>
@@ -692,7 +692,7 @@ export function DraftAssistant() {
         )}
       </div>
 
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="โหมด Draft">
+      <div className="flex flex-wrap gap-1 rounded-xl border border-border bg-bg-surface p-1" role="tablist" aria-label="โหมด Draft">
         <Chip active={tab === "editor"} onClick={() => setTab("editor")} label="ดราฟต์" />
         <Chip active={tab === "my"} onClick={() => setTab("my")} label="Draft ของฉัน" />
         <Chip active={tab === "community"} onClick={() => setTab("community")} label="Community" />
@@ -715,7 +715,7 @@ export function DraftAssistant() {
 
       {tab === "editor" && heroesQ.status === "success" && (
         <>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 rounded-card border border-border bg-bg-surface p-3 sm:p-4">
             <p className="min-w-0 flex-1 truncate text-sm">
               <span className="font-medium">{ds.title || "Draft ใหม่"}</span>
               {ds.dirty && <span className="ml-2 text-xs text-amber-400">ยังไม่ได้บันทึก</span>}
@@ -739,10 +739,23 @@ export function DraftAssistant() {
             </button>
           </div>
 
-          <CustomTierPicker source={tierSource} />
-          <DraftDataSourcePicker src={sources} />
+          <section className="space-y-3 rounded-card border border-border bg-bg-surface p-3 sm:p-4" aria-label="ตั้งค่าการแนะนำ">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-sm font-semibold">ตั้งค่าการแนะนำ</h2>
+              <span className="text-xs text-text-faint">ปรับแหล่งข้อมูลและเทียร์ที่ใช้ประเมิน</span>
+            </div>
+            <div className="grid gap-3 lg:grid-cols-2 lg:gap-5">
+              <CustomTierPicker source={tierSource} />
+              <DraftDataSourcePicker src={sources} />
+            </div>
+          </section>
 
-          <ModeSwitch rank={rank} onChange={(toRank) => void switchMode(toRank)} />
+          <section className="space-y-3 rounded-card border border-border bg-bg-surface p-3 sm:p-4" aria-label="ตั้งค่ารูปแบบดราฟต์">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-sm font-semibold">รูปแบบดราฟต์</h2>
+              <span className="text-xs text-text-faint">เลือกกติกาก่อนเริ่มจัดทีม</span>
+            </div>
+            <ModeSwitch rank={rank} onChange={(toRank) => void switchMode(toRank)} />
 
           <SeriesBar
             rank={rank}
@@ -760,9 +773,9 @@ export function DraftAssistant() {
             }}
             heroName={(slug) => bySlug.get(slug)?.nameTh ?? slug} />
 
+          <div className="grid items-start gap-3 xl:grid-cols-2">
           {rank ? (
             <>
-            
             <RankPanel
               turn={rankTurn}
               firstPick={comp.first}
@@ -798,6 +811,8 @@ export function DraftAssistant() {
             forfeited={forfeited}
             epoch={epoch}
           />
+          </div>
+          </section>
 
           {isGlobalRuleActive(ds.series, ds.gameNumber) && (
             <GlobalRestrictionPanel mine={restricted.mine} enemy={restricted.enemy} />
@@ -826,6 +841,11 @@ export function DraftAssistant() {
           )}
 
           {/* md+ วางทีมเรา/ทีมศัตรูคู่กัน บนมือถือยังเรียงลงมาเหมือนเดิม */}
+          <section className="space-y-4 rounded-card border border-border bg-bg-surface p-3 sm:p-4" aria-label="กระดานดราฟต์">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-sm font-semibold">กระดานเลือกฮีโร่</h2>
+            <p className="text-xs text-text-faint">แตะช่องว่างเพื่อเลือกฮีโร่ · ลากเพื่อสลับตำแหน่ง</p>
+          </div>
           <div className={`grid gap-5 ${left !== null ? "md:grid-cols-[1fr_auto_1fr]" : "md:grid-cols-2"}`}>
             {(["mine", "enemy"] as const).map((team) => (
               <Fragment key={team}>
@@ -887,7 +907,7 @@ export function DraftAssistant() {
           </div>
 
           {active && (
-            <div data-tour="picker" className="space-y-2 rounded-card border border-border bg-bg-surface p-3 sm:p-4">
+            <div data-tour="picker" className="space-y-3 rounded-xl border border-accent/30 bg-bg p-3 sm:p-4">
               <SearchField
                 value={query}
                 onChange={setQuery}
@@ -921,9 +941,10 @@ export function DraftAssistant() {
               )}
             </div>
           )}
+          </section>
 
-          <section>
-            <h2 className="mb-2 font-display text-base font-semibold">ภาพรวมทีมของคุณ</h2>
+          <section className="space-y-2 rounded-card border border-border bg-bg-surface p-3 sm:p-4">
+            <h2 className="font-display text-base font-semibold">ภาพรวมทีมของคุณ</h2>
             <TeamGaps gaps={gaps} filledSlots={analysis.filledSlots} />
             <div data-tour="meters" className="rounded-card border border-border bg-bg-surface p-4">
               <TeamMeters
@@ -1030,8 +1051,8 @@ export function DraftAssistant() {
             />
           )}
 
-          <section data-tour="recs">
-            <div className="mb-1 flex items-center gap-2">
+          <section data-tour="recs" className="space-y-3 rounded-card border border-border bg-bg-surface p-3 sm:p-4">
+            <div className="flex items-center gap-2">
               <Users className="h-4 w-4 text-accent" />
               <h2 className="font-display text-base font-semibold">แนะนำตัวถัดไป (ภาพรวม)</h2>
             </div>
