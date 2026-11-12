@@ -241,25 +241,27 @@ export function GameData() {
   });
 
   return (
-    <div className="space-y-4 pb-4">
-      <div>
-        <h1 className="font-display text-xl font-semibold">คลังข้อมูลเกม</h1>
-        <p className="mt-1 text-sm text-text-muted">รวมไอเทม รูน สกิลชาเลนเจอร์ และพลังแฝงที่ทีมงานตรวจสอบกับตัวเกมแล้ว เลือกการ์ดเพื่อดูรายละเอียด</p>
-      </div>
+    <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
+      <header className="space-y-1">
+        <h1 className="font-display text-2xl font-semibold sm:text-3xl">คลังข้อมูลเกม</h1>
+        <p className="max-w-2xl text-sm leading-relaxed text-text-muted">รวมไอเทม รูน สกิลชาเลนเจอร์ และพลังแฝงที่ทีมงานตรวจสอบกับตัวเกมแล้ว เลือกการ์ดเพื่อดูรายละเอียด</p>
+      </header>
 
-      <div role="tablist" aria-label="หมวดข้อมูล" className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {TABS.map(([t, label]) => (
-          <button key={t} type="button" role="tab" id={`gamedata-tab-${t}`} aria-selected={tab === t} aria-controls={PANEL_ID} className={chip(tab === t)} onClick={() => setParams({ tab: t }, { replace: true })}>{label}</button>
-        ))}
-      </div>
-
-      <SearchField
-        value={q}
-        onChange={setQ}
-        placeholder="ค้นหาชื่อไทย / อังกฤษ..."
-        ariaLabel="ค้นหาในคลังข้อมูลเกม"
-        inputType="search"
-      />
+      <section aria-label="ค้นหาและเลือกหมวดข้อมูล" className="space-y-3 rounded-2xl border border-border bg-bg-surface p-3 sm:p-4">
+        <div role="tablist" aria-label="หมวดข้อมูล" className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {TABS.map(([t, label]) => (
+            <button key={t} type="button" role="tab" id={`gamedata-tab-${t}`} aria-selected={tab === t} aria-controls={PANEL_ID} className={chip(tab === t)} onClick={() => setParams({ tab: t }, { replace: true })}>{label}</button>
+          ))}
+        </div>
+        <SearchField
+          value={q}
+          onChange={setQ}
+          placeholder="ค้นหาชื่อไทย / อังกฤษ..."
+          ariaLabel="ค้นหาในคลังข้อมูลเกม"
+          inputType="search"
+          className="w-full"
+        />
+      </section>
 
       <div id={PANEL_ID} role="tabpanel" aria-labelledby={`gamedata-tab-${tab}`}>
         {tab === "items" && <ItemsTab q={nq} />}

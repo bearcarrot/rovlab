@@ -34,22 +34,27 @@ export function Heroes() {
   }, [heroes, query, role, lane, phase]);
 
   return (
-    <div className="space-y-4">
-      <h1 className="font-display text-xl font-semibold">ฮีโร่ทั้งหมด</h1>
+    <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
+      <header className="space-y-1">
+        <h1 className="font-display text-xl font-semibold sm:text-2xl">ฮีโร่ทั้งหมด</h1>
+        <p className="text-sm text-text-muted">ค้นหาและเลือกฮีโร่ พร้อมกรองตามตำแหน่ง เลน และช่วงเกม</p>
+      </header>
 
-      <SearchField
-        value={query}
-        onChange={setQuery}
-        placeholder="ค้นหาชื่อฮีโร่"
-        ariaLabel="ค้นหาชื่อฮีโร่"
-        className="md:max-w-md"
-      />
+      <section aria-label="ค้นหาและกรองฮีโร่" className="space-y-3 rounded-xl border border-border bg-bg-surface p-3 sm:p-4">
+        <SearchField
+          value={query}
+          onChange={setQuery}
+          placeholder="ค้นหาชื่อฮีโร่"
+          ariaLabel="ค้นหาชื่อฮีโร่"
+          className="w-full sm:max-w-md"
+        />
 
-      <div className="space-y-2">
-        <RoleFilterRow value={role} onChange={setRole} />
-        <LaneFilterRow value={lane} onChange={setLane} />
-        <PhaseFilterRow value={phase} onChange={setPhase} />
-      </div>
+        <div className="space-y-2">
+          <RoleFilterRow value={role} onChange={setRole} />
+          <LaneFilterRow value={lane} onChange={setLane} />
+          <PhaseFilterRow value={phase} onChange={setPhase} />
+        </div>
+      </section>
 
       {heroes.status === "loading" && (
         <div className="grid grid-cols-5 gap-2 sm:grid-cols-6 sm:gap-3 md:grid-cols-7 xl:grid-cols-8">
@@ -63,11 +68,17 @@ export function Heroes() {
         <EmptyState icon={Swords} title="ไม่พบฮีโร่ที่ตรงเงื่อนไข" description="ลองล้างตัวกรองหรือค้นหาด้วยคำอื่น" />
       )}
       {heroes.status === "success" && filtered.length > 0 && (
-        <div className="grid grid-cols-5 gap-2 sm:grid-cols-6 sm:gap-3 md:grid-cols-7 xl:grid-cols-8">
-          {filtered.map((h) => (
-            <HeroCard key={h.id} hero={h} compact />
-          ))}
-        </div>
+        <section aria-label="ผลการค้นหาฮีโร่" className="space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm font-medium">ฮีโร่ที่พบ</p>
+            <p className="text-xs tabular-nums text-text-faint">{filtered.length} / {heroes.data.length} ตัว</p>
+          </div>
+          <div className="grid grid-cols-5 gap-2 sm:grid-cols-6 sm:gap-3 md:grid-cols-7 xl:grid-cols-8">
+            {filtered.map((h) => (
+              <HeroCard key={h.id} hero={h} compact />
+            ))}
+          </div>
+        </section>
       )}
     </div>
   );

@@ -81,27 +81,30 @@ export function Stats() {
     : null;
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h1 className="font-display text-xl font-semibold">สถิติ</h1>
+    <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
+      <header className="space-y-1">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="font-display text-2xl font-semibold">สถิติ</h1>
         <span className="text-xs text-text-faint">Patch {patchLabel} · {RANK_LABEL[rank]}</span>
-      </div>
-      {gameUpdatedAtLabel && (
+        </div>
+        {gameUpdatedAtLabel && (
         <p className="flex items-center gap-1.5 text-[11px] text-text-faint">
           <CalendarDays className="h-3.5 w-3.5" />
           อัปเดตล่าสุด: {gameUpdatedAtLabel}
-        </p>
-      )}
+          </p>
+        )}
+      </header>
 
+      <section aria-label="ตัวกรองสถิติ" className="space-y-3 rounded-2xl border border-border bg-bg-surface p-3 sm:p-4">
       <SearchField
         value={query}
         onChange={setQuery}
         placeholder="ค้นหาชื่อฮีโร่"
         ariaLabel="ค้นหาชื่อฮีโร่"
-        className="md:max-w-md"
+        className="w-full md:max-w-md"
       />
 
-      <div className="space-y-1">
+      <div className="space-y-2">
         <p className="text-xs font-medium text-text-faint">ตัวชี้วัด</p>
         <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
           {(Object.keys(METRIC_LABEL) as Metric[]).map((m) => (
@@ -123,6 +126,7 @@ export function Stats() {
         <RoleFilterRow value={role} onChange={setRole} />
         <LaneFilterRow value={lane} onChange={setLane} />
       </div>
+      </section>
 
       {heroesQ.status === "loading" && (
         <div className="grid gap-2 md:grid-cols-2">
@@ -138,6 +142,11 @@ export function Stats() {
         />
       )}
       {heroesQ.status === "success" && sorted.length > 0 && (
+        <div className="space-y-3">
+        <div className="mb-1 flex items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold">อันดับฮีโร่</h2>
+          <span className="text-xs text-text-faint">{sorted.length} ฮีโร่</span>
+        </div>
         <div className="grid gap-2 md:grid-cols-2">
           {sorted.map((h) => (
             <StatBarRow
@@ -156,6 +165,7 @@ export function Stats() {
               balanceKind={recentBalance?.get(h.id) ?? null}
             />
           ))}
+        </div>
         </div>
       )}
 

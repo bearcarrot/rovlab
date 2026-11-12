@@ -157,7 +157,7 @@ export function PlayerProfile() {
 
   if (profileQ.status === "loading") {
     return (
-      <div className="mx-auto w-full max-w-3xl space-y-4">
+      <div className="mx-auto w-full max-w-4xl space-y-4">
         <Skeleton className="h-56" />
         <Skeleton className="h-40" />
         <Skeleton className="h-52" />
@@ -183,7 +183,7 @@ export function PlayerProfile() {
   const hasPlayStyle = p.preferredRoles.length > 0 || favHeroes.length > 0;
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-5 pb-6 sm:space-y-6">
+    <div className="mx-auto w-full max-w-4xl space-y-5 pb-6 sm:space-y-6">
       <ProfileHeroHeader
         name={name}
         avatarUrl={p.avatarUrl}
@@ -207,7 +207,7 @@ export function PlayerProfile() {
         }
       />
 
-      <section className="rounded-2xl border border-border bg-bg-surface p-1.5 sm:p-2">
+      <section className="rounded-2xl border border-border bg-bg-surface p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.10)] sm:p-2">
         <div className="grid grid-cols-3 gap-1" role="tablist" aria-label="ข้อมูลโปรไฟล์">
           {([
             ["works", "ผลงาน", FolderOpen],
@@ -234,7 +234,7 @@ export function PlayerProfile() {
       </section>
 
       {activeTab === "works" && (
-        <section className="rounded-2xl border border-border bg-bg-surface p-4 sm:p-5" role="tabpanel">
+        <section className="rounded-2xl border border-border bg-bg-surface p-4 shadow-[0_8px_24px_rgba(0,0,0,0.10)] sm:p-5" role="tabpanel">
           <SectionHeading eyebrow="CREATOR WORKS" title="ผลงาน" icon={FolderOpen} />
           <p className="-mt-2 mb-4 text-xs text-text-faint">แสดงเฉพาะผลงานที่เผยแพร่แล้ว · ล่าสุดประเภทละ 3 รายการ</p>
           {worksQ.status === "loading" && (

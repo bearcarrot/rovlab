@@ -278,16 +278,16 @@ export function Matches() {
   const batch = phase.kind === "review" && phase.items.length > 1 ? ` (${phase.index + 1}/${phase.items.length})` : "";
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto w-full max-w-5xl space-y-6 pb-4">
       <header className="space-y-1">
-        <h1 className="font-display text-xl font-semibold">วิเคราะห์เกม</h1>
+        <h1 className="font-display text-2xl font-semibold">วิเคราะห์เกม</h1>
         <p className="text-sm text-text-muted">อัปโหลดภาพหน้าจอจากหน้า &ldquo;ประวัติการเล่น&rdquo; ระบบจะอ่านตัวเลขให้ คุณตรวจสอบแล้วบันทึกได้</p>
       </header>
 
       {/* Upload / review */}
-      <Card>
-        <CardHeader>
-          <CardTitle>{phase.kind === "review" ? `ตรวจผลที่วิเคราะห์ได้${batch}` : "เพิ่มแมตช์จากรูป"}</CardTitle>
+      <Card className="overflow-hidden rounded-2xl border-border bg-bg-surface">
+        <CardHeader className="border-b border-border/70 pb-3">
+          <CardTitle className="text-base">{phase.kind === "review" ? `ตรวจผลที่วิเคราะห์ได้${batch}` : "เพิ่มแมตช์จากรูป"}</CardTitle>
           {phase.kind === "review" && (
             <span className="text-xs text-text-faint">เหลือโควต้าวิเคราะห์วันนี้ {phase.remaining} รูป</span>
           )}
@@ -438,14 +438,14 @@ export function Matches() {
                 </details>
               </div>
               {/* รูปตัวอย่าง: public/example/scoreboard-example.webp (ถ้าไม่มีไฟล์จะซ่อนทั้งกล่อง) */}
-              <figure className="space-y-1">
+              <figure className="space-y-1.5 rounded-xl border border-border bg-bg-raised/40 p-2">
                 <img
                   src="/example/scoreboard-example.webp"
                   alt="ตัวอย่างหน้าสรุปผลการเล่นที่ใช้ได้"
                   width={1200}
                   height={532}
                   loading="lazy"
-                  className="h-auto w-full rounded-lg border border-border"
+                  className="h-auto w-full rounded-lg border border-border bg-bg-surface"
                   onError={(e) => e.currentTarget.closest("figure")?.classList.add("hidden")}
                 />
                 <figcaption className="text-[11px] text-text-faint">ตัวอย่างรูปที่ใช้ได้</figcaption>
@@ -470,7 +470,10 @@ export function Matches() {
 
       {matches.length > 0 && (
         <section ref={listRef} aria-labelledby="list-heading" className="scroll-mt-20 space-y-3">
-          <h2 id="list-heading" className="font-display text-base font-semibold">แมตช์ที่บันทึก</h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 id="list-heading" className="font-display text-base font-semibold">แมตช์ที่บันทึก</h2>
+            <span className="text-xs text-text-faint">{matches.length} แมตช์</span>
+          </div>
           <ul className="space-y-2">
             {pageMatches.map((m, idx) => (
               <MatchCard

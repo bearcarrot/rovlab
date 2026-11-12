@@ -154,7 +154,7 @@ export function Home() {
         <SectionHeading id="tools-heading" index="01" title="เครื่องมือ" sub="เครื่องมือสำหรับวางแผนและตัดสินใจในการแข่งขัน" />
         {TOOL_GROUPS.map((group) => (
           <div key={group.label} className="space-y-3">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-2">
               {group.items.map(({ to, title, desc, icon: Icon, featured }) => (
                 <Link
                   key={to}
@@ -162,7 +162,7 @@ export function Home() {
                   style={featured ? glow(GLOW.gold) : undefined}
                   className={cn(
                     featured
-                      ? "home-glow group relative flex min-h-11 items-center gap-4 overflow-hidden rounded-card border border-accent/50 bg-gradient-to-br from-accent/15 via-bg-surface to-bg-surface p-5 sm:col-span-2 lg:col-span-3"
+                      ? "home-glow group relative flex min-h-11 items-center gap-4 overflow-hidden rounded-card border border-accent/50 bg-gradient-to-br from-accent/15 via-bg-surface to-bg-surface p-5 sm:col-span-2 lg:col-span-2"
                       : "group flex min-h-11 flex-col gap-3 rounded-card border border-border bg-bg-surface p-4 transition-colors hover:border-accent/50",
                     FOCUS
                   )}
@@ -377,7 +377,7 @@ function Hero({
     >
       {/* ฉากหลัง: ตาราง + แสงทอง/ฟ้า */}
 
-      {/* จอกว้าง: ข้อความซ้าย สถิติซ้อนเป็นคอลัมน์ขวา (แทนที่ว่างเดิมของโมเสก) / มือถือ: เรียงต่อกัน */}
+      {/* ข้อความหลักและสถิติย่อ: มือถือเรียงต่อกัน จอกว้างแบ่งสองคอลัมน์ */}
       <div className="grid items-center gap-8 md:grid-cols-[1.4fr_0.6fr] md:gap-10">
         <div className="space-y-5">
           <p className="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3 py-1 text-xs font-medium uppercase tracking-wide text-accent">

@@ -81,17 +81,20 @@ export function PatchNotes() {
   }, [notes, query]);
 
   return (
-    <div className="space-y-5 pb-4">
-      <div>
-        <h1 className="flex items-center gap-2 font-display text-2xl font-semibold"><ScrollText className="h-6 w-6 text-accent" />Patch Notes</h1>
+    <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
+      <header className="space-y-1">
+        <h1 className="font-display text-2xl font-semibold">Patch Notes</h1>
         <p className="mt-1 text-sm text-text-muted">ประวัติการปรับสมดุลฮีโร่ แยกตามแพตช์</p>
-      </div>
+      </header>
+      <div className="rounded-2xl border border-border bg-bg-surface p-3 sm:p-4">
       <SearchField
         value={query}
         onChange={setQuery}
         placeholder="ค้นหาแพตช์หรือฮีโร่..."
         ariaLabel="ค้นหาแพตช์หรือฮีโร่"
+        className="w-full"
       />
+      </div>
       {notes.status === "loading" ? <Skeleton className="h-48" /> : null}
       {notes.status === "error" ? <ErrorState message={notes.message} onRetry={notes.refetch} /> : null}
       {notes.status === "success" && groups.length === 0 ? (
@@ -105,8 +108,8 @@ export function PatchNotes() {
         const latestDate = group.rows[0]?.changed_at;
         const heroRows = Array.from(new Map(group.rows.filter((row) => row.hero).map((row) => [row.hero_id, row])).values());
         return (
-          <Card key={group.code} className="overflow-hidden">
-            <div className="p-4">
+          <Card key={group.code} className="overflow-hidden rounded-2xl border-border bg-bg-surface transition-colors hover:border-accent/30">
+            <div className="p-4 sm:p-5">
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
@@ -140,7 +143,7 @@ export function PatchNotes() {
                   </span>
                 ))}
               </div>
-              <div className="mt-3 flex flex-wrap gap-1.5">
+              <div className="mt-3 flex flex-wrap gap-2">
                 {heroRows.slice(0, 12).map((row) => (
                   <button
                     key={row.hero_id}

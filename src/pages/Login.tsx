@@ -75,8 +75,8 @@ export function Login() {
   }
 
   return (
-    <div className="mx-auto max-w-sm space-y-5">
-      <h1 className="font-display text-xl font-semibold">เข้าสู่ระบบ</h1>
+    <div className="mx-auto w-full max-w-md"><section className="space-y-5 rounded-2xl border border-border bg-bg-surface p-5 shadow-[0_12px_32px_rgba(0,0,0,0.12)] sm:p-6">
+      <header className="space-y-1.5"><h1 className="font-display text-2xl font-semibold tracking-tight text-text">เข้าสู่ระบบ</h1><p className="text-sm leading-6 text-text-muted">เข้าสู่ระบบเพื่อจัดการโปรไฟล์ บันทึกผลงาน และใช้งานฟีเจอร์ชุมชน</p></header>
 
       <form onSubmit={handleSubmit} noValidate className="space-y-3">
         <Input
@@ -123,6 +123,6 @@ export function Login() {
       <Link to={withNext("/register", next)} className={`block ${linkBtnCls}`}>
         ยังไม่มีบัญชี? สมัครสมาชิก
       </Link>
-    </div>
+    </section></div>
   );
 }

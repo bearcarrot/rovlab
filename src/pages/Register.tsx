@@ -95,8 +95,8 @@ export function Register() {
 
   if (done) {
     return (
-      <div className="mx-auto max-w-sm space-y-4">
-        <div className="flex items-start gap-3 rounded-lg border border-border bg-bg-raised p-4">
+      <div className="mx-auto w-full max-w-md"><section className="space-y-5 rounded-2xl border border-border bg-bg-surface p-5 shadow-[0_12px_32px_rgba(0,0,0,0.12)] sm:p-6">
+        <div className="flex items-start gap-3 rounded-xl border border-win/20 bg-win/5 p-4">
           <Mail className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
           <div className="space-y-1">
             <h1 className="font-display text-base font-semibold">สมัครสมาชิกสำเร็จ</h1>
@@ -117,18 +117,18 @@ export function Register() {
           }}
           className={outlineBtnCls}
         >
-          Change email
+          เปลี่ยนอีเมล
         </button>
         <Link to={withNext("/login", next)} className={`block ${linkBtnCls}`}>
-          Back to login
+          กลับไปเข้าสู่ระบบ
         </Link>
-      </div>
+      </section></div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-sm space-y-5">
-      <h1 className="font-display text-xl font-semibold">สมัครสมาชิก</h1>
+    <div className="mx-auto w-full max-w-md"><section className="space-y-5 rounded-2xl border border-border bg-bg-surface p-5 shadow-[0_12px_32px_rgba(0,0,0,0.12)] sm:p-6">
+      <header className="space-y-1.5"><h1 className="font-display text-2xl font-semibold tracking-tight text-text">สมัครสมาชิก</h1><p className="text-sm leading-6 text-text-muted">สร้างบัญชีเพื่อบันทึกข้อมูลและแบ่งปันผลงาน RoV ของคุณ</p></header>
 
       <form onSubmit={handleSubmit} noValidate className="space-y-3">
         <div className="space-y-1">
@@ -188,6 +188,6 @@ export function Register() {
       <Link to={withNext("/login", next)} className={`block ${linkBtnCls}`}>
         มีบัญชีอยู่แล้ว? เข้าสู่ระบบ
       </Link>
-    </div>
+    </section></div>
   );
 }

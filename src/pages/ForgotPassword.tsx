@@ -47,9 +47,8 @@ export function ForgotPassword() {
   }
 
   return (
-    <div className="mx-auto max-w-sm space-y-5">
-      <h1 className="font-display text-xl font-semibold">ลืมรหัสผ่าน</h1>
-      <p className="text-sm text-text-muted">กรอกอีเมลที่ใช้สมัคร เราจะส่งลิงก์สำหรับตั้งรหัสผ่านใหม่ให้</p>
+    <div className="mx-auto w-full max-w-md"><section className="space-y-5 rounded-2xl border border-border bg-bg-surface p-5 shadow-[0_12px_32px_rgba(0,0,0,0.12)] sm:p-6">
+      <header className="space-y-1.5"><h1 className="font-display text-2xl font-semibold tracking-tight text-text">ลืมรหัสผ่าน</h1><p className="text-sm leading-6 text-text-muted">กรอกอีเมลที่ใช้สมัคร เราจะส่งลิงก์สำหรับตั้งรหัสผ่านใหม่ให้</p></header>
 
       <form onSubmit={handleSubmit} noValidate className="space-y-3">
         <Input
@@ -76,6 +75,6 @@ export function ForgotPassword() {
       <Link to="/login" className={`block ${linkBtnCls}`}>
         กลับไปเข้าสู่ระบบ
       </Link>
-    </div>
+    </section></div>
   );
 }

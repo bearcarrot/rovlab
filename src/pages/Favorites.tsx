@@ -21,8 +21,8 @@ export function Favorites() {
 
   if (!isConfigured) {
     return (
-      <div className="space-y-4">
-        <h1 className="font-display text-xl font-semibold">รายการโปรด</h1>
+      <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
+        <h1 className="font-display text-2xl font-semibold">รายการโปรด</h1>
         <EmptyState icon={Heart} title="ยังไม่ได้เชื่อม Supabase" description="เปิดใช้งานได้หลังตั้งค่า .env และเข้าสู่ระบบ" />
       </div>
     );
@@ -47,7 +47,7 @@ export function Favorites() {
     <div className="space-y-4">
       <h1 className="font-display text-xl font-semibold">รายการโปรด</h1>
       {favorites.length > 0 && (
-        <div className="space-y-2">
+        <div className="space-y-2 rounded-2xl border border-border bg-bg-surface p-3 sm:p-4">
           <RoleFilterRow value={role} onChange={setRole} />
           <LaneFilterRow value={lane} onChange={setLane} />
         </div>
@@ -64,8 +64,14 @@ export function Favorites() {
         <EmptyState icon={Heart} title="ไม่พบฮีโร่โปรดในหมวดนี้" description="ลองเปลี่ยนตัวกรอง Role หรือ Lane" />
       )}
       {!loading && heroes.length > 0 && (
+        <div className="space-y-3">
+        <div className="mb-1 flex items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold">ฮีโร่ที่บันทึกไว้</h2>
+          <span className="text-xs text-text-faint">{heroes.length} / {favorites.length} ฮีโร่</span>
+        </div>
         <div className="grid grid-cols-4 gap-2 sm:grid-cols-5 sm:gap-3 md:grid-cols-6 xl:grid-cols-8">
           {heroes.map((h) => <HeroCard key={h.id} hero={h} compact />)}
+        </div>
         </div>
       )}
     </div>

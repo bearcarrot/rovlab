@@ -125,7 +125,7 @@ function buildHeroQuickChats(h: HeroFull, roleLabel: string, laneLabel: string, 
 
 function StatBlock({ label, value, valueClassName = "" }: { label: string; value: string; valueClassName?: string }) {
   return (
-    <div className="rounded-lg border border-border bg-bg-raised px-3 py-2 text-center sm:py-3">
+    <div className="rounded-xl border border-border bg-bg-surface px-3 py-3 text-center sm:px-4 sm:py-4">
       <p className={`font-display text-lg font-semibold sm:text-xl ${valueClassName}`}>{value}</p>
       <p className="text-[11px] text-text-faint sm:text-xs">{label}</p>
     </div>
@@ -210,31 +210,32 @@ export function HeroDetail() {
   const laneLabel = heroLanes(h).map((l) => laneName(l)).join(" / ");
 
   return (
-    <div className="space-y-5 pb-4">
+    <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
       {pager}
-      <div className="flex items-start gap-4 rounded-card border border-border bg-bg-surface p-4 sm:items-center sm:gap-5 sm:p-5">
-        <div className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-bg-raised font-display text-xl text-text-faint sm:h-20 sm:w-20 lg:h-24 lg:w-24">
+      <section aria-label="ข้อมูลฮีโร่" className="flex items-center gap-4 rounded-xl border border-border bg-bg-surface p-3 sm:gap-5 sm:p-5">
+        <div className="relative h-[4.5rem] w-[4.5rem] shrink-0 overflow-hidden rounded-xl border border-border bg-bg-raised font-display text-xl text-text-faint sm:h-24 sm:w-24 lg:h-28 lg:w-28">
           {/* รูปหลักของหน้า (ให้ตัวอักษรย่อแทนเมื่อไม่มีรูป/โหลดไม่ได้): eager เหมือนเดิม เพราะเป็นรูปแรกของหน้า */}
           <HeroIcon
             icon={h.icon}
             name={h.nameTh}
             fallback={h.name.slice(0, 2).toUpperCase()}
             eager
-            className="h-full w-full rounded-lg text-2xl"
+            className="h-full w-full rounded-xl text-2xl"
           />
           {/* ขวาล่างของรูปฮีโร่ เหมือนทุกหน้า */}
           <HeroBalanceBadge heroId={h.id} size="md" />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h1 className="max-w-full truncate font-display text-xl font-semibold sm:text-2xl">{h.nameTh}</h1>
+            <h1 className="max-w-full truncate font-display text-xl font-semibold sm:text-2xl lg:text-3xl">{h.nameTh}</h1>
             {h.stat.hasStats ? <Badge tier={h.stat.tier}>{h.stat.tier}</Badge> : <Badge>N/A</Badge>}
             <FavoriteButton heroSlug={h.slug} className="ml-auto bg-bg-raised" />
           </div>
-          <p className="mt-0.5 text-sm text-text-muted">{roleLabel} · {laneLabel} · ความยาก {DIFFICULTY_LABEL[h.difficulty]}</p>
+          <p className="mt-1 text-xs leading-relaxed text-text-muted sm:text-sm">{roleLabel} · {laneLabel} · ความยาก {DIFFICULTY_LABEL[h.difficulty]}</p>
         </div>
-      </div>
+      </section>
 
+      <section aria-label="สถิติฮีโร่" className="space-y-2">
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
         <StatBlock
           label="Win Rate"
@@ -261,6 +262,7 @@ export function HeroDetail() {
       ) : (
         <p className="text-center text-[11px] text-text-faint">* ยังไม่มีข้อมูลสถิติ ({RANK_NAME[rank]}) สำหรับฮีโร่นี้</p>
       )}
+      </section>
 
       {h.description.trim() && (
         <Card>

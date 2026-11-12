@@ -207,14 +207,18 @@ export function TierList() {
   );
 
   return (
-    <div className="space-y-4">
-      <div>
-        <div className="flex items-center justify-between">
-          <h1 className="font-display text-xl font-semibold">Tier List</h1>
-          <div className="flex items-center gap-3">
-            <span className="text-xs text-text-faint">Patch {patchLabel} · {RANK_LABEL[rank]}</span>
+    <div className="space-y-5">
+      <header className="space-y-3 border-b border-border/70 pb-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="font-display text-2xl font-semibold tracking-tight">Tier List</h1>
+            <p className="mt-1 text-sm text-text-muted">เช็กความแข็งแกร่งของฮีโร่ แยกตามเลนและแรงก์</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex min-h-8 items-center rounded-full border border-border bg-bg-surface px-3 text-xs font-medium text-text-muted">Patch {patchLabel}</span>
+            <span className="inline-flex min-h-8 items-center rounded-full border border-accent/25 bg-accent/10 px-3 text-xs font-medium text-accent">{RANK_LABEL[rank]}</span>
             {mode === "mine" && heroes.status === "success" && (
-              <button type="button" onClick={tour.show} className="flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 py-2 text-sm text-text-muted hover:text-text">
+              <button type="button" onClick={tour.show} className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 text-sm text-text-muted transition-colors hover:border-accent/40 hover:text-text">
                 <HelpCircle className="h-4 w-4" />
                 วิธีใช้งาน
               </button>
@@ -222,11 +226,11 @@ export function TierList() {
           </div>
         </div>
         {mode === "official" && (
-          <p className="mt-1 text-xs text-text-faint">
+          <p className="text-xs text-text-faint">
             {isCurated ? "Tier จัดโดยทีมงาน" : "Tier คำนวณจาก Win Rate ของแรงก์ที่เลือก"} · แยกตามเลน · เรียง A–Z ในแต่ละช่อง · แตะไอคอนเพื่อดูข้อมูลฮีโร่
           </p>
         )}
-      </div>
+      </header>
 
       <div className="flex flex-wrap gap-2" role="group" aria-label="โหมด Tier List">
         <Chip active={mode === "official"} onClick={() => changeMode("official")} label="Tier List ทางการ" />
@@ -259,12 +263,22 @@ export function TierList() {
 
       {mode === "official" && (
         <>
-          <div className="space-y-2">
-            <RoleFilterRow value={role} onChange={setRole} />
-            <LaneFilterRow value={lane} onChange={setLane} />
-            <PhaseFilterRow value={phase} onChange={setPhase} />
-            <TierFilterRow value={tier} onChange={setTier} />
-          </div>
+          <section className="rounded-card border border-border bg-bg-surface p-3 sm:p-4" aria-label="ตัวกรอง Tier List">
+            <div className="grid gap-2 sm:grid-cols-2">
+              <div className="min-w-0">
+                <RoleFilterRow value={role} onChange={setRole} />
+              </div>
+              <div className="min-w-0">
+                <LaneFilterRow value={lane} onChange={setLane} />
+              </div>
+              <div className="min-w-0">
+                <PhaseFilterRow value={phase} onChange={setPhase} />
+              </div>
+              <div className="min-w-0">
+                <TierFilterRow value={tier} onChange={setTier} />
+              </div>
+            </div>
+          </section>
 
           {!loading && grouped && totalShown > 0 && (
             // ห่อด้วย div ธรรมดา: space-y-4 ของพาเรนต์รีเซ็ต margin-bottom ของลูกตรง ๆ เป็น 0 ทำให้การ์ด PiP ชิดปุ่มแชร์

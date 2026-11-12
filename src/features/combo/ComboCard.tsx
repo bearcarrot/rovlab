@@ -41,8 +41,9 @@ export function ComboCard({
   const metaDate = dateTh(live ? combo.publishedAt : combo.updatedAt);
 
   return (
-    <article className="flex flex-col overflow-hidden rounded-card border border-border bg-bg-surface">
-      <div className="px-3 pb-2 pt-4 sm:px-4">
+    <article className="group flex flex-col overflow-hidden rounded-card border border-border bg-bg-surface transition-colors hover:border-accent/30">
+      <div className="bg-gradient-to-br from-accent/[0.07] via-transparent to-transparent px-3 pb-3 pt-3.5 sm:px-4">
+        <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-text-faint">ทีมคอมโบ</p>
         <div className="flex items-start gap-1 sm:gap-1.5">
           {combo.heroIds.map((id, i) => {
             const h = heroes.get(id);

@@ -81,7 +81,7 @@ export function GameDataDetail() {
 
   if (q.status === "loading") {
     return (
-      <div className="space-y-4">
+      <div className="mx-auto w-full max-w-4xl space-y-4">
         {pager}
         <Skeleton className="h-48" />
       </div>
@@ -97,23 +97,26 @@ export function GameDataDetail() {
   const stats = f.k === "items" ? shortStats(f.v.stats) : [];
 
   return (
-    <div className="space-y-4 pb-4">
+    <div className="mx-auto w-full max-w-4xl space-y-5 pb-4">
       {pager}
-      <div className="flex items-center gap-4">
-        <Thumb src={icon} label={title} round={round} className="h-20 w-20" />
-        <div className="min-w-0">
-          <h1 className="font-display text-xl font-semibold leading-snug">{title}</h1>
-          {sub && <p className="text-sm text-text-faint">{sub}</p>}
-          <p className="flex items-center gap-1 text-xs text-accent">
-            <span>{KIND_LABEL[f.k]}</span>
-            <span aria-hidden>·</span>
+      <section className="rounded-2xl border border-border bg-gradient-to-br from-bg-surface to-bg-raised p-4 sm:p-5">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <p className="text-xs font-medium text-text-faint">{KIND_LABEL[f.k]}</p>
+          <p className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-accent/30 bg-accent/5 px-2.5 py-1 text-xs text-accent">
             <BadgeCheck aria-hidden className="h-3.5 w-3.5 shrink-0" />
             <span>ยืนยันกับเกมแล้ว</span>
           </p>
         </div>
-      </div>
+        <div className="flex flex-row items-center gap-3 sm:gap-4">
+          <Thumb src={icon} label={title} round={round} className="h-20 w-20 shrink-0 sm:h-24 sm:w-24" />
+          <div className="min-w-0 flex-1">
+            <h1 className="font-display text-2xl font-semibold leading-snug sm:text-3xl">{title}</h1>
+            {sub && <p className="mt-1 text-sm text-text-muted">{sub}</p>}
+          </div>
+        </div>
+      </section>
 
-      <div className="rounded-card border border-border bg-bg-surface px-4 py-1">
+      <section aria-label="ข้อมูลพื้นฐาน" className="rounded-2xl border border-border bg-bg-surface px-4 py-1 sm:px-5">
         {f.k === "items" && (
           <>
             <Row label="ราคา">
@@ -141,15 +144,28 @@ export function GameDataDetail() {
             {f.v.status === "seasonal" && <Row label="สถานะ">ตามซีซัน</Row>}
           </>
         )}
-      </div>
+      </section>
 
       {stats.length > 0 && (
-        <ul className="space-y-1 rounded-card border border-border bg-bg-surface p-4 text-sm text-text-muted">
-          {stats.map((s) => <li key={s}>{s}</li>)}
-        </ul>
+        <section aria-label="ค่าสถานะ" className="rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
+          <h2 className="mb-2 text-sm font-semibold">ค่าสถานะ</h2>
+          <ul className="space-y-2 text-sm text-text-muted">
+            {stats.map((s) => <li key={s}>{s}</li>)}
+          </ul>
+        </section>
       )}
-      {f.k === "items" && f.v.passive && <p className="whitespace-pre-line rounded-card border border-border bg-bg-surface p-4 text-sm text-text-muted">{f.v.passive}</p>}
-      {f.k !== "items" && f.v.description && <p className="whitespace-pre-line rounded-card border border-border bg-bg-surface p-4 text-sm text-text-muted">{f.v.description}</p>}
+      {f.k === "items" && f.v.passive && (
+        <section className="rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
+          <h2 className="mb-2 text-sm font-semibold">ความสามารถติดตัว</h2>
+          <p className="whitespace-pre-line text-sm leading-relaxed text-text-muted">{f.v.passive}</p>
+        </section>
+      )}
+      {f.k !== "items" && f.v.description && (
+        <section className="rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
+          <h2 className="mb-2 text-sm font-semibold">รายละเอียด</h2>
+          <p className="whitespace-pre-line text-sm leading-relaxed text-text-muted">{f.v.description}</p>
+        </section>
+      )}
     </div>
   );
 }
