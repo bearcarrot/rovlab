@@ -47,6 +47,7 @@ export function AdminHub() {
   const [saved, setMode] = usePersistedState<Mode>("admin:mode", "dashboard");
   // เปิด Community จากการ์ด "Combo ที่ซ่อนอยู่" ใน Dashboard ให้เริ่มที่ชิป Combo เลย (กดแท็บโหมดเองจะกลับไปเริ่มที่ Draft)
   const [communityStart, setCommunityStart] = useState<CommunityTab | undefined>(undefined);
+  const [selectedAdminUserId, setSelectedAdminUserId] = useState<string | null>(null);
   const savedRaw = saved as string;
   const [settingsTab, setSettingsTab] = usePersistedState<SettingsTab>(
     "admin:settings-tab",
@@ -88,6 +89,11 @@ export function AdminHub() {
     if (bar && el) bar.scrollTo({ left: el.offsetLeft - (bar.clientWidth - el.offsetWidth) / 2, behavior: "smooth" });
   }, [mode, isAdmin, isSuperAdmin]);
 
+  function openActivityUser(userId: string) {
+    setSelectedAdminUserId(userId);
+    setMode("users");
+  }
+
   if (!isAdmin) return <Admin group="rest" />;
 
   return (
@@ -106,6 +112,7 @@ export function AdminHub() {
               aria-selected={mode === k}
               onClick={() => {
                 setCommunityStart(undefined);
+                setSelectedAdminUserId(null);
                 setMode(k);
               }}
               className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-md px-3 text-xs transition sm:text-sm ${
@@ -129,9 +136,9 @@ export function AdminHub() {
         </div>
       </div>
       {mode === "dashboard" ? (
-        <AdminDashboard onOpen={openFromDashboard} />
+        <AdminDashboard onOpen={openFromDashboard} onOpenUser={openActivityUser} />
       ) : mode === "users" ? (
-        <AdminUsers />
+        <AdminUsers initialSelectedId={selectedAdminUserId} />
       ) : mode === "coach" ? (
         <AdminCoachFeedback />
       ) : mode === "contact" ? (

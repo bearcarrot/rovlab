@@ -14,6 +14,7 @@ import { RankBadge } from "@/components/RankBadge";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
+import { Modal } from "@/features/community/Modal";
 import { useToast } from "@/components/ui/toast";
 import { CREATOR_CATEGORIES, ROLE_LABEL, SYSTEM_ROLES, creatorLabel, type SystemRole } from "@/lib/creator";
 import {
@@ -461,7 +462,6 @@ function RolePanel({ d, self, canEdit, busy, ask }: { d: AdminUserDetail; self: 
             ))}
           </Select>
           <Button
-            size="icon"
             type="button"
             className={BTN_DANGER}
             disabled={self || busy || next === d.role}
@@ -621,6 +621,10 @@ function StatusPanel({ d, self, busy, ask }: { d: AdminUserDetail; self: boolean
 function UserDetail({ id, onBack }: { id: string; onBack: () => void }) {
   const { user } = useAuth();
   const toast = useToast();
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "auto" });
+  }, [id]);
+
   const detailQ = useAsync(() => getUserDetail(id), [id]);
   const auditQ = useAsync(() => getAudit(id), [id]);
   const superQ = useAsync(() => amISuperAdmin(), []);
@@ -688,29 +692,31 @@ function UserDetail({ id, onBack }: { id: string; onBack: () => void }) {
             </section>
 
             {pending && (
-              <div role="alertdialog" aria-label="ยืนยันการทำรายการ" className="sticky top-2 z-20 space-y-3 rounded-card border border-accent/40 bg-bg-surface p-4 shadow-card">
-                <p className="text-sm">{pending.title}</p>
-                {pending.reason && (
-                  <Textarea
-                    className={TEXTAREA}
-                    rows={2}
-                    maxLength={500}
-                    autoFocus
-                    placeholder="เหตุผล (บันทึกในประวัติ)"
-                    value={reason}
-                    disabled={busy}
-                    onChange={(e) => setReason(e.target.value)}
-                  />
-                )}
-                <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                  <Button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => setPending(null)}>
-                    ยกเลิก
-                  </Button>
-                  <Button type="button" className={pending.danger ? BTN_DANGER_SOLID : BTN_PRIMARY} disabled={busy} onClick={() => void confirm()}>
-                    {busy ? "กำลังทำรายการ..." : "ยืนยัน"}
-                  </Button>
+              <Modal title="ยืนยันการทำรายการ" onClose={() => { if (!busy) setPending(null); }}>
+                <div className="space-y-4">
+                  <p className="text-sm">{pending.title}</p>
+                  {pending.reason && (
+                    <Textarea
+                      className={TEXTAREA}
+                      rows={3}
+                      maxLength={500}
+                      autoFocus
+                      placeholder="เหตุผล (บันทึกในประวัติ)"
+                      value={reason}
+                      disabled={busy}
+                      onChange={(e) => setReason(e.target.value)}
+                    />
+                  )}
+                  <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                    <Button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => setPending(null)}>
+                      ยกเลิก
+                    </Button>
+                    <Button type="button" className={pending.danger ? BTN_DANGER_SOLID : BTN_PRIMARY} disabled={busy} onClick={() => void confirm()}>
+                      {busy ? "กำลังทำรายการ..." : "ยืนยัน"}
+                    </Button>
+                  </div>
                 </div>
-              </div>
+              </Modal>
             )}
 
             <section className="space-y-2 rounded-card border border-border bg-bg-surface p-4">
@@ -890,7 +896,7 @@ function UserDetail({ id, onBack }: { id: string; onBack: () => void }) {
   );
 }
 
-export function AdminUsers() {
-  const [selected, setSelected] = useState<string | null>(null);
+export function AdminUsers({ initialSelectedId = null }: { initialSelectedId?: string | null }) {
+  const [selected, setSelected] = useState<string | null>(initialSelectedId);
   return selected ? <UserDetail key={selected} id={selected} onBack={() => setSelected(null)} /> : <UserList onOpen={setSelected} />;
 }
