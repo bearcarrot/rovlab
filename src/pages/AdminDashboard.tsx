@@ -79,7 +79,7 @@ function fmtMeta(m: Record<string, unknown> | null): string {
 
 function StatCard({ label, value, hint }: { label: string; value: number; hint?: string }) {
   return (
-    <div className="min-w-0 rounded-2xl border border-border bg-bg-surface p-4 shadow-[0_8px_24px_rgba(0,0,0,0.08)] sm:p-4.5">
+    <div className="min-w-0 rounded-2xl border border-border bg-bg-surface p-4 shadow-[0_8px_24px_rgba(0,0,0,0.08)] sm:p-5">
       <p className="truncate text-xs text-text-faint">{label}</p>
       <p className="mt-1 font-display text-2xl font-semibold">{value.toLocaleString()}</p>
       {hint && <p className="mt-0.5 truncate text-[11px] text-text-faint">{hint}</p>}
