@@ -127,7 +127,7 @@ export function sortByReactions<T extends ReactionStat>(items: T[], sort: Modera
 export async function listPublishedBuilds(): Promise<ModerationBuild[]> {
   const { data, error } = await db
     .from("user_builds")
-    .select("id, owner_id, name, hidden, published_at, heroes(name, name_th)")
+    .select("id, owner_id, name, hidden, published_at, heroes(name)")
     .eq("is_public", true)
     .order("published_at", { ascending: false })
     .limit(200);
@@ -137,7 +137,7 @@ export async function listPublishedBuilds(): Promise<ModerationBuild[]> {
     ownerId: r.owner_id,
     name: r.name ?? "",
     author: null as PublicAuthor | null,
-    heroName: r.heroes?.name_th ?? r.heroes?.name ?? "",
+    heroName: r.heroes?.name ?? "",
     hidden: r.hidden === true,
     publishedAt: r.published_at ?? null,
   }));
