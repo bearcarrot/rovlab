@@ -102,16 +102,22 @@ export function CounterPick() {
   );
 
   const header = (
-    <>
-      <div>
-        <h1 className="font-display text-xl font-semibold">Counter Pick</h1>
-        <p className="mt-1 text-sm text-text-muted">เลือกฮีโร่ฝั่งศัตรู เพื่อดูว่าฮีโร่ตัวไหนได้เปรียบและเพราะอะไร</p>
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex min-w-0 items-start gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-accent/25 bg-accent/10 text-accent">
+          <GitCompareArrows className="h-5 w-5" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">Matchup advantage</p>
+          <h1 className="font-display text-xl font-semibold sm:text-2xl">Counter Pick</h1>
+          <p className="mt-1 text-sm text-text-muted">เลือกฮีโร่ฝั่งศัตรู เพื่อดูตัวที่ได้เปรียบและเหตุผลในการชนะทาง</p>
+        </div>
       </div>
-      <div className="flex gap-2" role="tablist" aria-label="หมวด Counter">
+      <div className="flex w-fit gap-2" role="tablist" aria-label="หมวด Counter">
         <Chip active={tab === "recommended"} onClick={() => setTab("recommended")} label="Counter แนะนำ" />
         <Chip active={tab === "mine"} onClick={() => setTab("mine")} label="Counter ของฉัน" />
       </div>
-    </>
+    </div>
   );
 
   if (tab === "mine") {
@@ -128,7 +134,7 @@ export function CounterPick() {
       {header}
 
       {selectedHero && (
-        <div className="flex items-center gap-2 rounded-lg border border-accent bg-accent/10 p-2 md:max-w-md">
+        <div className="flex items-center gap-3 rounded-xl border border-accent/40 bg-gradient-to-r from-accent/10 to-bg-surface p-3 shadow-sm md:max-w-lg">
           <HeroIcon
             icon={selectedHero.icon}
             name={selectedHero.nameTh}
@@ -136,14 +142,14 @@ export function CounterPick() {
             className="h-10 w-10 shrink-0 rounded-md border border-border"
           />
           <span className="min-w-0 flex-1">
-            <span className="block text-[11px] text-accent">ฮีโร่ศัตรู</span>
+            <span className="block text-[10px] font-semibold uppercase tracking-wide text-accent">กำลังวิเคราะห์ฮีโร่ศัตรู</span>
             <span className="block truncate text-sm">{selectedHero.nameTh}</span>
           </span>
           {!showGrid && (
             <button
               type="button"
               onClick={() => setEditing(true)}
-              className="shrink-0 rounded-lg border border-border px-3 py-2 text-sm text-text-muted hover:text-text"
+              className="shrink-0 rounded-lg border border-border bg-bg-surface px-3 py-2 text-sm font-medium text-text-muted transition-colors hover:border-accent/50 hover:text-text"
             >
               เปลี่ยนฮีโร่
             </button>
@@ -153,15 +159,15 @@ export function CounterPick() {
 
       {showGrid && (
         <>
-          <SearchField
-            value={query}
-            onChange={setQuery}
-            placeholder="ค้นหาฮีโร่ศัตรู..."
-            ariaLabel="ค้นหาฮีโร่ศัตรู"
-            className="md:max-w-md"
-          />
-
-          <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} />
+          <section aria-label="ค้นหาและกรองฮีโร่" className="space-y-3 rounded-xl border border-border bg-bg-surface p-3 sm:p-4">
+            <SearchField
+              value={query}
+              onChange={setQuery}
+              placeholder="ค้นหาฮีโร่ศัตรู..."
+              ariaLabel="ค้นหาฮีโร่ศัตรู"
+            />
+            <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} />
+          </section>
 
           {heroes.status === "loading" && (
             <div className="grid grid-cols-5 gap-2 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-7 xl:grid-cols-9">
@@ -174,7 +180,12 @@ export function CounterPick() {
             <p className="text-sm text-text-faint">ไม่พบฮีโร่ที่ตรงกับตัวกรอง</p>
           )}
           {heroes.status === "success" && filtered.length > 0 && (
-            <div className="grid grid-cols-5 gap-2 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-7 xl:grid-cols-9">
+            <section aria-label="รายชื่อฮีโร่" className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-medium text-text-muted">เลือกฮีโร่ที่ต้องการ Counter</p>
+                <span className="text-[11px] tabular-nums text-text-faint">{filtered.length} ตัว</span>
+              </div>
+              <div className="grid grid-cols-5 gap-2 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-7 xl:grid-cols-9">
               {filtered.map((h) => (
                 <button
                   key={h.id}
@@ -201,16 +212,22 @@ export function CounterPick() {
                   <span className="w-full truncate px-1 text-[11px] leading-tight sm:text-xs">{h.nameTh}</span>
                 </button>
               ))}
-            </div>
+              </div>
+            </section>
           )}
         </>
       )}
 
       {selected && selectedHero && (
-        <div ref={resultRef} className="scroll-mt-20 space-y-4 border-t border-border pt-4">
-          <div className="flex items-center gap-2">
-            <GitCompareArrows className="h-4 w-4 text-accent" />
-            <h2 className="font-display text-base font-semibold">{selectedHero.nameTh} แพ้ทางใครบ้าง</h2>
+        <section ref={resultRef} aria-labelledby="counter-results-heading" className="scroll-mt-20 space-y-4 rounded-2xl border border-border bg-bg-surface p-3 sm:p-4">
+          <div className="flex items-center gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent">
+              <GitCompareArrows className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-accent">Counter analysis</p>
+              <h2 id="counter-results-heading" className="font-display text-base font-semibold">{selectedHero.nameTh} แพ้ทางใครบ้าง</h2>
+            </div>
           </div>
 
           {detailQ.status === "loading" && <Skeleton className="h-40" />}
@@ -228,7 +245,7 @@ export function CounterPick() {
               description="ทีมงานกำลังเพิ่มข้อมูลเชิงลึกสำหรับฮีโร่ทุกตัว"
             />
           )}
-        </div>
+        </section>
       )}
     </div>
   );
