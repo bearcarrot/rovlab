@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Handshake, LogIn, Plus } from "lucide-react";
+import { LogIn, Plus } from "lucide-react";
 import { SearchField } from "@/components/ui/search-field";
 import { Button } from "@/components/ui/button";
 import { getHeroes } from "@/services/heroes";
@@ -129,13 +129,8 @@ export function Combos() {
     <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
       <ConfirmHost />
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex min-w-0 items-start gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-accent/25 bg-accent/10 text-accent">
-            <Handshake className="h-5 w-5" />
-          </span>
-          <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">Team synergy</p>
-            <h1 className="font-display text-xl font-semibold sm:text-2xl">Combo</h1>
+        <div className="min-w-0">
+          <h1 className="font-display text-xl font-semibold sm:text-2xl">Combo</h1>
             <p className="mt-1 max-w-2xl text-sm leading-relaxed text-text-muted">รวมฮีโร่ 2–5 ตัวที่เสริมจังหวะและสกิลกัน พร้อมแนวทางการเล่น สร้าง Combo ของคุณและแบ่งปันให้ Community</p>
           </div>
         </div>
