@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ExternalLink, PictureInPicture2 } from "lucide-react";
 import type { HeroSummary } from "@/types/hero";
-import { imageFailure, loadImage, loadImages } from "@/lib/share-image/assets";
+import { loadImage, loadImages } from "@/lib/share-image/assets";
 import type { ImageSource } from "@/lib/share-image/types";
 import type { LaneColumn } from "./LaneGrid";
 import type { LaneGrid as LaneGridData } from "./laneGrid";
@@ -108,7 +108,6 @@ export function OfficialTierListPiP({
   // and canvas frames are never tainted.
   const imagesRef = useRef(new Map<string, ImageSource | null>());
   const requestedRef = useRef(new Set<string>());
-  const failuresRef = useRef(new Map<string, string>());
   const drawRef = useRef<() => void>(() => {});
   const streamRef = useRef<MediaStream | null>(null);
   const blobUrlRef = useRef<string | null>(null);
@@ -127,8 +126,6 @@ export function OfficialTierListPiP({
       requestedRef.current.add(url);
       void loadImage(url).then((img) => {
         store.set(url, img);
-        if (img) failuresRef.current.delete(url);
-        else failuresRef.current.set(url, imageFailure(url));
         drawRef.current();
       });
     }
@@ -345,7 +342,6 @@ export function OfficialTierListPiP({
       if (store.get(url) === null) {
         store.delete(url);
         requestedRef.current.delete(url);
-        failuresRef.current.delete(url);
       }
     });
     const missing = list.filter((url) => !store.get(url));
@@ -354,8 +350,6 @@ export function OfficialTierListPiP({
       loaded.forEach((img, url) => {
         store.set(url, img);
         requestedRef.current.add(url);
-        if (img) failuresRef.current.delete(url);
-        else failuresRef.current.set(url, imageFailure(url));
       });
     }
     draw();
@@ -581,7 +575,7 @@ export function OfficialTierListPiP({
     try {
       stopStream();
       setStatus("กำลังโหลดไอคอน…");
-      const missingIcons = await ensureImages();
+      await ensureImages();
       setStatus("กำลังเตรียมวิดีโอ…");
       video.muted = true;
 
@@ -633,11 +627,6 @@ export function OfficialTierListPiP({
         throw new DOMException("Safari has not decoded a canvas frame", "InvalidStateError");
       }
       setPrepared(true);
-      const iconNote =
-        missingIcons > 0
-          ? ` · ไอคอนโหลดไม่ได้ ${missingIcons} รูป (แทนด้วยตัวย่อ): ${[...failuresRef.current.values()][0] ?? "unknown"}`
-          : "";
-
       // Try to enter PiP immediately after preparation. Browsers that require a
       // fresh user activation may reject this async attempt; in that case keep
       // the prepared video ready so one fallback tap can open it.
@@ -647,30 +636,30 @@ export function OfficialTierListPiP({
       if (supportsWebKitPiP && typeof video.webkitSetPresentationMode === "function") {
         try {
           video.webkitSetPresentationMode("picture-in-picture");
-          setStatus(`กำลังเปิดหน้าต่างลอย…${iconNote}`);
+          setStatus(`กำลังเปิดหน้าต่างลอย…`);
           window.setTimeout(() => {
             if (video.webkitPresentationMode === "picture-in-picture") {
               enteredRef.current = true;
               setActive(true);
-              setStatus(`เปิดหน้าต่าง PiP แล้ว${iconNote}`);
+              setStatus(`เปิดหน้าต่าง PiP แล้ว`);
             } else if (!enteredRef.current) {
-              setStatus(`พร้อมแล้ว (${mode}) แตะอีกครั้งเพื่อเปิดหน้าต่างลอย${iconNote}`);
+              setStatus(`พร้อมแล้ว (${mode}) แตะอีกครั้งเพื่อเปิดหน้าต่างลอย`);
             }
           }, 800);
         } catch {
-          setStatus(`พร้อมแล้ว (${mode}) แตะอีกครั้งเพื่อเปิดหน้าต่างลอย${iconNote}`);
+          setStatus(`พร้อมแล้ว (${mode}) แตะอีกครั้งเพื่อเปิดหน้าต่างลอย`);
         }
       } else if (typeof video.requestPictureInPicture === "function") {
         try {
           await video.requestPictureInPicture();
           enteredRef.current = true;
           setActive(true);
-          setStatus(`เปิดหน้าต่าง PiP แล้ว${iconNote}`);
+          setStatus(`เปิดหน้าต่าง PiP แล้ว`);
         } catch {
-          setStatus(`พร้อมแล้ว (${mode}) แตะอีกครั้งเพื่อเปิดหน้าต่างลอย${iconNote}`);
+          setStatus(`พร้อมแล้ว (${mode}) แตะอีกครั้งเพื่อเปิดหน้าต่างลอย`);
         }
       } else {
-        setStatus(`พร้อมแล้ว (${mode}) แตะอีกครั้งเพื่อเปิดหน้าต่างลอย${iconNote}`);
+        setStatus(`พร้อมแล้ว (${mode}) แตะอีกครั้งเพื่อเปิดหน้าต่างลอย`);
       }
     } catch (error) {
       const errorName = error instanceof DOMException ? error.name : "PiPError";
