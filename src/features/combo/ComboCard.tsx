@@ -122,7 +122,7 @@ export function ComboCard({
             ) : <span />}
             {metaDate && <span className="text-xs text-text-faint">{metaDate}</span>}
           </div>
-          {live && <div className="flex items-center gap-1"><ReactionButtons likes={r.likes} dislikes={r.dislikes} value={r.value} disabled={r.pending} onChange={(n) => void r.react(n)} /><ContentReportButton kind="combo" contentId={combo.id} /></div>}
+          {live && !featured && <div className="flex items-center gap-1"><ReactionButtons likes={r.likes} dislikes={r.dislikes} value={r.value} disabled={r.pending} onChange={(n) => void r.react(n)} /><ContentReportButton kind="combo" contentId={combo.id} /></div>}
         </div>
       </div>
 
