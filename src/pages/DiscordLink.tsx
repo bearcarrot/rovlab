@@ -1,13 +1,22 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { CheckCircle2, Link2, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
+import { withNext } from "@/features/auth/nav";
+import { Skeleton } from "@/components/layout/Skeleton";
 
 const LINK_ENDPOINT = "https://rovlab-discord-bot.rovlab.workers.dev/api/link/complete";
 const CODE_PATTERN = /^[a-f0-9]{64}$/i;
 
 export function DiscordLink() {
-  const { session } = useAuth();
+  const { user, session, loading } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (!loading && !user) {
+      navigate(withNext("/login", location.pathname + location.search + location.hash), { replace: true });
+    }
+  }, [loading, user, location.pathname, location.search, location.hash, navigate]);
   const [params] = useSearchParams();
   const code = new URLSearchParams(window.location.hash.slice(1)).get("code")?.trim() ?? "";
   const [busy, setBusy] = useState(false);
@@ -29,6 +38,7 @@ export function DiscordLink() {
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(typeof result.error === "string" ? result.error : "เชื่อมบัญชีไม่สำเร็จ");
+      window.history.replaceState(null, "", window.location.pathname);
       setLinked(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "เชื่อมบัญชีไม่สำเร็จ กรุณาลองใหม่");
@@ -36,6 +46,8 @@ export function DiscordLink() {
       setBusy(false);
     }
   }
+
+  if (loading || !user) return <Skeleton className="min-h-[60vh]" />;
 
   return (
     <div className="mx-auto w-full max-w-lg">
