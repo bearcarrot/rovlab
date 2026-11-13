@@ -67,7 +67,7 @@ function ContactCard({ row, onChanged }: { row: ContactRow; onChanged: () => voi
   const [busy, setBusy] = useState(false);
   const member = row.displayName || row.handle;
   const canReply = SAFE_EMAIL.test(row.email);
-  const important = row.topic === "privacy" || row.topic === "copyright";
+  const important = row.topic === "privacy" || row.topic === "copyright" || row.topic === "bug_report";
   const subject = `Re: [RoV LAB] ${TOPIC_LABEL[row.topic] ?? "ติดต่อ"}`;
 
   useEffect(() => {
@@ -224,7 +224,7 @@ export function AdminContact() {
             {total.toLocaleString()} รายการ · หน้า {page + 1}/{pages}
           </p>
           <ul className="space-y-3.5">
-            {listQ.data.rows.map((r) => (
+            {[...listQ.data.rows].sort((a, b) => (a.topic === "privacy" || a.topic === "copyright" ? 0 : a.topic === "bug_report" || a.topic === "data_error" ? 1 : 2) - (b.topic === "privacy" || b.topic === "copyright" ? 0 : b.topic === "bug_report" || b.topic === "data_error" ? 1 : 2)).map((r) => (
               <ContactCard key={r.id} row={r} onChanged={refresh} />
             ))}
           </ul>

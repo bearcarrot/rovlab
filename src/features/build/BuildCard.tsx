@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { CreatorIdentity } from "@/components/CreatorIdentity";
 import { CompactBuild } from "@/features/build/buildView";
 import { BuildReactions } from "@/features/build/BuildReactions";
+import { ContentReportButton } from "@/features/community/ContentReportButton";
 import type { UserBuild } from "@/services/userBuilds";
 
 const dateTh = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" }) : "");
@@ -37,7 +38,7 @@ export function BuildCard({ b, showHero }: { b: UserBuild; showHero: boolean }) 
       </div>
       <div className="space-y-3 border-t border-border p-3">
         <CompactBuild build={b.view} />
-        {b.isPublic && !b.hidden && <BuildReactions b={b} />}
+        {b.isPublic && !b.hidden && <div className="flex flex-wrap items-center justify-between gap-2"><BuildReactions b={b} /><ContentReportButton kind="build" contentId={b.id} /></div>}
       </div>
     </article>
   );

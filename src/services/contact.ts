@@ -4,7 +4,7 @@ import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 // (validated + rate-limited on the server); the table itself is not readable from the client.
 // The admin calls at the bottom are SECURITY DEFINER RPCs that check is_admin() on the server.
 
-export type ContactTopic = "feedback" | "data_error" | "privacy" | "copyright" | "advertising" | "other";
+export type ContactTopic = "feedback" | "data_error" | "privacy" | "copyright" | "advertising" | "bug_report" | "other";
 
 // Keep in step with the topic whitelist in supabase/migrations/20261028b_contact_topic_advertising.sql.
 export const CONTACT_TOPICS: { value: ContactTopic; label: string }[] = [
@@ -13,6 +13,7 @@ export const CONTACT_TOPICS: { value: ContactTopic; label: string }[] = [
   { value: "privacy", label: "ข้อมูลส่วนบุคคล / ขอลบบัญชี" },
   { value: "copyright", label: "ลิขสิทธิ์ / ขอให้นำเนื้อหาออก" },
   { value: "advertising", label: "ลงโฆษณา / ผู้สนับสนุน" },
+  { value: "bug_report", label: "แจ้งบั๊ก / ปัญหาการใช้งาน" },
   { value: "other", label: "อื่น ๆ" },
 ];
 

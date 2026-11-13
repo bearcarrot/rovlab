@@ -4,6 +4,7 @@ import { Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import { HeroIcon } from "@/components/HeroIcon";
 import { CreatorIdentity } from "@/components/CreatorIdentity";
 import { ReactionButtons } from "@/features/community/ReactionButtons";
+import { ContentReportButton } from "@/features/community/ContentReportButton";
 import { Switch } from "@/features/community/Switch";
 import { cn } from "@/lib/utils";
 import type { Combo } from "@/services/combos";
@@ -121,7 +122,7 @@ export function ComboCard({
             ) : <span />}
             {metaDate && <span className="text-xs text-text-faint">{metaDate}</span>}
           </div>
-          {live && <ReactionButtons likes={r.likes} dislikes={r.dislikes} value={r.value} disabled={r.pending} onChange={(n) => void r.react(n)} />}
+          {live && !featured && <div className="flex items-center gap-1"><ReactionButtons likes={r.likes} dislikes={r.dislikes} value={r.value} disabled={r.pending} onChange={(n) => void r.react(n)} /><ContentReportButton kind="combo" contentId={combo.id} /></div>}
         </div>
       </div>
 
