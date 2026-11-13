@@ -1,0 +1,92 @@
+import { useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
+import { CheckCircle2, Link2, ShieldCheck } from "lucide-react";
+import { useAuth } from "@/features/auth/AuthContext";
+
+const LINK_ENDPOINT = "https://rovlab-discord-bot.rovlab.workers.dev/api/link/complete";
+const CODE_PATTERN = /^[a-f0-9]{64}$/i;
+
+export function DiscordLink() {
+  const { session } = useAuth();
+  const [params] = useSearchParams();
+  const code = params.get("code")?.trim() ?? "";
+  const [busy, setBusy] = useState(false);
+  const [linked, setLinked] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function confirmLink() {
+    if (!session?.access_token || !CODE_PATTERN.test(code) || busy || linked) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await fetch(LINK_ENDPOINT, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ code }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(typeof result.error === "string" ? result.error : "เชื่อมบัญชีไม่สำเร็จ");
+      setLinked(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "เชื่อมบัญชีไม่สำเร็จ กรุณาลองใหม่");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-lg">
+      <section className="space-y-5 rounded-2xl border border-border bg-bg-surface p-5 shadow-[0_12px_32px_rgba(0,0,0,0.12)] sm:p-6">
+        <div className="flex items-center gap-3">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-accent/25 bg-accent/10 text-accent">
+            {linked ? <CheckCircle2 className="h-5 w-5" /> : <Link2 className="h-5 w-5" />}
+          </div>
+          <div className="min-w-0">
+            <h1 className="font-display text-xl font-semibold text-text">เชื่อมบัญชี Discord</h1>
+            <p className="text-sm text-text-muted">RoV LAB Community</p>
+          </div>
+        </div>
+
+        {linked ? (
+          <div className="space-y-3" role="status" aria-live="polite">
+            <p className="font-medium text-text">เชื่อมบัญชี RoV LAB สำเร็จ</p>
+            <p className="text-sm leading-6 text-text-muted">กลับไปที่ Discord แล้วใช้คำสั่ง /profile เพื่อดูข้อมูลบัญชีของคุณ</p>
+            <Link to="/profile" className="inline-flex min-h-10 items-center justify-center rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-black">
+              ไปที่โปรไฟล์ RoV LAB
+            </Link>
+          </div>
+        ) : (
+          <>
+            <div className="flex gap-3 rounded-xl border border-border bg-bg-elevated p-3">
+              <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-text-muted" />
+              <p className="text-sm leading-6 text-text-muted">
+                ระบบจะเชื่อม Discord กับบัญชี RoV LAB ที่คุณเข้าสู่ระบบอยู่เท่านั้น ไม่ต้องกรอกรหัสผ่าน Discord และจะไม่เปลี่ยนสิทธิ์แรงค์ที่ยืนยันแล้ว
+              </p>
+            </div>
+
+            {!CODE_PATTERN.test(code) ? (
+              <p className="text-sm text-loss">ลิงก์ไม่ถูกต้องหรือไม่มีรหัสเชื่อมบัญชี กรุณากลับไป Discord แล้วใช้ /link เพื่อสร้างลิงก์ใหม่</p>
+            ) : (
+              <>
+                <p className="text-sm leading-6 text-text-muted">กดปุ่มด้านล่างเพื่อยืนยันว่าต้องการเชื่อมบัญชี Discord ที่เริ่มคำสั่ง /link กับบัญชี RoV LAB ที่กำลังเข้าสู่ระบบ</p>
+                {error && <p className="text-sm text-loss" role="alert">{error}</p>}
+                <button
+                  type="button"
+                  onClick={confirmLink}
+                  disabled={busy || !session?.access_token}
+                  className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-black transition-opacity disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {busy ? "กำลังเชื่อมบัญชี..." : "ยืนยันเชื่อมบัญชี"}
+                </button>
+                <p className="text-xs leading-5 text-text-muted">รหัสนี้ใช้ได้ครั้งเดียวและหมดอายุภายใน 10 นาที หากไม่ใช่คำสั่งที่คุณเริ่มเอง ให้ปิดหน้านี้</p>
+              </>
+            )}
+          </>
+        )}
+      </section>
+    </div>
+  );
+}
