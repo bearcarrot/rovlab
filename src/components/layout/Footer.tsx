@@ -21,7 +21,7 @@ export function Footer() {
                 <h2 id="footer-about" className="font-display text-lg font-semibold leading-tight">
                   {SITE.name}
                 </h2>
-                <p className="text-xs font-medium text-accent">{SITE.taglineTh} · {SITE.taglineEn}</p>
+                <p className="text-xs font-medium text-accent">{SITE.taglineTh}</p>
               </div>
             </div>
             <p className="max-w-xl text-sm leading-7 text-text-muted">
