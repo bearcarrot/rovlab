@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { CheckCircle2, Link2, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 
@@ -9,7 +9,7 @@ const CODE_PATTERN = /^[a-f0-9]{64}$/i;
 export function DiscordLink() {
   const { session } = useAuth();
   const [params] = useSearchParams();
-  const code = params.get("code")?.trim() ?? "";
+  const code = new URLSearchParams(window.location.hash.slice(1)).get("code")?.trim() ?? "";
   const [busy, setBusy] = useState(false);
   const [linked, setLinked] = useState(false);
   const [error, setError] = useState<string | null>(null);
