@@ -18,6 +18,7 @@ import {
   type RankRequestStatus,
 } from "@/services/verifiedRank";
 import { listRankAssets } from "@/services/rankAssets";
+import { ADMIN_QUEUE_COUNTS_CHANGED } from "@/features/auth/useAdminQueueCounts";
 
 const PAGE = 20;
 const STATUS: Record<string, { label: string; className: string }> = {
@@ -248,7 +249,10 @@ export function AdminVerifiedRank() {
       {!loading && !error && rows.length > 0 && (
         <>
           <p className="text-xs text-text-muted">{total.toLocaleString()} รายการ · หน้า {page + 1}/{pages}</p>
-          <ul className="space-y-4">{rows.map((row) => <RequestCard key={row.id} row={row} rankLabels={rankLabels} onChanged={() => void refresh()} />)}</ul>
+          <ul className="space-y-4">{rows.map((row) => <RequestCard key={row.id} row={row} rankLabels={rankLabels} onChanged={() => {
+            window.dispatchEvent(new Event(ADMIN_QUEUE_COUNTS_CHANGED));
+            void refresh();
+          }} />)}</ul>
           <div className="flex items-center justify-between gap-2">
             <Button type="button" disabled={page === 0} onClick={() => setPage((p) => Math.max(0, p - 1))} className="min-h-10 rounded-lg border border-border px-3 text-xs disabled:opacity-50">ก่อนหน้า</Button>
             <Button type="button" disabled={(page + 1) * PAGE >= total} onClick={() => setPage((p) => p + 1)} className="min-h-10 rounded-lg border border-border px-3 text-xs disabled:opacity-50">ถัดไป</Button>
