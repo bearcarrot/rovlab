@@ -16,11 +16,6 @@ function LegalLayout({
   return (
     <article className="mx-auto max-w-4xl space-y-6 sm:space-y-7">
       <header className="space-y-3 rounded-2xl border border-border bg-bg-surface p-5 shadow-[0_12px_36px_rgba(0,0,0,0.10)] sm:p-7">
-        <div className="flex flex-wrap items-center gap-2 text-[10px] font-semibold tracking-[0.16em] text-accent">
-          <span>ROV LAB</span>
-          <span className="h-1 w-1 rounded-full bg-text-faint" />
-          <span>INFORMATION</span>
-        </div>
         <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
         {intro && <p className="max-w-3xl text-sm leading-7 text-text-muted sm:text-base">{intro}</p>}
         {updated && <p className="text-xs text-text-faint">ปรับปรุงล่าสุด: {LEGAL_UPDATED}</p>}
