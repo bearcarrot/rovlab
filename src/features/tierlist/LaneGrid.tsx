@@ -171,7 +171,7 @@ export function LaneGrid({
                           aria-label={label}
                           title={label}
                           className={cn(
-                            "relative h-7 w-7 shrink-0 rounded-lg bg-bg-raised hover:ring-2 hover:ring-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:h-10 sm:w-10",
+                            "relative h-10 w-10 shrink-0 rounded-lg bg-bg-raised hover:ring-2 hover:ring-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                             diff?.border
                           )}
                         >
