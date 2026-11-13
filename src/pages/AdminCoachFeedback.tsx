@@ -9,6 +9,7 @@ import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
+import { ADMIN_QUEUE_COUNTS_CHANGED } from "@/features/auth/useAdminQueueCounts";
 import {
   getFeedbackCounts,
   listFeedback,
@@ -205,6 +206,7 @@ export function AdminCoachFeedback() {
   function refresh() {
     countsQ.refetch();
     listQ.refetch();
+    window.dispatchEvent(new Event(ADMIN_QUEUE_COUNTS_CHANGED));
   }
 
   return (
