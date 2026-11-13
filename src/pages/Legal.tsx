@@ -14,10 +14,10 @@ function LegalLayout({
   children: ReactNode;
 }) {
   return (
-    <article className="mx-auto max-w-3xl space-y-4">
-      <header className="space-y-1">
-        <h1 className="font-display text-xl font-semibold">{title}</h1>
-        {intro && <p className="text-sm text-text-muted">{intro}</p>}
+    <article className="mx-auto max-w-4xl space-y-6 sm:space-y-7">
+      <header className="space-y-3 rounded-2xl border border-border bg-bg-surface p-5 shadow-[0_12px_36px_rgba(0,0,0,0.10)] sm:p-7">
+        <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
+        {intro && <p className="max-w-3xl text-sm leading-7 text-text-muted sm:text-base">{intro}</p>}
         {updated && <p className="text-xs text-text-faint">ปรับปรุงล่าสุด: {LEGAL_UPDATED}</p>}
       </header>
       {children}
@@ -27,9 +27,9 @@ function LegalLayout({
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="space-y-2 rounded-card border border-border bg-bg-surface p-4 shadow-card">
-      <h2 className="font-display text-base font-semibold">{title}</h2>
-      <div className="space-y-2 text-sm leading-relaxed text-text-muted">{children}</div>
+    <section className="space-y-3 rounded-2xl border border-border bg-bg-surface p-5 shadow-[0_8px_24px_rgba(0,0,0,0.07)] sm:p-6">
+      <h2 className="font-display text-base font-semibold leading-snug sm:text-lg">{title}</h2>
+      <div className="space-y-3 text-sm leading-7 text-text-muted">{children}</div>
     </section>
   );
 }
@@ -465,9 +465,9 @@ function SourceList() {
             </h2>
             <ul className="space-y-3">
               {items.map((s) => (
-                <li key={s.title} className="space-y-1.5 rounded-card border border-border bg-bg-surface p-4 shadow-card">
+                <li key={s.title} className="space-y-2 rounded-2xl border border-border bg-bg-surface p-5 shadow-[0_8px_24px_rgba(0,0,0,0.07)] sm:p-6">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-sm font-semibold">{s.title}</h3>
+                    <h3 className="text-sm font-semibold text-text">{s.title}</h3>
                     <span className="rounded-full border border-border bg-bg-raised px-2 py-0.5 text-xs text-text-muted">
                       {KIND_LABEL[s.kind]}
                     </span>

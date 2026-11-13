@@ -33,8 +33,8 @@ export function BottomNav({ onOpenDrawer }: { onOpenDrawer: () => void }) {
             end={end}
             className={({ isActive }) =>
               cn(
-                "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-text-faint",
-                isActive && "text-accent"
+                "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 border-t-2 border-transparent pt-0.5 text-text-faint transition-colors hover:text-text",
+                isActive && "border-accent text-accent"
               )
             }
           >
@@ -44,7 +44,7 @@ export function BottomNav({ onOpenDrawer }: { onOpenDrawer: () => void }) {
         ))}
         <button
           onClick={onOpenDrawer}
-          className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 text-text-faint"
+          className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 border-t-2 border-transparent pt-0.5 text-text-faint transition-colors hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
         >
           <Menu className="h-5 w-5 shrink-0" strokeWidth={2} />
           <span className={LABEL_CLS}>เพิ่มเติม</span>

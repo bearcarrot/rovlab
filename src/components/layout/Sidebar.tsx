@@ -74,17 +74,17 @@ export function Sidebar() {
     : NAV_GROUPS;
 
   return (
-    <aside className="hidden h-dvh w-60 shrink-0 border-r border-border bg-bg-surface lg:sticky lg:top-0 lg:flex lg:flex-col">
-      <div className="flex h-16 items-center gap-2.5 px-5">
+    <aside className="sticky top-0 hidden h-dvh w-[17rem] shrink-0 border-r border-border/80 bg-bg-surface/95 shadow-[8px_0_28px_rgba(0,0,0,0.08)] backdrop-blur-xl lg:flex lg:flex-col">
+      <div className="flex h-16 items-center gap-3 border-b border-border/70 px-5">
         {/* ไอคอน 64px (public/v1/logo-64.webp) ไม่ใหญ่เกินกว่าที่แสดง (PSI) — ชื่อแบรนด์อยู่ในข้อความข้างเคียง */}
         <img src="/v1/logo-64.webp" alt="RoV LAB" width={36} height={36} className="h-9 w-9 shrink-0" />
-        <span className="font-display text-lg font-semibold tracking-tight">RoV LAB</span>
+        <div className="min-w-0"><span className="block font-display text-base font-semibold tracking-tight">RoV LAB</span><span className="block text-[10px] font-medium tracking-[0.12em] text-text-faint">BETTER TOOLS, BETTER WINS</span></div>
       </div>
-      <nav aria-label="เมนูหลัก" className="min-h-0 flex-1 space-y-5 overflow-y-auto px-3 pb-6">
+      <nav aria-label="เมนูหลัก" className="min-h-0 flex-1 space-y-6 overflow-y-auto px-3 py-5 pb-6">
         {groups.map((group) => (
           <section key={group.label}>
-            <p className="px-2 pb-1.5 text-xs font-medium text-text-faint">{group.label}</p>
-            <ul className="space-y-0.5">
+            <p className="px-3 pb-2 text-[10px] font-semibold tracking-[0.14em] text-text-faint">{group.label}</p>
+            <ul className="space-y-1">
               {group.items.map(({ to, label, icon: Icon, end }) => (
                 <li key={to}>
                   <NavLink
@@ -92,12 +92,12 @@ export function Sidebar() {
                     end={end}
                     className={({ isActive }) =>
                       cn(
-                        "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-text-muted transition-colors hover:bg-bg-raised hover:text-text",
-                        isActive && "bg-bg-raised text-text font-medium"
+                        "group relative flex min-h-10 items-center gap-3 rounded-xl border-l-2 border-transparent px-3 py-2.5 text-sm text-text-muted transition-all hover:bg-bg-raised hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                        isActive && "border-l-accent bg-accent/10 font-medium text-accent"
                       )
                     }
                   >
-                    <Icon className="h-4 w-4" strokeWidth={2} />
+                    <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.9} />
                     {label}
                     {to === "/admin" && contactNew > 0 && (
                       <>
