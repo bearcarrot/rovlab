@@ -100,8 +100,8 @@ export function LaneGrid({
   const cols = laneChips && picked ? all.filter((c) => c.code === picked) : all;
   const shown = cols.length > 0 ? cols : all;
   const style = {
-    gridTemplateColumns: `3.5rem repeat(${shown.length}, minmax(8.5rem, 1fr))`,
-    minWidth: `${3.5 + shown.length * 8.875}rem`,
+    gridTemplateColumns: `3.5rem repeat(${shown.length}, minmax(11.5rem, 1fr))`,
+    minWidth: `${3.5 + shown.length * 11.875}rem`,
   };
   return (
     <div className="space-y-2">
