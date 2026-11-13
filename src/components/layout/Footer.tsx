@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { SITE, LEGAL_LINKS, copyrightYears } from "@/lib/siteConfig";
+import { SITE, LEGAL_LINKS, LOGO_64_URL, copyrightYears } from "@/lib/siteConfig";
 import { SocialLinks } from "@/components/layout/SocialLinks";
 
 const linkCls =
@@ -16,7 +16,7 @@ export function Footer() {
         <div className="grid gap-8 md:grid-cols-12 md:gap-10">
           <section aria-labelledby="footer-about" className="space-y-3 md:col-span-6">
             <div className="flex items-center gap-3">
-              <img src="/v1/logo-64.webp" alt="" width={36} height={36} loading="lazy" decoding="async" className="h-9 w-9 shrink-0" />
+              <img src={LOGO_64_URL} alt="" width={36} height={36} loading="lazy" decoding="async" className="h-9 w-9 shrink-0" />
               <div>
                 <h2 id="footer-about" className="font-display text-lg font-semibold leading-tight">
                   {SITE.name}
