@@ -100,8 +100,8 @@ export function LaneGrid({
   const cols = laneChips && picked ? all.filter((c) => c.code === picked) : all;
   const shown = cols.length > 0 ? cols : all;
   const style = {
-    gridTemplateColumns: `3.5rem repeat(${shown.length}, minmax(7.5rem, 1fr))`,
-    minWidth: `${3.5 + shown.length * 7.875}rem`,
+    gridTemplateColumns: `3.5rem repeat(${shown.length}, minmax(8.5rem, 1fr))`,
+    minWidth: `${3.5 + shown.length * 8.875}rem`,
   };
   return (
     <div className="space-y-2">
@@ -171,11 +171,11 @@ export function LaneGrid({
                           aria-label={label}
                           title={label}
                           className={cn(
-                            "relative h-10 w-10 shrink-0 rounded-lg bg-bg-raised hover:ring-2 hover:ring-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                            "relative h-7 w-7 shrink-0 rounded-lg bg-bg-raised hover:ring-2 hover:ring-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:h-10 sm:w-10",
                             diff?.border
                           )}
                         >
-                          <HeroIcon icon={h.icon} name={h.nameTh} fallback={h.name.slice(0, 2).toUpperCase()} className="h-full w-full rounded-lg text-base" />
+                          <HeroIcon icon={h.icon} name={h.nameTh} fallback={h.name.slice(0, 2).toUpperCase()} className="h-full w-full rounded-lg text-xs sm:text-base" />
                           {balanceBadge && <HeroBalanceBadge heroId={h.id} size="xs" inside />}
                         </Link>
                       );
