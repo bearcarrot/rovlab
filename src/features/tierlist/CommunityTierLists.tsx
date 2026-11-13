@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/layout/EmptyState";
 import { CreatorIdentity } from "@/components/CreatorIdentity";
 import { Modal } from "@/features/community/Modal";
 import { ReactionButtons } from "@/features/community/ReactionButtons";
+import { ContentReportButton } from "@/features/community/ContentReportButton";
 import { useCommunityList } from "@/features/community/useCommunityList";
 import { useDebounced } from "@/features/community/useDebounced";
 import { timeAgo } from "@/features/community/format";
@@ -169,7 +170,7 @@ export function CommunityTierLists({
               <CreatorIdentity userId={it.ownerId} handle={it.handle} name={it.authorName} avatarUrl={it.avatarUrl} verifiedCategory={it.verifiedCategory} verifiedRank={it.verifiedRank} rankCode={it.rankCode} compact />
               {it.description && <p className="mt-1 line-clamp-2 text-xs text-text-muted">{it.description}</p>}
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-                <ReactionButtons likes={it.likes} dislikes={it.dislikes} value={it.myValue} disabled={pending.has(it.id)} onChange={(n) => void setReaction(it, n)} />
+                <div className="flex items-center gap-2"><ReactionButtons likes={it.likes} dislikes={it.dislikes} value={it.myValue} disabled={pending.has(it.id)} onChange={(n) => void setReaction(it, n)} /><ContentReportButton kind="tier_list" contentId={it.id} /></div>
                 <div className="flex gap-1.5">
                   <button type="button" onClick={() => setViewId(it.id)} className="rounded-lg border border-border px-2.5 py-1.5 text-xs hover:bg-bg-raised">
                     ดู Tier List
