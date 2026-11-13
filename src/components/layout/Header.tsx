@@ -23,11 +23,6 @@ export function Header({ onOpenDrawer }: { onOpenDrawer: () => void }) {
         <Menu className="h-5 w-5" />
       </button>
 
-      <Link to="/" aria-label="RoV LAB หน้าแรก" className="flex min-w-0 shrink-0 items-center gap-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:hidden">
-        <img src="/v1/logo-64.webp" alt="" width={30} height={30} className="h-[30px] w-[30px] shrink-0" />
-        <span className="truncate font-display text-sm font-semibold tracking-tight text-text">RoV LAB</span>
-      </Link>
-
       <div className="flex-1" />
 
       <RankToggle />
