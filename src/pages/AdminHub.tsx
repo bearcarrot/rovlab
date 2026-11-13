@@ -14,6 +14,7 @@ import { AdminVerifiedRank } from "@/pages/AdminVerifiedRank";
 import { useIsAdmin } from "@/features/auth/useIsAdmin";
 import { useIsSuperAdmin } from "@/features/auth/useIsSuperAdmin";
 import { useAdminContactCount } from "@/features/auth/useAdminContactCount";
+import { useAdminQueueCounts } from "@/features/auth/useAdminQueueCounts";
 import { usePersistedState } from "@/hooks/usePersistedState";
 
 type Mode = "dashboard" | "users" | "coach" | "contact" | "settings" | "game" | "community" | "edit" | "import" | "rank";
@@ -44,6 +45,7 @@ export function AdminHub() {
   const { isAdmin } = useIsAdmin();
   const { isSuperAdmin, checking: checkingSuper } = useIsSuperAdmin();
   const contactNew = useAdminContactCount();
+  const queueCounts = useAdminQueueCounts();
   const [saved, setMode] = usePersistedState<Mode>("admin:mode", "dashboard");
   // เปิด Community จากการ์ด "Combo ที่ซ่อนอยู่" ใน Dashboard ให้เริ่มที่ชิป Combo เลย (กดแท็บโหมดเองจะกลับไปเริ่มที่ Draft)
   const [communityStart, setCommunityStart] = useState<CommunityTab | undefined>(undefined);
@@ -120,15 +122,21 @@ export function AdminHub() {
               }`}
             >
               {label}
-              {k === "contact" && contactNew > 0 && (
+              {((k === "contact" && contactNew > 0) ||
+                (k === "coach" && queueCounts.coach > 0) ||
+                (k === "rank" && queueCounts.verifiedRank > 0)) && (
                 <>
                   <span
                     aria-hidden="true"
                     className="ml-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-loss px-1 align-middle text-[10px] font-semibold leading-none text-white"
                   >
-                    {contactNew > 99 ? "99+" : contactNew}
+                    {Math.min(99, k === "contact" ? contactNew : k === "coach" ? queueCounts.coach : queueCounts.verifiedRank)}
+                    {(k === "contact" ? contactNew : k === "coach" ? queueCounts.coach : queueCounts.verifiedRank) > 99 ? "+" : ""}
                   </span>
-                  <span className="sr-only"> มีข้อความใหม่ {contactNew} รายการ</span>
+                  <span className="sr-only">
+                    {k === "contact" ? " มีข้อความใหม่ " : k === "coach" ? " มีรีวิว Coach AI รอตรวจ " : " มีคำขอ Verified Rank รอตรวจ "}
+                    {k === "contact" ? contactNew : k === "coach" ? queueCounts.coach : queueCounts.verifiedRank} รายการ
+                  </span>
                 </>
               )}
             </button>
