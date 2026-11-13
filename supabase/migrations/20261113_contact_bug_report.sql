@@ -6,7 +6,7 @@ returns uuid language plpgsql security definer set search_path='' as $$
 declare v_uid uuid:=auth.uid(); v_name text:=btrim(coalesce(p_name,'')); v_email text:=lower(btrim(coalesce(p_email,''))); v_message text:=btrim(coalesce(p_message,'')); v_id uuid;
 begin
  if char_length(v_name)<1 or char_length(v_name)>80 then raise exception using message='กรุณากรอกชื่อ (ไม่เกิน 80 ตัวอักษร)',detail='INVALID_NAME',errcode='P0001'; end if;
- if char_length(v_email)>254 or v_email !~ '^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$' then raise exception using message='รูปแบบอีเมลไม่ถูกต้อง',detail='INVALID_EMAIL',errcode='P0001'; end if;
+ if char_length(v_email)>254 or v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception using message='รูปแบบอีเมลไม่ถูกต้อง',detail='INVALID_EMAIL',errcode='P0001'; end if;
  if p_topic is null or p_topic not in ('feedback','data_error','privacy','copyright','advertising','bug_report','other') then raise exception using message='กรุณาเลือกหัวข้อ',detail='INVALID_TOPIC',errcode='P0001'; end if;
  if char_length(v_message)<10 or char_length(v_message)>2000 then raise exception using message='ข้อความต้องยาว 10–2000 ตัวอักษร',detail='INVALID_MESSAGE',errcode='P0001'; end if;
  if (select count(*) from public.contact_messages m where lower(m.email)=v_email and m.created_at>now()-interval '24 hours')>=3 or (v_uid is not null and (select count(*) from public.contact_messages m where m.user_id=v_uid and m.created_at>now()-interval '24 hours')>=5) or (select count(*) from public.contact_messages m where m.created_at>now()-interval '24 hours')>=200 then raise exception using message='ส่งข้อความบ่อยเกินไป กรุณาลองใหม่ภายหลัง',detail='RATE_LIMITED',errcode='P0001'; end if;
