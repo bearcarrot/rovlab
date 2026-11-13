@@ -17,7 +17,6 @@ export function DiscordLink() {
       navigate(withNext("/login", location.pathname + location.search + location.hash), { replace: true });
     }
   }, [loading, user, location.pathname, location.search, location.hash, navigate]);
-  const [params] = useSearchParams();
   const code = new URLSearchParams(window.location.hash.slice(1)).get("code")?.trim() ?? "";
   const [busy, setBusy] = useState(false);
   const [linked, setLinked] = useState(false);
