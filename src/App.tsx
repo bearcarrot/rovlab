@@ -52,6 +52,7 @@ const Disclaimer = lazyNamed(() => import("@/pages/Legal"), "Disclaimer");
 const DataSources = lazyNamed(() => import("@/pages/Legal"), "DataSources");
 const CommunityGuidelines = lazyNamed(() => import("@/pages/Legal"), "CommunityGuidelines");
 const Contact = lazyNamed(() => import("@/pages/Contact"), "Contact");
+const DiscordLink = lazyNamed(() => import("@/pages/DiscordLink"), "DiscordLink");
 
 const HOME: Crumb = { label: "หน้าแรก", to: "/" };
 const BUILD: Crumb = { label: "Item Build", to: "/build" };
