@@ -5,7 +5,7 @@ import { useAuth } from "@/features/auth/AuthContext";
 import { withNext } from "@/features/auth/nav";
 import { Skeleton } from "@/components/layout/Skeleton";
 
-const LINK_ENDPOINT = "https://rovlab-discord-bot.rovlab.workers.dev/api/link/complete";
+const LINK_ENDPOINT = "/api/discord/link/complete";
 const CODE_PATTERN = /^[a-f0-9]{64}$/i;
 
 export function DiscordLink() {
