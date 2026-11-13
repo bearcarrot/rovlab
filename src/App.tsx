@@ -154,6 +154,7 @@ export default function App() {
             </RequireAuth>
           }
         />
+        <Route path="discord/link" element={<RequireAuth><WithNav crumbs={[HOME, { label: "เชื่อมบัญชี Discord" }]}><DiscordLink /></WithNav></RequireAuth>} />
         <Route
           path="profile"
           element={
