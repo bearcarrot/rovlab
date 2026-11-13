@@ -27,13 +27,16 @@ export function DiscordLink() {
     setBusy(true);
     setError(null);
     try {
+      const body = new URLSearchParams({
+        code,
+        access_token: session.access_token,
+      });
       const response = await fetch(LINK_ENDPOINT, {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${session.access_token}`,
+          "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
         },
-        body: JSON.stringify({ code }),
+        body,
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(typeof result.error === "string" ? result.error : "เชื่อมบัญชีไม่สำเร็จ");
