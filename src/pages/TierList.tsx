@@ -264,7 +264,7 @@ export function TierList() {
       {mode === "official" && (
         <>
           <section className="rounded-card border border-border bg-bg-surface p-3 sm:p-4" aria-label="ตัวกรอง Tier List">
-            <div className="grid gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3">
               <div className="min-w-0">
                 <RoleFilterRow value={role} onChange={setRole} />
               </div>
