@@ -228,9 +228,9 @@ async function main() {
     guideList = guides;
     for (const g of guides) {
       const readingMinutes = g.reading_minutes ?? Math.max(1, Math.ceil(String(g.content ?? "").length / 800));
-      await writePage(template, \`/learn/\${g.slug}\`, {
-        title: \`\${g.title} | RoV LAB\`,
-        description: \`\${g.title} — คู่มือ RoV สำหรับผู้เล่น อ่านประมาณ \${readingMinutes} นาที\`,
+      await writePage(template, `/learn/${g.slug}`, {
+        title: `${g.title} | RoV LAB`,
+        description: `${g.title} — คู่มือ RoV สำหรับผู้เล่น อ่านประมาณ ${readingMinutes} นาที`,
         body: guideBody(g),
       });
       guideCount++;
