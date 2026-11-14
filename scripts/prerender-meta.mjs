@@ -92,6 +92,61 @@ const EXTRA_PAGES = [
   ["/contact", "yearly", "0.2"],
 ];
 
+// Keep these titles/descriptions aligned with src/components/RouteMeta.tsx.
+// Static HTML lets social crawlers read the correct metadata without running JavaScript.
+const STATIC_PUBLIC_PAGES = [
+  ["/combo", "RoV Combo — ฮีโร่ที่เล่นคู่กันแล้วแรง | RoV LAB", "รวม Combo ฮีโร่ RoV 2–5 ตัวที่เล่นด้วยกันแล้วเสริมกัน พร้อมวิธีต่อสกิล สร้าง Combo ของตัวเองและแบ่งปันให้ Community"],
+  ["/patch-notes", "Patch Notes — ประวัติการอัปเดต RoV | RoV LAB", "รวมประวัติการปรับสมดุลฮีโร่ของ RoV แยกตามแพตช์ พร้อมรายละเอียด Buff, Nerf, Adjust และ Rework"],
+  ["/build", "Item Build RoV — บิลด์แนะนำและ Community Build | RoV LAB", "บิลด์แนะนำรายฮีโร่ใน RoV พร้อมสร้างบิลด์ของตัวเองและแบ่งปัน Community Build"],
+  ["/game-data", "คลังข้อมูลเกม RoV — ไอเทม รูน สกิลชาเลนเจอร์ พลังแฝง | RoV LAB", "รวมไอเทม รูน สกิลชาเลนเจอร์ และพลังแฝงของ RoV ที่ตรวจสอบกับเกมแล้ว"],
+  ["/contact", "ติดต่อ RoV LAB — ส่งคำถามและข้อเสนอแนะ", "ติดต่อทีมงาน RoV LAB เพื่อสอบถาม แจ้งปัญหา ส่งข้อเสนอแนะ หรือพูดคุยเรื่องความร่วมมือ"],
+  ["/privacy", "Privacy Policy — นโยบายความเป็นส่วนตัว | RoV LAB", "อ่านนโยบายความเป็นส่วนตัวของ RoV LAB วิธีเก็บ ใช้ เปิดเผย และปกป้องข้อมูลของผู้ใช้งาน"],
+  ["/terms", "Terms of Use — ข้อกำหนดการใช้งาน | RoV LAB", "ข้อกำหนดและเงื่อนไขการใช้งานเว็บไซต์ RoV LAB และเครื่องมือสำหรับผู้เล่น RoV"],
+  ["/disclaimer", "Disclaimer — ข้อจำกัดความรับผิดชอบ | RoV LAB", "ข้อจำกัดความรับผิดชอบเกี่ยวกับข้อมูล สถิติ คำแนะนำ และเครื่องมือต่าง ๆ บน RoV LAB"],
+  ["/data-sources", "Data Sources — แหล่งที่มาของข้อมูล | RoV LAB", "ตรวจสอบแหล่งที่มาของข้อมูลเกม RoV สถิติ การปรับสมดุล และข้อมูลที่ใช้บน RoV LAB"],
+  ["/community-guidelines", "Community Guidelines — แนวทางชุมชน | RoV LAB", "แนวทางการใช้งานพื้นที่ชุมชน RoV LAB สำหรับการโพสต์ แบ่งปัน และโต้ตอบกับผู้เล่นคนอื่น"],
+  ["/tier-list", "RoV Tier List — ฮีโร่ที่แข็งที่สุดตอนนี้ | RoV LAB", "จัดอันดับฮีโร่ RoV ตาม Tier จากข้อมูลจริง ดูว่าตัวไหนแข็งที่สุดในแพตช์ปัจจุบัน"],
+  ["/counter-pick", "RoV Counter Pick — เลือกฮีโร่ชนะทางคู่ต่อสู้ | RoV LAB", "เลือกฮีโร่ที่ชนะทางศัตรูใน RoV ดูว่าตัวไหนแพ้ทางใคร พร้อมเหตุผล"],
+  ["/matchup", "RoV Matchup — เปรียบเทียบฮีโร่ทีละคู่ | RoV LAB", "เปรียบเทียบฮีโร่ RoV สองตัว ดูว่าใครได้เปรียบในแมตช์อัปนั้น"],
+  ["/draft", "RoV Draft Assistant — ช่วยวางแผนแบนและเลือกฮีโร่ | RoV LAB", "เครื่องมือช่วยวางแผน Draft ใน RoV แนะนำการแบนและการเลือกฮีโร่"],
+  ["/stats", "สถิติ RoV — Win Rate Pick Rate Ban Rate | RoV LAB", "ดูสถิติฮีโร่ RoV ทั้งหมด จัดเรียงตาม Win Rate, Pick Rate และ Ban Rate"],
+  ["/learn", "คู่มือ RoV — บทความสอนเล่น | RoV LAB", "บทความและคู่มือสอนเล่น RoV ตั้งแต่พื้นฐานไปจนถึงเทคนิคเพิ่มแรงค์"],
+];
+
+async function writeStaticPublicPages(template) {
+  for (const [pathname, title, description] of STATIC_PUBLIC_PAGES) {
+    await writePage(template, pathname, { title, description });
+  }
+}
+
+// Render published guide text into safe, crawlable HTML. Markdown is rendered as text
+// (not raw HTML); headings, lists and quotes retain semantic structure without a new dependency.
+function guideBody(guide) {
+  const paragraphs = String(guide.content ?? "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+  const blocks = paragraphs.map((paragraph) => {
+    const lines = paragraph.split("\n").map((line) => line.trim()).filter(Boolean);
+    if (lines.length === 1) {
+      const heading = /^(#{1,3})\s+(.+)$/.exec(lines[0]);
+      if (heading) {
+        const level = Math.min(4, heading[1].length + 1);
+        return "<h" + level + ">" + esc(heading[2]) + "</h" + level + ">";
+      }
+    }
+    if (lines.length && lines.every((line) => /^[-*•]\s+/.test(line))) {
+      return "<ul>" + lines.map((line) => "<li>" + esc(line.replace(/^[-*•]\s+/, "")) + "</li>").join("") + "</ul>";
+    }
+    if (lines.length && lines.every((line) => /^\d+[.)]\s+/.test(line))) {
+      return "<ol>" + lines.map((line) => "<li>" + esc(line.replace(/^\d+[.)]\s+/, "")) + "</li>").join("") + "</ol>";
+    }
+    if (lines.length && lines.every((line) => /^>\s?/.test(line))) {
+      return "<blockquote>" + lines.map((line) => esc(line.replace(/^>\s?/, ""))).join(" ") + "</blockquote>";
+    }
+    return "<p>" + esc(lines.join(" ")) + "</p>";
+  }).join("");
+  return "<article><h1>" + esc(guide.title) + "</h1>" + blocks + toolNav() + "</article>";
+}
+
+
 // heroes/guides = null หมายถึงดึงจาก DB ไม่สำเร็จ -> คงรายการเดิมของกลุ่มนั้นไว้ ไม่ลบทิ้ง
 async function writeSitemap(heroes, guides) {
   let xml;
@@ -119,11 +174,13 @@ async function writeSitemap(heroes, guides) {
 }
 
 async function main() {
+  const template = await readFile(path.join(DIST, "index.html"), "utf8");
+  await writeStaticPublicPages(template);
+  console.log(`[prerender-meta] wrote ${STATIC_PUBLIC_PAGES.length} public metadata pages`);
   if (!SUPABASE_URL || !SUPABASE_KEY) {
-    console.log("[prerender-meta] skipped: VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY not set");
+    console.log("[prerender-meta] skipped dynamic pages: VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY not set");
     return;
   }
-  const template = await readFile(path.join(DIST, "index.html"), "utf8");
   let heroCount = 0;
   let guideCount = 0;
   let heroList = null;
@@ -166,12 +223,15 @@ async function main() {
   }
 
   try {
-    const guides = (await fetchRows("guides", "select=slug,title")).filter((g) => g.slug && g.title);
+    // Match the app's published-only query; never emit draft/hidden guides into static HTML or sitemap.
+    const guides = (await fetchRows("guides", "select=slug,title,content,reading_minutes,excerpt,status&status=eq.published")).filter((g) => g.slug && g.title && g.status === "published");
     guideList = guides;
     for (const g of guides) {
+      const readingMinutes = g.reading_minutes ?? Math.max(1, Math.ceil(String(g.content ?? "").length / 800));
       await writePage(template, `/learn/${g.slug}`, {
         title: `${g.title} | RoV LAB`,
-        description: `${g.title} \u2014 \u0e04\u0e39\u0e48\u0e21\u0e37\u0e2d RoV \u0e2a\u0e33\u0e2b\u0e23\u0e31\u0e1a\u0e1c\u0e39\u0e49\u0e40\u0e25\u0e48\u0e19`,
+        description: `${g.title} — คู่มือ RoV สำหรับผู้เล่น อ่านประมาณ ${readingMinutes} นาที`,
+        body: guideBody(g),
       });
       guideCount++;
     }
