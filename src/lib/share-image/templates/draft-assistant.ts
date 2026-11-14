@@ -137,8 +137,11 @@ export const draftAssistantTemplate: ImageTemplate<DraftImageData> = {
       if (list.length === 0) { text(ctx, "—", PAD + 150, y + 12, { font: font(400, 16), color: COLORS.faint }); return; }
       list.slice(0, 5).forEach((h, i) => {
         const x = PAD + 150 + i * 104;
+        ctx.save();
+        ctx.filter = "grayscale(1)";
         drawHeroIcon(ctx, images, h, x, y - 4, 34);
-        text(ctx, h.name, x + 42, y + 17, { font: font(400, 14), color: COLORS.text, maxWidth: 58 });
+        ctx.restore();
+        text(ctx, h.name, x + 42, y + 17, { font: font(400, 14), color: COLORS.muted, maxWidth: 58 });
       });
     };
     drawBans("ทีมคุณ", d.bans.mine, banY + 68, COLORS.win);
