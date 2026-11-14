@@ -161,7 +161,7 @@ export const draftAssistantTemplate: ImageTemplate<DraftImageData> = {
     if (!d.matchups.length) text(ctx, "ยังไม่มีข้อมูลชนะทาง", counterX, relY + 58, { font: font(400, 13), color: COLORS.faint });
 
     if (d.aiCoach) {
-      const y = 744;
+      const y = 756;
       fillRound(ctx, RIGHT_X, y, RIGHT_W, 150, 16, "rgba(232,163,61,0.06)", "rgba(232,163,61,0.35)");
       text(ctx, "COACH AI", RIGHT_X + 18, y + 28, { font: font(700, 18, "display"), color: COLORS.accent });
       wrapLines(ctx, cleanMarkdown(d.aiCoach), RIGHT_W - 36, 4).forEach((line, i) =>
