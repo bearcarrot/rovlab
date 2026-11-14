@@ -910,7 +910,6 @@ export function DraftAssistant() {
               contextLabel={rank ? "แรงค์" : seriesMode ? ds.series.format.toUpperCase() : comp.on ? "โหมดแข่งขัน" : "เกมเดียว"}
               coachText={analysis.filledSlots > 0 ? coachText : ""}
               linkShare={<DraftLinkShare ds={ds} onNeedLogin={() => setLoginNotice(true)} />}
-            />}
             />
           </div>
 
