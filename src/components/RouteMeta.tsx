@@ -47,6 +47,42 @@ const PAGES: Record<string, PageMeta> = {
     title: "คู่มือ RoV — บทความสอนเล่น | RoV LAB",
     description: "บทความและคู่มือสอนเล่น RoV ตั้งแต่พื้นฐานไปจนถึงเทคนิคเพิ่มแรงค์",
   },
+  "/build": {
+    title: "Item Build RoV — บิลด์แนะนำและ Community Build | RoV LAB",
+    description: "บิลด์แนะนำรายฮีโร่ใน RoV พร้อมสร้างบิลด์ของตัวเองและแบ่งปัน Community Build",
+  },
+  "/game-data": {
+    title: "คลังข้อมูลเกม RoV — ไอเทม รูน สกิลชาเลนเจอร์ พลังแฝง | RoV LAB",
+    description: "รวมไอเทม รูน สกิลชาเลนเจอร์ และพลังแฝงของ RoV ที่ตรวจสอบกับเกมแล้ว",
+  },
+  "/patch-notes": {
+    title: "Patch Notes — ประวัติการอัปเดต RoV | RoV LAB",
+    description: "รวมประวัติการปรับสมดุลฮีโร่ของ RoV แยกตามแพตช์ พร้อมรายละเอียด Buff, Nerf, Adjust และ Rework",
+  },
+  "/contact": {
+    title: "ติดต่อ RoV LAB — ส่งคำถามและข้อเสนอแนะ",
+    description: "ติดต่อทีมงาน RoV LAB เพื่อสอบถาม แจ้งปัญหา ส่งข้อเสนอแนะ หรือพูดคุยเรื่องความร่วมมือ",
+  },
+  "/privacy": {
+    title: "Privacy Policy — นโยบายความเป็นส่วนตัว | RoV LAB",
+    description: "อ่านนโยบายความเป็นส่วนตัวของ RoV LAB วิธีเก็บ ใช้ เปิดเผย และปกป้องข้อมูลของผู้ใช้งาน",
+  },
+  "/terms": {
+    title: "Terms of Use — ข้อกำหนดการใช้งาน | RoV LAB",
+    description: "ข้อกำหนดและเงื่อนไขการใช้งานเว็บไซต์ RoV LAB และเครื่องมือสำหรับผู้เล่น RoV",
+  },
+  "/disclaimer": {
+    title: "Disclaimer — ข้อจำกัดความรับผิดชอบ | RoV LAB",
+    description: "ข้อจำกัดความรับผิดชอบเกี่ยวกับข้อมูล สถิติ คำแนะนำ และเครื่องมือต่าง ๆ บน RoV LAB",
+  },
+  "/data-sources": {
+    title: "Data Sources — แหล่งที่มาของข้อมูล | RoV LAB",
+    description: "ตรวจสอบแหล่งที่มาของข้อมูลเกม RoV สถิติ การปรับสมดุล และข้อมูลที่ใช้บน RoV LAB",
+  },
+  "/community-guidelines": {
+    title: "Community Guidelines — แนวทางชุมชน | RoV LAB",
+    description: "แนวทางการใช้งานพื้นที่ชุมชน RoV LAB สำหรับการโพสต์ แบ่งปัน และโต้ตอบกับผู้เล่นคนอื่น",
+  },
 };
 
 export function RouteMeta() {
