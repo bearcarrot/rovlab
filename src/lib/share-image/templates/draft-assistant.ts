@@ -7,145 +7,173 @@ export interface DraftImageData {
   mine: (ShareHero | null)[];
   enemy: (ShareHero | null)[];
   recs: { hero: ShareHero; stars: number; tags: string[] }[];
-  /** ค่า 0..1 ต่อแถว (ความยาวแถบ) */
-  meters: { label: string; value: number }[];
-  damage: { physical: number; magic: number };
-  /** ข้อความโหมดการแนะนำ เช่น "โหมด First Pick" */
+  meters: { label: string; value: number; enemyValue: number }[];
+  damage: { physical: number; magic: number; enemyPhysical: number; enemyMagic: number };
+  winProbability: number | null;
+  gaps: { label: string; detail: string }[];
+  combos: { heroes: [string, string]; reason: string }[];
+  matchups: { winner: string; loser: string; level: string; reason: string; laneTip: string }[];
+  bans: { mine: ShareHero[]; enemy: ShareHero[] };
   modeLabel: string;
-  /** ข้อความ Coach Ai — ใส่เมื่อผู้ใช้เปิดตัวเลือกเท่านั้น (ค่าเริ่มต้นปิด) */
+  contextLabel: string;
   aiCoach?: string | null;
   generatedDate: string;
 }
 
-const W = 1080;
-const H = 1350;
-const PAD = 40;
-const COL_GAP = 32;
-const COL_W = (W - PAD * 2 - COL_GAP) / 2;
-// ความสูงโลโก้เต็ม (ความกว้างคำนวณจากอัตราส่วนจริง)
-const LOGO_H = 64;
-
-// HEURISTIC ต้องอยู่บนรูปเสมอ (ไม่ขึ้นกับ Coach Ai)
-const HEURISTIC_NOTE = "คำแนะนำเบื้องต้นจากข้อมูล Role, Team Composition และข้อมูลในระบบ — ไม่ใช่การวิเคราะห์ข้อมูลการแข่งขันหรือระดับสกิลแบบเรียลไทม์";
-
-const TAG_TH: Record<string, string> = { firstPick: "First Pick", counter: "ชนะทางศัตรู", synergy: "คอมโบ" };
+const W = 1600;
+const H = 900;
+const PAD = 48;
+const GAP = 16;
+const LEFT_W = 730;
+const RIGHT_X = PAD + LEFT_W + 20;
+const RIGHT_W = W - PAD - RIGHT_X;
+const TEAM_CARD_W = (LEFT_W - GAP) / 2;
+const HEURISTIC_NOTE = "ค่าประเมินจาก Role และข้อมูลในระบบ ไม่ใช่สถิติผลการแข่งขันจริง";
+const TAG_TH: Record<string, string> = { firstPick: "First Pick", counter: "ชนะทาง", synergy: "คอมโบ" };
 
 function cleanMarkdown(s: string) {
   return s.replace(/[*#`>_]/g, "").replace(/^\s*[-•]\s*/gm, "• ").trim();
+}
+function bar(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, value: number, color: string) {
+  fillRound(ctx, x, y, w, h, h / 2, COLORS.raised);
+  const v = Math.max(0, Math.min(1, value));
+  if (v > 0) fillRound(ctx, x, y, Math.max(h, w * v), h, h / 2, color);
+}
+function drawTeam(ctx: CanvasRenderingContext2D, images: Parameters<typeof drawHeroIcon>[1], label: string, color: string, team: (ShareHero | null)[], x: number, y: number) {
+  fillRound(ctx, x, y, TEAM_CARD_W, 194, 16, COLORS.surface, COLORS.border);
+  text(ctx, label, x + 18, y + 30, { font: font(700, 22, "display"), color });
+  text(ctx, `${team.filter(Boolean).length}/5`, x + TEAM_CARD_W - 18, y + 30, { font: font(500, 16), color: COLORS.muted, align: "right" });
+  const slotW = (TEAM_CARD_W - 32) / 5;
+  const size = Math.min(54, slotW - 8);
+  team.slice(0, 5).forEach((hero, i) => {
+    const sx = x + 16 + i * slotW + (slotW - size) / 2;
+    const sy = y + 52;
+    if (hero) {
+      drawHeroIcon(ctx, images, hero, sx, sy, size);
+      text(ctx, hero.name, sx + size / 2, sy + size + 22, { font: font(500, 15), color: COLORS.text, align: "center", maxWidth: slotW - 2 });
+    } else {
+      drawEmptySlot(ctx, sx, sy, size);
+      text(ctx, `ช่อง ${i + 1}`, sx + size / 2, sy + size + 22, { font: font(400, 14), color: COLORS.faint, align: "center" });
+    }
+  });
 }
 
 export const draftAssistantTemplate: ImageTemplate<DraftImageData> = {
   id: "draft-assistant",
   width: W,
   height: H,
-  collectImageUrls: (d) => [...d.mine, ...d.enemy].filter((h): h is ShareHero => !!h).map((h) => h.icon).concat(d.recs.map((r) => r.hero.icon)),
-  draw({ ctx, images }, d) {
-    drawBackground(ctx, W, H);
-    const ai = d.aiCoach ? cleanMarkdown(d.aiCoach) : "";
-    const rowH = ai ? 70 : 82;
-    const icon = rowH - 10;
+  heightFor: (d) => d.aiCoach ? 980 : H,
+  collectImageUrls: (d) => [...d.mine, ...d.enemy, ...d.recs.map((r) => r.hero), ...d.bans.mine, ...d.bans.enemy]
+    .filter((h): h is ShareHero => !!h).map((h) => h.icon),
+  draw({ ctx, images, height }, d) {
+    drawBackground(ctx, W, height);
+    drawLogo(ctx, images, PAD, 20, 56);
+    text(ctx, "DRAFT ASSISTANT", 176, 58, { font: font(600, 25, "display"), color: COLORS.text });
+    text(ctx, d.modeLabel, 176, 88, { font: font(500, 17), color: COLORS.muted });
+    text(ctx, d.contextLabel, W - PAD, 58, { font: font(600, 20, "display"), color: COLORS.accent, align: "right" });
 
-    // Header: โลโก้เต็ม (มีชื่อแบรนด์อยู่ในโลโก้แล้ว) + ชื่อหน้า
-    const logoW = drawLogo(ctx, images, PAD, 28, LOGO_H);
-    text(ctx, "DRAFT ASSISTANT", PAD + logoW + 20, 68, { font: font(500, 24, "display"), color: COLORS.muted });
-    text(ctx, d.modeLabel, W - PAD, 68, { font: font(500, 22), color: COLORS.muted, align: "right" });
+    const top = 126;
+    drawTeam(ctx, images, "ทีมของคุณ", COLORS.win, d.mine, PAD, top);
+    drawTeam(ctx, images, "ทีมศัตรู", COLORS.loss, d.enemy, PAD + TEAM_CARD_W + GAP, top);
 
-    // Teams
-    const teamsY = 128;
-    const drawTeam = (label: string, color: string, team: (ShareHero | null)[], x: number) => {
-      fillRound(ctx, x, teamsY, COL_W, 38 + rowH * 5 + 14, 16, COLORS.surface, COLORS.border);
-      text(ctx, label, x + 20, teamsY + 30, { font: font(700, 24, "display"), color });
-      team.slice(0, 5).forEach((hero, i) => {
-        const y = teamsY + 44 + i * rowH;
-        if (hero) {
-          drawHeroIcon(ctx, images, hero, x + 20, y, icon);
-          text(ctx, hero.name, x + 20 + icon + 16, y + icon / 2, { font: font(600, 26), color: COLORS.text, baseline: "middle", maxWidth: COL_W - icon - 56 });
-        } else {
-          drawEmptySlot(ctx, x + 20, y, icon);
-          text(ctx, "Empty Slot", x + 20 + icon + 16, y + icon / 2, { font: font(400, 22), color: COLORS.faint, baseline: "middle" });
-        }
+    const ax = RIGHT_X, ay = top;
+    fillRound(ctx, ax, ay, RIGHT_W, 424, 16, COLORS.surface, COLORS.border);
+    text(ctx, "TEAM ANALYSIS", ax + 20, ay + 30, { font: font(700, 22, "display"), color: COLORS.accent });
+    text(ctx, d.winProbability !== null ? `ประเมินความได้เปรียบทีมคุณ ${d.winProbability}%` : "เลือกฮีโร่ให้ครบทั้งสองทีมเพื่อประเมินความได้เปรียบ", ax + RIGHT_W - 20, ay + 30, {
+      font: font(d.winProbability !== null ? 600 : 400, 16), color: d.winProbability !== null ? COLORS.text : COLORS.muted, align: "right",
+    });
+
+    const damageY = ay + 66;
+    text(ctx, "สัดส่วนดาเมจ", ax + 20, damageY, { font: font(600, 16), color: COLORS.text });
+    const damageW = RIGHT_W - 150;
+    const drawDamage = (label: string, physical: number, magic: number, y: number) => {
+      text(ctx, label, ax + 20, y + 10, { font: font(400, 14), color: COLORS.muted });
+      const total = physical + magic, pw = total > 0 ? (physical / total) * damageW : damageW / 2;
+      fillRound(ctx, ax + 112, y, damageW, 9, 5, COLORS.raised);
+      ctx.save(); ctx.beginPath(); ctx.roundRect(ax + 112, y, damageW, 9, 5); ctx.clip();
+      ctx.fillStyle = COLORS.rift; ctx.fillRect(ax + 112, y, pw, 9);
+      ctx.fillStyle = COLORS.accent; ctx.fillRect(ax + 112 + pw, y, damageW - pw, 9); ctx.restore();
+    };
+    drawDamage("ทีมคุณ", d.damage.physical, d.damage.magic, damageY + 10);
+    drawDamage("ศัตรู", d.damage.enemyPhysical, d.damage.enemyMagic, damageY + 31);
+
+    const meterTop = ay + 124, meterStep = 31;
+    d.meters.slice(0, 7).forEach((m, i) => {
+      const y = meterTop + i * meterStep;
+      text(ctx, m.label, ax + 20, y + 10, { font: font(400, 15), color: COLORS.muted });
+      const x = ax + 245, w = RIGHT_W - 265;
+      bar(ctx, x, y + 1, w, 6, m.value, COLORS.accent);
+      bar(ctx, x, y + 11, w, 6, m.enemyValue, COLORS.faint);
+    });
+    text(ctx, "ทีมคุณ", ax + 20, ay + 354, { font: font(400, 13), color: COLORS.accent });
+    text(ctx, "ศัตรู", ax + 90, ay + 354, { font: font(400, 13), color: COLORS.faint });
+    text(ctx, HEURISTIC_NOTE, ax + 20, ay + 382, { font: font(400, 13), color: COLORS.faint, maxWidth: RIGHT_W - 40 });
+    if (d.gaps.length > 0) {
+      text(ctx, `ทีมคุณยังขาด: ${d.gaps.map((g) => g.label).join(" · ")}`, ax + 20, ay + 410, { font: font(500, 13), color: COLORS.accent, maxWidth: RIGHT_W - 40 });
+    } else if (d.mine.some(Boolean)) {
+      text(ctx, "องค์ประกอบหลักของทีมคุณครบตามเกณฑ์", ax + 20, ay + 410, { font: font(500, 13), color: COLORS.win, maxWidth: RIGHT_W - 40 });
+    }
+
+    const recY = 340;
+    fillRound(ctx, PAD, recY, LEFT_W, 196, 16, COLORS.surface, COLORS.border);
+    text(ctx, "NEXT PICK RECOMMENDATIONS", PAD + 18, recY + 30, { font: font(700, 20, "display"), color: COLORS.accent });
+    if (d.recs.length === 0) text(ctx, "ทีมคุณเลือกครบแล้ว หรือยังไม่มีคำแนะนำในตอนนี้", PAD + 20, recY + 82, { font: font(400, 17), color: COLORS.faint });
+    const recW = (LEFT_W - 36) / 5;
+    d.recs.slice(0, 5).forEach((r, i) => {
+      const x = PAD + 18 + i * recW, size = 52;
+      drawHeroIcon(ctx, images, r.hero, x + (recW - size) / 2, recY + 44, size);
+      text(ctx, r.hero.name, x + recW / 2, recY + 116, { font: font(600, 15), color: COLORS.text, align: "center", maxWidth: recW - 8 });
+      drawStars(ctx, x + recW / 2 - 32, recY + 136, r.stars, 5, 5);
+      const tag = r.tags.map((t) => TAG_TH[t] ?? t)[0];
+      if (tag) text(ctx, tag, x + recW / 2, recY + 166, { font: font(400, 13), color: COLORS.muted, align: "center", maxWidth: recW - 8 });
+    });
+
+    const banY = 550;
+    fillRound(ctx, PAD, banY, LEFT_W, 176, 16, COLORS.surface, COLORS.border);
+    text(ctx, "CURRENT GAME BANS", PAD + 18, banY + 30, { font: font(700, 20, "display"), color: COLORS.accent });
+    const drawBans = (label: string, list: ShareHero[], y: number, color: string) => {
+      text(ctx, label, PAD + 20, y + 12, { font: font(500, 15), color });
+      if (list.length === 0) { text(ctx, "—", PAD + 150, y + 12, { font: font(400, 16), color: COLORS.faint }); return; }
+      list.slice(0, 5).forEach((h, i) => {
+        const x = PAD + 150 + i * 104;
+        drawHeroIcon(ctx, images, h, x, y - 4, 34);
+        text(ctx, h.name, x + 42, y + 17, { font: font(400, 14), color: COLORS.text, maxWidth: 58 });
       });
     };
-    drawTeam("ทีมเรา", COLORS.win, d.mine, PAD);
-    drawTeam("ทีมศัตรู", COLORS.loss, d.enemy, PAD + COL_W + COL_GAP);
+    drawBans("ทีมคุณ", d.bans.mine, banY + 68, COLORS.win);
+    drawBans("ศัตรู", d.bans.enemy, banY + 124, COLORS.loss);
 
-    // Team Overview + Recommended
-    const colY = teamsY + 38 + rowH * 5 + 14 + 22;
-    const colH = ai ? 372 : 420;
-    fillRound(ctx, PAD, colY, COL_W, colH, 16, COLORS.surface, COLORS.border);
-    fillRound(ctx, PAD + COL_W + COL_GAP, colY, COL_W, colH, 16, COLORS.surface, COLORS.border);
+    const relY = 570;
+    fillRound(ctx, RIGHT_X, relY, RIGHT_W, 176, 16, COLORS.surface, COLORS.border);
+    const half = (RIGHT_W - 56) / 2;
+    const comboX = RIGHT_X + 18, counterX = RIGHT_X + 38 + half;
+    text(ctx, "TEAM COMBOS", comboX, relY + 28, { font: font(700, 17, "display"), color: COLORS.accent });
+    text(ctx, "COUNTER MATCHUPS", counterX, relY + 28, { font: font(700, 17, "display"), color: COLORS.accent });
+    const drawRelation = (value: string, reason: string, x: number, y: number, width: number) => {
+      text(ctx, value, x, y, { font: font(500, 14), color: COLORS.text, maxWidth: width });
+      if (reason) wrapLines(ctx, reason, width, 2).forEach((line, i) =>
+        text(ctx, line, x, y + 17 + i * 15, { font: font(400, 12), color: COLORS.muted, maxWidth: width })
+      );
+    };
+    d.combos.slice(0, 2).forEach((c, i) => drawRelation(c.heroes.join(" + "), c.reason, comboX, relY + 54 + i * 55, half));
+    d.matchups.slice(0, 2).forEach((m, i) => drawRelation(`${m.winner} > ${m.loser} · ${m.level}`, m.reason || m.laneTip, counterX, relY + 54 + i * 55, half));
+    if (!d.combos.length) text(ctx, "ยังไม่มีคอมโบที่เกิดขึ้น", comboX, relY + 58, { font: font(400, 13), color: COLORS.faint });
+    if (!d.matchups.length) text(ctx, "ยังไม่มีข้อมูลชนะทาง", counterX, relY + 58, { font: font(400, 13), color: COLORS.faint });
 
-    // Overview
-    text(ctx, "TEAM OVERVIEW", PAD + 20, colY + 34, { font: font(700, 22, "display"), color: COLORS.accent });
-    const total = d.damage.physical + d.damage.magic;
-    const barW = COL_W - 40;
-    const dy = colY + 54;
-    text(ctx, "ดาเมจกายภาพ", PAD + 20, dy + 14, { font: font(400, 18), color: COLORS.muted });
-    text(ctx, "ดาเมจเวท", PAD + 20 + barW, dy + 14, { font: font(400, 18), color: COLORS.muted, align: "right" });
-    fillRound(ctx, PAD + 20, dy + 24, barW, 14, 7, COLORS.raised);
-    const pw = total ? (d.damage.physical / total) * barW : barW / 2;
-    ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(PAD + 20, dy + 24, barW, 14, 7);
-    ctx.clip();
-    ctx.fillStyle = COLORS.rift;
-    ctx.fillRect(PAD + 20, dy + 24, pw, 14);
-    ctx.fillStyle = COLORS.accent;
-    ctx.fillRect(PAD + 20 + pw, dy + 24, barW - pw, 14);
-    ctx.restore();
-    const my0 = dy + 64;
-    const step = (colH - (my0 - colY) - 18) / Math.max(1, d.meters.length);
-    d.meters.forEach((m, i) => {
-      const y = my0 + i * step;
-      text(ctx, m.label, PAD + 20, y + 12, { font: font(400, 18), color: COLORS.muted, maxWidth: barW });
-      fillRound(ctx, PAD + 20, y + 20, barW, 10, 5, COLORS.raised);
-      const v = Math.max(0, Math.min(1, m.value));
-      if (v > 0) fillRound(ctx, PAD + 20, y + 20, Math.max(10, barW * v), 10, 5, COLORS.accent);
-    });
-
-    // Recommended
-    const rx = PAD + COL_W + COL_GAP;
-    text(ctx, "RECOMMENDED PICKS", rx + 20, colY + 34, { font: font(700, 22, "display"), color: COLORS.accent });
-    const rStep = (colH - 54 - 12) / 5;
-    if (d.recs.length === 0) {
-      text(ctx, "ยังไม่มีฮีโร่ให้แนะนำ", rx + 20, colY + 90, { font: font(400, 20), color: COLORS.faint });
-    }
-    d.recs.slice(0, 5).forEach((r, i) => {
-      const y = colY + 54 + i * rStep;
-      const s = Math.min(rStep - 8, 56);
-      drawHeroIcon(ctx, images, r.hero, rx + 20, y, s);
-      text(ctx, r.hero.name, rx + 20 + s + 14, y + s * 0.4, { font: font(600, 22), color: COLORS.text, baseline: "middle", maxWidth: COL_W - s - 54 });
-      drawStars(ctx, rx + 20 + s + 14, y + s * 0.78, r.stars, 5, 8);
-      const tag = r.tags.map((t) => TAG_TH[t] ?? t)[0];
-      if (tag) text(ctx, tag, rx + COL_W - 20, y + s * 0.78, { font: font(500, 16), color: COLORS.muted, align: "right", baseline: "middle" });
-    });
-
-    // Coach Ai (เฉพาะเมื่อผู้ใช้เลือกใส่)
-    let y = colY + colH + 20;
-    if (ai) {
-      const boxH = 150;
-      fillRound(ctx, PAD, y, W - PAD * 2, boxH, 16, "rgba(232,163,61,0.06)", "rgba(232,163,61,0.35)");
-      text(ctx, "Coach Ai", PAD + 20, y + 32, { font: font(700, 20, "display"), color: COLORS.accent });
-      ctx.font = font(400, 20);
-      const lines = wrapLines(ctx, ai, W - PAD * 2 - 40, 4);
-      lines.forEach((l, i) => text(ctx, l, PAD + 20, y + 62 + i * 26, { font: font(400, 20), color: COLORS.text }));
-      y += boxH + 14;
+    if (d.aiCoach) {
+      const y = 744;
+      fillRound(ctx, RIGHT_X, y, RIGHT_W, 150, 16, "rgba(232,163,61,0.06)", "rgba(232,163,61,0.35)");
+      text(ctx, "COACH AI", RIGHT_X + 18, y + 28, { font: font(700, 18, "display"), color: COLORS.accent });
+      wrapLines(ctx, cleanMarkdown(d.aiCoach), RIGHT_W - 36, 4).forEach((line, i) =>
+        text(ctx, line, RIGHT_X + 18, y + 56 + i * 21, { font: font(400, 15), color: COLORS.text, maxWidth: RIGHT_W - 36 })
+      );
     }
 
-    // HEURISTIC (แสดงเสมอ)
-    const hy = Math.max(y, ai ? y : H - 250);
-    fillRound(ctx, PAD, hy, W - PAD * 2, 112, 16, "rgba(76,141,255,0.08)", "rgba(76,141,255,0.4)");
-    fillRound(ctx, PAD + 20, hy + 18, 128, 32, 8, COLORS.rift);
-    text(ctx, "HEURISTIC", PAD + 20 + 64, hy + 34, { font: font(700, 18, "display"), color: "#FFFFFF", align: "center", baseline: "middle" });
-    ctx.font = font(400, 19);
-    wrapLines(ctx, HEURISTIC_NOTE, W - PAD * 2 - 40, 2).forEach((l, i) =>
-      text(ctx, l, PAD + 20, hy + 74 + i * 24, { font: font(400, 19), color: COLORS.muted })
-    );
-
-    // Footer
-    const fy = H - 76;
-    text(ctx, `${SITE_LABEL}  ·  ${SITE_URL}`, PAD, fy + 4, { font: font(600, 22, "display"), color: COLORS.text });
-    text(ctx, `Generated: ${d.generatedDate}`, W - PAD, fy + 4, { font: font(500, 20), color: COLORS.muted, align: "right" });
-    text(ctx, `${DISCLAIMER_TH} · ${CREDIT_TH}`, PAD, fy + 34, { font: font(400, 16), color: COLORS.faint, maxWidth: W - PAD * 2 });
+    const footerY = height - 28;
+    ctx.fillStyle = COLORS.border; ctx.fillRect(PAD, footerY - 30, W - PAD * 2, 1.5);
+    text(ctx, `${SITE_LABEL} · ${SITE_URL}`, PAD, footerY - 8, { font: font(600, 16, "display"), color: COLORS.text });
+    text(ctx, `${DISCLAIMER_TH} · ${CREDIT_TH} · ${d.generatedDate}`, W - PAD, footerY - 8, {
+      font: font(400, 13), color: COLORS.faint, align: "right", maxWidth: W - PAD * 2,
+    });
   },
 };
