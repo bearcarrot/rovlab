@@ -2,6 +2,7 @@ import { drawBackground, drawEmptySlot, drawHeroIcon, drawStars, fillRound, font
 import { drawLogo } from "../logo";
 import { COLORS, CREDIT_TH, DISCLAIMER_TH, SITE_LABEL, SITE_URL } from "../theme";
 import type { ImageTemplate, ShareHero } from "../types";
+import { DRAFT_SHARE_HEIGHT, DRAFT_SHARE_WIDTH, draftShareHeight } from "./draftLayout";
 
 export interface DraftImageData {
   mine: (ShareHero | null)[];
@@ -20,8 +21,8 @@ export interface DraftImageData {
   generatedDate: string;
 }
 
-const W = 1600;
-const H = 900;
+const W = DRAFT_SHARE_WIDTH;
+const H = DRAFT_SHARE_HEIGHT;
 const PAD = 48;
 const GAP = 16;
 const LEFT_W = 730;
@@ -62,7 +63,7 @@ export const draftAssistantTemplate: ImageTemplate<DraftImageData> = {
   id: "draft-assistant",
   width: W,
   height: H,
-  heightFor: (d) => d.aiCoach ? 980 : H,
+  heightFor: (d) => draftShareHeight(d.aiCoach),
   collectImageUrls: (d) => [...d.mine, ...d.enemy, ...d.recs.map((r) => r.hero), ...d.bans.mine, ...d.bans.enemy]
     .filter((h): h is ShareHero => !!h).map((h) => h.icon),
   draw({ ctx, images, height }, d) {
