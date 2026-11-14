@@ -3,6 +3,8 @@
   <url><loc>https://rovlab.app/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>
   <url><loc>https://rovlab.app/heroes</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
   <url><loc>https://rovlab.app/tier-list</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://rovlab.app/combo</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://rovlab.app/patch-notes</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
   <url><loc>https://rovlab.app/counter-pick</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://rovlab.app/matchup</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
   <url><loc>https://rovlab.app/draft</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
