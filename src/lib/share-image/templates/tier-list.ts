@@ -27,9 +27,8 @@ export function drawTierHeader(
   images: ImageStore,
   d: { title: string; patch: string; filterLabel: string; extraLabel?: string }
 ) {
-  // Header: โลโก้เต็ม (มีชื่อแบรนด์อยู่ในโลโก้แล้ว) + ชื่อหน้า
-  const logoW = drawLogo(ctx, images, PAD, 28, LOGO_H);
-  text(ctx, "TIER LIST", PAD + logoW + 20, 68, { font: font(500, 24, "display"), color: COLORS.muted });
+  // Header: โลโก้แบรนด์ + ชื่อรายการเพียงจุดเดียว (ไม่แสดง TIER LIST ซ้ำ)
+  drawLogo(ctx, images, PAD, 28, LOGO_H);
   const maxTitleW = W - PAD * 2;
   const size = fitFontSize(ctx, d.title, maxTitleW, 700, 64, 30);
   text(ctx, d.title, PAD, 160, { font: font(700, size, "display"), color: COLORS.text, maxWidth: maxTitleW });

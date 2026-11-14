@@ -54,12 +54,29 @@ export const tierLaneGridTemplate: ImageTemplate<TierLaneGridImageData> = {
     cols.forEach((c, i) => {
       const x = colX(i);
       fillRound(ctx, x, HEADER_H, p.colW, hh, 12, COLORS.surface, COLORS.border);
-      let tx = x + 12;
-      if (!c.plain) {
-        drawHeroIcon(ctx, images, { name: c.label, icon: c.icon ?? "" }, x + 8, HEADER_H + (hh - 36) / 2, 36, 8);
-        tx = x + 8 + 36 + 8;
+      const centerY = HEADER_H + hh / 2;
+      if (c.plain) {
+        text(ctx, c.label, x + p.colW / 2, centerY, {
+          font: font(600, 22, "display"),
+          color: COLORS.text,
+          align: "center",
+          baseline: "middle",
+          maxWidth: p.colW - 16,
+        });
+      } else {
+        const labelFont = font(600, 22, "display");
+        ctx.font = labelFont;
+        const labelW = Math.min(ctx.measureText(c.label).width, p.colW - 60);
+        const groupW = 36 + 8 + labelW;
+        const groupX = x + (p.colW - groupW) / 2;
+        drawHeroIcon(ctx, images, { name: c.label, icon: c.icon ?? "" }, groupX, HEADER_H + (hh - 36) / 2, 36, 8);
+        text(ctx, c.label, groupX + 44, centerY, {
+          font: labelFont,
+          color: COLORS.text,
+          baseline: "middle",
+          maxWidth: labelW,
+        });
       }
-      text(ctx, c.label, tx, HEADER_H + hh / 2, { font: font(600, 22, "display"), color: COLORS.text, baseline: "middle", maxWidth: x + p.colW - 8 - tx });
     });
 
     let y = p.rowsTop;
