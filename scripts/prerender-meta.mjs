@@ -85,6 +85,8 @@ function heroesIndexBody(heroes) {
 
 // รายการ sitemap ของหน้าสาธารณะที่ยังไม่มีใน public/sitemap.xml (เติมให้เฉพาะที่ขาด)
 const EXTRA_PAGES = [
+  ["/combo", "weekly", "0.8"],
+  ["/patch-notes", "weekly", "0.7"],
   ["/build", "weekly", "0.6"],
   ["/game-data", "weekly", "0.6"],
   ["/contact", "yearly", "0.2"],
