@@ -897,9 +897,17 @@ export function DraftAssistant() {
             <DraftShareBar
               myTeam={myTeam}
               enemyTeam={enemyTeam}
+              myBans={ds.game.mine.bans.map((slug) => bySlug.get(slug)).filter((h): h is HeroSummary => !!h)}
+              enemyBans={ds.game.enemy.bans.map((slug) => bySlug.get(slug)).filter((h): h is HeroSummary => !!h)}
               recs={teamFull ? [] : recs}
               analysis={analysis}
+              enemyAnalysis={enemyAnalysis}
+              winProbability={winProbability}
+              gaps={gaps}
+              combos={relationCtx.teamCombos}
+              matchups={relationCtx.matchups}
               mode={mode}
+              contextLabel={rank ? "แรงค์" : seriesMode ? ds.series.format.toUpperCase() : comp.on ? "โหมดแข่งขัน" : "เกมเดียว"}
               coachText={analysis.filledSlots > 0 ? coachText : ""}
               linkShare={<DraftLinkShare ds={ds} onNeedLogin={() => setLoginNotice(true)} />}
             />

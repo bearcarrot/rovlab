@@ -24,7 +24,7 @@ import {
   tierSig,
 } from "../../src/features/tierlist/tierData.ts";
 import { buildCustomTierMap } from "../../src/features/draft/customTier.ts";
-import { layout } from "../../src/lib/share-image/templates/tierLayout.ts";
+import { layout, tierListHeight } from "../../src/lib/share-image/templates/tierLayout.ts";
 
 const heroes = (d: ReturnType<typeof parseTierData>, id: string) => d.find((r) => r.id === id)!.heroes;
 const row = (id: string, hs: string[]) => ({ id, label: id.toUpperCase(), color: "#112233", heroes: hs });
@@ -195,12 +195,14 @@ test("Draft Assistant: a hero in several rows maps to the topmost row, determini
   assert.equal(single.get("h9")?.label, "C"); // normal lists unchanged
 });
 
-test("share image layout counts every placement of a repeated hero", () => {
+test("share image layout counts every placement of a repeated hero and expands for many rows", () => {
   const rows = [{ heroes: ["h1", "h2"] }, { heroes: ["h1"] }, { heroes: ["h1", "h3"] }];
   const plan = layout(rows);
   assert.equal(plan.heights.length, 3);
   assert.equal(plan.fits, true);
-  const full = layout(Array.from({ length: 20 }, () => ({ heroes: Array.from({ length: 10 }, (_, i) => `h${i}`) })));
+  const manyRows = Array.from({ length: 20 }, () => ({ heroes: Array.from({ length: 10 }, (_, i) => `h${i}`) }));
+  const full = layout(manyRows);
   assert.equal(full.heights.length, 20);
-  assert.equal(full.fits, true);
+  assert.equal(full.fits, false); // exceeds the base 16:9 canvas; renderer allocates the larger height
+  assert.ok(tierListHeight(manyRows) > 900);
 });
