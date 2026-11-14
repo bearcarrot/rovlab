@@ -3,10 +3,12 @@
 export type R2Config = { accountId: string; accessKeyId: string; secretAccessKey: string; bucket: string };
 
 const te = new TextEncoder();
+// Copy byte views into an owned ArrayBuffer for compatibility with WebCrypto/Fetch BodyInit types.
+const toArrayBuffer = (bytes: Uint8Array): ArrayBuffer => bytes.slice().buffer as ArrayBuffer;
 const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
-const sha256 = async (d: Uint8Array | string) => hex(await crypto.subtle.digest("SHA-256", typeof d === "string" ? te.encode(d) : d));
+const sha256 = async (d: Uint8Array | string) => hex(await crypto.subtle.digest("SHA-256", typeof d === "string" ? toArrayBuffer(te.encode(d)) : toArrayBuffer(d)));
 async function hmac(key: ArrayBuffer | Uint8Array, msg: string): Promise<ArrayBuffer> {
-  const k = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const k = await crypto.subtle.importKey("raw", key instanceof Uint8Array ? toArrayBuffer(key) : key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   return crypto.subtle.sign("HMAC", k, te.encode(msg));
 }
 
@@ -42,5 +44,5 @@ export async function r2Fetch(cfg: R2Config, method: "GET" | "PUT" | "DELETE", k
     accessKeyId: cfg.accessKeyId, secretAccessKey: cfg.secretAccessKey, region: "auto", service: "s3",
     amzDate: new Date().toISOString().replace(/[:-]|\.\d{3}/g, ""),
   });
-  return fetch(`https://${host}${path}`, { method, headers, body: method === "PUT" ? body : undefined });
+  return fetch(`https://${host}${path}`, { method, headers, body: method === "PUT" ? toArrayBuffer(body) : undefined });
 }
