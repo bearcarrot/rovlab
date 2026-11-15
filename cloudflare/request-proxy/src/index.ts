@@ -49,7 +49,11 @@ async function cachedPublicRead(request: Request, ttl: number, swr: number, load
   const response = await load();
   if (response.ok && ttl > 0) {
     const headers = new Headers(response.headers);
-    headers.set("cache-control", `public, max-age=0, s-maxage=${ttl}, stale-while-revalidate=${swr}`);
+    // Preserve a response-specific TTL (announcement snapshots expire at the next schedule
+    // boundary); only apply the table default when the loader did not provide one.
+    if (!headers.has("cache-control")) {
+      headers.set("cache-control", `public, max-age=0, s-maxage=${ttl}, stale-while-revalidate=${swr}`);
+    }
     const stored = new Response(response.clone().body, { status: response.status, statusText: response.statusText, headers });
     await cache.put(key, stored).catch(() => undefined);
     return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
