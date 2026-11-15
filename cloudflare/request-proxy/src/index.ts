@@ -60,15 +60,25 @@ async function cachedPublicRead(request: Request, ttl: number, swr: number, load
 async function announcementSnapshot(env: Env): Promise<Response> {
   const base = env.SUPABASE_URL.replace(/\/+$/, "");
   const headers = supabaseHeaders(env.SUPABASE_ANON_KEY);
+  const scheduleHeaders = supabaseHeaders(env.SUPABASE_ANON_KEY);
+  scheduleHeaders.set("content-type", "application/json");
   const startedAt = Date.now();
-  const [itemsResponse, scheduleResponse] = await Promise.all([
-    fetch(`${base}/rest/v1/announcements?select=${encodeURIComponent(ANNOUNCEMENT_COLUMNS)}&order=created_at.desc&limit=50`, { headers }),
-    fetch(`${base}/rest/v1/rpc/get_announcement_schedule`, {
-      method: "POST",
-      headers: new Headers([...headers, ["content-type", "application/json"]]),
-      body: "{}",
-    }),
-  ]);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  let itemsResponse: Response;
+  let scheduleResponse: Response;
+  try {
+    [itemsResponse, scheduleResponse] = await Promise.all([
+      fetch(`${base}/rest/v1/announcements?select=${encodeURIComponent(ANNOUNCEMENT_COLUMNS)}&order=created_at.desc&limit=50`, { headers, signal: controller.signal }),
+      fetch(`${base}/rest/v1/rpc/get_announcement_schedule`, {
+        method: "POST", headers: scheduleHeaders, body: "{}", signal: controller.signal,
+      }),
+    ]);
+  } catch {
+    return plain(502, "Announcement source unavailable");
+  } finally {
+    clearTimeout(timeout);
+  }
   if (!itemsResponse.ok || !scheduleResponse.ok) return plain(502, "Announcement source unavailable");
   const [items, scheduleData] = await Promise.all([itemsResponse.json(), scheduleResponse.json()]);
   const schedule = Array.isArray(scheduleData) ? scheduleData[0] : scheduleData;
@@ -91,8 +101,8 @@ async function announcementSnapshot(env: Env): Promise<Response> {
 }
 
 async function handleApiSb(request: Request, env: Env): Promise<Response> {
-  if (request.method !== "GET" && request.method !== "HEAD") {
-    return plain(405, "Method not allowed", { allow: "GET, HEAD" });
+  if (request.method !== "GET") {
+    return plain(405, "Method not allowed", { allow: "GET" });
   }
   const url = new URL(request.url);
   const table = url.searchParams.get("t") ?? "";
