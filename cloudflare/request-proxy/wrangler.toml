@@ -1,0 +1,11 @@
+name = "rovlab-request-proxy"
+main = "src/index.ts"
+compatibility_date = "2026-11-15"
+workers_dev = true
+preview_urls = true
+
+# Production routes are intentionally not configured here.
+# Validate on the workers.dev preview first, then attach:
+# - rovlab.app/api/sb
+# - rovlab.app/sb-rest/*
+# only after explicit production approval.
