@@ -334,7 +334,7 @@ Deno.serve(withCors(async (req) => {
                   prompt: text,
                   context: context && typeof context === "object" ? context : {},
                 })
-              : await runGeminiLiveCoach({ apiKey: key!, model: liveModel, prompt: text });
+              : await runGeminiLiveCoach({ apiKey: key!, model: liveModel, prompt: text, systemPrompt: SYSTEM });
             log.calls.push({
               model: liveModel,
               protocol: "live_websocket",
