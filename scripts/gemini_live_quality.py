@@ -59,7 +59,7 @@ def validate_response(response, context):
             prose.extend(value)
     prose.extend(plan.values())
     joined = " ".join(x for x in prose if isinstance(x, str))
-    thai_count = len(re.findall(r"[\\u0E00-\\u0E7F]", joined))
+    thai_count = len(re.findall(r"[\u0E00-\u0E7F]", joined))
     latin_count = len(re.findall(r"[A-Za-z]", joined))
     if thai_count < 12 or thai_count / max(1, thai_count + latin_count) < 0.18:
         errors.append("not_thai_dominant")
