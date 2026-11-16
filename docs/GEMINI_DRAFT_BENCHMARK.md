@@ -6,8 +6,9 @@ This benchmark evaluates the **Gemini 3.8 Live API** over a real Live WebSocket 
 
 1. In GitHub, open **Settings → Secrets and variables → Actions**.
 2. Add a repository secret named `GEMINI_API_KEY`. Paste the key directly into GitHub; never put it in a file, commit, issue, or chat.
-3. Open **Actions → Gemini Live Draft Benchmark**. Changes to benchmark files in this PR trigger it automatically.
-4. Download the `gemini-live-draft-quality-*` artifact from the completed run.
+3. PR updates run the deterministic validator tests without consuming Gemini quota.
+4. To run the Live API cases, add the `run-live-benchmark` label to PR #467 (or use **Actions → Gemini Live Draft Benchmark → Run workflow** after the workflow is available on the default branch).
+5. Download the `gemini-live-draft-quality-*` artifact from the completed run.
 
 The workflow makes one Live WebSocket session per test case. It allows one corrective turn if the model omits the Function Call and one corrective turn if the returned structure fails deterministic quality checks (maximum three model turns). It does not retry indefinitely.
 
