@@ -18,6 +18,7 @@ The Live response is a structured Function Call. The server formats it into Mark
 
 - One Live WebSocket session per Draft analysis request.
 - 35-second hard timeout for the Live session; the existing text model route is used if Live fails.
+- A provider quota response (HTTP 429 or quota-related WebSocket close) activates a 60-minute per-isolate cooldown; other Live errors activate a 2-minute cooldown. Requests during cooldown skip Live and use the existing model router.
 - At most one corrective turn if the model completes without the required Function Call, plus one corrective turn if the structured result fails quality validation (maximum three model turns).
 - Only the structured game Draft context is sent; do not add account identifiers, email addresses, or private profile fields to the Live prompt.
 - API key is passed to Google's WebSocket endpoint in its authentication query parameter and is never logged.
