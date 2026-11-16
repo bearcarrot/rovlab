@@ -102,6 +102,36 @@ test("opens a Live session, sends one draft, returns the validated function resu
   assert.equal(socket.sent.filter((item) => "toolResponse" in item).length, 1);
 });
 
+
+test("requests one corrective turn when the model omits its Function Call", async () => {
+  const socket = new FakeWebSocket();
+  let userTurns = 0;
+  socket.onSend = (message) => {
+    if ("setup" in message) queueMicrotask(() => socket.emit("message", { setupComplete: {} }));
+    if ("clientContent" in message) {
+      userTurns++;
+      if (userTurns === 1) {
+        queueMicrotask(() => socket.emit("message", { serverContent: { turnComplete: true } }));
+      } else {
+        queueMicrotask(() => socket.emit("message", { toolCall: { functionCalls: [{ id: "call-retry", name: "submit_draft_analysis", args: liveArgs() }] } }));
+        queueMicrotask(() => socket.emit("message", { serverContent: { turnComplete: true } }));
+      }
+    }
+  };
+
+  const result = await runGeminiLiveDraft({
+    apiKey: "test-key",
+    model: "gemini-3.8-live",
+    prompt: "วิเคราะห์ Draft",
+    context,
+    webSocketFactory: fakeFactory(socket),
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(userTurns, 2);
+  assert.equal(socket.sent.filter((item) => "toolResponse" in item).length, 1);
+});
+
 test("requests one corrected Function Call after a quality validation failure", async () => {
   const socket = new FakeWebSocket();
   let userTurns = 0;
