@@ -14,5 +14,7 @@ test("limits concurrent Live sessions per isolate and releases the slot", () => 
   assert.equal(liveAdmissionSnapshot().inFlight, 1);
   release?.();
   assert.equal(liveAdmissionSnapshot().inFlight, 0);
-  assert.equal(typeof acquireLiveAdmission("ถามอีกครั้ง"), "function");
+  const next = acquireLiveAdmission("ถามอีกครั้ง");
+  assert.equal(typeof next, "function");
+  next?.();
 });
