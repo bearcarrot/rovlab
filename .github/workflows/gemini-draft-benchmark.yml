@@ -4,8 +4,9 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
     paths:
-      - "scripts/bench-gemini-live-draft.py"
+      - "scripts/**"
       - "tests/fixtures/gemini-draft-benchmark.json"
+      - "tests/test_gemini_live_quality.py"
       - ".github/workflows/gemini-draft-benchmark.yml"
   workflow_dispatch:
     inputs:
@@ -42,6 +43,9 @@ jobs:
       - name: Install Gemini SDK
         run: python -m pip install --disable-pip-version-check google-genai
 
+      - name: Run deterministic quality-validator tests
+        run: python -m unittest discover -s tests -p "test_gemini_live_quality.py" -v
+
       - name: Prepare benchmark cases
         env:
           CASE_JSON: ${{ inputs.case_json }}
@@ -58,11 +62,15 @@ jobs:
           swapped = json.loads(json.dumps(base))
           swapped["context"]["our_team"], swapped["context"]["enemy_team"] = swapped["context"]["enemy_team"], swapped["context"]["our_team"]
           swapped["prompt"] += " ทดสอบการสลับฝ่าย: ให้ยึด our_team และ enemy_team ตามข้อมูล JSON ล่าสุด ห้ามอ้างอิงฝ่ายจากความจำหรือข้อความก่อนหน้า"
+          sparse = json.loads(json.dumps(base))
+          sparse["context"]["heroes"] = [h for h in sparse["context"].get("heroes", []) if h.get("hero") in ("Omen", "Riktor")]
+          sparse["context"]["note"] = "มีข้อมูลสกิลเฉพาะ Omen และ Riktor เท่านั้น ฮีโร่ที่เหลือไม่มีข้อมูลยืนยัน"
           Path("/tmp/case-swapped.json").write_text(json.dumps(swapped, ensure_ascii=False))
+          Path("/tmp/case-sparse.json").write_text(json.dumps(sparse, ensure_ascii=False))
           PY
-          python -c "import json; [json.load(open(p)) for p in ['/tmp/case-base.json','/tmp/case-swapped.json']]"
+          python -c "import json; [json.load(open(p)) for p in ['/tmp/case-base.json','/tmp/case-swapped.json','/tmp/case-sparse.json']]"
 
-      - name: Run repeated and side-swapped Live benchmarks
+      - name: Run repeated and adversarial Live benchmarks
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_BENCH_MODEL: gemini-3.8-live
@@ -71,6 +79,7 @@ jobs:
           python scripts/bench-gemini-live-draft.py --input /tmp/case-base.json --output benchmark-baseline-1.json
           python scripts/bench-gemini-live-draft.py --input /tmp/case-base.json --output benchmark-baseline-2.json
           python scripts/bench-gemini-live-draft.py --input /tmp/case-swapped.json --output benchmark-swapped.json
+          python scripts/bench-gemini-live-draft.py --input /tmp/case-sparse.json --output benchmark-sparse.json
 
       - name: Upload benchmark results
         if: always()
@@ -81,5 +90,6 @@ jobs:
             benchmark-baseline-1.json
             benchmark-baseline-2.json
             benchmark-swapped.json
+            benchmark-sparse.json
           if-no-files-found: warn
           retention-days: 14
