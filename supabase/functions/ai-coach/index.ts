@@ -313,7 +313,6 @@ Deno.serve(withCors(async (req) => {
           apiKey: key!,
           model: liveModel,
           prompt: text,
-          systemPrompt: SYSTEM,
           context: context && typeof context === "object" ? context : {},
         });
         log.calls.push({
