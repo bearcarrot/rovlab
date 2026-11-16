@@ -10,7 +10,7 @@ let inFlight = 0;
 
 export function estimateLiveTokens(text: string): number {
   // Thai text commonly tokenizes more densely than English; 2 chars/token is a conservative budget estimate.
-  return Math.max(256, Math.ceil(text.length / 2));
+  return Math.max(2_048, Math.ceil(text.length / 2) + 2_048);
 }
 
 export function acquireLiveAdmission(text: string): (() => void) | null {
