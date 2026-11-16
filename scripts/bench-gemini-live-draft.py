@@ -6,6 +6,7 @@ from google import genai
 from google.genai import types
 
 MODEL = "gemini-3.8-live"
+FUNCTION_NAME = "submit_draft_analysis"
 REQUIRED = ["advantage","confidence","verdict_reason","strengths","risks","combos","counterplay","game_plan","data_gaps"]
 SCHEMA = {
   "type":"OBJECT",
@@ -23,7 +24,7 @@ SCHEMA = {
   "required":REQUIRED
 }
 DECLARATION = {
-  "name":"submit_draft_analysis",
+  "name":FUNCTION_NAME,
   "description":"ส่งผลวิเคราะห์ Draft ตาม schema ที่กำหนด โดยอ้างอิงเฉพาะข้อมูลในบริบท ห้ามสร้างข้อมูลสกิลหรือสถิติ",
   "parameters":SCHEMA
 }
@@ -32,8 +33,8 @@ SYSTEM = """คุณเป็นโค้ช RoV (Arena of Valor) วิเค�
 แยกข้อเท็จจริงจากการประเมินเชิงกลยุทธ์ หากข้อมูลไม่พอให้ระบุใน data_gaps และเลือก insufficient_data ได้
 ห้ามบังคับเลือกทีมที่ได้เปรียบเมื่อหลักฐานไม่พอ และห้ามฟันธงผลแพ้ชนะ
 คำแนะนำต้องทำตามได้จริงและเชื่อมกับฮีโร่/สกิลที่มีข้อมูลรองรับ
-เมื่อวิเคราะห์เสร็จ ต้องเรียก submit_draft_analysis พร้อม arguments ครบตาม schema
-ห้ามตอบผลวิเคราะห์แทนการเรียก function"""
+ต้องเรียก submit_draft_analysis เพียงครั้งเดียว พร้อม arguments ครบตาม schema
+ห้ามตอบผลวิเคราะห์เป็นข้อความหรือเสียงแทนการเรียก function"""
 
 async def main():
     parser=argparse.ArgumentParser()
@@ -52,14 +53,21 @@ async def main():
       "response_modalities":["AUDIO"],
       "output_audio_transcription":{},
       "system_instruction":SYSTEM,
-      "tools":[{"function_declarations":[DECLARATION]}]
+      "tools":[{"function_declarations":[DECLARATION]}],
+      "tool_config":{
+        "function_calling_config":{
+          "mode":"ANY",
+          "allowed_function_names":[FUNCTION_NAME]
+        }
+      }
     }
     prompt=case["prompt"]+"\n\nข้อมูลดราฟต์ (JSON):\n"+json.dumps(case["context"],ensure_ascii=False)
     started=time.perf_counter()
     function_args=None
     transcript=[]
     usage=None
-    error=None
+    interaction_status=[]
+    turn_complete=False
     async with client.aio.live.connect(model=model,config=config) as session:
         await session.send_client_content(turns={"role":"user","parts":[{"text":prompt}]},turn_complete=True)
         async with asyncio.timeout(150):
@@ -68,26 +76,34 @@ async def main():
                     usage=response.usage_metadata.model_dump(exclude_none=True) if hasattr(response.usage_metadata,"model_dump") else str(response.usage_metadata)
                 tool_call=getattr(response,"tool_call",None)
                 if tool_call:
+                    function_responses=[]
                     for call in tool_call.function_calls:
-                        if call.name=="submit_draft_analysis":
+                        if call.name==FUNCTION_NAME:
                             function_args=call.args
-                    if function_args is not None:
-                        await session.send_tool_response(function_responses=[
-                          types.FunctionResponse(id=call.id,name=call.name,response={"accepted":True})
-                          for call in tool_call.function_calls if call.name=="submit_draft_analysis"
-                        ])
+                            function_responses.append(types.FunctionResponse(
+                                id=call.id,name=call.name,response={"accepted":True}
+                            ))
+                    if function_responses:
+                        await session.send_tool_response(function_responses=function_responses)
                 server=getattr(response,"server_content",None)
                 if server:
                     out=getattr(server,"output_transcription",None)
                     if out and getattr(out,"text",None):
                         transcript.append(out.text)
+                    status=getattr(server,"interaction_status",None)
+                    if status is not None:
+                        interaction_status.append(getattr(status,"name",str(status)))
                     if getattr(server,"turn_complete",False):
-                        break
+                        turn_complete=True
+                        if function_args is not None:
+                            break
     elapsed=round((time.perf_counter()-started)*1000)
     missing=REQUIRED if not isinstance(function_args,dict) else [k for k in REQUIRED if k not in function_args]
     valid=isinstance(function_args,dict) and not missing
+    error=None if valid else ("turn_completed_without_function_call" if function_args is None and turn_complete else "function_call_missing_required_fields")
     result={"ok":valid,"model":model,"api":"Gemini Live API (WebSocket)","elapsedMs":elapsed,
-      "functionCallReceived":function_args is not None,"missingFields":missing,
+      "functionCallReceived":function_args is not None,"turnComplete":turn_complete,
+      "interactionStatus":interaction_status,"missingFields":missing,
       "usage":usage,"transcript":"".join(transcript),"response":function_args,"error":error}
     Path(args.output).write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps(result,ensure_ascii=False,indent=2))
@@ -96,5 +112,5 @@ async def main():
 if __name__=="__main__":
     try: asyncio.run(main())
     except Exception as exc:
-        print(json.dumps({"ok":False,"model":os.getenv("GEMINI_BENCH_MODEL",MODEL),"error":str(exc)},ensure_ascii=False),file=sys.stderr)
+        print(json.dumps({"ok":False,"model":os.getenv("GEMINI_BENCH_MODEL",MODEL),"error":f"{type(exc).__name__}: {exc}"},ensure_ascii=False),file=sys.stderr)
         raise
