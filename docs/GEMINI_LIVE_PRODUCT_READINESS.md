@@ -18,7 +18,7 @@ The Live response is a structured Function Call. The server formats it into Mark
 
 - One Live WebSocket session per Draft analysis request.
 - 35-second hard timeout for the Live session; the existing text model route is used if Live fails.
-- At most one corrective turn if the model completes without the required Function Call.
+- At most one corrective turn if the model completes without the required Function Call, plus one corrective turn if the structured result fails quality validation (maximum three model turns).
 - Only the structured game Draft context is sent; do not add account identifiers, email addresses, or private profile fields to the Live prompt.
 - API key is passed to Google's WebSocket endpoint in its authentication query parameter and is never logged.
 - Logs record model, connection status, elapsed time, token usage metadata, and fallback reason; they do not log the prompt or model response.
