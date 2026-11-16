@@ -47,6 +47,7 @@ export function CoachFab() {
   useEffect(() => {
     reqId.current++;
     setMessages([]);
+    setQuestion("");
     setBusy(false);
   }, [resetKey]);
 
@@ -211,7 +212,6 @@ export function CoachFab() {
                   />
                   <button type="submit" disabled={busy || !question.trim()} className="h-11 shrink-0 rounded-xl bg-accent px-3 text-sm font-semibold text-accent-fg disabled:cursor-not-allowed disabled:opacity-50">ส่ง</button>
                 </form>
-              <>
                 <div className="flex flex-wrap gap-2">
                   {chats.map((q) => (
                     <button
