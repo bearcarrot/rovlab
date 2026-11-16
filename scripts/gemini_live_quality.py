@@ -78,7 +78,7 @@ def validate_response(response, context):
     if ours and not any(_contains_name(joined, n) for n in ours):
         errors.append("no_our_hero_grounding")
     heroes = context.get("heroes", [])
-    jungle_farm = re.compile(r"(?:ฟาร์ม|เคลียร์)\\s*(?:ป่า|Jungle)|Jungle\\s*(?:farm|clear)", re.I)
+    jungle_farm = re.compile(r"(?:ฟาร์ม|เคลียร์)\s*(?:ป่า|Jungle)|Jungle\s*(?:farm|clear)", re.I)
     if isinstance(heroes, list):
         for hero in heroes:
             if not isinstance(hero, dict):
