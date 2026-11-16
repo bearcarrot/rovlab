@@ -15,6 +15,7 @@ The authenticated `ai-coach` Supabase Edge Function retains its existing request
 - Other actions use `submit_coach_answer` and return a Thai answer string.
 - The existing server-side model router is the fallback when Live is unavailable, times out, hits provider quota, omits its Function Call, fails Thai-language validation, or returns an answer rejected by existing hero/item checks.
 - A Live failure does not trigger a tight Live retry loop. The request falls back to the existing router immediately.
+- Hard timeouts are 25 seconds for structured Draft and 20 seconds for generic Coach chat; timeout triggers fallback.
 - `GEMINI_LIVE_COACH_ENABLED=false` disables Live as an incident switch; default is enabled.
 - `GEMINI_LIVE_COACH_MODEL` optionally overrides the model; default is `gemini-3.8-live`.
 - The existing server-side `GEMINI_API_KEY` is reused. No new secret value or browser credential is introduced.
@@ -47,13 +48,22 @@ A global cross-isolate limiter would require shared coordination infrastructure.
 
 ## Benchmark and Preview gate
 
+Latest real API validation on PR #468:
+
+- Draft WebSocket smoke: passed.
+- Generic Coach WebSocket smoke: passed; returned a grounded Thai answer through its Function Call.
+- One complete four-case Draft suite passed: repeated baseline, side-swapped teams, and sparse-skill context. All four returned `insufficient_data` with low confidence, and the cross-case consistency evaluator reported no errors.
+- The suite showed material variance in latency and reasoning-token use. Successful Draft cases were roughly 5K–9.6K total tokens when prompt, response, and thought-token counts are considered; the generic Coach smoke was roughly 1.3K.
+- Duplicate concurrent validation also exposed both expected fallback conditions: one run received a provider 429, and another Draft run completed without the required Function Call after its corrective turn. These are not hidden as successes; the Edge Function falls back to the existing model router in both cases.
+- This confirms the fallback path is required. Live is the primary attempt, not a guarantee that every request will complete through Live.
+
 Routine PR updates run deterministic tests only. The actual Live API benchmark is intentionally not run automatically because it consumes the same project TPM shared by all Coach users.
 
 Before any Production rollout:
 
 1. Run CI, Security, deterministic Live adapter tests, and the raw Deno WebSocket adapter smoke.
 2. Wait until the Gemini project quota has recovered, then explicitly trigger the real Live benchmark.
-3. Review repeated baseline, side-swapped, sparse-context, and multi-action cases for Thai consistency and correct hero/team attribution.
+3. Review repeated baseline, side-swapped, sparse-context, and multi-action cases for Thai consistency and correct hero/team attribution. The latest complete four-case suite passed, but duplicate runs exposed a 429 and a missing Function Call; keep fallback enabled.
 4. Verify Draft schema, Combo grounding, Game Data facts, build item grounding, and no invented skill names or statistics.
 5. Validate all actions on Supabase Preview with `GEMINI_LIVE_COACH_ENABLED=true`.
 6. Test fallback by forcing a Live quota/transport/validation failure and confirm the existing router returns a usable answer.
