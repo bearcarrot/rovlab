@@ -57,6 +57,7 @@ test("generic Live adapter returns Thai text from the answer function", async ()
     apiKey: "test-key",
     model: "gemini-3.8-live",
     prompt: "ช่วยแนะนำวิธีเล่น Omen",
+    systemPrompt: "ตอบภาษาไทยและใช้ข้อมูลจริงเท่านั้น",
     webSocketFactory: factory(socket),
   });
 
@@ -87,6 +88,7 @@ test("generic Live adapter rejects English-only output after one correction", as
     apiKey: "test-key",
     model: "gemini-3.8-live",
     prompt: "How should I play Omen?",
+    systemPrompt: "ตอบภาษาไทยและใช้ข้อมูลจริงเท่านั้น",
     webSocketFactory: factory(socket),
   });
 
