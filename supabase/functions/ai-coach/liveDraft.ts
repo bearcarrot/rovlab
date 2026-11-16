@@ -232,7 +232,7 @@ export async function runGeminiLiveDraft(options: {
         send({
           setup: {
             model: "models/" + options.model,
-            generationConfig: { responseModalities: ["AUDIO"], temperature: 0.3, maxOutputTokens: 8192 },
+            generationConfig: { responseModalities: ["AUDIO"] },
             systemInstruction: { parts: [{ text: systemInstruction }] },
             tools: [{ functionDeclarations: [DECLARATION] }],
           },
