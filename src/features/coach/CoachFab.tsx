@@ -216,7 +216,7 @@ export function CoachFab() {
               <div ref={endRef} />
             </div>
             {loading ? null : user ? (
-              <div className="border-t border-border px-4 py-2">
+              <div className="px-4 py-2">
                 <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="คำถามแนะนำ">
                   {chats.map((q) => (
                     <button
@@ -237,7 +237,6 @@ export function CoachFab() {
           <div className="border-t border-border px-4 py-3 space-y-2">
             {loading ? null : user ? (
               <>
-                <p className="text-[11px] text-text-faint">* คำแนะนำจาก AI สร้างจากข้อมูลบนหน้านี้ อาจคลาดเคลื่อน</p>
                 <form onSubmit={(event) => { event.preventDefault(); void askFreeform(); }} className="relative">
                   <textarea
                     ref={textareaRef}
@@ -261,6 +260,7 @@ export function CoachFab() {
                     <Send className="h-4 w-4" />
                   </button>
                 </form>
+                <p className="mt-2 text-[11px] text-text-faint">* คำแนะนำจาก AI สร้างจากข้อมูลบนหน้านี้ อาจคลาดเคลื่อน</p>
               </>
             ) : (
               <p className="text-sm text-text-muted">
