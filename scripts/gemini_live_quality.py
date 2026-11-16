@@ -44,6 +44,8 @@ def validate_response(response, context):
         errors.append("invalid_advantage_enum")
     if response.get("confidence") not in VALID_CONFIDENCE:
         errors.append("invalid_confidence_enum")
+    if response.get("advantage") == "insufficient_data" and response.get("confidence") != "low":
+        errors.append("insufficient_data_requires_low_confidence")
     for field in ARRAY_FIELDS:
         value = response.get(field)
         if not isinstance(value, list) or any(not isinstance(x, str) or not x.strip() for x in value):
@@ -63,6 +65,8 @@ def validate_response(response, context):
     latin_count = len(re.findall(r"[A-Za-z]", joined))
     if thai_count < 12 or thai_count / max(1, thai_count + latin_count) < 0.18:
         errors.append("not_thai_dominant")
+    if re.search(r"สูง|มาก|นาน|ต่อเนื่อง|รุนแรง|หนัก|แรง", joined):
+        errors.append("unsupported_intensity_claim")
     enemies = _team_names(context, "enemy_team")
     ours = _team_names(context, "our_team")
     combos = response.get("combos") if isinstance(response.get("combos"), list) else []
@@ -73,4 +77,16 @@ def validate_response(response, context):
         errors.append("enemy_hero_in_our_strengths")
     if ours and not any(_contains_name(joined, n) for n in ours):
         errors.append("no_our_hero_grounding")
+    heroes = context.get("heroes", [])
+    jungle_farm = re.compile(r"(?:ฟาร์ม|เคลียร์)\\s*(?:ป่า|Jungle)|Jungle\\s*(?:farm|clear)", re.I)
+    if isinstance(heroes, list):
+        for hero in heroes:
+            if not isinstance(hero, dict):
+                continue
+            name = hero.get("hero") or hero.get("name") or ""
+            lanes = hero.get("lanes") or ([hero.get("lane")] if hero.get("lane") else [])
+            if name and lanes and "jungle" not in lanes:
+                if any(_contains_name(line, name) and jungle_farm.search(line) for line in prose):
+                    errors.append("non_jungler_assigned_jungle_farm")
+                    break
     return list(dict.fromkeys(errors))
