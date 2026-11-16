@@ -1,8 +1,8 @@
 type DraftObject = Record<string, unknown>;
 
 export type LiveDraftResult =
-  | { ok: true; model: string; text: string; args: DraftObject; usage: unknown; elapsedMs: number }
-  | { ok: false; status: number; code: string; error: string; elapsedMs: number };
+  | { ok: true; model: string; text: string; args: DraftObject; usage: unknown; elapsedMs: number; functionCallCount: number; missingCallRetryUsed: boolean; qualityRetryUsed: boolean }
+  | { ok: false; status: number; code: string; error: string; elapsedMs: number; functionCallCount: number; missingCallRetryUsed: boolean; qualityRetryUsed: boolean };
 
 const FUNCTION_NAME = "submit_draft_analysis";
 const REQUIRED = ["advantage", "confidence", "verdict_reason", "strengths", "risks", "combos", "counterplay", "game_plan", "data_gaps"] as const;
@@ -197,6 +197,8 @@ export async function runGeminiLiveDraft(options: {
     let settled = false;
     let setupSentPrompt = false;
     let noCallTurns = 0;
+    let functionCallCount = 0;
+    let missingCallRetryUsed = false;
     let qualityRetryUsed = false;
     let functionArgs: DraftObject | null = null;
     let usage: unknown = null;
@@ -210,6 +212,7 @@ export async function runGeminiLiveDraft(options: {
     };
     const fail = (status: number, code: string, error: string) => finish({
       ok: false, status, code, error, elapsedMs: Date.now() - started,
+      functionCallCount, missingCallRetryUsed, qualityRetryUsed,
     });
     const send = (message: unknown) => {
       if (!socket || socket.readyState !== WebSocket.OPEN) throw new Error("websocket_not_open");
@@ -277,6 +280,7 @@ export async function runGeminiLiveDraft(options: {
             fail(502, "live_invalid_function_call", "Gemini Live ส่ง Function Call ที่ไม่ถูกต้อง");
             return;
           }
+          functionCallCount++;
           functionArgs = selected.args as DraftObject;
           try {
             send({
@@ -316,6 +320,9 @@ export async function runGeminiLiveDraft(options: {
             args: functionArgs,
             usage,
             elapsedMs: Date.now() - started,
+            functionCallCount,
+            missingCallRetryUsed,
+            qualityRetryUsed,
           });
           return;
         }
