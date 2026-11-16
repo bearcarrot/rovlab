@@ -97,6 +97,9 @@ test("opens a Live session, sends one draft, returns the validated function resu
   if (result.ok) {
     assert.match(result.text, /## สรุปดราฟต์/);
     assert.equal(result.model, "gemini-3.8-live");
+    assert.equal(result.functionCallCount, 1);
+    assert.equal(result.missingCallRetryUsed, false);
+    assert.equal(result.qualityRetryUsed, false);
   }
   assert.equal(socket.sent.filter((item) => "clientContent" in item).length, 1);
   assert.equal(socket.sent.filter((item) => "toolResponse" in item).length, 1);
@@ -123,6 +126,7 @@ test("maps quota-related Live WebSocket close code to provider quota", async () 
   if (!result.ok) {
     assert.equal(result.status, 429);
     assert.equal(result.code, "provider_quota");
+    assert.equal(result.functionCallCount, 0);
   }
 });
 
@@ -151,6 +155,7 @@ test("requests one corrective turn when the model omits its Function Call", asyn
   });
 
   assert.equal(result.ok, true);
+  if (result.ok) assert.equal(result.missingCallRetryUsed, true);
   assert.equal(userTurns, 2);
   assert.equal(socket.sent.filter((item) => "toolResponse" in item).length, 1);
 });
@@ -177,6 +182,10 @@ test("requests one corrected Function Call after a quality validation failure", 
   });
 
   assert.equal(result.ok, true);
+  if (result.ok) {
+    assert.equal(result.functionCallCount, 2);
+    assert.equal(result.qualityRetryUsed, true);
+  }
   assert.equal(userTurns, 2);
   assert.equal(socket.sent.filter((item) => "toolResponse" in item).length, 2);
 });
