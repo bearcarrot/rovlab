@@ -2,11 +2,14 @@ name: Gemini Live Draft Benchmark
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, labeled]
     paths:
       - "scripts/**"
+      - "supabase/functions/ai-coach/**"
+      - "src/features/draft/coachContext.ts"
       - "tests/fixtures/gemini-draft-benchmark.json"
       - "tests/test_gemini_live_quality.py"
+      - "tests/coach/liveDraft.test.ts"
       - ".github/workflows/gemini-draft-benchmark.yml"
   workflow_dispatch:
     inputs:
@@ -24,6 +27,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - name: Check API secret
+        if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'run-live-benchmark') }}
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
@@ -41,12 +45,14 @@ jobs:
           python-version: "3.12"
 
       - name: Install Gemini SDK
+        if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'run-live-benchmark') }}
         run: python -m pip install --disable-pip-version-check google-genai
 
       - name: Run deterministic quality-validator tests
         run: python -m unittest discover -s tests -p "test_gemini_live_quality.py" -v
 
       - name: Prepare benchmark cases
+        if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'run-live-benchmark') }}
         env:
           CASE_JSON: ${{ inputs.case_json }}
         run: |
@@ -76,6 +82,7 @@ jobs:
           python -c "import json; [json.load(open(p)) for p in ['/tmp/case-base.json','/tmp/case-swapped.json','/tmp/case-sparse.json']]"
 
       - name: Run repeated and adversarial Live benchmarks
+        if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'run-live-benchmark') }}
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_BENCH_MODEL: gemini-3.8-live
@@ -87,7 +94,7 @@ jobs:
           python scripts/bench-gemini-live-draft.py --input /tmp/case-sparse.json --output benchmark-sparse.json
 
       - name: Upload benchmark results
-        if: always()
+        if: always() && ( ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'run-live-benchmark') }} )
         uses: actions/upload-artifact@v4
         with:
           name: gemini-live-draft-quality-${{ github.run_number }}
