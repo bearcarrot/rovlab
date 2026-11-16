@@ -72,6 +72,8 @@ async def main():
     interaction_status=[]
     turn_complete=False
     no_call_turns=0
+    function_call_count=0
+    quality_retry_used=False
     async with client.aio.live.connect(model=model,config=config) as session:
         await session.send_client_content(turns={"role":"user","parts":[{"text":prompt}]},turn_complete=True)
         async with asyncio.timeout(150):
@@ -102,6 +104,16 @@ async def main():
                         if getattr(server,"turn_complete",False):
                             turn_complete=True
                             if function_args is not None:
+                                quality_errors=validate_response(function_args,case["context"])
+                                if quality_errors and not quality_retry_used:
+                                    quality_retry_used=True
+                                    function_args=None
+                                    await session.send_client_content(
+                                        turns={"role":"user","parts":[{"text":"ผลก่อนหน้ามีข้อผิดพลาดตามนี้: "+", ".join(quality_errors)+". กรุณาแก้เฉพาะข้อผิดพลาดเหล่านี้ ตรวจชื่อฮีโร่และฝ่ายจาก context อีกครั้ง แล้วส่งผลใหม่ผ่าน submit_draft_analysis เป็นภาษาไทย"}]},
+                                        turn_complete=True
+                                    )
+                                    turn_complete=False
+                                    retry_turn=True
                                 break
                             no_call_turns += 1
                             if no_call_turns == 1:
@@ -120,7 +132,7 @@ async def main():
     valid=isinstance(function_args,dict) and not missing and not quality_errors
     error=None if valid else ("turn_completed_without_function_call" if function_args is None and turn_complete else "quality_validation_failed" if quality_errors else "function_call_missing_required_fields")
     result={"ok":valid,"model":model,"api":"Gemini Live API (WebSocket)","elapsedMs":elapsed,
-      "functionCallReceived":function_args is not None,"functionCallAttempts":no_call_turns+ (1 if function_args is not None else 0),"turnComplete":turn_complete,
+      "functionCallReceived":function_args is not None,"functionCallAttempts":function_call_count,"qualityRetryUsed":quality_retry_used,"turnComplete":turn_complete,
       "interactionStatus":interaction_status,"missingFields":missing,"qualityErrors":quality_errors,
       "usage":usage,"transcript":"".join(transcript),"response":function_args,"error":error}
     Path(args.output).write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf-8")
