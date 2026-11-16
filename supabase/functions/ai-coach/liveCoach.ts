@@ -1,3 +1,4 @@
+import { decodeLiveMessageData } from "./liveWebSocket.ts";
 type LiveObject = Record<string, unknown>;
 
 export type LiveCoachResult =
@@ -102,11 +103,11 @@ export async function runGeminiLiveCoach(options: {
       }
     });
 
-    socket.addEventListener("message", (event) => {
+    socket.addEventListener("message", async (event) => {
       if (settled) return;
       let message: LiveObject;
       try {
-        const raw = typeof event.data === "string" ? event.data : String(event.data);
+        const raw = await decodeLiveMessageData(event.data);
         message = JSON.parse(raw) as LiveObject;
       } catch {
         fail(502, "live_invalid_message", "Gemini Live returned invalid data");
