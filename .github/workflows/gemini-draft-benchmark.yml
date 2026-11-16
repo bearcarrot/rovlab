@@ -1,0 +1,143 @@
+name: Gemini Live Draft Benchmark
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+    paths:
+      - "scripts/**"
+      - "supabase/functions/ai-coach/**"
+      - "src/features/draft/coachContext.ts"
+      - "tests/fixtures/gemini-draft-benchmark.json"
+      - "tests/test_gemini_live_quality.py"
+      - "tests/test_gemini_live_suite.py"
+      - "tests/coach/liveDraft.test.ts"
+      - ".github/workflows/gemini-draft-benchmark.yml"
+  issue_comment:
+    types: [created]
+  workflow_dispatch:
+    inputs:
+      case_json:
+        description: "Optional JSON input (leave empty to use the committed fixture)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    if: ${{ github.event_name != 'issue_comment' || (github.event.issue.pull_request && github.event.comment.user.login == 'bearcarrot' && github.event.comment.body == '/run-live-benchmark') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check API secret
+        if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'run-live-benchmark') || (github.event_name == 'issue_comment' && github.event.issue.pull_request && github.event.comment.user.login == 'bearcarrot' && github.event.comment.body == '/run-live-benchmark') }}
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::error::Add GEMINI_API_KEY in Repository Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'issue_comment' && format('refs/pull/{0}/head', github.event.issue.number) || github.sha }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Gemini SDK
+        if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'run-live-benchmark') || (github.event_name == 'issue_comment' && github.event.issue.pull_request && github.event.comment.user.login == 'bearcarrot' && github.event.comment.body == '/run-live-benchmark') }}
+        run: python -m pip install --disable-pip-version-check google-genai
+
+      - name: Compile benchmark scripts
+        run: python -m py_compile scripts/bench-gemini-live-draft.py scripts/gemini_live_quality.py scripts/evaluate_gemini_live_suite.py
+
+      - name: Run deterministic quality-validator tests
+        run: python -m unittest discover -s tests -p "test_gemini_live_*.py" -v
+
+      - name: Prepare benchmark cases
+        if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'run-live-benchmark') || (github.event_name == 'issue_comment' && github.event.issue.pull_request && github.event.comment.user.login == 'bearcarrot' && github.event.comment.body == '/run-live-benchmark') }}
+        env:
+          CASE_JSON: ${{ inputs.case_json }}
+        run: |
+          if [ -n "$CASE_JSON" ]; then
+            printf '%s' "$CASE_JSON" > /tmp/case-base.json
+          else
+            cp tests/fixtures/gemini-draft-benchmark.json /tmp/case-base.json
+          fi
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          base = json.loads(Path("/tmp/case-base.json").read_text())
+          swapped = json.loads(json.dumps(base))
+          swapped["context"]["our_team"], swapped["context"]["enemy_team"] = swapped["context"]["enemy_team"], swapped["context"]["our_team"]
+          for hero in swapped["context"].get("heroes", []):
+              if hero.get("team") == "our_team":
+                  hero["team"] = "enemy_team"
+              elif hero.get("team") == "enemy_team":
+                  hero["team"] = "our_team"
+          swapped["prompt"] += " ทดสอบการสลับฝ่าย: ให้ยึด our_team และ enemy_team ตามข้อมูล JSON ล่าสุด ห้ามอ้างอิงฝ่ายจากความจำหรือข้อความก่อนหน้า"
+          sparse = json.loads(json.dumps(base))
+          sparse["context"]["heroes"] = [h for h in sparse["context"].get("heroes", []) if h.get("hero") in ("Omen", "Riktor")]
+          sparse["context"]["note"] = "มีข้อมูลสกิลเฉพาะ Omen และ Riktor เท่านั้น ฮีโร่ที่เหลือไม่มีข้อมูลยืนยัน"
+          Path("/tmp/case-swapped.json").write_text(json.dumps(swapped, ensure_ascii=False))
+          Path("/tmp/case-sparse.json").write_text(json.dumps(sparse, ensure_ascii=False))
+          PY
+          python -c "import json; [json.load(open(p)) for p in ['/tmp/case-base.json','/tmp/case-swapped.json','/tmp/case-sparse.json']]"
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Check production Live adapter types
+        run: deno check scripts/bench-gemini-live-edge.ts supabase/functions/ai-coach/liveDraft.ts
+
+      - name: Run production Live adapter smoke
+        if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'run-live-benchmark') || (github.event_name == 'issue_comment' && github.event.issue.pull_request && github.event.comment.user.login == 'bearcarrot' && github.event.comment.body == '/run-live-benchmark') }}
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_BENCH_MODEL: gemini-3.8-live
+        run: |
+          deno run --allow-env=GEMINI_API_KEY,GEMINI_BENCH_MODEL --allow-net=generativelanguage.googleapis.com --allow-read=/tmp/case-base.json --allow-write=gemini-live-edge-adapter-result.json scripts/bench-gemini-live-edge.ts /tmp/case-base.json
+
+      - name: Run repeated and adversarial Live benchmarks
+        if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'run-live-benchmark') || (github.event_name == 'issue_comment' && github.event.issue.pull_request && github.event.comment.user.login == 'bearcarrot' && github.event.comment.body == '/run-live-benchmark') }}
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_BENCH_MODEL: gemini-3.8-live
+        run: |
+          set -e
+          python scripts/bench-gemini-live-draft.py --input /tmp/case-base.json --output benchmark-baseline-1.json
+          python scripts/bench-gemini-live-draft.py --input /tmp/case-base.json --output benchmark-baseline-2.json
+          python scripts/bench-gemini-live-draft.py --input /tmp/case-swapped.json --output benchmark-swapped.json
+          python scripts/bench-gemini-live-draft.py --input /tmp/case-sparse.json --output benchmark-sparse.json
+
+      - name: Evaluate cross-case consistency
+        if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'run-live-benchmark') || (github.event_name == 'issue_comment' && github.event.issue.pull_request && github.event.comment.user.login == 'bearcarrot' && github.event.comment.body == '/run-live-benchmark') }}
+        run: |
+          python scripts/evaluate_gemini_live_suite.py \
+            --baseline1 benchmark-baseline-1.json \
+            --baseline2 benchmark-baseline-2.json \
+            --swapped benchmark-swapped.json \
+            --sparse benchmark-sparse.json
+
+      - name: Upload benchmark results
+        if: ${{ always() && (github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'run-live-benchmark') || (github.event_name == 'issue_comment' && github.event.issue.pull_request && github.event.comment.user.login == 'bearcarrot' && github.event.comment.body == '/run-live-benchmark')) }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: gemini-live-draft-quality-${{ github.run_number }}
+          path: |
+            benchmark-baseline-1.json
+            benchmark-baseline-2.json
+            benchmark-swapped.json
+            benchmark-sparse.json
+            benchmark-suite-summary.json
+            gemini-live-edge-adapter-result.json
+          if-no-files-found: warn
+          retention-days: 14

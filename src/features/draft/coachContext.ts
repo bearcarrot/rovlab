@@ -50,7 +50,15 @@ function skillsOf(skills: AbilitiesByHero, hero: HeroSummary, n: number) {
 
 function heroBlock(skills: AbilitiesByHero, hero: HeroSummary, n: number) {
   const list = skillsOf(skills, hero, n);
-  return { name: hero.nameTh, role: hero.role, skillsAvailable: list.length > 0, skills: list };
+  return {
+    name: hero.nameTh,
+    role: hero.role,
+    lane: hero.lane ?? null,
+    lanes: hero.lanes ?? (hero.lane ? [hero.lane] : []),
+    phase: hero.phase ?? null,
+    skillsAvailable: list.length > 0,
+    skills: list,
+  };
 }
 
 // ข้อความที่แอดมินกรอก (reason / laneTip) ไม่จำกัดความยาว → ย่อตามขั้นเดียวกับข้อความสกิล (ครึ่งหนึ่งของ n) และจำกัดจำนวน matchup
