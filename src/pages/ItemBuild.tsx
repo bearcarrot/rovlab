@@ -22,6 +22,8 @@ import { ItemUsage } from "@/features/build/ItemUsage";
 import { toViewBuild } from "@/features/build/toViewBuild";
 import { heroMatchesQuery } from "@/lib/heroSearch";
 import { cn } from "@/lib/utils";
+import { buildForCoach } from "@/features/heroes/buildCoachContext";
+import { useCoachQuickChats } from "@/features/coach/CoachChatContext";
 import type { HeroSummary } from "@/types/hero";
 
 type Tab = "recommended" | "community" | "mine";
@@ -127,6 +129,18 @@ function Recommended({ hero }: { hero: HeroSummary }) {
   if (q.status === "error") return <ErrorState message={q.message} onRetry={q.refetch} />;
   const { list, items } = q.data;
   const build = list[Math.min(index, list.length - 1)];
+  useCoachQuickChats(
+    [{
+      id: "build-why",
+      label: "วิเคราะห์บิลด์นี้",
+      prompt: `วิเคราะห์บิลด์ของ ${hero.nameTh} ว่าไอเทม รูน และพลังแฝงที่เลือกทำงานร่วมกันอย่างไร จุดแข็ง จุดเสี่ยง และควรปรับตามสถานการณ์แบบไหน ใช้เฉพาะข้อมูลจริงในบิลด์ ห้ามแต่งชื่อไอเทมหรือสถิติ`,
+      context: buildForCoach(build, items, null, {
+        page: "item-build",
+        hero: { name: hero.nameTh, role: hero.role },
+      }),
+    }],
+    `item-build:${hero.slug}:${build.id ?? build.patch}:${index}`
+  );
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
