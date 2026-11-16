@@ -8,8 +8,9 @@ CONTEXT = {
     "our_team": [{"hero":"Omen"},{"hero":"Zephys"}],
     "enemy_team": [{"hero":"Riktor"},{"hero":"Krixi"}],
     "heroes": [
-        {"hero":"Omen","name_th":"โอเมน","team":"our_team"},
-        {"hero":"Riktor","name_th":"ริคเตอร์","team":"enemy_team"},
+        {"hero":"Omen","name_th":"โอเมน","team":"our_team","lanes":["slayer"]},
+        {"hero":"Zephys","team":"our_team","lanes":["jungle"]},
+        {"hero":"Riktor","name_th":"ริคเตอร์","team":"enemy_team","lanes":["slayer"]},
     ],
 }
 
@@ -56,6 +57,26 @@ class QualityValidationTests(unittest.TestCase):
         response = good()
         response["combos"] = "ไม่มีคอมโบ"
         self.assertIn("invalid_array:combos", validate_response(response, CONTEXT))
+
+    def test_rejects_high_confidence_when_data_is_insufficient(self):
+        response = good()
+        response["confidence"] = "high"
+        self.assertIn("insufficient_data_requires_low_confidence", validate_response(response, CONTEXT))
+
+    def test_rejects_unsupported_intensity_claim(self):
+        response = good()
+        response["strengths"] = ["Omen มีความคล่องตัวสูงจากสกิลของเขา"]
+        self.assertIn("unsupported_intensity_claim", validate_response(response, CONTEXT))
+
+    def test_rejects_combo_with_only_one_ally(self):
+        response = good()
+        response["combos"] = ["Omen ใช้สกิล 3 เปิดจังหวะ"]
+        self.assertIn("combo_missing_two_our_heroes", validate_response(response, CONTEXT))
+
+    def test_rejects_non_jungler_assigned_to_farm_jungle(self):
+        response = good()
+        response["game_plan"]["early"] = "Omen ฟาร์มป่าเพื่อเร่งเลเวล"
+        self.assertIn("non_jungler_assigned_jungle_farm", validate_response(response, CONTEXT))
 
 if __name__ == "__main__":
     unittest.main()
