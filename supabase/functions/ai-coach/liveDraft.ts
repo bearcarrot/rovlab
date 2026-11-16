@@ -254,7 +254,9 @@ export async function runGeminiLiveDraft(options: {
       const serverError = message.error as DraftObject | undefined;
       if (serverError) {
         const status = Number(serverError.code) || 502;
-        fail(status === 429 ? 429 : status >= 500 ? 503 : 502, status === 429 ? "provider_quota" : "live_provider_error", "Gemini Live ขัดข้องชั่วคราว");
+        const detail = String(serverError.message ?? "").toLowerCase();
+        const quota = status === 429 || status === 1011 || detail.includes("quota") || detail.includes("resource exhausted");
+        fail(quota ? 429 : status >= 500 ? 503 : 502, quota ? "provider_quota" : "live_provider_error", "Gemini Live ขัดข้องชั่วคราว");
         return;
       }
 
@@ -329,8 +331,13 @@ export async function runGeminiLiveDraft(options: {
     });
 
     socket.addEventListener("error", () => fail(502, "live_socket_error", "การเชื่อมต่อ Gemini Live เกิดข้อผิดพลาด"));
-    socket.addEventListener("close", () => {
-      if (!settled) fail(502, "live_socket_closed", "Gemini Live ปิดการเชื่อมต่อก่อนส่งผลวิเคราะห์");
+    socket.addEventListener("close", (event) => {
+      if (!settled) {
+        const closeEvent = event as CloseEvent;
+        const reason = String(closeEvent.reason ?? "").toLowerCase();
+        const quota = reason.includes("quota") || reason.includes("resource exhausted");
+        fail(quota ? 429 : 502, quota ? "provider_quota" : "live_socket_closed", "Gemini Live ปิดการเชื่อมต่อก่อนส่งผลวิเคราะห์");
+      }
     });
   });
 }
