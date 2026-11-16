@@ -46,7 +46,7 @@ class FakeWebSocket {
 
   emit(type: string, data: unknown = {}) {
     for (const listener of this.listeners.get(type) ?? []) {
-      listener(type === "message" ? { data: JSON.stringify(data) } : {});
+      listener(type === "message" ? { data: JSON.stringify(data) } : data as { data?: string });
     }
   }
 
@@ -102,6 +102,29 @@ test("opens a Live session, sends one draft, returns the validated function resu
   assert.equal(socket.sent.filter((item) => "toolResponse" in item).length, 1);
 });
 
+
+
+test("maps quota-related Live WebSocket close code to provider quota", async () => {
+  const socket = new FakeWebSocket();
+  socket.onSend = (message) => {
+    if ("setup" in message) queueMicrotask(() => socket.emit("message", { setupComplete: {} }));
+    if ("clientContent" in message) queueMicrotask(() => socket.emit("close", { code: 1011, reason: "" }));
+  };
+
+  const result = await runGeminiLiveDraft({
+    apiKey: "test-key",
+    model: "gemini-3.8-live",
+    prompt: "วิเคราะห์ Draft",
+    context,
+    webSocketFactory: fakeFactory(socket),
+  });
+
+  assert.equal(result.ok, false);
+  if (!result.ok) {
+    assert.equal(result.status, 429);
+    assert.equal(result.code, "provider_quota");
+  }
+});
 
 test("requests one corrective turn when the model omits its Function Call", async () => {
   const socket = new FakeWebSocket();
