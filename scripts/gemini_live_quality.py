@@ -65,7 +65,8 @@ def validate_response(response, context):
     latin_count = len(re.findall(r"[A-Za-z]", joined))
     if thai_count < 12 or thai_count / max(1, thai_count + latin_count) < 0.18:
         errors.append("not_thai_dominant")
-    if re.search(r"สูง|มาก|นาน|รุนแรง|หนัก", joined):
+    intensity_claim = re.compile(r"(?:ดาเมจ|ความเสียหาย|ความคล่องตัว|ความทนทาน|พลังโจมตี|ระยะเวลา|คูลดาวน์)[^。\\n]{0,14}(?:สูง|มาก|นาน|รุนแรง|หนัก)|(?:high damage|very high|very strong|long duration|massive damage)", re.I)
+    if intensity_claim.search(joined):
         errors.append("unsupported_intensity_claim")
     enemies = _team_names(context, "enemy_team")
     ours = _team_names(context, "our_team")
