@@ -61,6 +61,11 @@ jobs:
           base = json.loads(Path("/tmp/case-base.json").read_text())
           swapped = json.loads(json.dumps(base))
           swapped["context"]["our_team"], swapped["context"]["enemy_team"] = swapped["context"]["enemy_team"], swapped["context"]["our_team"]
+          for hero in swapped["context"].get("heroes", []):
+              if hero.get("team") == "our_team":
+                  hero["team"] = "enemy_team"
+              elif hero.get("team") == "enemy_team":
+                  hero["team"] = "our_team"
           swapped["prompt"] += " ทดสอบการสลับฝ่าย: ให้ยึด our_team และ enemy_team ตามข้อมูล JSON ล่าสุด ห้ามอ้างอิงฝ่ายจากความจำหรือข้อความก่อนหน้า"
           sparse = json.loads(json.dumps(base))
           sparse["context"]["heroes"] = [h for h in sparse["context"].get("heroes", []) if h.get("hero") in ("Omen", "Riktor")]
