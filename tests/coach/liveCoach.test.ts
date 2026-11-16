@@ -96,3 +96,21 @@ test("generic Live adapter rejects English-only output after one correction", as
   if (!result.ok) assert.equal(result.code, "live_validation_failed");
   assert.equal(turns, 2);
 });
+
+test("generic Live adapter times out so the caller can fall back", async () => {
+  const socket = new FakeWebSocket();
+  socket.onSend = () => {};
+  const result = await runGeminiLiveCoach({
+    apiKey: "test-key",
+    model: "gemini-3.8-live",
+    prompt: "ทดสอบ timeout",
+    systemPrompt: "ตอบภาษาไทย",
+    timeoutMs: 10,
+    webSocketFactory: factory(socket),
+  });
+  assert.equal(result.ok, false);
+  if (!result.ok) {
+    assert.equal(result.status, 504);
+    assert.equal(result.code, "live_timeout");
+  }
+});
