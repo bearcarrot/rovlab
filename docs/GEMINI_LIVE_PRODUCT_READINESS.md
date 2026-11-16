@@ -22,7 +22,7 @@ The Live response is a structured Function Call. The server formats it into Mark
 - At most one corrective turn if the model completes without the required Function Call, plus one corrective turn if the structured result fails quality validation (maximum three model turns).
 - Only the structured game Draft context is sent; do not add account identifiers, email addresses, or private profile fields to the Live prompt.
 - API key is passed to Google's WebSocket endpoint in its authentication query parameter and is never logged.
-- Logs record model, connection status, elapsed time, token usage metadata, and fallback reason; they do not log the prompt or model response.
+- Logs record model, connection status, elapsed time, token usage metadata, function-call count, correction attempts, and fallback reason; they do not log the prompt or model response.
 - Successful Live results are cached using the existing per-isolate response cache and the updated cache schema.
 - The Live feature flag is server-only and defaults to disabled.
 
