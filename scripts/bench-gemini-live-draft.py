@@ -71,6 +71,7 @@ async def main():
     usage=None
     interaction_status=[]
     turn_complete=False
+    no_call_turns=0
     async with client.aio.live.connect(model=model,config=config) as session:
         await session.send_client_content(turns={"role":"user","parts":[{"text":prompt}]},turn_complete=True)
         async with asyncio.timeout(150):
@@ -100,13 +101,22 @@ async def main():
                         turn_complete=True
                         if function_args is not None:
                             break
+                        no_call_turns += 1
+                        if no_call_turns == 1:
+                            await session.send_client_content(
+                                turns={"role":"user","parts":[{"text":"คุณยังไม่ได้ส่งผลผ่าน submit_draft_analysis กรุณาตรวจคำตอบตาม schema และเรียก function นี้เพียงครั้งเดียว ห้ามตอบเป็นข้อความหรือเสียง"}]},
+                                turn_complete=True
+                            )
+                            turn_complete=False
+                        else:
+                            break
     elapsed=round((time.perf_counter()-started)*1000)
     missing=REQUIRED if not isinstance(function_args,dict) else [k for k in REQUIRED if k not in function_args]
     quality_errors=validate_response(function_args,case["context"])
     valid=isinstance(function_args,dict) and not missing and not quality_errors
     error=None if valid else ("turn_completed_without_function_call" if function_args is None and turn_complete else "quality_validation_failed" if quality_errors else "function_call_missing_required_fields")
     result={"ok":valid,"model":model,"api":"Gemini Live API (WebSocket)","elapsedMs":elapsed,
-      "functionCallReceived":function_args is not None,"turnComplete":turn_complete,
+      "functionCallReceived":function_args is not None,"functionCallAttempts":no_call_turns+ (1 if function_args is not None else 0),"turnComplete":turn_complete,
       "interactionStatus":interaction_status,"missingFields":missing,"qualityErrors":quality_errors,
       "usage":usage,"transcript":"".join(transcript),"response":function_args,"error":error}
     Path(args.output).write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf-8")
