@@ -1,7 +1,7 @@
 {
-  "prompt": "ประเมินดราฟต์ทั้งสองทีมโดยยึดข้อมูลใน context เท่านั้น แยกข้อเท็จจริงออกจากข้อสันนิษฐาน หากไม่มีข้อมูลสกิลที่ตรวจสอบแล้ว ห้ามเดากลไกหรือจัดอันดับตัวเลือก ให้ระบุ data_gaps อย่างชัดเจน และเรียก submit_draft_analysis เพื่อส่งผลลัพธ์ตาม schema",
+  "prompt": "วิเคราะห์ดราฟต์ทั้งสองทีมอย่างละเอียด โดยใช้เฉพาะข้อมูลที่ให้มา แยกข้อเท็จจริงจากข้ออนุมาน ตรวจ matchup ระหว่าง Omen กับ Riktor, synergy ของทีม, จุดแข็ง/ความเสี่ยง, แผน early/mid/late และ win conditions ห้ามเติมกลไกที่ไม่มีใน skill pack หากข้อมูลไม่พอให้ระบุ data_gaps และลด confidence ให้เหมาะสม ส่งผลผ่าน submit_draft_analysis",
   "context": {
-    "patch": "ใส่หมายเลขแพตช์ที่กำลังทดสอบ",
+    "patch": "RoV LAB Patch 10.30",
     "our_team": [
       { "role": "Dark Slayer Lane", "hero": "Omen" },
       { "role": "Jungle", "hero": "Zephys" },
@@ -16,7 +16,29 @@
       { "role": "Abyssal Dragon Lane", "hero": "Tel'Annas" },
       { "role": "Roam", "hero": null }
     ],
-    "heroes": [],
-    "note": "Smoke test only: no verified skill packs are supplied. A cautious insufficient-data response is expected."
+    "heroes": [
+      {
+        "hero": "Riktor",
+        "source": "User-supplied verified RoV LAB Patch 10.30 skill pack",
+        "skills": [
+          { "name": "Battle Instinct (Passive)", "verified_effect": "Terrain changes the passive: bush restores lost HP; river increases movement speed; normal ground increases armor." },
+          { "name": "Jungle Strike (S1)", "verified_effect": "Dashes and deals physical damage. The next attack deals magic damage; hitting refreshes the cooldown. Bush terrain launches the target; river terrain increases dash range." },
+          { "name": "Retaliate (S2)", "verified_effect": "Raises sword and is described in the supplied pack as 'invulnerable'; deals AoE damage when ending. Normal ground restores lost HP; bush grants bonus damage; river knocks back." },
+          { "name": "Mark of the Hunter (Ultimate)", "verified_effect": "Deals true damage and slows. After 5 hits, applies bonus true damage and silence." }
+        ],
+        "unknowns": ["Exact numeric damage, cooldowns, durations, and detailed targeting rules were not supplied."]
+      },
+      {
+        "hero": "Omen",
+        "source": "User-supplied verified RoV LAB Patch 10.30 skill pack",
+        "skills": [
+          { "name": "Thirst (Passive)", "verified_effect": "Basic attacks build Thirst stacks. At full stacks, Omen gains movement and attack speed; subsequent basic attacks deal true damage and reduce S1/S2 cooldowns. The supplied pack also notes a possible second weaker attack." },
+          { "name": "Death's Beckon (S1)", "verified_effect": "Whip pulls an enemy hero, deals physical damage, and slows." },
+          { "name": "Untouchable (S2)", "verified_effect": "Grants damage reduction and movement speed, and reflects basic-attack damage. Exact attacker-count scaling details were not supplied." }
+        ],
+        "unknowns": ["Omen ultimate details were not included in the supplied skill pack.", "Exact numeric values, stack thresholds/timing, cooldowns, durations, and precise reflection scaling were not supplied."]
+      }
+    ],
+    "note": "Only Omen and Riktor have supplied skill details. No verified skill packs are provided for Zephys, Liliana, Hayate, Kriknak, Krixi, or Tel'Annas. Both Roam slots are unselected. Do not infer unprovided mechanics."
   }
 }
