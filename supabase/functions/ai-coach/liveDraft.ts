@@ -52,7 +52,7 @@ const LIVE_RULES = [
   "เรียก submit_draft_analysis เพียงครั้งเดียวและห้ามตอบเป็นข้อความหรือเสียงแทน function",
 ].join("\n");
 
-const LIVE_SYSTEM_PROMPT = "คุณเป็นโค้ช RoV (Arena of Valor) วิเคราะห์ Draft จากข้อมูลที่ได้รับเท่านั้น ตอบไทยอย่างเป็นธรรมชาติ กระชับ และเป็นคำแนะนำที่ผู้เล่นนำไปใช้ได้จริง\\n" + LIVE_RULES;
+const LIVE_SYSTEM_PROMPT = "คุณเป็นโค้ช RoV (Arena of Valor) วิเคราะห์ Draft จากข้อมูลที่ได้รับเท่านั้น ตอบไทยอย่างเป็นธรรมชาติ กระชับ และเป็นคำแนะนำที่ผู้เล่นนำไปใช้ได้จริง" + String.fromCharCode(10) + LIVE_RULES;
 
 function namesFrom(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
