@@ -56,6 +56,11 @@ const answers = new ResponseCache<Answer>(CACHE_TTL_MS);
 const FLASH_COOLDOWN_MS = 60_000;
 let flashBlockedUntil = 0;
 
+// Gemini Live Free Tier can return quota errors; cool down this isolate to avoid repeated failed WebSocket handshakes.
+const LIVE_QUOTA_COOLDOWN_MS = 60 * 60 * 1000;
+const LIVE_ERROR_COOLDOWN_MS = 2 * 60 * 1000;
+let liveBlockedUntil = 0;
+
 // ตั้ง secret GEMINI_THINKING_LEVEL_LITE / GEMINI_THINKING_LEVEL_FLASH (เช่น "low") เพื่อเปิด thinkingConfig; ไม่ตั้ง = ไม่ส่ง (พฤติกรรมเดิม)
 const thinkingFor = (t: Tier) => {
   const lvl = Deno.env.get(t === "lite" ? "GEMINI_THINKING_LEVEL_LITE" : "GEMINI_THINKING_LEVEL_FLASH")?.trim();
@@ -308,7 +313,10 @@ Deno.serve(withCors(async (req) => {
       const hasBuild = Array.isArray(context?.build?.items);
       const namesP = Promise.all([loadHeroNames(sb), hasBuild ? loadItemNames(sb) : Promise.resolve<string[]>([])]);
       let r: GeminiResult;
-      if (useLiveDraft) {
+      if (useLiveDraft && Date.now() < liveBlockedUntil) {
+        log.liveFallback = "provider_cooldown";
+        r = await run(text);
+      } else if (useLiveDraft) {
         const live = await runGeminiLiveDraft({
           apiKey: key!,
           model: liveModel,
@@ -327,6 +335,7 @@ Deno.serve(withCors(async (req) => {
           r = { ok: true, out: live.text, used: liveModel, usedTier: "live" };
         } else {
           log.liveFallback = live.code;
+          liveBlockedUntil = Date.now() + (live.status === 429 ? LIVE_QUOTA_COOLDOWN_MS : LIVE_ERROR_COOLDOWN_MS);
           r = await run(text);
         }
       } else {
