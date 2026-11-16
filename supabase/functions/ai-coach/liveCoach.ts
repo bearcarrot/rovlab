@@ -79,7 +79,7 @@ export async function runGeminiLiveCoach(options: {
         send({
           setup: {
             model: "models/" + options.model,
-            generationConfig: { responseModalities: ["TEXT"], temperature: 0.3, maxOutputTokens: 2048 },
+            generationConfig: { responseModalities: ["AUDIO"], temperature: 0.3, maxOutputTokens: 2048 },
             systemInstruction: {
               parts: [{
                 text: [
