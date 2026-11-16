@@ -113,7 +113,7 @@ export function validateLiveDraftArgs(args: unknown, context: DraftObject): stri
   const thaiCount = (joined.match(/[\u0E00-\u0E7F]/g) ?? []).length;
   const latinCount = (joined.match(/[A-Za-z]/g) ?? []).length;
   if (thaiCount < 12 || thaiCount / Math.max(1, thaiCount + latinCount) < 0.18) errors.push("not_thai_dominant");
-  if (/(สูง|มาก|นาน|ต่อเนื่อง|รุนแรง|หนัก|แรง)/.test(joined)) errors.push("unsupported_intensity_claim");
+  if (/(สูง|มาก|นาน|ต่อเนื่อง|รุนแรง|หนัก)/.test(joined)) errors.push("unsupported_intensity_claim");
 
   const ours = teamNames(context, "mine");
   const enemies = teamNames(context, "enemy");
@@ -122,7 +122,8 @@ export function validateLiveDraftArgs(args: unknown, context: DraftObject): stri
   if (strengths.some((line) => enemies.some((name) => containsName(line, name)))) errors.push("enemy_hero_in_our_strengths");
   if (combos.some((line) => enemies.some((name) => containsName(line, name)))) errors.push("enemy_hero_in_our_combos");
   if (combos.some((line) => ours.filter((name) => containsName(line, name)).length < 2)) errors.push("combo_missing_two_our_heroes");
-  if (ours.length && !ours.some((name) => containsName(joined, name))) errors.push("no_our_hero_grounding");
+  const ownPlanText = strengths.join(" ") + " " + (plan && typeof plan === "object" ? ["early", "mid", "late"].map((key) => String((plan as DraftObject)[key] ?? "")).join(" ") : "");
+  if (ours.length && !ours.some((name) => containsName(ownPlanText, name))) errors.push("no_our_hero_grounding");
 
   const heroes = Array.isArray(context.heroes) ? context.heroes : [];
   const jungleFarm = /(?:ฟาร์ม|เคลียร์)\s*(?:ป่า|Jungle)|Jungle\s*(?:farm|clear)/i;
