@@ -37,6 +37,7 @@ export function CoachFab() {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [busy, setBusy] = useState(false);
+  const [question, setQuestion] = useState("");
   const reqId = useRef(0);
   const msgId = useRef(0);
   const endRef = useRef<HTMLDivElement>(null);
@@ -46,6 +47,7 @@ export function CoachFab() {
   useEffect(() => {
     reqId.current++;
     setMessages([]);
+    setQuestion("");
     setBusy(false);
   }, [resetKey]);
 
@@ -61,6 +63,43 @@ export function CoachFab() {
   function push(role: Msg["role"], text: string, q?: QuickChat) {
     const id = ++msgId.current;
     setMessages((m) => [...m, { id, role, text, q }]);
+  }
+
+  function contextForFreeform(value: string) {
+    const normalized = value.toLowerCase();
+    const preferred = /บิลด์|ไอเทม|รูน|พลังแฝง|build|item/.test(normalized)
+      ? chats.find((q) => q.id.startsWith("build-"))
+      : /ดราฟต์|แบน|เลือกฮีโร่|ทีมเรา|ทีมศัตรู|draft|pick|ban/.test(normalized)
+        ? chats.find((q) => q.id === "draft-eval")
+        : undefined;
+    return preferred?.context ?? chats.find((q) => q.context !== undefined)?.context;
+  }
+
+  async function askFreeform() {
+    const value = question.trim();
+    if (busy || !value) return;
+    const id = ++reqId.current;
+    const pageContext = contextForFreeform(value);
+    const recent = messages
+      .filter((message) => message.role === "user" || message.role === "coach")
+      .slice(-4)
+      .map((message) => ({ role: message.role, text: message.text.slice(0, 500) }));
+    // เก็บเฉพาะ 4 ข้อความล่าสุด และงด history เมื่อ page context มีขนาดใหญ่ เพื่อไม่ตัดข้อมูลสำคัญ
+    const context = JSON.stringify(pageContext ?? {}).length > 5600
+      ? pageContext
+      : { page: pageContext ?? null, conversation: recent };
+    const feedback: QuickChat = { id: "coach-chat", label: value, prompt: value, context };
+    setQuestion("");
+    push("user", value);
+    setBusy(true);
+    try {
+      const text = await askCoach(value, context, "coach-chat");
+      if (id === reqId.current) push("coach", text || "ยังไม่ได้คำตอบ ลองถามใหม่อีกครั้ง", text ? feedback : undefined);
+    } catch (e) {
+      if (id === reqId.current) push("error", e instanceof Error ? e.message : "ถาม Coach AI ไม่สำเร็จ");
+    } finally {
+      if (id === reqId.current) setBusy(false);
+    }
   }
 
   async function ask(q: QuickChat) {
@@ -108,7 +147,7 @@ export function CoachFab() {
             <Mascot className="h-9 w-9" />
             <div className="min-w-0 flex-1">
               <Dialog.Title className="font-display text-base font-semibold">Coach AI</Dialog.Title>
-              <Dialog.Description className="text-xs text-text-faint">เลือกคำถามด้านล่างเพื่อถาม Coach AI</Dialog.Description>
+              <Dialog.Description className="text-xs text-text-faint">พิมพ์ถามเองหรือเลือกคำถามแนะนำ</Dialog.Description>
             </div>
             <Dialog.Close
               aria-label="ปิด"
@@ -165,9 +204,22 @@ export function CoachFab() {
             <div ref={endRef} />
           </div>
 
-          <div className="border-t border-border px-4 py-3">
+          <div className="border-t border-border px-4 py-3 space-y-3">
             {loading ? null : user ? (
               <>
+                <form onSubmit={(event) => { event.preventDefault(); void askFreeform(); }} className="flex items-end gap-2">
+                  <textarea
+                    value={question}
+                    onChange={(event) => setQuestion(event.target.value)}
+                    maxLength={2000}
+                    rows={2}
+                    aria-label="พิมพ์คำถามถึง Coach AI"
+                    placeholder="พิมพ์คำถามเกี่ยวกับ RoV..."
+                    className="min-h-11 max-h-24 min-w-0 flex-1 resize-y rounded-xl border border-border bg-bg-raised px-3 py-2 text-sm text-text placeholder:text-text-faint focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+                    disabled={busy}
+                  />
+                  <button type="submit" disabled={busy || !question.trim()} className="h-11 shrink-0 rounded-xl bg-accent px-3 text-sm font-semibold text-accent-fg disabled:cursor-not-allowed disabled:opacity-50">ส่ง</button>
+                </form>
                 <div className="flex flex-wrap gap-2">
                   {chats.map((q) => (
                     <button

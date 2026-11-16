@@ -16,6 +16,7 @@ import { ComboCard } from "@/features/combo/ComboCard";
 import { ComboEditor } from "@/features/combo/ComboEditor";
 import { ConfirmHost, confirmDialog } from "@/features/community/confirm";
 import { heroMatchesQuery } from "@/lib/heroSearch";
+import { useCoachQuickChats } from "@/features/coach/CoachChatContext";
 
 type Tab = "recommended" | "mine" | "community";
 type CommunitySort = "latest" | "popular" | "liked";
@@ -124,6 +125,29 @@ export function Combos() {
   }
 
   const guestOnMine = tab === "mine" && !authLoading && !user;
+
+  // ใช้รายการ Combo ที่โหลดและกรองอยู่แล้ว ไม่เพิ่ม Supabase query เพื่อสร้าง context ให้ Coach
+  useCoachQuickChats(
+    q.status === "success" && heroesQ.status === "success"
+      ? [{
+          id: "combo-analysis",
+          label: "วิเคราะห์ Combo",
+          prompt: "ช่วยวิเคราะห์ Combo ที่แสดงอยู่ ว่าฮีโร่แต่ละตัวเสริมกันอย่างไร จุดแข็ง จุดเสี่ยง และควรประสานจังหวะกันแบบไหน ใช้เฉพาะข้อมูลที่ให้มา ห้ามแต่งชื่อสกิลหรือกลไกที่ไม่มีข้อมูล",
+          context: {
+            category: "combo",
+            combos: shown.slice(0, 8).map((c) => ({
+              name: c.name,
+              note: c.note,
+              heroes: c.heroIds.map((id) => {
+                const h = heroById.get(id);
+                return h ? { name: h.nameTh, role: h.role, lane: h.lane ?? null, lanes: h.lanes ?? [] } : null;
+              }).filter(Boolean),
+            })),
+          },
+        }]
+      : [],
+    `combo:${tab}:${query}`
+  );
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">

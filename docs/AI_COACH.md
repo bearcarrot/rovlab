@@ -1,6 +1,6 @@
 # RoV LAB — Coach Ai
 
-> Last reviewed: 2026-10-02
+> Last reviewed: 2026-11-16
 
 ## Purpose
 
@@ -17,8 +17,10 @@ The project documentation has reported Coach Ai integration with:
 - Matchup
 - Draft Assistant
 - Item Build
+- Combo
+- Verified Game Data detail
 
-Home insights are intentionally separate while the Home insight dataset remains mock/placeholder data.
+Home insights are intentionally separate while the Home insight dataset remains mock/placeholder data. The Coach FAB also supports open-ended typed questions on pages that register a contextual Coach action; recent conversation history is bounded to four messages.
 
 Operational details should be verified against the deployed Edge Function before being treated as current.
 
@@ -63,6 +65,18 @@ VITE_GEMINI_API_KEY
 ```
 
 The intended architecture is to keep provider credentials in Supabase Edge Function secrets and call the model from the server-side function.
+
+## Provider routing
+
+The Universal Coach implementation is being introduced in stacked PR #468 on top of Draft Live PR #467.
+
+- Gemini 3.8 Live is the primary provider for all Coach actions when the Universal Coach code is deployed.
+- Draft keeps its dedicated structured Function Call; other actions use a generic answer Function Call.
+- The existing server-side model router remains the fallback for Live quota, transport, timeout, missing Function Call, Thai-language, and answer-validation failures.
+- The server-only override `GEMINI_LIVE_COACH_ENABLED=false` disables Live and returns all actions to the existing router. The default is enabled.
+- `GEMINI_LIVE_COACH_MODEL` overrides the model; default is `gemini-3.8-live`.
+- `GEMINI_API_KEY` remains server-side. No client key, new table, migration, Realtime channel, or extra Combo/Game Data query is required.
+- Live admission control is conservative but per Edge Function isolate; it is not a globally shared TPM counter. Gemini's project-level TPM remains authoritative and provider quota errors must always fall back.
 
 ## Edge Function
 

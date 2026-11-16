@@ -286,3 +286,21 @@ test("rejects incomplete schema", () => {
   delete args.data_gaps;
   assert.ok(validateLiveDraftArgs(args, context)[0].startsWith("missing_fields:"));
 });
+
+test("Draft Live adapter times out so the caller can fall back", async () => {
+  const socket = new FakeWebSocket();
+  socket.onSend = () => {};
+  const result = await runGeminiLiveDraft({
+    apiKey: "test-key",
+    model: "gemini-3.8-live",
+    prompt: "ทดสอบ timeout",
+    context,
+    timeoutMs: 10,
+    webSocketFactory: fakeFactory(socket),
+  });
+  assert.equal(result.ok, false);
+  if (!result.ok) {
+    assert.equal(result.status, 504);
+    assert.equal(result.code, "live_timeout");
+  }
+});

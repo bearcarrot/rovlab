@@ -96,7 +96,7 @@ jobs:
           deno-version: v2.x
 
       - name: Check production Live adapter types
-        run: deno check scripts/bench-gemini-live-edge.ts supabase/functions/ai-coach/liveDraft.ts
+        run: deno check scripts/bench-gemini-live-edge.ts scripts/bench-gemini-live-coach-edge.ts supabase/functions/ai-coach/liveDraft.ts supabase/functions/ai-coach/liveCoach.ts supabase/functions/ai-coach/liveAdmission.ts supabase/functions/ai-coach/liveWebSocket.ts
 
       - name: Run production Live adapter smoke
         if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'run-live-benchmark') || (github.event_name == 'issue_comment' && github.event.issue.pull_request && github.event.comment.user.login == 'bearcarrot' && github.event.comment.body == '/run-live-benchmark') }}
@@ -105,6 +105,14 @@ jobs:
           GEMINI_BENCH_MODEL: gemini-3.8-live
         run: |
           deno run --allow-env=GEMINI_API_KEY,GEMINI_BENCH_MODEL --allow-net=generativelanguage.googleapis.com --allow-read=/tmp/case-base.json --allow-write=gemini-live-edge-adapter-result.json scripts/bench-gemini-live-edge.ts /tmp/case-base.json
+
+      - name: Run generic Coach Live adapter smoke
+        if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'run-live-benchmark') || (github.event_name == 'issue_comment' && github.event.issue.pull_request && github.event.comment.user.login == 'bearcarrot' && github.event.comment.body == '/run-live-benchmark') }}
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_BENCH_MODEL: gemini-3.8-live
+        run: |
+          deno run --allow-env=GEMINI_API_KEY,GEMINI_BENCH_MODEL --allow-net=generativelanguage.googleapis.com --allow-write=gemini-live-coach-adapter-result.json scripts/bench-gemini-live-coach-edge.ts
 
       - name: Run repeated and adversarial Live benchmarks
         if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'run-live-benchmark') || (github.event_name == 'issue_comment' && github.event.issue.pull_request && github.event.comment.user.login == 'bearcarrot' && github.event.comment.body == '/run-live-benchmark') }}
@@ -139,5 +147,6 @@ jobs:
             benchmark-sparse.json
             benchmark-suite-summary.json
             gemini-live-edge-adapter-result.json
+            gemini-live-coach-adapter-result.json
           if-no-files-found: warn
           retention-days: 14

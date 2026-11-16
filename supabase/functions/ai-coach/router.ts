@@ -23,6 +23,9 @@ const LITE_ACTIONS = new Set([
   "build-why", // HeroDetail: explain the given build
   "how-to-face", // CounterPick: one enemy + its counters
   "matchup-plan", // Matchup: 1v1
+  "combo-analysis", // Combo page: supplied team combinations
+  "game-data-help", // Game Data detail: one verified catalog entry
+  "coach-chat", // open-ended Coach AI conversation
 ]);
 
 // Complex Quick Chats: Flash only if `qualifies(context)` holds, otherwise Lite.
