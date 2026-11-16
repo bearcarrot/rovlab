@@ -53,13 +53,7 @@ async def main():
       "response_modalities":["AUDIO"],
       "output_audio_transcription":{},
       "system_instruction":SYSTEM,
-      "tools":[{"function_declarations":[DECLARATION]}],
-      "tool_config":{
-        "function_calling_config":{
-          "mode":"ANY",
-          "allowed_function_names":[FUNCTION_NAME]
-        }
-      }
+      "tools":[{"function_declarations":[DECLARATION]}]
     }
     prompt=case["prompt"]+"\n\nข้อมูลดราฟต์ (JSON):\n"+json.dumps(case["context"],ensure_ascii=False)
     started=time.perf_counter()
