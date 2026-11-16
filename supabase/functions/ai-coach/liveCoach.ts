@@ -37,7 +37,7 @@ export async function runGeminiLiveCoach(options: {
   webSocketFactory?: (url: string) => WebSocket;
 }): Promise<LiveCoachResult> {
   const started = Date.now();
-  const timeoutMs = options.timeoutMs ?? 30_000;
+  const timeoutMs = options.timeoutMs ?? 20_000;
   const url = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=" + encodeURIComponent(options.apiKey);
   let socket: WebSocket | null = null;
 
