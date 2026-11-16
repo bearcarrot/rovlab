@@ -168,7 +168,8 @@ export function CoachFab() {
             </Dialog.Close>
           </div>
 
-          <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3" aria-live="polite">
+          <div className="flex min-h-0 flex-1 flex-col">
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3" aria-live="polite">
             {messages.length === 0 && !busy && (
               <p className="py-6 text-center text-sm text-text-faint">เลือกคำถามด้านล่างได้เลย</p>
             )}
@@ -212,7 +213,25 @@ export function CoachFab() {
                 </div>
               </div>
             )}
-            <div ref={endRef} />
+              <div ref={endRef} />
+            </div>
+            {loading ? null : user ? (
+              <div className="border-t border-border px-4 py-2">
+                <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="คำถามแนะนำ">
+                  {chats.map((q) => (
+                    <button
+                      key={q.id}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void ask(q)}
+                      className="shrink-0 whitespace-nowrap rounded-full border border-border bg-bg-raised px-3 py-1.5 text-sm text-text hover:border-accent/50 disabled:cursor-wait disabled:opacity-50"
+                    >
+                      {q.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           </div>
 
           <div className="border-t border-border px-4 py-3 space-y-2">
@@ -242,19 +261,6 @@ export function CoachFab() {
                     <Send className="h-4 w-4" />
                   </button>
                 </form>
-                <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                  {chats.map((q) => (
-                    <button
-                      key={q.id}
-                      type="button"
-                      disabled={busy}
-                      onClick={() => void ask(q)}
-                      className="shrink-0 whitespace-nowrap rounded-full border border-border bg-bg-raised px-3 py-1.5 text-sm text-text hover:border-accent/50 disabled:cursor-wait disabled:opacity-50"
-                    >
-                      {q.label}
-                    </button>
-                  ))}
-                </div>
               </>
             ) : (
               <p className="text-sm text-text-muted">
