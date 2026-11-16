@@ -24,7 +24,7 @@ The function call is the machine-readable result; the transcript is diagnostic o
 
 ## Test case
 
-The smoke test uses `tests/fixtures/gemini-draft-benchmark.json`. It intentionally contains no verified skill packs, so a cautious response with explicit data gaps is expected. For meaningful strategy evaluation, supply complete, patch-matched verified skill packs.
+The default fixture `tests/fixtures/gemini-draft-benchmark.json` uses the latest draft context and the user-supplied RoV LAB Patch 10.30 skill pack for Riktor and Omen. Other heroes intentionally have no verified skill data, and both Roam slots are blank. The model must limit its claims and identify those gaps. Add complete, patch-matched skill packs before drawing conclusions about the full team matchup.
 
 ## Safety and cost
 
