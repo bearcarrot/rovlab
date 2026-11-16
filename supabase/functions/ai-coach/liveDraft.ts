@@ -41,7 +41,8 @@ const LIVE_RULES = [
   "counterplay ต้องอธิบายวิธีที่ฝ่ายเรารับมือความสามารถของศัตรู ห้ามเขียนแผนของศัตรูแทน",
   "ห้ามแต่งสกิล สถิติ คูลดาวน์ ระยะเวลา หรือเงื่อนไขที่ไม่มีใน context",
   "ห้ามอ้างระดับความแรงหรือความต่อเนื่อง เช่น สูง/มาก/นาน/ต่อเนื่อง หากข้อมูลไม่รองรับอย่างชัดเจน",
-  "หากข้อมูลไม่พอ ให้ระบุ data_gaps และลด confidence ห้ามบังคับเลือกทีมที่ได้เปรียบ",
+  "หาก advantage เป็น insufficient_data ต้องกำหนด confidence เป็น low และระบุ data_gaps ห้ามบังคับเลือกทีมที่ได้เปรียบ",
+  "ห้ามใช้คำบอกระดับความแรงหรือความมาก เช่น สูง มาก นาน ต่อเนื่อง รุนแรง หนัก แรง เว้นแต่ context มีข้อมูลยืนยัน",
   "เรียก submit_draft_analysis เพียงครั้งเดียวและห้ามตอบเป็นข้อความหรือเสียงแทน function",
 ].join("\n");
 
@@ -89,6 +90,7 @@ export function validateLiveDraftArgs(args: unknown, context: DraftObject): stri
   const errors: string[] = [];
   if (!ADVANTAGES.has(String(value.advantage))) errors.push("invalid_advantage_enum");
   if (!CONFIDENCES.has(String(value.confidence))) errors.push("invalid_confidence_enum");
+  if (value.advantage === "insufficient_data" && value.confidence !== "low") errors.push("insufficient_data_requires_low_confidence");
 
   const prose: string[] = [];
   for (const key of ["verdict_reason", "strengths", "risks", "combos", "counterplay", "data_gaps"]) {
@@ -111,6 +113,7 @@ export function validateLiveDraftArgs(args: unknown, context: DraftObject): stri
   const thaiCount = (joined.match(/[\u0E00-\u0E7F]/g) ?? []).length;
   const latinCount = (joined.match(/[A-Za-z]/g) ?? []).length;
   if (thaiCount < 12 || thaiCount / Math.max(1, thaiCount + latinCount) < 0.18) errors.push("not_thai_dominant");
+  if (/(สูง|มาก|นาน|ต่อเนื่อง|รุนแรง|หนัก|แรง)/.test(joined)) errors.push("unsupported_intensity_claim");
 
   const ours = teamNames(context, "mine");
   const enemies = teamNames(context, "enemy");
@@ -118,7 +121,22 @@ export function validateLiveDraftArgs(args: unknown, context: DraftObject): stri
   const combos = Array.isArray(value.combos) ? value.combos as string[] : [];
   if (strengths.some((line) => enemies.some((name) => containsName(line, name)))) errors.push("enemy_hero_in_our_strengths");
   if (combos.some((line) => enemies.some((name) => containsName(line, name)))) errors.push("enemy_hero_in_our_combos");
+  if (combos.some((line) => ours.filter((name) => containsName(line, name)).length < 2)) errors.push("combo_missing_two_our_heroes");
   if (ours.length && !ours.some((name) => containsName(joined, name))) errors.push("no_our_hero_grounding");
+
+  const heroes = Array.isArray(context.heroes) ? context.heroes : [];
+  const jungleFarm = /(?:ฟาร์ม|เคลียร์)\s*(?:ป่า|Jungle)|Jungle\s*(?:farm|clear)/i;
+  for (const item of heroes) {
+    if (!item || typeof item !== "object") continue;
+    const hero = item as DraftObject;
+    const name = String(hero.name ?? hero.hero ?? "");
+    const lanes = Array.isArray(hero.lanes) ? hero.lanes.map(String) : [];
+    if (typeof hero.lane === "string") lanes.push(hero.lane);
+    if (name && lanes.length && !lanes.includes("jungle") && containsName(joined, name) && jungleFarm.test(joined)) {
+      const lines = prose.filter((line) => containsName(line, name) && jungleFarm.test(line));
+      if (lines.length) errors.push("non_jungler_assigned_jungle_farm");
+    }
+  }
   if (combos.some((line) => ours.filter((name) => containsName(line, name)).length < 2)) errors.push("combo_missing_two_our_heroes");
   return [...new Set(errors)];
 }
