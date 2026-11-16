@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { acquireLiveAdmission, estimateLiveTokens, liveAdmissionSnapshot } from "../../supabase/functions/ai-coach/liveAdmission.ts";
 
 test("estimates token usage conservatively", () => {
-  assert.equal(estimateLiveTokens("a".repeat(600)), 300);
+  assert.equal(estimateLiveTokens("a".repeat(600)), 2_348);
   assert.ok(estimateLiveTokens("ไทยภาษาไทย") >= 256);
 });
 
