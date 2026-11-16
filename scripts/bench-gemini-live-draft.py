@@ -4,6 +4,7 @@ import argparse, asyncio, json, os, sys, time
 from pathlib import Path
 from google import genai
 from google.genai import types
+from gemini_live_quality import validate_response
 
 MODEL = "gemini-3.8-live"
 FUNCTION_NAME = "submit_draft_analysis"
@@ -28,7 +29,7 @@ DECLARATION = {
   "description":"ส่งผลวิเคราะห์ Draft ตาม schema ที่กำหนด โดยอ้างอิงเฉพาะข้อมูลในบริบท ห้ามสร้างข้อมูลสกิลหรือสถิติ",
   "parameters":SCHEMA
 }
-SYSTEM = """คุณเป็นโค้ช RoV (Arena of Valor) วิเคราะห์ดราฟต์เป็นภาษาไทย
+SYSTEM = """คุณเป็นโค้ช RoV (Arena of Valor) วิเคราะห์ดราฟต์เป็นภาษาไทยเท่านั้น\nRESPOND IN THAI ONLY. ทุกข้อความในทุก field ที่เป็นคำอธิบายต้องเป็นภาษาไทย อนุญาตเฉพาะชื่อฮีโร่ ชื่อสกิล และศัพท์เกมภาษาอังกฤษตามต้นฉบับ ห้ามเขียนประโยคภาษาอังกฤษทั้งประโยค
 ยึดข้อมูลใน context เท่านั้น ห้ามแต่งสกิล กลไก สถิติ หรือ matchup ที่ไม่มีข้อมูล
 แยกข้อเท็จจริงจากการประเมินเชิงกลยุทธ์ หากข้อมูลไม่พอให้ระบุใน data_gaps และเลือก insufficient_data ได้
 ห้ามบังคับเลือกทีมที่ได้เปรียบเมื่อหลักฐานไม่พอ และห้ามฟันธงผลแพ้ชนะ
@@ -101,11 +102,12 @@ async def main():
                             break
     elapsed=round((time.perf_counter()-started)*1000)
     missing=REQUIRED if not isinstance(function_args,dict) else [k for k in REQUIRED if k not in function_args]
-    valid=isinstance(function_args,dict) and not missing
-    error=None if valid else ("turn_completed_without_function_call" if function_args is None and turn_complete else "function_call_missing_required_fields")
+    quality_errors=validate_response(function_args,case["context"])
+    valid=isinstance(function_args,dict) and not missing and not quality_errors
+    error=None if valid else ("turn_completed_without_function_call" if function_args is None and turn_complete else "quality_validation_failed" if quality_errors else "function_call_missing_required_fields")
     result={"ok":valid,"model":model,"api":"Gemini Live API (WebSocket)","elapsedMs":elapsed,
       "functionCallReceived":function_args is not None,"turnComplete":turn_complete,
-      "interactionStatus":interaction_status,"missingFields":missing,
+      "interactionStatus":interaction_status,"missingFields":missing,"qualityErrors":quality_errors,
       "usage":usage,"transcript":"".join(transcript),"response":function_args,"error":error}
     Path(args.output).write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps(result,ensure_ascii=False,indent=2))
