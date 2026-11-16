@@ -240,6 +240,12 @@ test("requires low confidence when advantage is insufficient_data", () => {
   assert.ok(validateLiveDraftArgs(args, context).includes("insufficient_data_requires_low_confidence"));
 });
 
+test("requires data gaps when the verdict is insufficient_data", () => {
+  const args = validArgs();
+  args.data_gaps = [];
+  assert.ok(validateLiveDraftArgs(args, context).includes("insufficient_data_requires_data_gaps"));
+});
+
 test("rejects unsupported intensity claims", () => {
   const args = validArgs();
   args.strengths = ["Omen มีความคล่องตัวสูงจากสกิลของเขา"];
