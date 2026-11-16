@@ -34,6 +34,10 @@ Google's published pricing page states that Free Tier prompts and responses may 
 
 Gemini Live is a stateful audio-native WebSocket API and Google documents the Live API as Preview. This Draft integration uses text input and a Function Call, but the native audio response modality is still required by the Live model; the audio itself is discarded. Model IDs, quotas, and behavior may change while Preview. Validate actual token usage and latency before choosing it as the default for all users.
 
+## Benchmark trigger
+
+Routine PR updates run deterministic tests only. After the provider quota resets, the repository owner can comment `/run-live-benchmark` on PR #467 to run the four Live API cases against the PR head. The workflow checks the comment author before exposing the Gemini API secret.
+
 ## Preview acceptance checklist
 
 1. Run CI, Security, deterministic validator tests, and the four-case Live benchmark.
