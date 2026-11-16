@@ -141,7 +141,23 @@ async def main():
     if not valid: raise SystemExit(2)
 
 if __name__=="__main__":
-    try: asyncio.run(main())
+    try:
+        asyncio.run(main())
     except Exception as exc:
-        print(json.dumps({"ok":False,"model":os.getenv("GEMINI_BENCH_MODEL",MODEL),"error":f"{type(exc).__name__}: {exc}"},ensure_ascii=False),file=sys.stderr)
-        raise
+        message=str(exc).lower()
+        quota=("quota" in message or "resource exhausted" in message or getattr(exc,"code",None)==1011)
+        output=Path("gemini-live-benchmark-result.json")
+        if "--output" in sys.argv:
+            try: output=Path(sys.argv[sys.argv.index("--output")+1])
+            except IndexError: pass
+        result={
+            "ok":False,
+            "model":os.getenv("GEMINI_BENCH_MODEL",MODEL),
+            "api":"Gemini Live API (WebSocket)",
+            "error":"provider_quota" if quota else type(exc).__name__,
+            "status":429 if quota else None,
+            "errorType":type(exc).__name__,
+        }
+        output.write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf-8")
+        print(json.dumps(result,ensure_ascii=False),file=sys.stderr)
+        raise SystemExit(2)
