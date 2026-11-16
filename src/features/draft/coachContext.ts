@@ -53,8 +53,8 @@ function heroBlock(skills: AbilitiesByHero, hero: HeroSummary, n: number) {
   return {
     name: hero.nameTh,
     role: hero.role,
-    lane: hero.lane,
-    lanes: hero.lanes ?? [hero.lane],
+    lane: hero.lane ?? null,
+    lanes: hero.lanes ?? (hero.lane ? [hero.lane] : []),
     phase: hero.phase ?? null,
     skillsAvailable: list.length > 0,
     skills: list,
