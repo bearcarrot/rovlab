@@ -335,7 +335,7 @@ export async function runGeminiLiveDraft(options: {
       if (!settled) {
         const closeEvent = event as CloseEvent;
         const reason = String(closeEvent.reason ?? "").toLowerCase();
-        const quota = reason.includes("quota") || reason.includes("resource exhausted");
+        const quota = closeEvent.code === 1011 || reason.includes("quota") || reason.includes("resource exhausted");
         fail(quota ? 429 : 502, quota ? "provider_quota" : "live_socket_closed", "Gemini Live ปิดการเชื่อมต่อก่อนส่งผลวิเคราะห์");
       }
     });
