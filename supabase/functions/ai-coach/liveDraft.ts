@@ -99,6 +99,7 @@ export function validateLiveDraftArgs(args: unknown, context: DraftObject): stri
   if (!ADVANTAGES.has(String(value.advantage))) errors.push("invalid_advantage_enum");
   if (!CONFIDENCES.has(String(value.confidence))) errors.push("invalid_confidence_enum");
   if (value.advantage === "insufficient_data" && value.confidence !== "low") errors.push("insufficient_data_requires_low_confidence");
+  if (value.advantage === "insufficient_data" && Array.isArray(value.data_gaps) && value.data_gaps.length === 0) errors.push("insufficient_data_requires_data_gaps");
 
   const prose: string[] = [];
   for (const key of ["verdict_reason", "strengths", "risks", "combos", "counterplay", "data_gaps"]) {
