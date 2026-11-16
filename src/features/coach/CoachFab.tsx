@@ -79,7 +79,15 @@ export function CoachFab() {
     const value = question.trim();
     if (busy || !value) return;
     const id = ++reqId.current;
-    const context = contextForFreeform(value);
+    const pageContext = contextForFreeform(value);
+    const recent = messages
+      .filter((message) => message.role === "user" || message.role === "coach")
+      .slice(-4)
+      .map((message) => ({ role: message.role, text: message.text.slice(0, 500) }));
+    // เก็บเฉพาะ 4 ข้อความล่าสุด และงด history เมื่อ page context มีขนาดใหญ่ เพื่อไม่ตัดข้อมูลสำคัญ
+    const context = JSON.stringify(pageContext ?? {}).length > 5600
+      ? pageContext
+      : { page: pageContext ?? null, conversation: recent };
     const feedback: QuickChat = { id: "coach-chat", label: value, prompt: value, context };
     setQuestion("");
     push("user", value);
