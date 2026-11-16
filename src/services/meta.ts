@@ -21,15 +21,15 @@ export function getLatestPatch(): Promise<PatchInfo | null> {
         .from("patches")
         .select("id, code, released_at, game_updated_at_all, game_updated_at_high")
         .order("released_at", { ascending: false, nullsFirst: false })
-        .limit(1)
-        .maybeSingle();
-      if (error || !data) return null;
+        .limit(1);
+      const row = data?.[0];
+      if (error || !row) return null;
       return {
-        id: data.id as string,
-        code: data.code as string,
-        releasedAt: (data.released_at as string | null) ?? null,
-        gameUpdatedAtAll: (data.game_updated_at_all as string | null) ?? null,
-        gameUpdatedAtHigh: (data.game_updated_at_high as string | null) ?? null,
+        id: row.id as string,
+        code: row.code as string,
+        releasedAt: (row.released_at as string | null) ?? null,
+        gameUpdatedAtAll: (row.game_updated_at_all as string | null) ?? null,
+        gameUpdatedAtHigh: (row.game_updated_at_high as string | null) ?? null,
       };
     },
     (v) => v !== null,
