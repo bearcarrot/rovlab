@@ -54,6 +54,9 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'run-live-benchmark') || (github.event_name == 'issue_comment' && github.event.issue.pull_request && github.event.comment.user.login == 'bearcarrot' && github.event.comment.body == '/run-live-benchmark') }}
         run: python -m pip install --disable-pip-version-check google-genai
 
+      - name: Compile benchmark scripts
+        run: python -m py_compile scripts/bench-gemini-live-draft.py scripts/gemini_live_quality.py scripts/evaluate_gemini_live_suite.py
+
       - name: Run deterministic quality-validator tests
         run: python -m unittest discover -s tests -p "test_gemini_live_*.py" -v
 
