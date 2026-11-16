@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { formatLiveDraftArgs, validateLiveDraftArgs } from "../../supabase/functions/ai-coach/liveDraft.ts";
+import { formatLiveDraftArgs, runGeminiLiveDraft, validateLiveDraftArgs } from "../../supabase/functions/ai-coach/liveDraft.ts";
 
 const context = {
   mine: ["Omen", "Zephys"],
@@ -30,6 +30,103 @@ function validArgs() {
     data_gaps: ["ยังไม่มีข้อมูลสกิลของฮีโร่บางตัว"],
   };
 }
+
+
+class FakeWebSocket {
+  readyState = 1;
+  sent: Record<string, unknown>[] = [];
+  listeners = new Map<string, ((event: { data?: string }) => void)[]>();
+  onSend?: (message: Record<string, unknown>) => void;
+
+  addEventListener(type: string, listener: (event: { data?: string }) => void) {
+    const list = this.listeners.get(type) ?? [];
+    list.push(listener);
+    this.listeners.set(type, list);
+  }
+
+  emit(type: string, data: unknown = {}) {
+    for (const listener of this.listeners.get(type) ?? []) {
+      listener(type === "message" ? { data: JSON.stringify(data) } : {});
+    }
+  }
+
+  send(raw: string) {
+    const message = JSON.parse(raw) as Record<string, unknown>;
+    this.sent.push(message);
+    this.onSend?.(message);
+  }
+
+  close() {
+    this.readyState = 3;
+    this.emit("close");
+  }
+}
+
+function fakeFactory(socket: FakeWebSocket) {
+  return (_url: string) => {
+    queueMicrotask(() => socket.emit("open"));
+    return socket as unknown as WebSocket;
+  };
+}
+
+function liveArgs(invalid = false) {
+  const args = validArgs();
+  if (invalid) args.strengths = ["Omen มีความคล่องตัวสูงจากสกิลของเขา"];
+  return args;
+}
+
+test("opens a Live session, sends one draft, returns the validated function result", async () => {
+  const socket = new FakeWebSocket();
+  socket.onSend = (message) => {
+    if ("setup" in message) queueMicrotask(() => socket.emit("message", { setupComplete: {} }));
+    if ("clientContent" in message) {
+      queueMicrotask(() => socket.emit("message", { toolCall: { functionCalls: [{ id: "call-1", name: "submit_draft_analysis", args: liveArgs() }] } }));
+      queueMicrotask(() => socket.emit("message", { serverContent: { turnComplete: true }, usageMetadata: { promptTokenCount: 120 } }));
+    }
+  };
+
+  const result = await runGeminiLiveDraft({
+    apiKey: "test-key",
+    model: "gemini-3.8-live",
+    prompt: "วิเคราะห์ Draft",
+    context,
+    webSocketFactory: fakeFactory(socket),
+  });
+
+  assert.equal(result.ok, true);
+  if (result.ok) {
+    assert.match(result.text, /## สรุปดราฟต์/);
+    assert.equal(result.model, "gemini-3.8-live");
+  }
+  assert.equal(socket.sent.filter((item) => "clientContent" in item).length, 1);
+  assert.equal(socket.sent.filter((item) => "toolResponse" in item).length, 1);
+});
+
+test("requests one corrected Function Call after a quality validation failure", async () => {
+  const socket = new FakeWebSocket();
+  let userTurns = 0;
+  socket.onSend = (message) => {
+    if ("setup" in message) queueMicrotask(() => socket.emit("message", { setupComplete: {} }));
+    if ("clientContent" in message) {
+      userTurns++;
+      const args = userTurns === 1 ? liveArgs(true) : liveArgs(false);
+      queueMicrotask(() => socket.emit("message", { toolCall: { functionCalls: [{ id: "call-" + userTurns, name: "submit_draft_analysis", args }] } }));
+      queueMicrotask(() => socket.emit("message", { serverContent: { turnComplete: true } }));
+    }
+  };
+
+  const result = await runGeminiLiveDraft({
+    apiKey: "test-key",
+    model: "gemini-3.8-live",
+    prompt: "วิเคราะห์ Draft",
+    context,
+    webSocketFactory: fakeFactory(socket),
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(userTurns, 2);
+  assert.equal(socket.sent.filter((item) => "toolResponse" in item).length, 2);
+});
 
 test("accepts grounded Thai draft result with own-team combo", () => {
   assert.deepEqual(validateLiveDraftArgs(validArgs(), context), []);
