@@ -63,6 +63,11 @@ class QualityValidationTests(unittest.TestCase):
         response["confidence"] = "high"
         self.assertIn("insufficient_data_requires_low_confidence", validate_response(response, CONTEXT))
 
+    def test_requires_data_gaps_when_verdict_is_insufficient(self):
+        response = good()
+        response["data_gaps"] = []
+        self.assertIn("insufficient_data_requires_data_gaps", validate_response(response, CONTEXT))
+
     def test_rejects_unsupported_intensity_claim(self):
         response = good()
         response["strengths"] = ["Omen มีความคล่องตัวสูงจากสกิลของเขา"]
