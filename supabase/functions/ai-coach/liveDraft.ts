@@ -121,7 +121,8 @@ export function validateLiveDraftArgs(args: unknown, context: DraftObject): stri
   const thaiCount = (joined.match(/[\u0E00-\u0E7F]/g) ?? []).length;
   const latinCount = (joined.match(/[A-Za-z]/g) ?? []).length;
   if (thaiCount < 12 || thaiCount / Math.max(1, thaiCount + latinCount) < 0.18) errors.push("not_thai_dominant");
-  if (/(สูง|มาก|นาน|รุนแรง|หนัก)/.test(joined)) errors.push("unsupported_intensity_claim");
+  const intensityClaim = /(?:ดาเมจ|ความเสียหาย|ความคล่องตัว|ความทนทาน|พลังโจมตี|ระยะเวลา|คูลดาวน์)[^。\\n]{0,14}(?:สูง|มาก|นาน|รุนแรง|หนัก)|(?:high damage|very high|very strong|long duration|massive damage)/i;
+  if (intensityClaim.test(joined)) errors.push("unsupported_intensity_claim");
 
   const ours = teamNames(context, "mine");
   const enemies = teamNames(context, "enemy");
