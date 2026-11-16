@@ -215,7 +215,7 @@ export function CoachFab() {
                     rows={2}
                     aria-label="พิมพ์คำถามถึง Coach AI"
                     placeholder="พิมพ์คำถามเกี่ยวกับ RoV..."
-                    className="min-h-11 max-h-24 min-w-0 flex-1 resize-y rounded-xl border border-border bg-bg-raised px-3 py-2 text-sm text-text placeholder:text-text-faint focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+                    className="min-h-11 max-h-24 min-w-0 flex-1 resize-y rounded-xl border border-border bg-bg-raised px-3 py-2 text-base text-text placeholder:text-text-faint focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
                     disabled={busy}
                   />
                   <button type="submit" disabled={busy || !question.trim()} className="h-11 shrink-0 rounded-xl bg-accent px-3 text-sm font-semibold text-accent-fg disabled:cursor-not-allowed disabled:opacity-50">ส่ง</button>
