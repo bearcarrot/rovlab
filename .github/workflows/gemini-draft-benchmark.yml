@@ -94,7 +94,7 @@ jobs:
           python scripts/bench-gemini-live-draft.py --input /tmp/case-sparse.json --output benchmark-sparse.json
 
       - name: Upload benchmark results
-        if: always() && ( ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'run-live-benchmark') }} )
+        if: ${{ always() && (github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'run-live-benchmark')) }}
         uses: actions/upload-artifact@v4
         with:
           name: gemini-live-draft-quality-${{ github.run_number }}
