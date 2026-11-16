@@ -73,6 +73,8 @@ def validate_response(response, context):
     strengths = response.get("strengths") if isinstance(response.get("strengths"), list) else []
     if any(isinstance(x, str) and any(_contains_name(x, n) for n in enemies) for x in combos):
         errors.append("enemy_hero_in_our_combos")
+    if any(isinstance(x, str) and sum(_contains_name(x, n) for n in ours) < 2 for x in combos):
+        errors.append("combo_missing_two_our_heroes")
     if any(isinstance(x, str) and any(_contains_name(x, n) for n in enemies) for x in strengths):
         errors.append("enemy_hero_in_our_strengths")
     if ours and not any(_contains_name(joined, n) for n in ours):
