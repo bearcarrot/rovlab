@@ -28,7 +28,7 @@ The Live response is a structured Function Call. The server formats it into Mark
 
 ## Quota and privacy caveats
 
-The Gemini Developer API Free Tier is not unlimited. Google applies project-level request-per-minute, input-token-per-minute, and request-per-day limits; exact limits depend on the model and the project's current tier and must be checked in Google AI Studio. A 429 response triggers the existing fallback route.
+The Gemini Developer API Free Tier is not unlimited. Google applies project-level request-per-minute (RPM), input-token-per-minute (TPM), and request-per-day (RPD) limits; RPD resets at midnight Pacific. Exact limits depend on the model and the project's current tier and must be checked in Google AI Studio. Experimental and Preview models have stricter limits. A 429 or quota-related WebSocket close triggers the existing fallback route.
 
 Google's published pricing page states that Free Tier prompts and responses may be used to improve Google products. Paid Tier content is not used for that purpose and offers higher production rate limits. Before sending any personal or sensitive user content, review the applicable Google terms and use a suitable paid tier if the data-use terms are not acceptable.
 
