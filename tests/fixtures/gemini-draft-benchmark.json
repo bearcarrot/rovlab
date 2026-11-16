@@ -1,5 +1,5 @@
 {
-  "prompt": "วิเคราะห์ดราฟต์ทั้งสองทีมอย่างละเอียด โดยใช้เฉพาะข้อมูลที่ให้มา แยกข้อเท็จจริงจากข้ออนุมาน ตรวจ matchup ระหว่าง Omen กับ Riktor, synergy ของทีม, จุดแข็ง/ความเสี่ยง, แผน early/mid/late และ win conditions ห้ามเติมกลไกที่ไม่มีใน skill pack หากข้อมูลไม่พอให้ระบุ data_gaps และลด confidence ให้เหมาะสม ส่งผลผ่าน submit_draft_analysis",
+  "prompt": "วิเคราะห์ดราฟต์ทั้งสองทีมอย่างละเอียด โดยใช้เฉพาะข้อมูลที่ให้มา แยกข้อเท็จจริงจากข้ออนุมาน ตรวจ matchup ระหว่าง Omen กับ Riktor, synergy ของทีม, จุดแข็ง/ความเสี่ยง, แผน early/mid/late และ win conditions ห้ามเติมกลไกที่ไม่มีใน skill pack หากข้อมูลไม่พอให้ระบุ data_gaps และลด confidence ให้เหมาะสม กฎสำคัญ: our_team และ enemy_team เป็นคนละฝ่ายกัน รายการ combos ต้องเป็นการประสานงานระหว่างฮีโร่ใน our_team เท่านั้น ห้ามจัดคู่ฮีโร่จาก enemy_team เป็นคอมโบฝ่ายเรา การปะทะกับศัตรูให้แยกไปที่ counterplay และ matchup ส่งผลผ่าน submit_draft_analysis",
   "context": {
     "patch": "RoV LAB Patch 10.30",
     "our_team": [
