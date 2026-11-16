@@ -1,6 +1,8 @@
 import { withCors } from "../_shared/cors.ts";
 import { COACH_SYSTEM_PROMPT } from "./prompt.ts";
 import { runGeminiLiveDraft } from "./liveDraft.ts";
+import { runGeminiLiveCoach } from "./liveCoach.ts";
+import { acquireLiveAdmission, liveAdmissionSnapshot } from "./liveAdmission.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
   RETRYABLE,
@@ -45,7 +47,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const cleanModel = (m: string) => m.trim().replace(/^models\//, "");
 
 // แคชคำตอบ (ต่อ isolate ของ Edge Function, best effort): เฉพาะคำตอบที่ผ่านการตรวจแล้ว; โควต้าต่อผู้ใช้ยังถูกหักก่อนเสมอ
-const CACHE_SCHEMA = "v4";
+const CACHE_SCHEMA = "v5";
 const CACHE_TTL_MS = 10 * 60 * 1000;
 type Answer =
   | { ok: true; out: string; cacheable: boolean }
@@ -57,7 +59,7 @@ const FLASH_COOLDOWN_MS = 60_000;
 let flashBlockedUntil = 0;
 
 // Gemini Live Free Tier can return quota errors; cool down this isolate to avoid repeated failed WebSocket handshakes.
-const LIVE_QUOTA_COOLDOWN_MS = 60 * 60 * 1000;
+const LIVE_QUOTA_COOLDOWN_MS = 60_000;
 const LIVE_ERROR_COOLDOWN_MS = 2 * 60 * 1000;
 let liveBlockedUntil = 0;
 
@@ -242,10 +244,11 @@ Deno.serve(withCors(async (req) => {
     // เลือกโมเดลฝั่งเซิร์ฟเวอร์จาก action id + context ที่ตรวจแล้ว (ไม่ใช้ LLM เลือก, ไม่เชื่อ client)
     let route = routeRequest(action, context);
     if (route.tier === "flash" && !flashModel) route = { tier: "lite", reason: "flash_not_configured" };
-    const liveModel = cleanModel(Deno.env.get("GEMINI_LIVE_DRAFT_MODEL") ?? "gemini-3.8-live");
-    const useLiveDraft = Deno.env.get("GEMINI_LIVE_DRAFT_ENABLED")?.trim().toLowerCase() === "true" &&
-      actionKey(action) === "draft-eval";
-    Object.assign(log, { action: actionKey(action), tier: route.tier, route: route.reason, liveDraft: useLiveDraft });
+    const liveModel = cleanModel(Deno.env.get("GEMINI_LIVE_COACH_MODEL") ?? Deno.env.get("GEMINI_LIVE_DRAFT_MODEL") ?? "gemini-3.8-live");
+    // Live-first by default; explicitly set GEMINI_LIVE_COACH_ENABLED=false to disable during an incident.
+    const useLiveCoach = Deno.env.get("GEMINI_LIVE_COACH_ENABLED")?.trim().toLowerCase() !== "false";
+    const isDraftAction = actionKey(action) === "draft-eval";
+    Object.assign(log, { action: actionKey(action), tier: route.tier, route: route.reason, liveCoach: useLiveCoach });
 
     // เรียก Gemini ตามแผนที่จำกัดจำนวนครั้ง: Flash 1 ครั้ง (ไม่ retry/ไม่หน่วงเวลา) → Lite (retry 1 ครั้งเมื่อ 5xx)
     // 429 ไปโมเดลถัดไปทันที; 400/403 หยุด (key/request มีปัญหา)
@@ -313,33 +316,48 @@ Deno.serve(withCors(async (req) => {
       const hasBuild = Array.isArray(context?.build?.items);
       const namesP = Promise.all([loadHeroNames(sb), hasBuild ? loadItemNames(sb) : Promise.resolve<string[]>([])]);
       let r: GeminiResult;
-      if (useLiveDraft && Date.now() < liveBlockedUntil) {
+      if (useLiveCoach && Date.now() < liveBlockedUntil) {
         log.liveFallback = "provider_cooldown";
         r = await run(text);
-      } else if (useLiveDraft) {
-        const live = await runGeminiLiveDraft({
-          apiKey: key!,
-          model: liveModel,
-          prompt: text,
-          context: context && typeof context === "object" ? context : {},
-        });
-        log.calls.push({
-          model: liveModel,
-          protocol: "live_websocket",
-          status: live.ok ? 101 : live.status,
-          ms: live.elapsedMs,
-          usage: live.ok ? live.usage : undefined,
-          functionCallCount: live.functionCallCount,
-          missingCallRetryUsed: live.missingCallRetryUsed,
-          qualityRetryUsed: live.qualityRetryUsed,
-          errorCode: live.ok ? undefined : live.code,
-        });
-        if (live.ok) {
-          r = { ok: true, out: live.text, used: liveModel, usedTier: "live" };
-        } else {
-          log.liveFallback = live.code;
-          liveBlockedUntil = Date.now() + (live.status === 429 ? LIVE_QUOTA_COOLDOWN_MS : LIVE_ERROR_COOLDOWN_MS);
+      } else if (useLiveCoach) {
+        const release = acquireLiveAdmission(text);
+        if (!release) {
+          log.liveFallback = "local_admission_limit";
+          log.liveAdmission = liveAdmissionSnapshot();
           r = await run(text);
+        } else {
+          try {
+            const live = isDraftAction
+              ? await runGeminiLiveDraft({
+                  apiKey: key!,
+                  model: liveModel,
+                  prompt: text,
+                  context: context && typeof context === "object" ? context : {},
+                })
+              : await runGeminiLiveCoach({ apiKey: key!, model: liveModel, prompt: text });
+            log.calls.push({
+              model: liveModel,
+              protocol: "live_websocket",
+              status: live.ok ? 101 : live.status,
+              ms: live.elapsedMs,
+              usage: live.ok ? live.usage : undefined,
+              functionCallCount: live.functionCallCount,
+              errorCode: live.ok ? undefined : live.code,
+              ...(isDraftAction && "missingCallRetryUsed" in live ? {
+                missingCallRetryUsed: live.missingCallRetryUsed,
+                qualityRetryUsed: live.qualityRetryUsed,
+              } : {}),
+            });
+            if (live.ok) {
+              r = { ok: true, out: live.text, used: liveModel, usedTier: "live" };
+            } else {
+              log.liveFallback = live.code;
+              liveBlockedUntil = Date.now() + (live.status === 429 ? LIVE_QUOTA_COOLDOWN_MS : LIVE_ERROR_COOLDOWN_MS);
+              r = await run(text);
+            }
+          } finally {
+            release();
+          }
         }
       } else {
         r = await run(text);
@@ -399,7 +417,7 @@ Deno.serve(withCors(async (req) => {
     }
 
     // key รวม: schema + system prompt (เปลี่ยน prompt = key เปลี่ยนเอง) + tier + prompt + context ทั้งหมด (ข้อมูลฮีโร่/สกิล/บิลด์/แพตช์อยู่ใน context)
-    const k = await cacheKey([CACHE_SCHEMA, SYSTEM, route.tier, useLiveDraft ? liveModel : "legacy", text]);
+    const k = await cacheKey([CACHE_SCHEMA, SYSTEM, route.tier, useLiveCoach ? liveModel : "legacy", text]);
     const { result, source } = await answers.getOrCompute(k, compute);
     log.cache = source; // hit = ไม่เรียก Gemini; joined = รวมกับคำขอเหมือนกันที่กำลังเรียกอยู่
 
