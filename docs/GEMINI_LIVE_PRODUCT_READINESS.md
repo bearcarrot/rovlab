@@ -32,7 +32,7 @@ The Gemini Developer API Free Tier is not unlimited. Google applies project-leve
 
 Google's published pricing page states that Free Tier prompts and responses may be used to improve Google products. Paid Tier content is not used for that purpose and offers higher production rate limits. Before sending any personal or sensitive user content, review the applicable Google terms and use a suitable paid tier if the data-use terms are not acceptable.
 
-Gemini Live is a stateful audio-native WebSocket API. This Draft integration uses text input and a Function Call, but the native audio response modality is still required by the Live model; the audio itself is discarded. Validate actual token usage and latency before choosing it as the default for all users.
+Gemini Live is a stateful audio-native WebSocket API and Google documents the Live API as Preview. This Draft integration uses text input and a Function Call, but the native audio response modality is still required by the Live model; the audio itself is discarded. Model IDs, quotas, and behavior may change while Preview. Validate actual token usage and latency before choosing it as the default for all users.
 
 ## Preview acceptance checklist
 
