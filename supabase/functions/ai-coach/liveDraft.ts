@@ -46,7 +46,7 @@ const LIVE_RULES = [
   "combos ต้องประกอบด้วยฮีโร่ฝ่ายเราอย่างน้อย 2 ตัวเท่านั้น หากไม่มี synergy ที่ยืนยันได้ให้ส่ง array ว่าง",
   "counterplay ต้องอธิบายวิธีที่ฝ่ายเรารับมือความสามารถของศัตรู ห้ามเขียนแผนของศัตรูแทน",
   "ห้ามแต่งสกิล สถิติ คูลดาวน์ ระยะเวลา ระยะโจมตี หรือเงื่อนไขที่ไม่มีใน context",
-  "ห้ามอ้างระดับความแรงหรือความต่อเนื่อง เช่น สูง/มาก/นาน/ต่อเนื่อง หากข้อมูลไม่รองรับอย่างชัดเจน",
+  "ห้ามอ้างระดับความแรงหรือระยะเวลา เช่น สูง/มาก/นาน/รุนแรง/หนัก หากข้อมูลไม่รองรับ; คำว่า ต่อเนื่อง ใช้ได้เมื่อ context รองรับการเกิดซ้ำหรือการโจมตีต่อเนื่องเท่านั้น",
   "หาก advantage เป็น insufficient_data ต้องกำหนด confidence เป็น low และระบุ data_gaps ห้ามบังคับเลือกทีมที่ได้เปรียบ",
   "ห้ามใช้คำบอกระดับความแรงหรือความมาก เช่น สูง มาก นาน ต่อเนื่อง รุนแรง หนัก แรง เว้นแต่ context มีข้อมูลยืนยัน",
   "ส่งผลผ่าน submit_draft_analysis เท่านั้น ห้ามตอบเป็นข้อความหรือเสียง; หากระบบขอแก้ไข ให้ส่ง Function Call ที่แก้แล้ว",
@@ -121,7 +121,7 @@ export function validateLiveDraftArgs(args: unknown, context: DraftObject): stri
   const thaiCount = (joined.match(/[\u0E00-\u0E7F]/g) ?? []).length;
   const latinCount = (joined.match(/[A-Za-z]/g) ?? []).length;
   if (thaiCount < 12 || thaiCount / Math.max(1, thaiCount + latinCount) < 0.18) errors.push("not_thai_dominant");
-  if (/(สูง|มาก|นาน|ต่อเนื่อง|รุนแรง|หนัก)/.test(joined)) errors.push("unsupported_intensity_claim");
+  if (/(สูง|มาก|นาน|รุนแรง|หนัก)/.test(joined)) errors.push("unsupported_intensity_claim");
 
   const ours = teamNames(context, "mine");
   const enemies = teamNames(context, "enemy");
