@@ -6,10 +6,10 @@ const context = {
   mine: ["Omen", "Zephys"],
   enemy: ["Riktor", "Krixi"],
   heroes: [
-    { name: "Omen", team: "mine" },
-    { name: "Zephys", team: "mine" },
-    { name: "Riktor", team: "enemy" },
-    { name: "Krixi", team: "enemy" },
+    { name: "Omen", team: "mine", lanes: ["slayer"] },
+    { name: "Zephys", team: "mine", lanes: ["jungle"] },
+    { name: "Riktor", team: "enemy", lanes: ["slayer", "roaming"] },
+    { name: "Krixi", team: "enemy", lanes: ["mid"] },
   ],
 };
 
@@ -67,10 +67,10 @@ test("validates swapped teams using the current team labels", () => {
     mine: ["Riktor", "Krixi"],
     enemy: ["Omen", "Zephys"],
     heroes: [
-      { name: "Omen", team: "enemy" },
-      { name: "Zephys", team: "enemy" },
-      { name: "Riktor", team: "mine" },
-      { name: "Krixi", team: "mine" },
+      { name: "Omen", team: "enemy", lanes: ["slayer"] },
+      { name: "Zephys", team: "enemy", lanes: ["jungle"] },
+      { name: "Riktor", team: "mine", lanes: ["slayer", "roaming"] },
+      { name: "Krixi", team: "mine", lanes: ["mid"] },
     ],
   };
   const args = validArgs();
@@ -82,6 +82,30 @@ test("validates swapped teams using the current team labels", () => {
     late: "Riktor และ Krixi ประสานงานในไฟต์",
   };
   assert.deepEqual(validateLiveDraftArgs(args, swapped), []);
+});
+
+test("requires low confidence when advantage is insufficient_data", () => {
+  const args = validArgs();
+  args.confidence = "high";
+  assert.ok(validateLiveDraftArgs(args, context).includes("insufficient_data_requires_low_confidence"));
+});
+
+test("rejects unsupported intensity claims", () => {
+  const args = validArgs();
+  args.strengths = ["Omen มีความคล่องตัวสูงจากสกิลของเขา"];
+  assert.ok(validateLiveDraftArgs(args, context).includes("unsupported_intensity_claim"));
+});
+
+test("rejects a combo that names only one ally", () => {
+  const args = validArgs();
+  args.combos = ["Omen ใช้สกิล 3 เปิดจังหวะ"];
+  assert.ok(validateLiveDraftArgs(args, context).includes("combo_missing_two_our_heroes"));
+});
+
+test("rejects assigning jungle farming to a non-jungler", () => {
+  const args = validArgs();
+  args.game_plan.early = "Omen ฟาร์มป่าเพื่อเร่งเลเวล";
+  assert.ok(validateLiveDraftArgs(args, context).includes("non_jungler_assigned_jungle_farm"));
 });
 
 test("formats the structured result into the existing Markdown response shape", () => {
