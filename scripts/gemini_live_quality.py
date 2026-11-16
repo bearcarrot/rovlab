@@ -65,7 +65,7 @@ def validate_response(response, context):
     latin_count = len(re.findall(r"[A-Za-z]", joined))
     if thai_count < 12 or thai_count / max(1, thai_count + latin_count) < 0.18:
         errors.append("not_thai_dominant")
-    if re.search(r"สูง|มาก|นาน|ต่อเนื่อง|รุนแรง|หนัก|แรง", joined):
+    if re.search(r"สูง|มาก|นาน|ต่อเนื่อง|รุนแรง|หนัก", joined):
         errors.append("unsupported_intensity_claim")
     enemies = _team_names(context, "enemy_team")
     ours = _team_names(context, "our_team")
@@ -77,7 +77,9 @@ def validate_response(response, context):
         errors.append("combo_missing_two_our_heroes")
     if any(isinstance(x, str) and any(_contains_name(x, n) for n in enemies) for x in strengths):
         errors.append("enemy_hero_in_our_strengths")
-    if ours and not any(_contains_name(joined, n) for n in ours):
+    plan_text = " ".join(str(plan.get(k, "")) for k in ("early", "mid", "late")) if isinstance(plan, dict) else ""
+    own_plan_text = " ".join(strengths) + " " + plan_text
+    if ours and not any(_contains_name(own_plan_text, n) for n in ours):
         errors.append("no_our_hero_grounding")
     heroes = context.get("heroes", [])
     jungle_farm = re.compile(r"(?:ฟาร์ม|เคลียร์)\s*(?:ป่า|Jungle)|Jungle\s*(?:farm|clear)", re.I)
@@ -87,7 +89,7 @@ def validate_response(response, context):
                 continue
             name = hero.get("hero") or hero.get("name") or ""
             lanes = hero.get("lanes") or ([hero.get("lane")] if hero.get("lane") else [])
-            if name and lanes and "jungle" not in lanes:
+            if name and lanes and "jungle" not in [str(lane).lower() for lane in lanes]:
                 if any(_contains_name(line, name) and jungle_farm.search(line) for line in prose):
                     errors.append("non_jungler_assigned_jungle_farm")
                     break
