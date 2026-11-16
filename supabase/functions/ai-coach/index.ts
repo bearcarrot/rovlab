@@ -329,6 +329,9 @@ Deno.serve(withCors(async (req) => {
           status: live.ok ? 101 : live.status,
           ms: live.elapsedMs,
           usage: live.ok ? live.usage : undefined,
+          functionCallCount: live.functionCallCount,
+          missingCallRetryUsed: live.missingCallRetryUsed,
+          qualityRetryUsed: live.qualityRetryUsed,
           errorCode: live.ok ? undefined : live.code,
         });
         if (live.ok) {
