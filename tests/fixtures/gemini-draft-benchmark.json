@@ -1,0 +1,22 @@
+{
+  "prompt": "ประเมินดราฟต์ทั้งสองทีมโดยยึดข้อมูลใน context เท่านั้น แยกข้อเท็จจริงออกจากข้อสันนิษฐาน หากไม่มีข้อมูลสกิลที่ตรวจสอบแล้ว ห้ามเดากลไกหรือจัดอันดับตัวเลือก ให้ระบุ data_gaps อย่างชัดเจน",
+  "context": {
+    "patch": "ใส่หมายเลขแพตช์ที่กำลังทดสอบ",
+    "our_team": [
+      { "role": "Dark Slayer Lane", "hero": "Omen" },
+      { "role": "Jungle", "hero": "Zephys" },
+      { "role": "Mid", "hero": "Liliana" },
+      { "role": "Abyssal Dragon Lane", "hero": "Hayate" },
+      { "role": "Roam", "hero": null }
+    ],
+    "enemy_team": [
+      { "role": "Dark Slayer Lane", "hero": "Riktor" },
+      { "role": "Jungle", "hero": "Kriknak" },
+      { "role": "Mid", "hero": "Krixi" },
+      { "role": "Abyssal Dragon Lane", "hero": "Tel'Annas" },
+      { "role": "Roam", "hero": null }
+    ],
+    "heroes": [],
+    "note": "Smoke test only: no verified skill packs are supplied. A cautious insufficient-data response is expected."
+  }
+}
