@@ -40,7 +40,7 @@ Routine PR updates run deterministic tests only. After the provider quota resets
 
 ## Preview acceptance checklist
 
-1. Run CI, Security, deterministic validator tests, and the four-case Live benchmark.
+1. Run CI, Security, deterministic validator tests, the raw Deno WebSocket adapter smoke, and the four-case Live benchmark.
 2. Review both repeated baseline answers for consistency, plus the side-swapped and sparse-skill cases.
 3. Verify no enemy hero appears in our-team strengths or combos.
 4. Verify no non-jungler is assigned jungle farming, no unsupported intensity/duration claims appear, and insufficient-data verdicts use low confidence.
