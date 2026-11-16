@@ -6,7 +6,7 @@ const names = (n: number) => Array.from({ length: n }, (_, i) => `H${i}`);
 const draft = (m: number, e: number) => ({ mine: [...names(m), ...Array(5 - m).fill(null)], enemy: [...names(e), ...Array(5 - e).fill(null)] });
 
 test("basic hero / skill / item-explain / simple counter questions -> lite", () => {
-  for (const id of ["how-to-play", "skills", "pros-cons", "who-fits", "game-phase", "build-why", "how-to-face", "matchup-plan"]) {
+  for (const id of ["how-to-play", "skills", "pros-cons", "who-fits", "game-phase", "build-why", "how-to-face", "matchup-plan", "combo-analysis", "game-data-help", "coach-chat"]) {
     assert.equal(routeRequest(id, {}).tier, "lite", id);
   }
 });
