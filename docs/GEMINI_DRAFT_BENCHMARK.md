@@ -1,59 +1,49 @@
-# Gemini Flash-Lite Draft benchmark (experimental)
+# Gemini Flash-Lite Draft benchmark
 
 This is an isolated API feasibility test. It does not change the production AI Coach,
-call Supabase, consume the RoV LAB per-user quota, or deploy any application code.
+call Supabase, consume the RoV LAB per-user quota, or deploy application code.
 
-## Why this exists
+## Run on GitHub (no local computer required)
 
-The current `ai-coach` endpoint returns free-form text. This experiment checks whether
-the configured Gemini Flash-Lite API model can return a predictable JSON object for
-Draft analysis using Gemini Structured Outputs. It measures response time and reports
-provider token usage so the model can be evaluated before any production integration.
+1. In the repository, open **Settings → Secrets and variables → Actions**.
+2. Add a repository secret named `GEMINI_API_KEY`. Paste the key directly into GitHub;
+   never put it in a file, commit, issue, or chat.
+3. Open **Actions → Gemini Draft Benchmark**.
+4. The pull request version runs automatically when this PR is opened or updated.
+   After the workflow is available on the default branch, use **Run workflow** to run
+   it manually. You can optionally provide a JSON test case and model ID.
+5. Open the completed run and download the `gemini-draft-benchmark-*` artifact.
+
+GitHub requires a `workflow_dispatch` workflow to exist on the repository's default
+branch before the manual **Run workflow** button is available. While this change remains
+in a draft PR, its `pull_request` trigger can run on PR updates; manual dispatch becomes
+available after the workflow is merged. This does not require deploying the app.
+
+## Test case
+
+The default smoke-test case is
+`tests/fixtures/gemini-draft-benchmark.json`. It intentionally has no verified skill
+packs, so the expected behavior is to report data gaps rather than invent mechanics.
+Edit the fixture on the PR branch to test a different draft. For meaningful strategy
+evaluation, include complete, patch-matched verified skill packs.
 
 ## Model
 
-The default is `gemini-3.5-flash-lite`, matching the current repository fallback default.
-Override it with `GEMINI_BENCH_MODEL` only when intentionally comparing another model.
+The default is `gemini-3.5-flash-lite`, matching the current repository fallback
+default. Manual workflow runs can override the model ID.
 
-## Input file
+## What the result contains
 
-Create a local JSON file (do not commit private or user-specific draft data):
-
-```json
-{
-  "prompt": "ประเมินดราฟต์ทั้งสองทีม แยกข้อเท็จจริงกับข้อสันนิษฐาน",
-  "context": {
-    "patch": "ใส่แพตช์ที่กำลังทดสอบ",
-    "mine": ["Omen", "Zephys", "Liliana", "Hayate", null],
-    "enemy": ["Riktor", "Kriknak", "Krixi", "Tel'Annas", "Baldum"],
-    "heroes": []
-  }
-}
-```
-
-For a meaningful test, populate `heroes` with verified skill packs from the same
-patch as the draft. Missing or incomplete skill data should remain missing; do not
-fill it with guessed descriptions.
-
-## Run
-
-Requires Node.js 18+ (native `fetch`).
-
-```bash
-GEMINI_API_KEY="your-key" node scripts/bench-gemini-draft.mjs --input ./draft-case.json
-```
-
-The key is read from the environment and is never printed. The script prints:
 - model ID and elapsed time;
 - finish reason;
-- provider usage metadata (including thinking tokens when supplied);
-- whether JSON parsing and required-field checks passed;
-- the structured answer or raw text if parsing failed.
+- provider usage metadata, including thinking tokens when supplied;
+- JSON parsing and required-field checks;
+- structured answer or raw text if parsing failed.
 
-The script does not automatically retry requests. Run each case deliberately so
-benchmark counts and provider usage remain clear.
+The benchmark does not automatically retry requests. Each run makes one Gemini API
+request. Keep the number of runs deliberate to control API usage.
 
-## Initial acceptance criteria
+## Acceptance criteria
 
 1. HTTP success and valid JSON on every run.
 2. All required fields present; `advantage` and `confidence` use allowed values.
