@@ -14,6 +14,7 @@ import { CatalogPager } from "@/features/gameData/CatalogPager";
 import { useCatalogNeighbors } from "@/features/gameData/useCatalogNeighbors";
 import { shortStats } from "@/features/gameData/catalogOrder";
 import { ITEM_TYPES, RUNE_COLORS } from "@/lib/catalogAdmin";
+import { useCoachQuickChats } from "@/features/coach/CoachChatContext";
 
 // หน้าคลังข้อมูลของแต่ละชิ้น (ไอเทม/รูน/สกิลชาเลนเจอร์/พลังแฝง) — แสดงเฉพาะรายการที่ยืนยันกับเกมแล้ว
 // ปุ่มย้อนกลับ + breadcrumb มาจาก WithNav ที่ระดับ route (App.tsx) จึงไม่ใส่ลิงก์กลับซ้ำในหน้านี้
@@ -69,6 +70,22 @@ export function GameDataDetail() {
   ) : null;
 
   const f = q.status === "success" ? q.data : null;
+  useCoachQuickChats(
+    f
+      ? [{
+          id: "game-data-help",
+          label: `ถามเกี่ยวกับ${KIND_LABEL[f.k]}`,
+          prompt: `อธิบายข้อมูล ${title || KIND_LABEL[f.k]} จากรายการที่ยืนยันกับเกมแล้ว ว่ามีหน้าที่อย่างไรและเหมาะกับสถานการณ์แบบไหน ใช้เฉพาะข้อมูลที่ให้มา หากรายละเอียดไม่พอให้บอกตรงๆ`,
+          context: {
+            category: "game-data",
+            kind: f.k,
+            item: f.v,
+            tree: f.k === "enchantments" ? f.tree : undefined,
+          },
+        }]
+      : [],
+    `game-data:${kind}:${key}`
+  );
   // ชื่อหลักเป็นภาษาอังกฤษ ชื่อไทย (ถ้ามีและต่างกัน) เป็นบรรทัดรอง
   const title = f ? f.v.name || ("nameTh" in f.v ? f.v.nameTh : "") : "";
   const sub = f && "nameTh" in f.v && f.v.nameTh && f.v.nameTh !== f.v.name ? f.v.nameTh : "";
