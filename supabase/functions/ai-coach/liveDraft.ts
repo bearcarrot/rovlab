@@ -1,3 +1,4 @@
+import { decodeLiveMessageData } from "./liveWebSocket.ts";
 type DraftObject = Record<string, unknown>;
 
 export type LiveDraftResult =
@@ -245,11 +246,11 @@ export async function runGeminiLiveDraft(options: {
       }
     });
 
-    socket.addEventListener("message", (event) => {
+    socket.addEventListener("message", async (event) => {
       if (settled) return;
       let message: DraftObject;
       try {
-        const raw = typeof event.data === "string" ? event.data : String(event.data);
+        const raw = await decodeLiveMessageData(event.data);
         message = JSON.parse(raw) as DraftObject;
       } catch {
         fail(502, "live_invalid_message", "Gemini Live ส่งข้อมูลที่อ่านไม่ได้");
