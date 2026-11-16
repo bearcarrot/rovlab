@@ -31,6 +31,7 @@ export async function runGeminiLiveCoach(options: {
   apiKey: string;
   model: string;
   prompt: string;
+  systemPrompt: string;
   timeoutMs?: number;
   webSocketFactory?: (url: string) => WebSocket;
 }): Promise<LiveCoachResult> {
@@ -82,6 +83,7 @@ export async function runGeminiLiveCoach(options: {
             systemInstruction: {
               parts: [{
                 text: [
+                  options.systemPrompt,
                   "คุณคือ Coach AI ผู้เชี่ยวชาญเกม RoV (Arena of Valor)",
                   "ตอบภาษาไทยเท่านั้น ยกเว้นชื่อฮีโร่ ชื่อสกิล ไอเทม และศัพท์เกมที่ควรคงต้นฉบับ",
                   "ใช้เฉพาะข้อเท็จจริงที่อยู่ในข้อมูลที่แนบมา ห้ามแต่งสถิติ ชื่อสกิล ไอเทม คูลดาวน์ หรือรายละเอียดแพตช์",
