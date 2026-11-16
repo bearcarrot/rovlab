@@ -91,13 +91,11 @@ jobs:
           python -c "import json; [json.load(open(p)) for p in ['/tmp/case-base.json','/tmp/case-swapped.json','/tmp/case-sparse.json']]"
 
       - name: Set up Deno
-        if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'run-live-benchmark') || (github.event_name == 'issue_comment' && github.event.issue.pull_request && github.event.comment.user.login == 'bearcarrot' && github.event.comment.body == '/run-live-benchmark') }}
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
 
       - name: Check production Live adapter types
-        if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'run-live-benchmark') || (github.event_name == 'issue_comment' && github.event.issue.pull_request && github.event.comment.user.login == 'bearcarrot' && github.event.comment.body == '/run-live-benchmark') }}
         run: deno check scripts/bench-gemini-live-edge.ts supabase/functions/ai-coach/liveDraft.ts
 
       - name: Run production Live adapter smoke
