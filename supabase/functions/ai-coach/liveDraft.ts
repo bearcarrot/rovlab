@@ -328,6 +328,7 @@ export async function runGeminiLiveDraft(options: {
         }
         if (noCallTurns === 0) {
           noCallTurns++;
+          missingCallRetryUsed = true;
           try {
             sendPrompt("คุณยังไม่ได้ส่งผลผ่าน submit_draft_analysis กรุณาตรวจคำตอบตาม schema และเรียก function นี้เพียงครั้งเดียว ห้ามตอบเป็นข้อความหรือเสียง");
           } catch {
