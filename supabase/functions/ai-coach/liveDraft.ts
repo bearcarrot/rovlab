@@ -189,7 +189,7 @@ export async function runGeminiLiveDraft(options: {
   webSocketFactory?: (url: string) => WebSocket;
 }): Promise<LiveDraftResult> {
   const started = Date.now();
-  const timeoutMs = options.timeoutMs ?? 35_000;
+  const timeoutMs = options.timeoutMs ?? 25_000;
   const url = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=" + encodeURIComponent(options.apiKey);
   const systemInstruction = LIVE_SYSTEM_PROMPT;
   let socket: WebSocket | null = null;
