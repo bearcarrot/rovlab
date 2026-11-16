@@ -49,7 +49,7 @@ const LIVE_RULES = [
   "ห้ามอ้างระดับความแรงหรือความต่อเนื่อง เช่น สูง/มาก/นาน/ต่อเนื่อง หากข้อมูลไม่รองรับอย่างชัดเจน",
   "หาก advantage เป็น insufficient_data ต้องกำหนด confidence เป็น low และระบุ data_gaps ห้ามบังคับเลือกทีมที่ได้เปรียบ",
   "ห้ามใช้คำบอกระดับความแรงหรือความมาก เช่น สูง มาก นาน ต่อเนื่อง รุนแรง หนัก แรง เว้นแต่ context มีข้อมูลยืนยัน",
-  "เรียก submit_draft_analysis เพียงครั้งเดียวและห้ามตอบเป็นข้อความหรือเสียงแทน function",
+  "ส่งผลผ่าน submit_draft_analysis เท่านั้น ห้ามตอบเป็นข้อความหรือเสียง; หากระบบขอแก้ไข ให้ส่ง Function Call ที่แก้แล้ว",
 ].join("\n");
 
 const LIVE_SYSTEM_PROMPT = "คุณเป็นโค้ช RoV (Arena of Valor) วิเคราะห์ Draft จากข้อมูลที่ได้รับเท่านั้น ตอบไทยอย่างเป็นธรรมชาติ กระชับ และเป็นคำแนะนำที่ผู้เล่นนำไปใช้ได้จริง" + String.fromCharCode(10) + LIVE_RULES;
@@ -195,6 +195,7 @@ export async function runGeminiLiveDraft(options: {
     let settled = false;
     let setupSentPrompt = false;
     let noCallTurns = 0;
+    let qualityRetryUsed = false;
     let functionArgs: DraftObject | null = null;
     let usage: unknown = null;
 
@@ -290,6 +291,17 @@ export async function runGeminiLiveDraft(options: {
         if (functionArgs) {
           const qualityErrors = validateLiveDraftArgs(functionArgs, options.context);
           if (qualityErrors.length) {
+            if (!qualityRetryUsed) {
+              qualityRetryUsed = true;
+              functionArgs = null;
+              try {
+                sendPrompt("ผลก่อนหน้าถูกปฏิเสธด้วยเหตุผล: " + qualityErrors.join(", ") +
+                  ". กรุณาแก้เฉพาะข้อผิดพลาดเหล่านี้ ตรวจชื่อฮีโร่ ฝ่าย และตำแหน่งจาก context อีกครั้ง แล้วส่งผลใหม่ผ่าน submit_draft_analysis เป็นภาษาไทย");
+              } catch {
+                fail(502, "live_quality_retry_failed", "ไม่สามารถขอแก้ผลวิเคราะห์จาก Gemini Live ได้");
+              }
+              return;
+            }
             fail(502, "live_validation_failed", "ผลวิเคราะห์จาก Gemini Live ไม่ผ่านการตรวจคุณภาพ");
             return;
           }
