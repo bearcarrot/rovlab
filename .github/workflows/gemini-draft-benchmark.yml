@@ -1,10 +1,10 @@
-name: Gemini Draft Benchmark
+name: Gemini Live Draft Benchmark
 
 on:
   pull_request:
     types: [opened, synchronize, reopened]
     paths:
-      - "scripts/bench-gemini-draft.mjs"
+      - "scripts/bench-gemini-live-draft.py"
       - "tests/fixtures/gemini-draft-benchmark.json"
       - ".github/workflows/gemini-draft-benchmark.yml"
   workflow_dispatch:
@@ -12,11 +12,6 @@ on:
       case_json:
         description: "Optional JSON input (leave empty to use the committed fixture)"
         required: false
-        type: string
-      model:
-        description: "Gemini model ID"
-        required: false
-        default: "gemini-3.5-flash-lite"
         type: string
 
 permissions:
@@ -39,10 +34,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
-          node-version: "20"
+          python-version: "3.12"
+
+      - name: Install Gemini SDK
+        run: python -m pip install --disable-pip-version-check google-genai
 
       - name: Prepare benchmark input
         env:
@@ -53,20 +51,18 @@ jobs:
           else
             cp tests/fixtures/gemini-draft-benchmark.json /tmp/gemini-draft-case.json
           fi
-          node -e "const x=require('/tmp/gemini-draft-case.json'); if(typeof x.prompt!=='string'||!x.context||typeof x.context!=='object') process.exit(1)"
+          python -c "import json; x=json.load(open('/tmp/gemini-draft-case.json')); assert isinstance(x.get('prompt'),str) and isinstance(x.get('context'),dict)"
 
-      - name: Run Gemini benchmark
+      - name: Run Gemini Live benchmark
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_BENCH_MODEL: ${{ inputs.model || 'gemini-3.5-flash-lite' }}
+          GEMINI_BENCH_MODEL: gemini-3.8-live
         run: |
           set +e
-          node scripts/bench-gemini-draft.mjs --input /tmp/gemini-draft-case.json > gemini-benchmark-result.json 2> gemini-benchmark-error.log
+          python scripts/bench-gemini-live-draft.py --input /tmp/gemini-draft-case.json > gemini-live-benchmark-result.json 2> gemini-live-benchmark-error.log
           status=$?
           set -e
-          if [ -s gemini-benchmark-error.log ]; then
-            cat gemini-benchmark-error.log
-          fi
+          if [ -s gemini-live-benchmark-error.log ]; then cat gemini-live-benchmark-error.log; fi
           echo "benchmark_exit_code=$status" >> "$GITHUB_OUTPUT"
           exit "$status"
         id: benchmark
@@ -75,9 +71,9 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: gemini-draft-benchmark-${{ github.run_number }}
+          name: gemini-live-draft-benchmark-${{ github.run_number }}
           path: |
-            gemini-benchmark-result.json
-            gemini-benchmark-error.log
+            gemini-live-benchmark-result.json
+            gemini-live-benchmark-error.log
           if-no-files-found: warn
           retention-days: 14
