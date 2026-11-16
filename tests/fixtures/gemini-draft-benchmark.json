@@ -55,7 +55,7 @@
         "lanes": [
           "abyssal"
         ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
+        "source": "RoV LAB hero_abilities snapshot 2026-11-16",
         "skills": [
           {
             "slot": "passive",
@@ -65,19 +65,7 @@
               "Blood of the Dragon",
               "จริง"
             ]
-          }
-        ]
-      },
-      {
-        "hero": "Hayate",
-        "name_th": "ฮายาเตะ",
-        "team": "our_team",
-        "role": "carry",
-        "lanes": [
-          "abyssal"
-        ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
-        "skills": [
+          },
           {
             "slot": "1",
             "name": "Shuriken Toss",
@@ -86,19 +74,7 @@
               "กายภาพ",
               "เพิ่มความเร็ว"
             ]
-          }
-        ]
-      },
-      {
-        "hero": "Hayate",
-        "name_th": "ฮายาเตะ",
-        "team": "our_team",
-        "role": "carry",
-        "lanes": [
-          "abyssal"
-        ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
-        "skills": [
+          },
           {
             "slot": "2",
             "name": "Shadowstep",
@@ -108,19 +84,7 @@
               "เคลื่อนที่",
               "เพิ่มความเร็ว"
             ]
-          }
-        ]
-      },
-      {
-        "hero": "Hayate",
-        "name_th": "ฮายาเตะ",
-        "team": "our_team",
-        "role": "carry",
-        "lanes": [
-          "abyssal"
-        ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
-        "skills": [
+          },
           {
             "slot": "3",
             "name": "Kunai Blitz",
@@ -140,7 +104,7 @@
         "lanes": [
           "jungle"
         ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
+        "source": "RoV LAB hero_abilities snapshot 2026-11-16",
         "skills": [
           {
             "slot": "passive",
@@ -149,19 +113,7 @@
             "tags": [
               "กายภาพ"
             ]
-          }
-        ]
-      },
-      {
-        "hero": "Kriknak",
-        "name_th": "คริคแนค",
-        "team": "enemy_team",
-        "role": "assassin",
-        "lanes": [
-          "jungle"
-        ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
-        "skills": [
+          },
           {
             "slot": "1",
             "name": "Terrifying Plague",
@@ -169,19 +121,7 @@
             "tags": [
               "กายภาพ"
             ]
-          }
-        ]
-      },
-      {
-        "hero": "Kriknak",
-        "name_th": "คริคแนค",
-        "team": "enemy_team",
-        "role": "assassin",
-        "lanes": [
-          "jungle"
-        ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
-        "skills": [
+          },
           {
             "slot": "2",
             "name": "Evil Tentacles",
@@ -190,19 +130,7 @@
               "กายภาพ",
               "ฮีล"
             ]
-          }
-        ]
-      },
-      {
-        "hero": "Kriknak",
-        "name_th": "คริคแนค",
-        "team": "enemy_team",
-        "role": "assassin",
-        "lanes": [
-          "jungle"
-        ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
-        "skills": [
+          },
           {
             "slot": "3",
             "name": "Fury of Flying Locusts",
@@ -222,7 +150,7 @@
         "lanes": [
           "mid"
         ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
+        "source": "RoV LAB hero_abilities snapshot 2026-11-16",
         "skills": [
           {
             "slot": "passive",
@@ -232,19 +160,7 @@
               "Flutter",
               "เพิ่มความเร็ว"
             ]
-          }
-        ]
-      },
-      {
-        "hero": "Krixi",
-        "name_th": "คริกซี่",
-        "team": "enemy_team",
-        "role": "mage",
-        "lanes": [
-          "mid"
-        ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
-        "skills": [
+          },
           {
             "slot": "1",
             "name": "Mischief",
@@ -254,19 +170,7 @@
               "เวท",
               "ความเสียหายหมู่"
             ]
-          }
-        ]
-      },
-      {
-        "hero": "Krixi",
-        "name_th": "คริกซี่",
-        "team": "enemy_team",
-        "role": "mage",
-        "lanes": [
-          "mid"
-        ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
-        "skills": [
+          },
           {
             "slot": "2",
             "name": "Nature's Wrath",
@@ -276,19 +180,7 @@
               "เวท",
               "ลอยขึ้น"
             ]
-          }
-        ]
-      },
-      {
-        "hero": "Krixi",
-        "name_th": "คริกซี่",
-        "team": "enemy_team",
-        "role": "mage",
-        "lanes": [
-          "mid"
-        ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
-        "skills": [
+          },
           {
             "slot": "3",
             "name": "Moonfall",
@@ -309,7 +201,7 @@
         "lanes": [
           "mid"
         ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
+        "source": "RoV LAB hero_abilities snapshot 2026-11-16",
         "skills": [
           {
             "slot": "passive",
@@ -320,19 +212,7 @@
               "เวท",
               "พิเศษ"
             ]
-          }
-        ]
-      },
-      {
-        "hero": "Liliana",
-        "name_th": "ลิเลียน่า",
-        "team": "our_team",
-        "role": "mage",
-        "lanes": [
-          "mid"
-        ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
-        "skills": [
+          },
           {
             "slot": "1",
             "name": "Shining Light",
@@ -342,19 +222,7 @@
               "เวท",
               "ความเสียหายหมู่"
             ]
-          }
-        ]
-      },
-      {
-        "hero": "Liliana",
-        "name_th": "ลิเลียน่า",
-        "team": "our_team",
-        "role": "mage",
-        "lanes": [
-          "mid"
-        ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
-        "skills": [
+          },
           {
             "slot": "2",
             "name": "Blinding Light",
@@ -364,19 +232,7 @@
               "เวท",
               "สตั๊น"
             ]
-          }
-        ]
-      },
-      {
-        "hero": "Liliana",
-        "name_th": "ลิเลียน่า",
-        "team": "our_team",
-        "role": "mage",
-        "lanes": [
-          "mid"
-        ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
-        "skills": [
+          },
           {
             "slot": "3",
             "name": "Unpredictable",
@@ -386,19 +242,7 @@
               "เวท",
               "แปลงร่าง"
             ]
-          }
-        ]
-      },
-      {
-        "hero": "Liliana",
-        "name_th": "ลิเลียน่า",
-        "team": "our_team",
-        "role": "mage",
-        "lanes": [
-          "mid"
-        ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
-        "skills": [
+          },
           {
             "slot": "1-ex",
             "name": "Foxtrot",
@@ -408,19 +252,7 @@
               "เวท",
               "ความเสียหายหมู่"
             ]
-          }
-        ]
-      },
-      {
-        "hero": "Liliana",
-        "name_th": "ลิเลียน่า",
-        "team": "our_team",
-        "role": "mage",
-        "lanes": [
-          "mid"
-        ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
-        "skills": [
+          },
           {
             "slot": "2-ex",
             "name": "Leap of the Fox",
@@ -430,37 +262,13 @@
               "เวท",
               "เคลื่อนที่"
             ]
-          }
-        ]
-      },
-      {
-        "hero": "Liliana",
-        "name_th": "ลิเลียน่า",
-        "team": "our_team",
-        "role": "mage",
-        "lanes": [
-          "mid"
-        ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
-        "skills": [
+          },
           {
             "slot": "2-ex2",
             "name": "Reiko Shot",
             "verified_effect": "หากสกิลนี้โจมตีโดนฮีโร่ศัตรู จะทำให้สกิล Reiko Shot ทำงาน ซึ่งหากใช้สกิลซ้ำ Liliana จะยิงลูกบอลสายฟ้าติดตามเป้าหมายที่เลือก สร้างความเสียหายเวทเป็นวงกว้าง",
             "tags": []
-          }
-        ]
-      },
-      {
-        "hero": "Liliana",
-        "name_th": "ลิเลียน่า",
-        "team": "our_team",
-        "role": "mage",
-        "lanes": [
-          "mid"
-        ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
-        "skills": [
+          },
           {
             "slot": "3-ex",
             "name": "Unpredictable",
@@ -481,7 +289,7 @@
         "lanes": [
           "slayer"
         ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
+        "source": "RoV LAB hero_abilities snapshot 2026-11-16",
         "skills": [
           {
             "slot": "passive",
@@ -492,19 +300,7 @@
               "จริง",
               "เพิ่มความเร็วโจมตี"
             ]
-          }
-        ]
-      },
-      {
-        "hero": "Omen",
-        "name_th": "โอเมน",
-        "team": "our_team",
-        "role": "fighter",
-        "lanes": [
-          "slayer"
-        ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
-        "skills": [
+          },
           {
             "slot": "1",
             "name": "Death's Beckon",
@@ -513,19 +309,7 @@
               "กายภาพ",
               "ควบคุม"
             ]
-          }
-        ]
-      },
-      {
-        "hero": "Omen",
-        "name_th": "โอเมน",
-        "team": "our_team",
-        "role": "fighter",
-        "lanes": [
-          "slayer"
-        ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
-        "skills": [
+          },
           {
             "slot": "2",
             "name": "Untouchable",
@@ -535,19 +319,7 @@
               "ลดความเสียหาย",
               "เพิ่มความเร็ว"
             ]
-          }
-        ]
-      },
-      {
-        "hero": "Omen",
-        "name_th": "โอเมน",
-        "team": "our_team",
-        "role": "fighter",
-        "lanes": [
-          "slayer"
-        ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
-        "skills": [
+          },
           {
             "slot": "3",
             "name": "Death's Embrace",
@@ -568,7 +340,7 @@
           "slayer",
           "roaming"
         ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
+        "source": "RoV LAB hero_abilities snapshot 2026-11-16",
         "skills": [
           {
             "slot": "passive",
@@ -578,20 +350,7 @@
               "Battle Instinct",
               "พิเศษ"
             ]
-          }
-        ]
-      },
-      {
-        "hero": "Riktor",
-        "name_th": "ริคเตอร์",
-        "team": "enemy_team",
-        "role": "fighter",
-        "lanes": [
-          "slayer",
-          "roaming"
-        ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
-        "skills": [
+          },
           {
             "slot": "1",
             "name": "Jungle Strike",
@@ -600,20 +359,7 @@
               "กายภาพ",
               "เคลื่อนที่"
             ]
-          }
-        ]
-      },
-      {
-        "hero": "Riktor",
-        "name_th": "ริคเตอร์",
-        "team": "enemy_team",
-        "role": "fighter",
-        "lanes": [
-          "slayer",
-          "roaming"
-        ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
-        "skills": [
+          },
           {
             "slot": "2",
             "name": "Retaliate",
@@ -622,20 +368,7 @@
               "กายภาพ",
               "กันกายภาพ"
             ]
-          }
-        ]
-      },
-      {
-        "hero": "Riktor",
-        "name_th": "ริคเตอร์",
-        "team": "enemy_team",
-        "role": "fighter",
-        "lanes": [
-          "slayer",
-          "roaming"
-        ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
-        "skills": [
+          },
           {
             "slot": "3",
             "name": "Mark of the Hunter",
@@ -656,7 +389,7 @@
         "lanes": [
           "abyssal"
         ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
+        "source": "RoV LAB hero_abilities snapshot 2026-11-16",
         "skills": [
           {
             "slot": "passive",
@@ -666,19 +399,7 @@
               "The Morning Star",
               "เพิ่มความเสียหาย"
             ]
-          }
-        ]
-      },
-      {
-        "hero": "Tel'Annas",
-        "name_th": "เทลอันนาส",
-        "team": "enemy_team",
-        "role": "carry",
-        "lanes": [
-          "abyssal"
-        ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
-        "skills": [
+          },
           {
             "slot": "1",
             "name": "Eagle Eye",
@@ -687,19 +408,7 @@
               "กายภาพ",
               "เพิ่มความเสียหาย"
             ]
-          }
-        ]
-      },
-      {
-        "hero": "Tel'Annas",
-        "name_th": "เทลอันนาส",
-        "team": "enemy_team",
-        "role": "carry",
-        "lanes": [
-          "abyssal"
-        ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
-        "skills": [
+          },
           {
             "slot": "2",
             "name": "Piercing Shot",
@@ -708,19 +417,7 @@
               "กายภาพ",
               "ลดความเร็ว"
             ]
-          }
-        ]
-      },
-      {
-        "hero": "Tel'Annas",
-        "name_th": "เทลอันนาส",
-        "team": "enemy_team",
-        "role": "carry",
-        "lanes": [
-          "abyssal"
-        ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
-        "skills": [
+          },
           {
             "slot": "3",
             "name": "Arrow of Chaos",
@@ -740,7 +437,7 @@
         "lanes": [
           "jungle"
         ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
+        "source": "RoV LAB hero_abilities snapshot 2026-11-16",
         "skills": [
           {
             "slot": "passive",
@@ -750,19 +447,7 @@
               "Deathless",
               "ลดความเสียหาย"
             ]
-          }
-        ]
-      },
-      {
-        "hero": "Zephys",
-        "name_th": "เซฟิส",
-        "team": "our_team",
-        "role": "fighter",
-        "lanes": [
-          "jungle"
-        ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
-        "skills": [
+          },
           {
             "slot": "1",
             "name": "Death Rift",
@@ -771,19 +456,7 @@
               "กายภาพ",
               "เคลื่อนที่"
             ]
-          }
-        ]
-      },
-      {
-        "hero": "Zephys",
-        "name_th": "เซฟิส",
-        "team": "our_team",
-        "role": "fighter",
-        "lanes": [
-          "jungle"
-        ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
-        "skills": [
+          },
           {
             "slot": "2",
             "name": "Death's Flurry",
@@ -792,19 +465,7 @@
               "กายภาพ",
               "ฮีล"
             ]
-          }
-        ]
-      },
-      {
-        "hero": "Zephys",
-        "name_th": "เซฟิส",
-        "team": "our_team",
-        "role": "fighter",
-        "lanes": [
-          "jungle"
-        ],
-        "source": "RoV LAB public hero_abilities table (read-only snapshot, 2026-11-16)",
-        "skills": [
+          },
           {
             "slot": "3",
             "name": "Death from Above",
