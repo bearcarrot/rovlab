@@ -9,7 +9,7 @@ This benchmark evaluates the **Gemini 3.8 Live API** over a real Live WebSocket 
 3. Open **Actions → Gemini Live Draft Benchmark**. Changes to benchmark files in this PR trigger it automatically.
 4. Download the `gemini-live-draft-quality-*` artifact from the completed run.
 
-The workflow makes one Live WebSocket session per test case. If the model completes without a Function Call, it sends one corrective turn in the same session; it does not retry indefinitely.
+The workflow makes one Live WebSocket session per test case. It allows one corrective turn if the model omits the Function Call and one corrective turn if the returned structure fails deterministic quality checks (maximum three model turns). It does not retry indefinitely.
 
 ## Grounded test fixture
 
