@@ -75,41 +75,45 @@ async def main():
     async with client.aio.live.connect(model=model,config=config) as session:
         await session.send_client_content(turns={"role":"user","parts":[{"text":prompt}]},turn_complete=True)
         async with asyncio.timeout(150):
-            async for response in session.receive():
-                if getattr(response,"usage_metadata",None):
-                    usage=response.usage_metadata.model_dump(exclude_none=True) if hasattr(response.usage_metadata,"model_dump") else str(response.usage_metadata)
-                tool_call=getattr(response,"tool_call",None)
-                if tool_call:
-                    function_responses=[]
-                    for call in tool_call.function_calls:
-                        if call.name==FUNCTION_NAME:
-                            function_args=call.args
-                            function_responses.append(types.FunctionResponse(
-                                id=call.id,name=call.name,response={"accepted":True}
-                            ))
-                    if function_responses:
-                        await session.send_tool_response(function_responses=function_responses)
-                server=getattr(response,"server_content",None)
-                if server:
-                    out=getattr(server,"output_transcription",None)
-                    if out and getattr(out,"text",None):
-                        transcript.append(out.text)
-                    status=getattr(server,"interaction_status",None)
-                    if status is not None:
-                        interaction_status.append(getattr(status,"name",str(status)))
-                    if getattr(server,"turn_complete",False):
-                        turn_complete=True
-                        if function_args is not None:
+            while True:
+                retry_turn=False
+                async for response in session.receive():
+                    if getattr(response,"usage_metadata",None):
+                        usage=response.usage_metadata.model_dump(exclude_none=True) if hasattr(response.usage_metadata,"model_dump") else str(response.usage_metadata)
+                    tool_call=getattr(response,"tool_call",None)
+                    if tool_call:
+                        function_responses=[]
+                        for call in tool_call.function_calls:
+                            if call.name==FUNCTION_NAME:
+                                function_args=call.args
+                                function_responses.append(types.FunctionResponse(
+                                    id=call.id,name=call.name,response={"accepted":True}
+                                ))
+                        if function_responses:
+                            await session.send_tool_response(function_responses=function_responses)
+                    server=getattr(response,"server_content",None)
+                    if server:
+                        out=getattr(server,"output_transcription",None)
+                        if out and getattr(out,"text",None):
+                            transcript.append(out.text)
+                        status=getattr(server,"interaction_status",None)
+                        if status is not None:
+                            interaction_status.append(getattr(status,"name",str(status)))
+                        if getattr(server,"turn_complete",False):
+                            turn_complete=True
+                            if function_args is not None:
+                                break
+                            no_call_turns += 1
+                            if no_call_turns == 1:
+                                await session.send_client_content(
+                                    turns={"role":"user","parts":[{"text":"คุณยังไม่ได้ส่งผลผ่าน submit_draft_analysis กรุณาตรวจคำตอบตาม schema และเรียก function นี้เพียงครั้งเดียว ห้ามตอบเป็นข้อความหรือเสียง"}]},
+                                    turn_complete=True
+                                )
+                                turn_complete=False
+                                retry_turn=True
                             break
-                        no_call_turns += 1
-                        if no_call_turns == 1:
-                            await session.send_client_content(
-                                turns={"role":"user","parts":[{"text":"คุณยังไม่ได้ส่งผลผ่าน submit_draft_analysis กรุณาตรวจคำตอบตาม schema และเรียก function นี้เพียงครั้งเดียว ห้ามตอบเป็นข้อความหรือเสียง"}]},
-                                turn_complete=True
-                            )
-                            turn_complete=False
-                        else:
-                            break
+                if function_args is not None or not retry_turn:
+                    break
     elapsed=round((time.perf_counter()-started)*1000)
     missing=REQUIRED if not isinstance(function_args,dict) else [k for k in REQUIRED if k not in function_args]
     quality_errors=validate_response(function_args,case["context"])
