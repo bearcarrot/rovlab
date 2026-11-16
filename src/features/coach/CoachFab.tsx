@@ -171,7 +171,7 @@ export function CoachFab() {
           <div className="flex min-h-0 flex-1 flex-col">
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3" aria-live="polite">
             {messages.length === 0 && !busy && (
-              <p className="py-6 text-center text-sm text-text-faint">เลือกคำถามด้านล่างได้เลย</p>
+              <p className="py-6 text-center text-sm text-text-faint">พิมพ์คำถามเพื่อเริ่มสนทนา หรือเลือกคำถามแนะนำ</p>
             )}
             {messages.map((m) =>
               m.role === "user" ? (
