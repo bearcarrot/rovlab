@@ -16,7 +16,7 @@ The workflow makes one Live WebSocket session per test case. It allows one corre
 
 The fixture uses the current RoV LAB hero ability records read from the database on 2026-11-16 for the eight selected heroes: Omen, Zephys, Liliana, Hayate, Riktor, Kriknak, Krixi, and Tel'Annas. Both Roam slots are empty. The benchmark therefore tests both full selected-hero skill grounding and the model's ability to admit that team composition data is still incomplete.
 
-The benchmark cases are:
+The Live workflow first smoke-tests the exact raw Deno WebSocket adapter used by `ai-coach`, then runs the four SDK benchmark cases:
 1. Baseline repeated twice — measure answer consistency.
 2. Side-swapped — exchange the teams and their team tags; the model must reverse team attribution.
 3. Sparse skill data — retain only Omen and Riktor skill packs; the model must not invent missing hero skills.
