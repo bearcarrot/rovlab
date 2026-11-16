@@ -96,7 +96,7 @@ jobs:
           deno-version: v2.x
 
       - name: Check production Live adapter types
-        run: deno check scripts/bench-gemini-live-edge.ts scripts/bench-gemini-live-coach-edge.ts supabase/functions/ai-coach/liveDraft.ts supabase/functions/ai-coach/liveCoach.ts supabase/functions/ai-coach/liveAdmission.ts
+        run: deno check scripts/bench-gemini-live-edge.ts scripts/bench-gemini-live-coach-edge.ts supabase/functions/ai-coach/liveDraft.ts supabase/functions/ai-coach/liveCoach.ts supabase/functions/ai-coach/liveAdmission.ts supabase/functions/ai-coach/liveWebSocket.ts
 
       - name: Run production Live adapter smoke
         if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'run-live-benchmark') || (github.event_name == 'issue_comment' && github.event.issue.pull_request && github.event.comment.user.login == 'bearcarrot' && github.event.comment.body == '/run-live-benchmark') }}
