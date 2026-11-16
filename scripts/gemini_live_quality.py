@@ -46,6 +46,8 @@ def validate_response(response, context):
         errors.append("invalid_confidence_enum")
     if response.get("advantage") == "insufficient_data" and response.get("confidence") != "low":
         errors.append("insufficient_data_requires_low_confidence")
+    if response.get("advantage") == "insufficient_data" and isinstance(response.get("data_gaps"), list) and not response["data_gaps"]:
+        errors.append("insufficient_data_requires_data_gaps")
     for field in ARRAY_FIELDS:
         value = response.get(field)
         if not isinstance(value, list) or any(not isinstance(x, str) or not x.strip() for x in value):
