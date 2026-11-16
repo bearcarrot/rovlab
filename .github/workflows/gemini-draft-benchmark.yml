@@ -9,6 +9,7 @@ on:
       - "src/features/draft/coachContext.ts"
       - "tests/fixtures/gemini-draft-benchmark.json"
       - "tests/test_gemini_live_quality.py"
+      - "tests/test_gemini_live_suite.py"
       - "tests/coach/liveDraft.test.ts"
       - ".github/workflows/gemini-draft-benchmark.yml"
   workflow_dispatch:
@@ -49,7 +50,7 @@ jobs:
         run: python -m pip install --disable-pip-version-check google-genai
 
       - name: Run deterministic quality-validator tests
-        run: python -m unittest discover -s tests -p "test_gemini_live_quality.py" -v
+        run: python -m unittest discover -s tests -p "test_gemini_live_*.py" -v
 
       - name: Prepare benchmark cases
         if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'run-live-benchmark') }}
@@ -93,6 +94,15 @@ jobs:
           python scripts/bench-gemini-live-draft.py --input /tmp/case-swapped.json --output benchmark-swapped.json
           python scripts/bench-gemini-live-draft.py --input /tmp/case-sparse.json --output benchmark-sparse.json
 
+      - name: Evaluate cross-case consistency
+        if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'run-live-benchmark') }}
+        run: |
+          python scripts/evaluate_gemini_live_suite.py \
+            --baseline1 benchmark-baseline-1.json \
+            --baseline2 benchmark-baseline-2.json \
+            --swapped benchmark-swapped.json \
+            --sparse benchmark-sparse.json
+
       - name: Upload benchmark results
         if: ${{ always() && (github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'run-live-benchmark')) }}
         uses: actions/upload-artifact@v4
@@ -103,5 +113,6 @@ jobs:
             benchmark-baseline-2.json
             benchmark-swapped.json
             benchmark-sparse.json
+            benchmark-suite-summary.json
           if-no-files-found: warn
           retention-days: 14
