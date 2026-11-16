@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import * as Dialog from "@radix-ui/react-dialog";
-import { X } from "lucide-react";
+import { Send, X } from "lucide-react";
 import { askCoach } from "@/services/ai";
 import { useAuth } from "@/features/auth/AuthContext";
 import { withNext } from "@/features/auth/nav";
@@ -41,6 +41,7 @@ export function CoachFab() {
   const reqId = useRef(0);
   const msgId = useRef(0);
   const endRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const hasChats = chats.length > 0;
 
   // เปลี่ยนหน้า/ฮีโร่ (resetKey เปลี่ยน) → ล้างบทสนทนา และทิ้งคำตอบที่ยังค้างอยู่
@@ -50,6 +51,16 @@ export function CoachFab() {
     setQuestion("");
     setBusy(false);
   }, [resetKey]);
+
+  // ปรับความสูงตามข้อความ โดยยึดขอบล่างไว้ให้ช่องขยายขึ้นด้านบน
+  useEffect(() => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    textarea.style.height = "auto";
+    const nextHeight = Math.min(textarea.scrollHeight, 120);
+    textarea.style.height = `${nextHeight}px`;
+    textarea.style.overflowY = textarea.scrollHeight > 120 ? "auto" : "hidden";
+  }, [question]);
 
   // ออกจากหน้าที่มีแชท (เช่นกด Back ตอนแชทเปิดอยู่) → ปิดแชท กันเด้งเปิดเองในหน้าถัดไป
   useEffect(() => {
@@ -157,9 +168,10 @@ export function CoachFab() {
             </Dialog.Close>
           </div>
 
-          <div className="flex-1 space-y-3 overflow-y-auto px-4 py-3" aria-live="polite">
+          <div className="flex min-h-0 flex-1 flex-col">
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3" aria-live="polite">
             {messages.length === 0 && !busy && (
-              <p className="py-6 text-center text-sm text-text-faint">เลือกคำถามด้านล่างได้เลย</p>
+              <p className="py-6 text-center text-sm text-text-faint">พิมพ์คำถามเพื่อเริ่มสนทนา หรือเลือกคำถามแนะนำ</p>
             )}
             {messages.map((m) =>
               m.role === "user" ? (
@@ -201,38 +213,53 @@ export function CoachFab() {
                 </div>
               </div>
             )}
-            <div ref={endRef} />
-          </div>
-
-          <div className="border-t border-border px-4 py-3 space-y-3">
+              <div ref={endRef} />
+            </div>
             {loading ? null : user ? (
-              <>
-                <form onSubmit={(event) => { event.preventDefault(); void askFreeform(); }} className="flex items-end gap-2">
-                  <textarea
-                    value={question}
-                    onChange={(event) => setQuestion(event.target.value)}
-                    maxLength={2000}
-                    rows={2}
-                    aria-label="พิมพ์คำถามถึง Coach AI"
-                    placeholder="พิมพ์คำถามเกี่ยวกับ RoV..."
-                    className="min-h-11 max-h-24 min-w-0 flex-1 resize-y rounded-xl border border-border bg-bg-raised px-3 py-2 text-base text-text placeholder:text-text-faint focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
-                    disabled={busy}
-                  />
-                  <button type="submit" disabled={busy || !question.trim()} className="h-11 shrink-0 rounded-xl bg-accent px-3 text-sm font-semibold text-accent-fg disabled:cursor-not-allowed disabled:opacity-50">ส่ง</button>
-                </form>
-                <div className="flex flex-wrap gap-2">
+              <div className="px-4 py-2">
+                <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="คำถามแนะนำ">
                   {chats.map((q) => (
                     <button
                       key={q.id}
                       type="button"
                       disabled={busy}
                       onClick={() => void ask(q)}
-                      className="rounded-full border border-border bg-bg-raised px-3 py-1.5 text-sm text-text hover:border-accent/50 disabled:cursor-wait disabled:opacity-50"
+                      className="shrink-0 whitespace-nowrap rounded-full border border-border bg-bg-raised px-3 py-1.5 text-sm text-text hover:border-accent/50 disabled:cursor-wait disabled:opacity-50"
                     >
                       {q.label}
                     </button>
                   ))}
                 </div>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="border-t border-border px-4 py-3 space-y-2">
+            {loading ? null : user ? (
+              <>
+                <form onSubmit={(event) => { event.preventDefault(); void askFreeform(); }} className="relative">
+                  <textarea
+                    ref={textareaRef}
+                    value={question}
+                    onChange={(event) => setQuestion(event.target.value)}
+                    maxLength={2000}
+                    rows={1}
+                    aria-label="พิมพ์คำถามถึง Coach AI"
+                    placeholder="พิมพ์คำถามเกี่ยวกับ RoV..."
+                    className="block min-h-11 max-h-[120px] min-w-0 w-full resize-none rounded-2xl border border-border bg-bg-raised py-3 pl-3 pr-14 text-base leading-5 text-text placeholder:text-text-faint focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+                    disabled={busy}
+                    style={{ height: "44px", overflowY: "hidden" }}
+                  />
+                  <button
+                    type="submit"
+                    aria-label="ส่งข้อความ"
+                    title="ส่ง"
+                    disabled={busy || !question.trim()}
+                    className="absolute bottom-1.5 right-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-accent text-accent-fg transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <Send className="h-4 w-4" />
+                  </button>
+                </form>
                 <p className="mt-2 text-[11px] text-text-faint">* คำแนะนำจาก AI สร้างจากข้อมูลบนหน้านี้ อาจคลาดเคลื่อน</p>
               </>
             ) : (
