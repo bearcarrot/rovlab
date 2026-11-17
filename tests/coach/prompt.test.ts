@@ -34,3 +34,24 @@ test("Coach AI may omit unsupported analysis instead of inventing content", () =
   assert.match(COACH_SYSTEM_PROMPT, /หรือเว้นประเด็นนั้น/);
   assert.match(COACH_SYSTEM_PROMPT, /ห้ามเติมคำตอบให้ดูครบทุกหัวข้อ/);
 });
+
+
+test("Universal Coach supports freeform RoV questions and distinguishes general knowledge from LAB facts", () => {
+  assert.match(COACH_SYSTEM_PROMPT, /รองรับคำถามอิสระทุกหัวข้อ/);
+  assert.match(COACH_SYSTEM_PROMPT, /รองรับคำถามได้ทุกเรื่อง/);
+  assert.match(COACH_SYSTEM_PROMPT, /ไม่บังคับให้ตรงกับ Quick Chat/);
+  assert.match(COACH_SYSTEM_PROMPT, /ความรู้ทั่วไป/);
+  assert.match(COACH_SYSTEM_PROMPT, /ไม่ใช่ข้อมูลที่ตรวจสอบจากฐานข้อมูล/);
+  assert.match(COACH_SYSTEM_PROMPT, /อาจล้าสมัยตามแพตช์/);
+});
+
+test("Coach grounds balance and combo answers in the supplied page context", () => {
+  assert.match(COACH_SYSTEM_PROMPT, /context มี balanceChanges/);
+  assert.match(COACH_SYSTEM_PROMPT, /context มี combos/);
+  assert.match(COACH_SYSTEM_PROMPT, /ห้ามแต่งลำดับสกิล/);
+});
+
+test("freeform context nesting and supplied-build restrictions are scoped to the question", () => {
+  assert.match(COACH_SYSTEM_PROMPT, /ข้อมูลหน้าปัจจุบันอยู่ใต้ page/);
+  assert.match(COACH_SYSTEM_PROMPT, /เมื่อผู้ใช้ถามถึงบิลด์ที่ให้มา/);
+});

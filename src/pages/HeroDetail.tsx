@@ -1,3 +1,4 @@
+import { useCallback, useState } from "react";
 import { useParams } from "react-router-dom";
 import { ThumbsUp, ThumbsDown, Users, MessageCircle } from "lucide-react";
 import { getHeroBySlug } from "@/services/heroes";
@@ -12,6 +13,7 @@ import { EffectTagList } from "@/components/EffectTagList";
 import { FavoriteButton } from "@/features/favorites/FavoriteButton";
 import { HeroComments } from "@/features/comments/HeroComments";
 import { HeroBalance } from "@/features/balance/HeroBalance";
+import type { BalanceChange } from "@/services/balance";
 import { HeroBalanceBadge } from "@/features/balance/HeroBalanceBadge";
 import { useCoachQuickChats, type QuickChat } from "@/features/coach/CoachChatContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -38,8 +40,8 @@ type HeroFull = NonNullable<Awaited<ReturnType<typeof getHeroBySlug>>>;
 
 const GROUNDED = " ใช้เฉพาะข้อมูลที่ให้ ห้ามแต่งสกิลหรือตัวเลขที่ไม่มีในข้อมูล ถ้าข้อมูลไม่พอให้บอกตรงๆ";
 
-// คำถามด่วนของ FAB Coach Ai บนหน้าฮีโร่ (ผู้ใช้พิมพ์เองไม่ได้ เลือกได้เฉพาะรายการนี้)
-function buildHeroQuickChats(h: HeroFull, roleLabel: string, laneLabel: string, builds: HeroBuildsState): QuickChat[] {
+// คำถามแนะนำของ Universal Coach บนหน้าฮีโร่; freeform ใช้ข้อมูลชุดเดียวกันได้ทั้งหมด
+function buildHeroQuickChats(h: HeroFull, roleLabel: string, laneLabel: string, builds: HeroBuildsState, balanceChanges: BalanceChange[]): QuickChat[] {
   const context = {
     hero: h.nameTh,
     role: roleLabel,
@@ -53,6 +55,13 @@ function buildHeroQuickChats(h: HeroFull, roleLabel: string, laneLabel: string, 
     // ใช้ข้อมูล matchup ชุดเดียวกับที่แสดงใน CounterList ไม่ query ซ้ำ
     counteredBy: buildCoachCounterContext(h.counteredBy),
     countersAgainst: buildCoachCounterContext(h.countersAgainst),
+    balanceChanges: balanceChanges.map((change) => ({
+      kind: change.kind,
+      changedAt: change.changedAt,
+      patch: change.patch,
+      reason: change.reason,
+      skills: change.skills,
+    })),
     ...buildCoachAbilities(h.abilities),
   };
   const chats: QuickChat[] = [
@@ -140,9 +149,15 @@ export function HeroDetail() {
   const hero = useAsync(() => getHeroBySlug(slug), [slug]);
   const { roleLabel: roleName, laneLabel: laneName } = useFilterLabels();
   const rank = useRank();
+  const loaded = hero.status === "success" ? hero.data : null;
+  const [balanceSnapshot, setBalanceSnapshot] = useState<{ heroId: string; changes: BalanceChange[] } | null>(null);
+  const balanceHeroId = loaded?.id;
+  const onBalanceLoaded = useCallback((changes: BalanceChange[]) => {
+    if (balanceHeroId) setBalanceSnapshot({ heroId: balanceHeroId, changes });
+  }, [balanceHeroId]);
+  const coachBalance = loaded && balanceSnapshot?.heroId === loaded.id ? balanceSnapshot.changes : [];
 
   // SEO: title/description/canonical/breadcrumb รายฮีโร่ (ต้องเรียกก่อน early return ทั้งหมด)
-  const loaded = hero.status === "success" ? hero.data : null;
   // ชื่อที่ใช้ใน title: ถ้าชื่อไทยกับชื่ออังกฤษเหมือนกัน (เช่น Airi) ใส่แค่ครั้งเดียว
   const seoName = loaded ? (loaded.nameTh && loaded.nameTh !== loaded.name ? `${loaded.nameTh} (${loaded.name})` : loaded.name) : "";
   useDocumentMeta(
@@ -171,6 +186,7 @@ export function HeroDetail() {
           heroRoles(loaded).map((r) => roleName(r)).join(" / "),
           heroLanes(loaded).map((l) => laneName(l)).join(" / "),
           builds,
+          coachBalance,
         )
       : [],
     loaded?.slug ?? "",
@@ -274,7 +290,7 @@ export function HeroDetail() {
         </Card>
       )}
 
-      <HeroBalance heroId={h.id} />
+      <HeroBalance heroId={h.id} onLoaded={onBalanceLoaded} />
 
       {h.abilities.length > 0 && (
         <Card>

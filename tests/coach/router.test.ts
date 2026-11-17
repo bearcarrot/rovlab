@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ResponseCache, attemptPlan, cacheKey, providerErrorCode, routeRequest } from "../../supabase/functions/ai-coach/router.ts";
+import { ResponseCache, attemptPlan, cacheKey, providerErrorCode, routeRequest, shouldValidateGroundedNames } from "../../supabase/functions/ai-coach/router.ts";
 
 const names = (n: number) => Array.from({ length: n }, (_, i) => `H${i}`);
 const draft = (m: number, e: number) => ({ mine: [...names(m), ...Array(5 - m).fill(null)], enemy: [...names(e), ...Array(5 - e).fill(null)] });
@@ -81,4 +81,14 @@ test("cache: TTL expiry and concurrent identical requests share one compute", as
   assert.deepEqual([a.source, b.source].sort(), ["joined", "miss"]);
   const later = await c.getOrCompute("k", slow, Date.now() + 5000);
   assert.equal(later.source, "miss");
+});
+
+
+test("freeform Coach allows general hero/item knowledge while structured actions keep strict grounding", () => {
+  assert.equal(shouldValidateGroundedNames("coach-chat"), false);
+  assert.equal(shouldValidateGroundedNames("how-to-face"), true);
+  assert.equal(shouldValidateGroundedNames("matchup-plan"), true);
+  assert.equal(shouldValidateGroundedNames("build-situational"), true);
+  assert.equal(shouldValidateGroundedNames("draft-eval"), true);
+  assert.equal(shouldValidateGroundedNames(undefined), true);
 });

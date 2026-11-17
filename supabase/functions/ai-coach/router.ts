@@ -50,6 +50,10 @@ export const actionKey = (action: unknown): string => {
   return a.startsWith("pick-") ? "pick" : a;
 };
 
+// Freeform chat may legitimately mention heroes/items outside the current page snapshot.
+// Structured Quick Chats keep strict name grounding against their supplied context.
+export const shouldValidateGroundedNames = (action: unknown): boolean => actionKey(action) !== "coach-chat";
+
 export function routeRequest(action: unknown, context: Ctx): Route {
   const key = actionKey(action);
   if (key === "none") return { tier: "lite", reason: "no_action_default" };

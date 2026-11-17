@@ -12,6 +12,7 @@ import {
   cacheKey,
   providerErrorCode,
   routeRequest,
+  shouldValidateGroundedNames,
   stopsAll,
   type Tier,
 } from "./router.ts";
@@ -313,8 +314,13 @@ Deno.serve(withCors(async (req) => {
     // pipeline ทั้งชุด (เรียก + ตรวจชื่อ + retry) อยู่ใน compute เดียว → ผ่านแคช/รวมคำขอซ้ำที่เกิดพร้อมกันได้
     async function compute(): Promise<Answer> {
       // โหลดรายชื่อฮีโร่/ไอเทม (แคช 10 นาที) ขนานกับการเรียก Gemini แทนรอต่อท้าย
-      const hasBuild = Array.isArray(context?.build?.items);
-      const namesP = Promise.all([loadHeroNames(sb), hasBuild ? loadItemNames(sb) : Promise.resolve<string[]>([])]);
+      const validateNames = shouldValidateGroundedNames(action);
+      const hasBuild = validateNames && Array.isArray(context?.build?.items);
+      // Freeform questions can use general RoV knowledge; skip strict page-only name validation
+      // and its supporting catalog reads. Structured Quick Chats remain fully grounded.
+      const namesP = validateNames
+        ? Promise.all([loadHeroNames(sb), hasBuild ? loadItemNames(sb) : Promise.resolve<string[]>([])])
+        : Promise.resolve([[], []] as [string[], string[]]);
       let r: GeminiResult;
       if (useLiveCoach && Date.now() < liveBlockedUntil) {
         log.liveFallback = "provider_cooldown";
@@ -370,23 +376,25 @@ Deno.serve(withCors(async (req) => {
       log.namesWaitMs = ms(t);
       const v0 = performance.now();
 
-      // ตรวจชื่อฮีโร่ที่ไม่อยู่ในข้อมูล: ลองใหม่ 1 ครั้ง ถ้ายังมั่วอีกให้ปฏิเสธแทนการแสดงคำตอบที่อ้างข้อมูลไม่มีจริง
-      let unknown = findUnknownHeroes(out, names, text);
-      if (unknown.length > 0) {
-        console.warn("ai-coach mentioned heroes not in context", unknown);
-        log.validation = "hero_retry";
-        r = await run(
-          `${text}\n\nหมายเหตุ: คำตอบก่อนหน้าพูดถึงฮีโร่ที่ไม่อยู่ในข้อมูล (${unknown.join(", ")}) ` +
-            `ห้ามพูดถึงฮีโร่เหล่านี้ ให้ใช้เฉพาะฮีโร่ที่อยู่ในข้อมูลที่ให้`,
-        );
-        if (!r.ok) return fail(r.status, r.code, r.error);
-        out = r.out;
-        usedTier = r.usedTier;
-        unknown = findUnknownHeroes(out, names, text);
+      // Strict name validation remains enabled for structured Quick Chats only.
+      if (validateNames) {
+        let unknown = findUnknownHeroes(out, names, text);
         if (unknown.length > 0) {
-          console.warn("ai-coach still mentioned unknown heroes", unknown);
-          log.validation = "hero_failed";
-          return fail(502, "validation_failed", "AI ตอบอ้างถึงฮีโร่ที่ไม่อยู่ในข้อมูล ลองถามใหม่อีกครั้ง");
+          console.warn("ai-coach mentioned heroes not in context", unknown);
+          log.validation = "hero_retry";
+          r = await run(
+            `${text}\n\nหมายเหตุ: คำตอบก่อนหน้าพูดถึงฮีโร่ที่ไม่อยู่ในข้อมูล (${unknown.join(", ")}) ` +
+              `ห้ามพูดถึงฮีโร่เหล่านี้ ให้ใช้เฉพาะฮีโร่ที่อยู่ในข้อมูลที่ให้`,
+          );
+          if (!r.ok) return fail(r.status, r.code, r.error);
+          out = r.out;
+          usedTier = r.usedTier;
+          unknown = findUnknownHeroes(out, names, text);
+          if (unknown.length > 0) {
+            console.warn("ai-coach still mentioned unknown heroes", unknown);
+            log.validation = "hero_failed";
+            return fail(502, "validation_failed", "AI ตอบอ้างถึงฮีโร่ที่ไม่อยู่ในข้อมูล ลองถามใหม่อีกครั้ง");
+          }
         }
       }
 

@@ -43,6 +43,9 @@ test("generic Live adapter returns Thai text from the answer function", async ()
     if ("setup" in message) {
       const setup = message.setup as Record<string, unknown>;
       assert.deepEqual((setup.generationConfig as Record<string, unknown>).responseModalities, ["AUDIO"]);
+      const instruction = (setup.systemInstruction as { parts: { text: string }[] }).parts[0].text;
+      assert.match(instruction, /คำถามความรู้ทั่วไปตอบจากความรู้ทั่วไปได้/);
+      assert.match(instruction, /ไม่ใช่ข้อมูลยืนยันจากระบบ/);
       queueMicrotask(() => socket.emit("message", { setupComplete: {} }));
     }
     if ("clientContent" in message) {

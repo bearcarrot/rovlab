@@ -1,6 +1,7 @@
+import { useEffect, useRef } from "react";
 import { useAsync } from "@/hooks/useAsync";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { getHeroBalance, BALANCE_LABEL } from "@/services/balance";
+import { getHeroBalance, BALANCE_LABEL, type BalanceChange } from "@/services/balance";
 import { BalanceIcon, BALANCE_TEXT_CLASS } from "./BalanceIcon";
 
 const fmtDate = (d: string) =>
@@ -20,8 +21,17 @@ function ChangeText({ text }: { text: string }) {
 }
 
 // ส่วน "ปรับสมดุลล่าสุด" ในหน้ารายละเอียดฮีโร่ — ไม่มีข้อมูลก็ไม่แสดงอะไร
-export function HeroBalance({ heroId }: { heroId: string }) {
+export function HeroBalance({ heroId, onLoaded }: { heroId: string; onLoaded?: (changes: BalanceChange[]) => void }) {
   const q = useAsync(() => getHeroBalance(heroId), [heroId]);
+  const lastHeroId = useRef(heroId);
+  const heroChanged = lastHeroId.current !== heroId;
+  useEffect(() => {
+    lastHeroId.current = heroId;
+  }, [heroId]);
+  useEffect(() => {
+    // useAsync may still hold the previous hero's success state for one render after a route change.
+    if (!heroChanged && q.status === "success") onLoaded?.(q.data);
+  }, [heroId, heroChanged, q.status, q.status === "success" ? q.data : null, onLoaded]);
   if (q.status !== "success" || !q.data || q.data.length === 0) return null;
 
   return (
