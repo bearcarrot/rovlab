@@ -43,7 +43,7 @@ export function CoachFab() {
   const msgId = useRef(0);
   const endRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const hasChats = chats.length > 0;
+  const hasChats = chats.length > 0 || !!ensureContext;
 
   // เปลี่ยนหน้า/ฮีโร่ (resetKey เปลี่ยน) → ล้างบทสนทนา และทิ้งคำตอบที่ยังค้างอยู่
   useEffect(() => {
