@@ -55,7 +55,7 @@ export function AppShell() {
             ไม่มีประกาศ/กำลังโหลด/โหลดพลาด = ไม่แสดงอะไรเลย และ error ใน popup ไม่ล้มทั้งหน้า (มี boundary เงียบในตัว) */}
         <AnnouncementPopup />
         {/* Halloween 2026: เอฟเฟกต์ชั่วคราว เปิดเองเฉพาะ 31 ต.ค. 2026 (ลบทิ้งหลังจบแคมเปญ: บรรทัดนี้ + import ด้านบน + โฟลเดอร์ features/seasonal) */}
-        <SeasonalEffects />
+        {pathname !== "/admin" && !pathname.startsWith("/admin/") ? <SeasonalEffects /> : null}
       </div>
     </CoachChatProvider>
   );
