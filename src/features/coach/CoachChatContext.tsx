@@ -80,14 +80,25 @@ export function useCoachQuickChats(chats: QuickChat[], resetKey: string, ensureC
   const registrationId = useId();
   const chatsRef = useRef(chats);
   const ensureRef = useRef(ensureContext);
+  const ensureAvailableRef = useRef(!!ensureContext);
   chatsRef.current = chats;
   ensureRef.current = ensureContext;
+  ensureAvailableRef.current = !!ensureContext;
+  const ensureProxy = useMemo<EnsureContext>(
+    () => async (question) => ensureRef.current?.(question) ?? null,
+    [],
+  );
   // เทียบด้วยเนื้อหา ไม่ใช่ reference: array ใหม่ทุก render จะไม่ทำให้ลงทะเบียนซ้ำ
   const signature = useMemo(() => JSON.stringify(chats), [chats]);
+  const hasEnsureContext = !!ensureContext;
 
   useEffect(() => {
     // ลงทะเบียนแม้ยังไม่มี Quick Chat เพื่อให้ on-demand loader ทำงานได้
-    register(registrationId, { chats: chatsRef.current, resetKey, ensureContext: ensureRef.current });
+    register(registrationId, {
+      chats: chatsRef.current,
+      resetKey,
+      ensureContext: ensureAvailableRef.current ? ensureProxy : undefined,
+    });
     return () => clear(registrationId);
-  }, [signature, resetKey, registrationId, register, clear]);
+  }, [signature, resetKey, hasEnsureContext, ensureProxy, registrationId, register, clear]);
 }
