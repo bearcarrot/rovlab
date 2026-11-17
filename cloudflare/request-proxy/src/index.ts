@@ -46,8 +46,8 @@ export interface PublicSponsor {
   link_url: string;
 }
 
-const HTTPS = /^https:\/\/[^\s"'<>\]{1,2040}$/;
-const LOGO = /^https:\/\/assets\.rovlab\.app\/[^\s"'<>\?#]{1,500}\.(?:jpe?g|png|webp)$/i;
+const HTTPS = /^https:\/\/[^\s"'<>\\]{1,2040}$/;
+const LOGO = /^https:\/\/assets\.rovlab\.app\/[^\s"'<>\\?#]{1,500}\.(?:jpe?g|png|webp)$/i;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 let visitorLastGood: { count: number; day: string } | null = null;
