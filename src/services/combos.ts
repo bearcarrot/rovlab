@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { cached, clearCache, CACHE_TTL_MS } from "@/lib/ttlCache";
 import { toReaction, type Reaction } from "@/features/community/reactions";
 import { getAdminReactionStats } from "@/services/adminModeration";
 
@@ -103,7 +104,9 @@ export const listFeaturedCombos = () => list((q) => q.eq("is_featured", true).eq
 
 // Combo แนะนำที่มีฮีโร่ตัวนี้อยู่ด้วย (ใช้ในหน้ารายละเอียดฮีโร่ — index GIN บน hero_ids)
 export const listFeaturedCombosForHero = (heroId: string) =>
-  list((q) => q.eq("is_featured", true).eq("hidden", false).contains("hero_ids", [heroId]).order("name"));
+  cached(`combos:featured:hero:${heroId}`, CACHE_TTL_MS, () =>
+    list((q) => q.eq("is_featured", true).eq("hidden", false).contains("hero_ids", [heroId]).order("name")),
+  );
 
 export const listCommunityCombos = () =>
   list((q) => q.eq("is_public", true).eq("hidden", false).eq("is_featured", false).order("published_at", { ascending: false }));
@@ -138,22 +141,26 @@ export async function saveCombo(a: SaveComboArgs): Promise<void> {
     ? await db.from("user_combos").update(row).eq("id", a.id)
     : await db.from("user_combos").insert({ ...row, owner_id: a.ownerId, ...(a.featured ? { is_featured: true } : {}) });
   if (error) throw error;
+  clearCache("combos:featured:hero:");
 }
 
 export async function setComboPublic(id: string, isPublic: boolean) {
   const { error } = await db.from("user_combos").update({ is_public: isPublic }).eq("id", id);
   if (error) throw error;
+  clearCache("combos:featured:hero:");
 }
 
 // แอดมินเท่านั้นที่เปลี่ยนได้ (trigger ใน DB บังคับ): แนะนำ / ซ่อน
 export async function setComboFlags(id: string, patch: { is_featured?: boolean; hidden?: boolean }) {
   const { error } = await db.from("user_combos").update(patch).eq("id", id);
   if (error) throw error;
+  clearCache("combos:featured:hero:");
 }
 
 export async function deleteCombo(id: string) {
   const { error } = await db.from("user_combos").delete().eq("id", id);
   if (error) throw error;
+  clearCache("combos:featured:hero:");
 }
 
 /** value 0 = ยกเลิกที่กดไว้ หนึ่งแถวต่อ (Combo, ผู้ใช้) เหมือน reactToBuild */
