@@ -14,6 +14,7 @@ type DragState = {
   width: number;
   height: number;
   moved: boolean;
+  position?: FabPosition;
 };
 
 export function CoachFabLoader() {
@@ -63,7 +64,8 @@ export function CoachFabLoader() {
     suppressClickRef.current = true;
     const x = Math.max(8, Math.min(window.innerWidth - drag.width - 8, drag.startLeft + deltaX));
     const y = Math.max(8, Math.min(window.innerHeight - drag.height - 8, drag.startTop + deltaY));
-    setPosition({ x, y });
+    drag.position = { x, y };
+    setPosition(drag.position);
   }
 
   function handlePointerUp(event: React.PointerEvent<HTMLButtonElement>) {
@@ -71,9 +73,10 @@ export function CoachFabLoader() {
     if (!drag || drag.pointerId !== event.pointerId) return;
     dragRef.current = null;
 
-    if (drag.moved && position) {
+    if (drag.moved && drag.position) {
+      setPosition(drag.position);
       try {
-        localStorage.setItem(FAB_POSITION_KEY, JSON.stringify(position));
+        localStorage.setItem(FAB_POSITION_KEY, JSON.stringify(drag.position));
       } catch {
         // การลากยังใช้งานได้ แม้ browser ปิดการบันทึก local storage
       }
