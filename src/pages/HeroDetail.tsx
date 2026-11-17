@@ -27,7 +27,7 @@ import { HeroVideos } from "@/features/heroes/HeroVideos";
 import { HeroCombos } from "@/features/combo/HeroCombos";
 import { useHeroBuilds, type HeroBuildsState } from "@/features/heroes/useHeroBuilds";
 import { buildForCoach, noBuildForCoach } from "@/features/heroes/buildCoachContext";
-import { buildCoachAbilities } from "@/features/heroes/coachSkills";
+import { buildCoachAbilities, buildCoachCounterContext } from "@/features/heroes/coachSkills";
 
 const DIFFICULTY_LABEL: Record<string, string> = { easy: "ง่าย", medium: "ปานกลาง", hard: "ยาก" };
 
@@ -50,6 +50,9 @@ function buildHeroQuickChats(h: HeroFull, roleLabel: string, laneLabel: string, 
       : null,
     strengths: h.strengths,
     weaknesses: h.weaknesses,
+    // ใช้ข้อมูล matchup ชุดเดียวกับที่แสดงใน CounterList ไม่ query ซ้ำ
+    counteredBy: buildCoachCounterContext(h.counteredBy),
+    countersAgainst: buildCoachCounterContext(h.countersAgainst),
     ...buildCoachAbilities(h.abilities),
   };
   const chats: QuickChat[] = [

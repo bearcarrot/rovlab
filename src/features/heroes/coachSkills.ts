@@ -1,4 +1,4 @@
-import type { HeroAbility } from "@/types/hero";
+import type { CounterEntry, HeroAbility } from "@/types/hero";
 
 /**
  * hero_abilities.slot stores the game's skill index:
@@ -24,4 +24,15 @@ export function buildCoachAbilities(abilities: readonly HeroAbility[], descripti
       description: (ability.description ?? "").replace(/\s+/g, " ").trim().slice(0, descriptionLimit),
     }));
   return { skillsAvailable: rows.length > 0, abilities: rows };
+}
+
+
+/** Compact matchup facts already loaded for Hero Detail; no additional query. */
+export function buildCoachCounterContext(entries: readonly CounterEntry[]) {
+  return entries.map((entry) => ({
+    hero: entry.heroNameTh ?? entry.heroSlug,
+    strength: entry.strength,
+    reason: entry.reason,
+    laneTip: entry.laneTip,
+  }));
 }

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildCoachAbilities, coachSkillSlotLabel } from "../../src/features/heroes/coachSkills.ts";
+import { buildCoachAbilities, buildCoachCounterContext, coachSkillSlotLabel } from "../../src/features/heroes/coachSkills.ts";
 
 test("maps base skill slots and passive to player-facing labels", () => {
   assert.equal(coachSkillSlotLabel("1"), "สกิล 1");
@@ -32,4 +32,22 @@ test("does not guess unknown slots and keeps names even when slot is unknown", (
 
 test("marks missing skill data explicitly", () => {
   assert.deepEqual(buildCoachAbilities([]), { skillsAvailable: false, abilities: [] });
+});
+
+
+test("preserves hero counter direction and supporting details for Coach AI", () => {
+  const entries = [{
+    heroSlug: "aleister",
+    heroNameTh: "Aleister",
+    strength: "best" as const,
+    reason: "ล็อกเป้าหมายที่เคลื่อนที่เร็วได้",
+    laneTip: "รอจังหวะเข้าป่า",
+  }];
+  assert.deepEqual(buildCoachCounterContext(entries), [{
+    hero: "Aleister",
+    strength: "best",
+    reason: "ล็อกเป้าหมายที่เคลื่อนที่เร็วได้",
+    laneTip: "รอจังหวะเข้าป่า",
+  }]);
+  assert.deepEqual(buildCoachCounterContext([]), []);
 });
