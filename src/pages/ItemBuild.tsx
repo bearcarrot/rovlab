@@ -178,6 +178,25 @@ function CreateButton({ hero }: { hero: HeroSummary | null }) {
 
 function Community({ hero }: { hero: HeroSummary }) {
   const q = useAsync(() => listCommunityBuilds(hero.id), [hero.id]);
+  useCoachQuickChats(
+    [],
+    `item-build-community:${hero.slug}`,
+    q.status === "success"
+      ? async (question) => [{
+          id: "community-builds",
+          label: `Community Build: ${hero.nameTh}`,
+          prompt: question,
+          context: {
+            source: "community-builds",
+            hero: hero.nameTh,
+            builds: q.data.map((build) => ({
+              title: build.title, description: build.description, patch: build.patch,
+              items: build.items, runes: build.runes, talents: build.talents,
+            })),
+          },
+        }]
+      : undefined,
+  );
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -199,6 +218,25 @@ function Community({ hero }: { hero: HeroSummary }) {
 function Mine({ hero }: { hero: HeroSummary | null }) {
   const { user, loading } = useAuth();
   const q = useAsync(() => (user ? listMyBuilds(user.id) : Promise.resolve([] as UserBuild[])), [user?.id]);
+  useCoachQuickChats(
+    [],
+    `item-build-mine:${user?.id ?? "signed-out"}`,
+    q.status === "success" && user
+      ? async (question) => [{
+          id: "my-builds",
+          label: "Build ของฉัน",
+          prompt: question,
+          context: {
+            source: "user-private-builds",
+            builds: q.data.map((build) => ({
+              id: build.id, heroId: build.heroId, name: build.name,
+              description: build.description, patch: build.patch,
+              items: build.items, runes: build.runes, talents: build.talents,
+            })),
+          },
+        }]
+      : undefined,
+  );
   if (loading) return <Skeleton className="h-32" />;
   if (!user) {
     return (
