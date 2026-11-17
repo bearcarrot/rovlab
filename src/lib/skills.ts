@@ -122,7 +122,8 @@ export function buildAbilityRows(
   gameId: number,
   skills: Skill[],
   existing: Map<string, Existing>,
-  overwriteName: boolean
+  overwriteName: boolean,
+  overwriteIcon = false
 ): { rows: AbilityRow[]; skipped: number; ex: number } {
   const seen = new Map<string, number>();
   const items: { idx: number; n: number; row: AbilityRow }[] = [];
@@ -148,7 +149,7 @@ export function buildAbilityRows(
         name: overwriteName ? s.name : (old?.name ?? s.name),
         description: s.desc,
         sort_order: 0,
-        icon_url: old?.icon_url || (s.icon !== "" ? s.icon : null),
+        icon_url: overwriteIcon ? (s.icon !== "" ? s.icon : old?.icon_url ?? null) : (old?.icon_url || (s.icon !== "" ? s.icon : null)),
         effect_tags: s.tags,
       },
     });

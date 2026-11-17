@@ -120,12 +120,14 @@ function RangeCard({ title, w, prev }: { title: string; w: ActivityWindow; prev?
 // กราฟแท่ง 14 วัน ใช้ div ล้วน ไม่เพิ่ม dependency
 function TrendChart({ daily }: { daily: DailyPoint[] }) {
   const [metric, setMetric] = useState<"activities" | "users">("activities");
+  const [selectedDay, setSelectedDay] = useState<string | null>(null);
   if (daily.length === 0) return null;
   const values = daily.map((p) => p[metric]);
   const max = Math.max(1, ...values);
   const avg = Math.round(values.reduce((a, b) => a + b, 0) / values.length);
   const peak = daily.reduce((best, p) => (p[metric] > best[metric] ? p : best), daily[0]);
   const label = metric === "activities" ? "กิจกรรม" : "Active Users";
+  const selected = daily.find((p) => p.day === selectedDay) ?? null;
   const METRICS: ["activities" | "users", string][] = [
     ["activities", "กิจกรรม"],
     ["users", "Active Users"],
@@ -157,25 +159,34 @@ function TrendChart({ daily }: { daily: DailyPoint[] }) {
           className="flex h-28 items-end gap-1"
         >
           {daily.map((p) => (
-            <div
+            <button
               key={p.day}
-              className="flex h-full min-w-0 flex-1 flex-col justify-end"
+              type="button"
+              aria-label={`${fmtDay(p.day)}: ${label} ${p[metric].toLocaleString()}`}
+              aria-pressed={selectedDay === p.day}
+              onClick={() => setSelectedDay((current) => current === p.day ? null : p.day)}
+              className="flex h-full min-w-0 flex-1 flex-col justify-end rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-accent"
               title={`${fmtDay(p.day)} · Active ${p.users} · กิจกรรม ${p.activities}`}
             >
-              <div
-                className="w-full rounded-t bg-accent/80"
+              <span
+                className={cn("w-full rounded-t transition-colors", selectedDay === p.day ? "bg-accent" : "bg-accent/70 hover:bg-accent")}
                 style={{ height: `${(p[metric] / max) * 100}%`, minHeight: p[metric] > 0 ? 2 : 0 }}
               />
-            </div>
+            </button>
           ))}
         </div>
         <div className="mt-1 flex justify-between text-[10px] text-text-faint">
           <span>{fmtDay(daily[0].day)}</span>
           <span>{fmtDay(daily[daily.length - 1].day)}</span>
         </div>
-        <p className="mt-2 text-[11px] text-text-faint">
-          เฉลี่ย {avg.toLocaleString()} ต่อวัน · สูงสุด {peak[metric].toLocaleString()} ({fmtDay(peak.day)})
-        </p>
+        {selected ? (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent/30 bg-accent/5 px-3 py-2 text-xs" aria-live="polite">
+            <span className="font-medium">{fmtDay(selected.day)}</span>
+            <span className="text-text-muted">กิจกรรม {selected.activities.toLocaleString()} ครั้ง · Active Users {selected.users.toLocaleString()} คน</span>
+          </div>
+        ) : (
+          <p className="mt-2 text-[11px] text-text-faint">แตะแท่งกราฟเพื่อดูจำนวนของวันนั้น · เฉลี่ย {avg.toLocaleString()} ต่อวัน · สูงสุด {peak[metric].toLocaleString()} ({fmtDay(peak.day)})</p>
+        )}
       </div>
     </section>
   );

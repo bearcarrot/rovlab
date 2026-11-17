@@ -22,6 +22,7 @@ import { LOGO_64_URL } from "@/lib/siteConfig";
 import { useIsAdmin } from "@/features/auth/useIsAdmin";
 import { useAdminContactCount } from "@/features/auth/useAdminContactCount";
 import { InstallAppButton } from "@/features/pwa/InstallApp";
+import { usePatchUnread } from "@/hooks/usePatchUnread";
 
 type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean };
 type NavGroup = { label: string; items: NavItem[] };
@@ -69,6 +70,7 @@ const ADMIN_ITEM: NavItem = { to: "/admin", label: "แอดมิน", icon: S
 export function Sidebar() {
   const { isAdmin } = useIsAdmin();
   const contactNew = useAdminContactCount();
+  const patchUnread = usePatchUnread();
 
   const groups = isAdmin
     ? [...NAV_GROUPS, { label: "จัดการระบบ", items: [ADMIN_ITEM] }]
@@ -100,6 +102,12 @@ export function Sidebar() {
                   >
                     <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.9} />
                     {label}
+                    {to === "/patch-notes" && patchUnread && (
+                      <>
+                        <span aria-hidden="true" className="ml-auto h-2 w-2 shrink-0 rounded-full bg-loss shadow-[0_0_0_3px_rgba(239,68,68,0.12)]" />
+                        <span className="sr-only">มีแพตช์ใหม่ที่ยังไม่ได้อ่าน</span>
+                      </>
+                    )}
                     {to === "/admin" && contactNew > 0 && (
                       <>
                         <span

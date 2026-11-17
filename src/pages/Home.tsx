@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { getHeroes } from "@/services/heroes";
 import { getCuratedTiers } from "@/services/tierlist";
+import { getLatestPatch } from "@/services/meta";
 import { useAsync } from "@/hooks/useAsync";
 import { HeroHelmetIcon } from "@/components/HeroHelmetIcon";
 import { HeroIcon } from "@/components/HeroIcon";
@@ -95,6 +96,7 @@ export function Home() {
   const rank = useRank();
   // Tier ที่ทีมงานจัด (ลิสต์รวมทุกเลน) — ถ้ายังไม่มี/อ่านไม่ได้ ใช้ tier จากสถิติเหมือนหน้า Tier List
   const curated = useAsync(() => getCuratedTiers(rank, null), [rank]);
+  const latestPatch = useAsync(() => getLatestPatch(), []);
 
   // useAsync returns a new object every render, so memoize on the data itself.
   const data = heroes.status === "success" ? heroes.data : null;
@@ -252,6 +254,11 @@ export function Home() {
           aside={metaLabel ? <MetaPill>{metaLabel}</MetaPill> : null}
         />
 
+        {latestPatch.status === "success" && latestPatch.data?.releasedAt && (
+          <p className="-mt-3 text-xs text-text-faint">
+            Tier List อัปเดตล่าสุด {new Date(`${latestPatch.data.releasedAt}T00:00:00`).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" })}
+          </p>
+        )}
         <TopTierRows
           loading={heroes.status === "loading" || curatedLoading}
           error={heroes.status === "error"}
