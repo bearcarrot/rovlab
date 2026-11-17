@@ -52,7 +52,7 @@ export function HandleCard({ userId }: { userId: string }) {
   }
 
   return (
-    <div className="space-y-1.5 rounded-card border border-border bg-bg-surface p-4">
+    <div className="space-y-1.5">
       <p className="text-sm font-medium">ชื่อผู้ใช้</p>
       <div className="flex gap-2">
         <div className="flex flex-1 items-center rounded-lg border border-border bg-bg px-3 text-sm focus-within:border-accent/60">
