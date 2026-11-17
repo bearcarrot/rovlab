@@ -135,7 +135,10 @@ export function Combos() {
           prompt: "ช่วยวิเคราะห์ Combo ที่แสดงอยู่ ว่าฮีโร่แต่ละตัวเสริมกันอย่างไร จุดแข็ง จุดเสี่ยง และควรประสานจังหวะกันแบบไหน ใช้เฉพาะข้อมูลที่ให้มา ห้ามแต่งชื่อสกิลหรือกลไกที่ไม่มีข้อมูล",
           context: {
             category: "combo",
-            combos: shown.slice(0, 8).map((c) => ({
+            totalMatches: shown.length,
+            includedCount: Math.min(shown.length, 30),
+            activeFilters: { tab, query: query.trim() || null, communitySort: tab === "community" ? communitySort : null },
+            combos: shown.slice(0, 30).map((c) => ({
               name: c.name,
               note: c.note,
               heroes: c.heroIds.map((id) => {
