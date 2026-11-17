@@ -136,7 +136,7 @@ export function Combos() {
           context: {
             category: "combo",
             totalMatches: shown.length,
-            includedCount: Math.min(shown.length, 30),
+            snapshotLimit: 30,
             activeFilters: { tab, query: query.trim() || null, communitySort: tab === "community" ? communitySort : null },
             combos: shown.slice(0, 30).map((c) => ({
               name: c.name,
