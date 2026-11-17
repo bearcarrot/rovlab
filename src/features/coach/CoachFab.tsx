@@ -89,7 +89,7 @@ export function CoachFab() {
     try {
       const pageContext = await ensureContext?.(value);
       if (id !== reqId.current) return;
-      const globalContext = pageContext ? null : await ensureCoachContext(value, chats);
+      const globalContext = pageContext ? null : await ensureCoachContext(value, chats, user?.id);
       if (id !== reqId.current) return;
       if (pageContext) activeChats = pageContext;
       else if (globalContext) activeChats = globalContext;
