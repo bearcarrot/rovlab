@@ -20,9 +20,20 @@ The project documentation has reported Coach Ai integration with:
 - Combo
 - Verified Game Data detail
 
-Home insights are intentionally separate while the Home insight dataset remains mock/placeholder data. The Coach FAB also supports open-ended typed questions on pages that register a contextual Coach action; recent conversation history is bounded to four messages.
+Home insights are intentionally separate while the Home insight dataset remains mock/placeholder data. The Coach FAB is a Universal Coach: players can ask any RoV-related question in free text, with page-specific Quick Chats retained as optional starters. Freeform turns merge the available contexts registered by that page, prioritize the topic inferred from the question, and retain up to four recent user/Coach messages when the bounded context budget allows.
 
 Operational details should be verified against the deployed Edge Function before being treated as current.
+
+## Universal freeform behavior
+
+- Freeform chat accepts questions on any topic; it does not require a predefined Quick Chat or action ID. RoV questions use available RoV LAB context and general game knowledge, while unrelated general questions can also be answered when the model has sufficient confidence. It uses the generic `coach-chat` route and the same server-side Live-first/fallback pipeline.
+- Quick Chats are optional shortcuts, not a limit on the questions users may ask.
+- The client merges the page's registered Quick Chat contexts rather than selecting only one. Topic selection prioritizes draft, build, combo, balance, counter, or matchup data when available; duplicate fields retain the richer supplied value.
+- Context and recent conversation history are bounded before serialization. History is limited to the last four user/Coach turns, each trimmed to 500 characters, and is omitted when it would exceed the budget.
+- Hero Detail shares the already-loaded balance changes shown on the page with Coach AI; this reuses the existing balance request and does not add a query.
+- The model may answer from general RoV knowledge when appropriate, but must label it as general knowledge rather than RoV LAB-verified data. Patch-sensitive values, current meta, and unsupported statistics must be qualified or left unanswered.
+- Server-side hero/item name validation remains strict for structured Quick Chats. Generic `coach-chat` skips page-only name validation and the associated catalog reads so valid general-knowledge examples are not rejected; the prompt still forbids invented LAB statistics and unsupported patch details.
+- Combo analysis uses the Combo and hero summary data already loaded by the page. If skill-level detail is not present in that context, Coach AI must not invent skill names or combo sequences.
 
 ## Context Supplied to the Model
 

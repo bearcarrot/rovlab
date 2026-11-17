@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
-// คำถามด่วนที่แต่ละหน้าลงทะเบียนไว้ให้ FAB Coach AI (ผู้ใช้พิมพ์เองไม่ได้ เลือกได้เฉพาะรายการนี้)
+// คำถามแนะนำและบริบทของแต่ละหน้าสำหรับ Universal Coach (คำถามอิสระใช้บริบทชุดเดียวกัน)
 export type QuickChat = {
   id: string;
   /** ข้อความบนปุ่ม และเป็นข้อความฝั่งผู้ใช้ในแชท */

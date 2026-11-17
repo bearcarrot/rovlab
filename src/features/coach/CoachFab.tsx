@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Send, X } from "lucide-react";
 import { askCoach } from "@/services/ai";
+import { buildFreeformCoachContext } from "@/features/coach/freeformContext";
 import { useAuth } from "@/features/auth/AuthContext";
 import { withNext } from "@/features/auth/nav";
 import { useCoachChatState, type QuickChat } from "@/features/coach/CoachChatContext";
@@ -28,7 +29,7 @@ function Mascot({ className }: { className?: string }) {
   );
 }
 
-// ปุ่มลอยมุมขวาล่าง เปิดแชท Coach AI: ไม่มีช่องพิมพ์ เลือกได้เฉพาะ Quick Chat ที่หน้านั้นลงทะเบียนไว้
+// ปุ่มลอยมุมขวาล่างเปิด Universal Coach: พิมพ์คำถามอิสระได้ พร้อม Quick Chat ตามบริบทของหน้า
 // แสดงเฉพาะหน้าที่เรียก useCoachQuickChats (ดู CoachChatContext)
 export function CoachFab() {
   const { chats, resetKey } = useCoachChatState();
@@ -76,29 +77,16 @@ export function CoachFab() {
     setMessages((m) => [...m, { id, role, text, q }]);
   }
 
-  function contextForFreeform(value: string) {
-    const normalized = value.toLowerCase();
-    const preferred = /บิลด์|ไอเทม|รูน|พลังแฝง|build|item/.test(normalized)
-      ? chats.find((q) => q.id.startsWith("build-"))
-      : /ดราฟต์|แบน|เลือกฮีโร่|ทีมเรา|ทีมศัตรู|draft|pick|ban/.test(normalized)
-        ? chats.find((q) => q.id === "draft-eval")
-        : undefined;
-    return preferred?.context ?? chats.find((q) => q.context !== undefined)?.context;
-  }
-
   async function askFreeform() {
     const value = question.trim();
     if (busy || !value) return;
     const id = ++reqId.current;
-    const pageContext = contextForFreeform(value);
-    const recent = messages
+    // รวมข้อมูลจากทุก Quick Chat ของหน้านี้ เลือกข้อมูลหัวข้อที่ตรงคำถามก่อน
+    // และจำกัด context/history ก่อนส่ง เพื่อไม่ตัด JSON กลางทางที่ Edge Function
+    const history = messages
       .filter((message) => message.role === "user" || message.role === "coach")
-      .slice(-4)
-      .map((message) => ({ role: message.role, text: message.text.slice(0, 500) }));
-    // เก็บเฉพาะ 4 ข้อความล่าสุด และงด history เมื่อ page context มีขนาดใหญ่ เพื่อไม่ตัดข้อมูลสำคัญ
-    const context = JSON.stringify(pageContext ?? {}).length > 5600
-      ? pageContext
-      : { page: pageContext ?? null, conversation: recent };
+      .map((message) => ({ role: message.role as "user" | "coach", text: message.text }));
+    const context = buildFreeformCoachContext(chats, value, history);
     const feedback: QuickChat = { id: "coach-chat", label: value, prompt: value, context };
     setQuestion("");
     push("user", value);
