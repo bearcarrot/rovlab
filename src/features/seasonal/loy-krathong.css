@@ -1,0 +1,181 @@
+/* Loy Krathong ambient layer. Decorative areas never intercept page interactions. */
+.lk-event {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  overflow: visible;
+  font-family: inherit;
+}
+
+.lk-river {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+  height: 112px;
+  overflow: hidden;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, transparent 0%, rgba(11, 48, 62, .18) 14%, rgba(7, 43, 59, .72) 48%, rgba(5, 28, 42, .86) 100%);
+  border-top: 1px solid rgba(107, 202, 207, .16);
+  mask-image: linear-gradient(to bottom, transparent 0%, black 18%);
+}
+
+.lk-river::before,
+.lk-river::after {
+  content: "";
+  position: absolute;
+  inset: 18px -10% 0;
+  background: repeating-linear-gradient(177deg, transparent 0 13px, rgba(135, 220, 218, .18) 14px, transparent 16px 26px);
+  animation: lk-water 8s linear infinite;
+}
+
+.lk-river::after {
+  opacity: .45;
+  transform: translateX(-14px);
+  animation-duration: 12s;
+}
+
+.lk-river-shimmer {
+  position: absolute;
+  inset: 25px 0 0;
+  background: radial-gradient(ellipse at 50% 0%, rgba(232, 163, 61, .14), transparent 68%);
+}
+
+.lk-river-bank {
+  position: absolute;
+  top: 13px;
+  left: -5%;
+  width: 110%;
+  height: 16px;
+  border-top: 1px solid rgba(119, 210, 203, .22);
+  border-radius: 50%;
+  box-shadow: 0 -5px 16px rgba(78, 177, 182, .08);
+}
+
+.lk-open-button {
+  pointer-events: auto;
+  position: absolute;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid rgba(232, 163, 61, .5);
+  border-radius: 999px;
+  padding: 10px 15px;
+  color: #ffe4b0;
+  background: rgba(20, 22, 27, .94);
+  box-shadow: 0 5px 22px rgba(0, 0, 0, .28);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.lk-composer {
+  pointer-events: auto;
+  position: absolute;
+  right: max(12px, env(safe-area-inset-right, 0px));
+  bottom: calc(9rem + env(safe-area-inset-bottom, 0px));
+  width: min(360px, calc(100vw - 24px));
+  padding: 16px;
+  border: 1px solid rgba(232, 163, 61, .3);
+  border-radius: 16px;
+  color: #f3f4f6;
+  background: rgba(20, 22, 27, .97);
+  box-shadow: 0 14px 45px rgba(0, 0, 0, .42);
+  backdrop-filter: blur(14px);
+}
+
+.lk-composer-heading,
+.lk-composer-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lk-composer-heading strong { color: #f5c779; font-size: 15px; }
+.lk-composer-heading p { margin: 3px 0 0; color: #a8adb7; font-size: 12px; }
+.lk-close { border: 0; color: #a8adb7; background: transparent; font-size: 24px; cursor: pointer; }
+.lk-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin: 14px 0; }
+.lk-option {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 8px 3px; border: 1px solid #353943; border-radius: 10px;
+  color: #c9cdd4; background: #1c1f26; cursor: pointer;
+}
+.lk-option span { font-size: 23px; }
+.lk-option small { font-size: 11px; }
+.lk-option.is-selected { border-color: #e8a33d; color: #ffe0a1; background: rgba(232, 163, 61, .12); }
+.lk-prayer-label { display: block; margin-bottom: 6px; color: #c9cdd4; font-size: 12px; font-weight: 600; }
+.lk-composer textarea {
+  display: block; width: 100%; resize: vertical; box-sizing: border-box;
+  border: 1px solid #3b414d; border-radius: 9px; padding: 9px 10px;
+  color: #f3f4f6; background: #0f1116; font: inherit; font-size: 13px;
+}
+.lk-composer textarea:focus { outline: 2px solid rgba(232, 163, 61, .5); outline-offset: 1px; }
+.lk-composer-footer { margin-top: 9px; }
+.lk-composer-footer small { color: #8e95a1; font-size: 11px; }
+.lk-launch { border: 0; border-radius: 9px; padding: 9px 13px; color: #17130d; background: #e8a33d; font-size: 12px; font-weight: 800; cursor: pointer; }
+.lk-launch:disabled { opacity: .4; cursor: not-allowed; }
+
+.lk-floating {
+  position: absolute;
+  left: -180px;
+  bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  animation: lk-sail 17s linear forwards;
+  will-change: transform;
+}
+.lk-prayer {
+  max-width: min(240px, 52vw);
+  overflow: hidden;
+  padding: 4px 9px;
+  border: 1px solid rgba(232, 193, 125, .2);
+  border-radius: 999px;
+  color: #fff0d2;
+  background: rgba(15, 23, 31, .76);
+  font-size: 11px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lk-boat {
+  position: relative;
+  display: inline-block;
+  min-width: 46px;
+  text-align: center;
+  font-size: 35px;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .38));
+  animation: lk-bob 2.6s ease-in-out infinite;
+}
+.lk-boat i { position: absolute; top: -7px; left: 50%; font-size: 12px; font-style: normal; transform: translateX(-50%); }
+.lk-boat-lotus { filter: drop-shadow(0 0 8px rgba(232, 163, 61, .42)); }
+.lk-boat-bread { filter: drop-shadow(0 0 5px rgba(255, 224, 153, .28)); }
+
+@keyframes lk-water { from { transform: translateX(0); } to { transform: translateX(38px); } }
+@keyframes lk-sail { from { transform: translateX(0); } to { transform: translateX(calc(100vw + 360px)); } }
+@keyframes lk-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
+
+@media (min-width: 1024px) {
+  .lk-river { bottom: 0; height: 132px; }
+  .lk-open-button { bottom: 18px; right: 22px; }
+  .lk-composer { bottom: 76px; right: 22px; }
+  .lk-floating { bottom: 25px; }
+}
+
+@media (max-width: 480px) {
+  .lk-river { height: 92px; }
+  .lk-floating { bottom: 10px; animation-duration: 14s; }
+  .lk-prayer { max-width: 56vw; font-size: 10px; }
+  .lk-boat { font-size: 29px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lk-river::before, .lk-river::after, .lk-floating, .lk-boat { animation: none !important; }
+  .lk-floating { left: 16px; opacity: .95; }
+}
