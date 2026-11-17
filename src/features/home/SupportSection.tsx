@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ExternalLink, Megaphone } from "lucide-react";
 import { Link } from "react-router-dom";
-import { KOFI_URL } from "@/lib/siteConfig";
+import { EZDN_URL, KOFI_URL } from "@/lib/siteConfig";
 import { cn } from "@/lib/utils";
 import { getPublicSponsors, type PublicSponsor } from "@/services/publicSponsors";
 
@@ -83,6 +83,7 @@ export function SupportSection() {
               การสนับสนุนเป็นไปตามความสมัครใจ ไม่มีสิทธิพิเศษหรือฟีเจอร์เพิ่มเติม
             </p>
           </div>
+          <div className="flex flex-wrap gap-2">
           <a
             href={KOFI_URL}
             target="_blank"
@@ -92,6 +93,18 @@ export function SupportSection() {
             สนับสนุนผ่าน Ko-fi <ExternalLink className="h-4 w-4" aria-hidden="true" />
             <span className="sr-only">(เปิดในแท็บใหม่)</span>
           </a>
+          {EZDN_URL && (
+            <a
+              href={EZDN_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={cn(btnBase, "flex-1 border-border bg-bg-raised text-text hover:border-accent/50", FOCUS)}
+            >
+              สนับสนุนผ่าน EZDN <ExternalLink className="h-4 w-4" aria-hidden="true" />
+              <span className="sr-only">(เปิดในแท็บใหม่)</span>
+            </a>
+          )}
+          </div>
         </div>
       )}
 
