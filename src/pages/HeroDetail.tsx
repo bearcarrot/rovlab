@@ -50,6 +50,19 @@ function buildHeroQuickChats(h: HeroFull, roleLabel: string, laneLabel: string, 
       : null,
     strengths: h.strengths,
     weaknesses: h.weaknesses,
+    // ใช้ข้อมูล matchup ชุดเดียวกับที่แสดงใน CounterList ไม่ query ซ้ำ
+    counteredBy: h.counteredBy.map((entry) => ({
+      hero: entry.heroNameTh,
+      strength: entry.strength,
+      reason: entry.reason,
+      laneTip: entry.laneTip,
+    })),
+    countersAgainst: h.countersAgainst.map((entry) => ({
+      hero: entry.heroNameTh,
+      strength: entry.strength,
+      reason: entry.reason,
+      laneTip: entry.laneTip,
+    })),
     ...buildCoachAbilities(h.abilities),
   };
   const chats: QuickChat[] = [
