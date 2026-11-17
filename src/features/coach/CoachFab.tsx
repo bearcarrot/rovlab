@@ -32,7 +32,7 @@ function Mascot({ className }: { className?: string }) {
 // ปุ่มลอยมุมขวาล่างเปิด Universal Coach: พิมพ์คำถามอิสระได้ พร้อม Quick Chat ตามบริบทของหน้า
 // แสดงเฉพาะหน้าที่เรียก useCoachQuickChats (ดู CoachChatContext)
 export function CoachFab() {
-  const { chats, resetKey } = useCoachChatState();
+  const { chats, resetKey, ensureContext } = useCoachChatState();
   const { user, loading } = useAuth();
   const { pathname, search } = useLocation();
   const [open, setOpen] = useState(false);
@@ -86,7 +86,17 @@ export function CoachFab() {
     const history = messages
       .filter((message) => message.role === "user" || message.role === "coach")
       .map((message) => ({ role: message.role as "user" | "coach", text: message.text }));
-    const context = buildFreeformCoachContext(chats, value, history);
+    let activeChats = chats;
+    try {
+      const ensured = await ensureContext?.(value);
+      if (id !== reqId.current) return;
+      if (ensured) activeChats = ensured;
+    } catch (e) {
+      if (id === reqId.current) push("error", e instanceof Error ? e.message : "โหลดข้อมูลประกอบคำถามไม่สำเร็จ ลองใหม่อีกครั้ง");
+      if (id === reqId.current) setBusy(false);
+      return;
+    }
+    const context = buildFreeformCoachContext(activeChats, value, history);
     const feedback: QuickChat = { id: "coach-chat", label: value, prompt: value, context };
     setQuestion("");
     push("user", value);
