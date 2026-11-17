@@ -16,11 +16,13 @@ type CoachCombo = { name: string; note: string; heroes: string[] };
 function HeroCombosCard({ heroId, heroName, onData }: { heroId: string; heroName: string; onData?: (heroId: string, combos: CoachCombo[] | null) => void }) {
   const combos = useAsync(() => listFeaturedCombosForHero(heroId), [heroId]);
   const heroes = useAsync(() => getHeroes(), []);
-  const byId = useMemo(() => new Map((heroes.status === "success" ? heroes.data : []).map((h) => [h.id, h] as const)), [heroes]);
+  const heroData = heroes.status === "success" ? heroes.data : null;
+  const comboData = combos.status === "success" ? combos.data : null;
+  const byId = useMemo(() => new Map((heroData ?? []).map((h) => [h.id, h] as const)), [heroData]);
   const coachCombos = useMemo<CoachCombo[] | null>(() => {
-    if (combos.status !== "success" || heroes.status !== "success") return null;
-    return combos.data.map((combo) => ({ name: combo.name, note: combo.note, heroes: combo.heroIds.map((id) => byId.get(id)?.nameTh ?? id) }));
-  }, [combos, heroes, byId]);
+    if (!comboData || !heroData) return null;
+    return comboData.map((combo) => ({ name: combo.name, note: combo.note, heroes: combo.heroIds.map((id) => byId.get(id)?.nameTh ?? id) }));
+  }, [comboData, heroData, byId]);
   useEffect(() => { onData?.(heroId, coachCombos); }, [heroId, coachCombos, onData]);
 
   return (
