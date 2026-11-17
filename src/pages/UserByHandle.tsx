@@ -10,7 +10,8 @@ import { Skeleton } from "@/components/layout/Skeleton";
 // /@:handle -> /players/:id; legacy /u/:handle redirects to the canonical profile URL.
 export function UserByHandle({ legacy = false }: { legacy?: boolean }) {
   const { handle = "" } = useParams();
-  const normalized = normalizeProfileHandle(handle);
+  const isCanonical = handle.startsWith("@");
+  const normalized = isCanonical ? normalizeProfileHandle(handle) : null;
   const q = useAsync(
     () => (!legacy && normalized ? resolveHandle(normalized) : Promise.resolve(null)),
     [legacy, normalized]
@@ -21,6 +22,9 @@ export function UserByHandle({ legacy = false }: { legacy?: boolean }) {
     return destination
       ? <Navigate to={destination} replace />
       : <EmptyState icon={UserRound} title="ไม่พบผู้ใช้นี้" description="ชื่อผู้ใช้อาจไม่ถูกต้อง หรือผู้ใช้เปลี่ยนชื่อไปแล้ว" />;
+  }
+  if (!isCanonical) {
+    return <EmptyState icon={UserRound} title="ไม่พบหน้านี้" description="ไม่พบหน้าที่คุณกำลังค้นหา" />;
   }
   if (!normalized) {
     return <EmptyState icon={UserRound} title="ไม่พบผู้ใช้นี้" description="ชื่อผู้ใช้อาจไม่ถูกต้อง หรือผู้ใช้เปลี่ยนชื่อไปแล้ว" />;
