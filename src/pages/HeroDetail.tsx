@@ -46,6 +46,7 @@ type HeroComboContext = { name: string; note: string; heroes: string[] };
 function buildHeroQuickChats(h: HeroFull, roleLabel: string, laneLabel: string, builds: HeroBuildsState, balanceChanges: BalanceChange[], combos: HeroComboContext[] | null): QuickChat[] {
   const context = {
     hero: h.nameTh,
+    comboDataStatus: combos === null ? "lazy-not-loaded" : "loaded",
     role: roleLabel,
     lane: laneLabel,
     difficulty: DIFFICULTY_LABEL[h.difficulty],
