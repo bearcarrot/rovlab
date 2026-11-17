@@ -173,7 +173,9 @@ export function HeroDetail() {
   const [comboSnapshot, setComboSnapshot] = useState<ComboLoadSnapshot | null>(null);
   const [comboEager, setComboEager] = useState(false);
   const comboWaiter = useRef<ComboWaiter | null>(null);
-  const onCombosLoaded = useCallback((heroId: string, combos: HeroComboContext[] | null, status: "success" | "error") => {
+  const comboRetry = useRef<(() => void) | null>(null);
+  const onCombosLoaded = useCallback((heroId: string, combos: HeroComboContext[] | null, status: "success" | "error", retry: () => void) => {
+    comboRetry.current = retry;
     setComboSnapshot({ heroId, combos, status });
     const waiter = comboWaiter.current;
     if (waiter?.heroId === heroId) {
@@ -217,13 +219,19 @@ export function HeroDetail() {
     if (!loaded || !/(combo|คอมโบ)/i.test(question)) return null;
     let combos = comboSnapshot?.heroId === loaded.id && comboSnapshot.status === "success" ? comboSnapshot.combos : null;
     if (combos === null) {
-      if (comboSnapshot?.heroId === loaded.id && comboSnapshot.status === "error") {
-        throw new Error("โหลดข้อมูล Combo ไม่สำเร็จ กรุณาลองใหม่ที่ส่วน Combo ก่อนถามอีกครั้ง");
-      }
       setComboEager(true);
-      combos = await new Promise<HeroComboContext[]>((resolve, reject) => {
+      const pending = new Promise<HeroComboContext[]>((resolve, reject) => {
         comboWaiter.current = { heroId: loaded.id, resolve, reject };
       });
+      // ถ้าเคยโหลดผิดพลาด ให้ลองคำขอเดิมอีกครั้งเมื่อ Coach ต้องใช้ข้อมูล ไม่บังคับให้ผู้ใช้ไปกด Retry ที่การ์ดเอง
+      if (comboSnapshot?.heroId === loaded.id && comboSnapshot.status === "error") {
+        if (!comboRetry.current) {
+          comboWaiter.current = null;
+          throw new Error("โหลดข้อมูล Combo ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+        }
+        comboRetry.current();
+      }
+      combos = await pending;
     }
     return buildHeroQuickChats(
       loaded,
