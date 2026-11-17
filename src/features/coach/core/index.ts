@@ -7,8 +7,9 @@ import "./resolvers/combo";
 import "./resolvers/draft";
 import "./resolvers/hero";
 import "./resolvers/build";
+import "./resolvers/private";
 import "./resolvers/gameData";
 
-export async function ensureCoachContext(question: string, activeChats: QuickChat[]): Promise<QuickChat[] | null> {
-  return resolveCoachContext(question, activeChats);
+export async function ensureCoachContext(question: string, activeChats: QuickChat[], userId?: string): Promise<QuickChat[] | null> {
+  return resolveCoachContext(question, activeChats, userId);
 }
