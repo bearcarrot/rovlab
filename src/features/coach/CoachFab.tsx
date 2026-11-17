@@ -32,11 +32,13 @@ function Mascot({ className }: { className?: string }) {
 
 // ปุ่มลอยมุมขวาล่างเปิด Universal Coach: พิมพ์คำถามอิสระได้ พร้อม Quick Chat ตามบริบทของหน้า
 // แสดงเฉพาะหน้าที่เรียก useCoachQuickChats (ดู CoachChatContext)
-export function CoachFab() {
+export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = false }: { open?: boolean; onOpenChange?: (open: boolean) => void; hideTrigger?: boolean }) {
   const { chats, resetKey, ensureContext } = useCoachChatState();
   const { user, loading } = useAuth();
   const { pathname, search } = useLocation();
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = controlledOpen ?? internalOpen;
+  const updateOpen = onOpenChange ?? setInternalOpen;
   const [messages, setMessages] = useState<Msg[]>([]);
   const [busy, setBusy] = useState(false);
   const [question, setQuestion] = useState("");
@@ -133,8 +135,8 @@ export function CoachFab() {
 
 
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger asChild>
+    <Dialog.Root open={open} onOpenChange={updateOpen}>
+      {!hideTrigger && <Dialog.Trigger asChild>
         {/* เด่น: ขอบ cyan 2px + glow cyan บางๆ ชั้นเดียว, ไอคอน 56px ใน 64px (87%), hover = ขยาย + glow เข้มขึ้นเล็กน้อย + ไอคอนเอียงเล็กน้อย */}
         <button
           type="button"
@@ -143,7 +145,7 @@ export function CoachFab() {
         >
           <Mascot className="h-14 w-14 transition-transform duration-200 ease-out group-hover:-rotate-6 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:rotate-0 motion-reduce:group-hover:scale-100" />
         </button>
-      </Dialog.Trigger>
+      </Dialog.Trigger>}
 
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
@@ -263,7 +265,7 @@ export function CoachFab() {
               <p className="text-sm text-text-muted">
                 <Link
                   to={withNext("/login", pathname + search)}
-                  onClick={() => setOpen(false)}
+                  onClick={() => updateOpen(false)}
                   className="text-accent underline"
                 >
                   เข้าสู่ระบบ
