@@ -190,7 +190,7 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
         avatarUrl={p.avatarUrl}
         verifiedCategory={p.verifiedCategory}
         rankCode={p.rankCode}
-        subtitle={sinceText ? `สมาชิกตั้งแต่ ${sinceText}` : undefined}
+        subtitle={p.handle ? `@${p.handle}${sinceText ? ` · สมาชิกตั้งแต่ ${sinceText}` : ""}` : sinceText ? `สมาชิกตั้งแต่ ${sinceText}` : undefined}
         bio={p.bio}
         followers={followers}
         eager
