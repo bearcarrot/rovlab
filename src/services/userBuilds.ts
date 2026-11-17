@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { cached, clearCache, CACHE_TTL_MS } from "@/lib/ttlCache";
 import type { Phase, ViewBuild } from "@/features/build/buildView";
 import { toReaction, type Reaction } from "@/features/community/reactions";
 
@@ -134,9 +135,11 @@ export async function listCommunityBuilds(heroId: string, limit = 30): Promise<U
 }
 
 export async function listMyBuilds(userId: string): Promise<UserBuild[]> {
-  const { data, error } = await db.from("user_builds").select(SELECT).eq("owner_id", userId).order("updated_at", { ascending: false });
-  if (error) throw new Error(error.message);
-  return withStats((data ?? []).map(map));
+  return cached(`user-builds:${userId}`, Math.min(CACHE_TTL_MS, 30_000), async () => {
+    const { data, error } = await db.from("user_builds").select(SELECT).eq("owner_id", userId).order("updated_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    return withStats((data ?? []).map(map));
+  });
 }
 
 // คืน null เมื่อไม่พบหรือมองไม่เห็น (private/ถูกซ่อน) — RLS กรองให้แล้ว
@@ -173,23 +176,27 @@ export async function saveBuild(a: SaveArgs): Promise<string> {
     p_enchantments: a.enchantments,
   });
   if (error) throw error;
+  clearCache("user-builds:");
   return data as string;
 }
 
 export async function setBuildPublic(id: string, isPublic: boolean) {
   const { error } = await db.from("user_builds").update({ is_public: isPublic }).eq("id", id);
   if (error) throw error;
+  clearCache("user-builds:");
 }
 
 // แอดมินเท่านั้น (trigger ใน DB บังคับ)
 export async function setBuildHidden(id: string, hidden: boolean) {
   const { error } = await db.from("user_builds").update({ hidden }).eq("id", id);
   if (error) throw error;
+  clearCache("user-builds:");
 }
 
 export async function deleteBuild(id: string) {
   const { error } = await db.from("user_builds").delete().eq("id", id);
   if (error) throw error;
+  clearCache("user-builds:");
 }
 
 /** value 0 = ยกเลิกที่กดไว้ หนึ่งแถวต่อ (บิลด์, ผู้ใช้): สลับ like <-> dislike เป็น upsert (เหมือน reactToTierList) */
