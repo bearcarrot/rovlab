@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useAsync } from "@/hooks/useAsync";
 import { getHeroes } from "@/services/heroes";
@@ -9,12 +9,19 @@ import { LazySection } from "@/components/LazySection";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ComboCard } from "./ComboCard";
 
+type CoachCombo = { name: string; note: string; heroes: string[] };
+
 // การ์ดในหน้ารายละเอียดฮีโร่: Combo แนะนำที่มีฮีโร่ตัวนี้ (2–5 ตัว) — แหล่งเดียวกับหน้า /combo (แท็บแนะนำ)
 // โหลดเมื่อเลื่อนมาใกล้เท่านั้น (LazySection) เพื่อไม่ยิง user_combos + get_user_combo_meta ทุกครั้งที่เปิดหน้า
-function HeroCombosCard({ heroId, heroName }: { heroId: string; heroName: string }) {
+function HeroCombosCard({ heroId, heroName, onData }: { heroId: string; heroName: string; onData?: (heroId: string, combos: CoachCombo[] | null) => void }) {
   const combos = useAsync(() => listFeaturedCombosForHero(heroId), [heroId]);
   const heroes = useAsync(() => getHeroes(), []);
   const byId = useMemo(() => new Map((heroes.status === "success" ? heroes.data : []).map((h) => [h.id, h] as const)), [heroes]);
+  const coachCombos = useMemo<CoachCombo[] | null>(() => {
+    if (combos.status !== "success" || heroes.status !== "success") return null;
+    return combos.data.map((combo) => ({ name: combo.name, note: combo.note, heroes: combo.heroIds.map((id) => byId.get(id)?.nameTh ?? id) }));
+  }, [combos, heroes, byId]);
+  useEffect(() => { onData?.(heroId, coachCombos); }, [heroId, coachCombos, onData]);
 
   return (
     <Card>
@@ -41,7 +48,7 @@ function HeroCombosCard({ heroId, heroName }: { heroId: string; heroName: string
   );
 }
 
-export function HeroCombos(props: { heroId: string; heroName: string }) {
+export function HeroCombos(props: { heroId: string; heroName: string; onData?: (heroId: string, combos: CoachCombo[] | null) => void }) {
   return (
     <LazySection>
       <HeroCombosCard {...props} />
