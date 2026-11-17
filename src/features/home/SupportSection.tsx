@@ -98,7 +98,7 @@ export function SupportSection() {
               href={EZDN_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className={cn(btnBase, "flex-1 border-border bg-bg-raised text-text hover:border-accent/50", FOCUS)}
+              className={cn(btnBase, "flex-1 border-[#3B82F6] bg-[#3B82F6] text-white hover:border-[#2563EB] hover:bg-[#2563EB]", FOCUS)}
             >
               สนับสนุนผ่าน EZDN <ExternalLink className="h-4 w-4" aria-hidden="true" />
               <span className="sr-only">(เปิดในแท็บใหม่)</span>
