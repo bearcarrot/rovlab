@@ -18,6 +18,7 @@ export const LOGO_64_URL = `${ASSETS_BASE}/v1/logo-64.webp`;
 
 // Official Ko-fi page for voluntary donations (Home support block). Set to "" to hide the Ko-fi block.
 export const KOFI_URL = "https://ko-fi.com/rovlab" as string;
+export const EZDN_URL = "https://ezdn.app/rovlab" as string;
 
 // Date the legal pages were last revised (update when the text changes).
 export const LEGAL_UPDATED = "2026-10-23";
