@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import type { ChangeEvent, ReactNode } from "react";
-import { ImagePlus, LogIn, LogOut, Share2, Trash2, UserRound } from "lucide-react";
+import { ImagePlus, LogIn, LogOut, MoreHorizontal, Share2, Trash2, UserRound } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useAsync } from "@/hooks/useAsync";
@@ -42,6 +42,7 @@ function Field({ label, hint, counter, children }: { label: string; hint?: strin
 
 function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes: HeroSummary[]; email: string }) {
   const fileRef = useRef<HTMLInputElement>(null);
+  const avatarMenuRef = useRef<HTMLDetailsElement>(null);
   const toast = useToast();
 
   const [displayName, setDisplayName] = useState(profile.displayName ?? "");
@@ -151,29 +152,33 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
         verifiedCategory={profile.verifiedCategory}
         rankCode={rankCode}
         label="ROV LAB / MY PROFILE"
-        subtitle={email}
+        subtitle={profile.handle ? `@${profile.handle}` : undefined}
         bio={savedBio}
         actions={
           <>
-            <button
-              type="button"
-              onClick={shareProfile}
-              aria-label="แชร์โปรไฟล์"
-              title="แชร์โปรไฟล์"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border text-text-muted transition-colors hover:border-accent/50 hover:bg-bg-raised hover:text-accent"
-            >
-              <Share2 className="h-4 w-4" />
-            </button>
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onPickFile} />
-            <button type="button" onClick={() => fileRef.current?.click()} disabled={avatarBusy !== null} className="flex min-h-10 items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm transition-colors hover:border-accent/50 hover:bg-bg-raised disabled:opacity-50">
-              <ImagePlus className="h-3.5 w-3.5" />
-              {avatarBusy === "upload" ? "กำลังตรวจสอบรูป..." : "เปลี่ยนรูป"}
-            </button>
-            {avatarUrl && (
-              <button type="button" onClick={onRemoveAvatar} disabled={avatarBusy !== null} className="flex min-h-10 items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm text-loss hover:bg-bg-raised disabled:opacity-50">
-                <Trash2 className="h-3.5 w-3.5" /> ลบรูป
-              </button>
-            )}
+            <details ref={avatarMenuRef} className="relative">
+              <summary
+                aria-label="ตัวเลือกโปรไฟล์"
+                title="ตัวเลือกโปรไฟล์"
+                className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full border border-border text-text-muted transition-colors hover:border-accent/50 hover:bg-bg-raised hover:text-accent [&::-webkit-details-marker]:hidden"
+              >
+                <MoreHorizontal className="h-5 w-5" />
+              </summary>
+              <div className="absolute right-0 z-30 mt-2 min-w-44 overflow-hidden rounded-xl border border-border bg-bg-surface p-1.5 shadow-xl">
+                <button type="button" onClick={() => { avatarMenuRef.current?.removeAttribute("open"); void shareProfile(); }} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm transition-colors hover:bg-bg-raised">
+                  <Share2 className="h-4 w-4 text-text-muted" /> แชร์โปรไฟล์
+                </button>
+                <button type="button" onClick={() => { avatarMenuRef.current?.removeAttribute("open"); fileRef.current?.click(); }} disabled={avatarBusy !== null} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm transition-colors hover:bg-bg-raised disabled:opacity-50">
+                  <ImagePlus className="h-4 w-4 text-text-muted" /> {avatarBusy === "upload" ? "กำลังอัปโหลด..." : "เปลี่ยนรูป"}
+                </button>
+                {avatarUrl && (
+                  <button type="button" onClick={() => { avatarMenuRef.current?.removeAttribute("open"); void onRemoveAvatar(); }} disabled={avatarBusy !== null} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-loss transition-colors hover:bg-bg-raised disabled:opacity-50">
+                    <Trash2 className="h-4 w-4" /> ลบรูป
+                  </button>
+                )}
+              </div>
+            </details>
           </>
         }
       />
