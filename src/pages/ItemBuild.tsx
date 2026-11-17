@@ -190,8 +190,9 @@ function Community({ hero }: { hero: HeroSummary }) {
             source: "community-builds",
             hero: hero.nameTh,
             builds: q.data.map((build) => ({
-              title: build.title, description: build.description, patch: build.patch,
-              items: build.items, runes: build.runes, talents: build.talents,
+              hero: build.hero.nameTh, name: build.name, note: build.note,
+              items: build.view.items, runes: build.view.runes, spell: build.view.spell,
+              enchantments: build.view.enchantments,
             })),
           },
         }]
@@ -229,9 +230,9 @@ function Mine({ hero }: { hero: HeroSummary | null }) {
           context: {
             source: "user-private-builds",
             builds: q.data.map((build) => ({
-              id: build.id, heroId: build.heroId, name: build.name,
-              description: build.description, patch: build.patch,
-              items: build.items, runes: build.runes, talents: build.talents,
+              id: build.id, hero: build.hero.nameTh, name: build.name, note: build.note,
+              items: build.view.items, runes: build.view.runes, spell: build.view.spell,
+              enchantments: build.view.enchantments,
             })),
           },
         }]
