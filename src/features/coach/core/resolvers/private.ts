@@ -1,12 +1,10 @@
 import type { QuickChat } from "@/features/coach/CoachChatContext";
-import { cached, CACHE_TTL_MS } from "@/lib/ttlCache";
 import { getHeroes } from "@/services/heroes";
 import { listMyDrafts, getMyDraft } from "@/services/draftSeries";
 import { listMyBuilds } from "@/services/userBuilds";
 import { listMyCounterPicks } from "@/services/userCounterPicks";
 import { registerCoachContextResolver } from "../contextRegistry";
 
-const PRIVATE_TTL = Math.min(CACHE_TTL_MS, 30_000);
 
 async function resolvePrivate(question: string, _activeChats: QuickChat[], userId?: string): Promise<QuickChat[] | null> {
   if (!userId) return null;
@@ -16,11 +14,11 @@ async function resolvePrivate(question: string, _activeChats: QuickChat[], userI
   const wantsCounters = /(counter|เคาน์เตอร์).*(ของฉัน|ที่บันทึก|ส่วนตัว)|(ของฉัน|ที่บันทึก|ส่วนตัว).*(counter|เคาน์เตอร์)/i.test(question);
 
   if (wantsDrafts) {
-    const summaries = await cached(`coach:private-drafts:${userId}`, PRIVATE_TTL, () => listMyDrafts());
+    const summaries = await listMyDrafts(userId);
     const matched = summaries.find((draft) => q.includes(draft.name.toLocaleLowerCase()));
     const selected = matched ?? (summaries.length === 1 || /(ล่าสุด|ล่าสุดที่บันทึก|อันล่าสุด)/i.test(question) ? summaries[0] : undefined);
     const full = selected
-      ? await cached(`coach:private-draft:${userId}:${selected.id}`, PRIVATE_TTL, () => getMyDraft(selected.id))
+      ? await getMyDraft(selected.id, userId)
       : null;
     return [{
       id: "global-private-drafts",
@@ -35,7 +33,7 @@ async function resolvePrivate(question: string, _activeChats: QuickChat[], userI
   }
 
   if (wantsBuilds) {
-    const builds = await cached(`coach:private-builds:${userId}`, PRIVATE_TTL, () => listMyBuilds(userId));
+    const builds = await listMyBuilds(userId);
     const named = builds.filter((build) => q.includes(build.hero.name.toLocaleLowerCase()) || q.includes(build.name.toLocaleLowerCase()));
     const rows = (named.length ? named : builds).slice(0, 12).map((build) => ({
       hero: build.hero.nameTh || build.hero.name,
@@ -55,7 +53,7 @@ async function resolvePrivate(question: string, _activeChats: QuickChat[], userI
 
   if (wantsCounters) {
     const [picks, heroes] = await Promise.all([
-      cached(`coach:private-counters:${userId}`, PRIVATE_TTL, () => listMyCounterPicks()),
+      listMyCounterPicks(userId),
       getHeroes(),
     ]);
     const byId = new Map(heroes.map((hero) => [hero.id, hero.nameTh]));
