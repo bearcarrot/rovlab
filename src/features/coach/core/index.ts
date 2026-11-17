@@ -1,0 +1,10 @@
+import type { QuickChat } from "@/features/coach/CoachChatContext";
+import { resolveCoachContext } from "./contextRegistry";
+
+// Import resolver modules once at application module load. They register adapters only;
+// no data request runs until a matching question is asked.
+import "./resolvers/combo";
+
+export async function ensureCoachContext(question: string, activeChats: QuickChat[]): Promise<QuickChat[] | null> {
+  return resolveCoachContext(question, activeChats);
+}
