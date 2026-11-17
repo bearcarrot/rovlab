@@ -27,6 +27,7 @@ import { HeroFilterBar, useHeroFilters } from "@/features/heroes/HeroFilterBar";
 import { MATCHUP_STARS, StarRating } from "@/features/heroes/MatchupStars";
 import { heroMatchesQuery } from "@/lib/heroSearch";
 import { cn } from "@/lib/utils";
+import { useCoachQuickChats } from "@/features/coach/CoachChatContext";
 
 const FIELD = "w-full rounded-lg border border-border bg-bg-surface px-3 py-2.5 text-base outline-none placeholder:text-text-faint focus:border-accent sm:text-sm";
 const CTA = "inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg hover:brightness-110";
@@ -282,6 +283,27 @@ export function MyCounterPicks() {
     for (const l of m.values()) l.sort((a, b) => STRENGTH_ORDER[a.strength] - STRENGTH_ORDER[b.strength]);
     return [...m.entries()];
   }, [rows]);
+
+  // Coach อ่านเฉพาะ Counter ส่วนตัวที่โหลดสำเร็จและผูกกับบัญชีปัจจุบันเท่านั้น
+  useCoachQuickChats(
+    rows && heroesQ.status === "success"
+      ? [{
+          id: "my-counter-analysis",
+          label: "วิเคราะห์ Counter ของฉัน",
+          prompt: "วิเคราะห์ข้อมูล Counter ที่ฉันบันทึกไว้ แยกตามฮีโร่ศัตรู อธิบายตัวเลือกและเหตุผลตามข้อมูลจริง หากไม่มีข้อมูลให้บอกตรงๆ",
+          context: {
+            source: "user-private-counter-picks",
+            entries: rows.map((p) => ({
+              enemy: byId.get(p.enemyHeroId)?.nameTh ?? "ไม่พบฮีโร่",
+              counter: byId.get(p.counterHeroId)?.nameTh ?? "ไม่พบฮีโร่",
+              strength: STRENGTH_LABEL[p.strength],
+              reason: p.reason,
+            })),
+          },
+        }]
+      : [],
+    `my-counter:${userId ?? "signed-out"}`,
+  );
 
   async function remove(p: UserCounterPick) {
     const enemy = byId.get(p.enemyHeroId)?.nameTh ?? "";
