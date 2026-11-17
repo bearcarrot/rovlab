@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { useAsync } from "@/hooks/useAsync";
 import { getHeroes } from "@/services/heroes";
@@ -13,7 +13,7 @@ type CoachCombo = { name: string; note: string; heroes: string[] };
 
 // การ์ดในหน้ารายละเอียดฮีโร่: Combo แนะนำที่มีฮีโร่ตัวนี้ (2–5 ตัว) — แหล่งเดียวกับหน้า /combo (แท็บแนะนำ)
 // โหลดเมื่อเลื่อนมาใกล้เท่านั้น (LazySection) เพื่อไม่ยิง user_combos + get_user_combo_meta ทุกครั้งที่เปิดหน้า
-function HeroCombosCard({ heroId, heroName, onData }: { heroId: string; heroName: string; onData?: (heroId: string, combos: CoachCombo[] | null, status: "success" | "error") => void }) {
+function HeroCombosCard({ heroId, heroName, onData }: { heroId: string; heroName: string; onData?: (heroId: string, combos: CoachCombo[] | null, status: "success" | "error", retry: () => void) => void }) {
   const combos = useAsync(() => listFeaturedCombosForHero(heroId), [heroId]);
   const heroes = useAsync(() => getHeroes(), []);
   const heroData = heroes.status === "success" ? heroes.data : null;
@@ -23,10 +23,14 @@ function HeroCombosCard({ heroId, heroName, onData }: { heroId: string; heroName
     if (!comboData || !heroData) return null;
     return comboData.map((combo) => ({ name: combo.name, note: combo.note, heroes: combo.heroIds.map((id) => byId.get(id)?.nameTh ?? id) }));
   }, [comboData, heroData, byId]);
+  const retry = useCallback(() => {
+    void combos.refetch();
+    void heroes.refetch();
+  }, [combos.refetch, heroes.refetch]);
   useEffect(() => {
-    if (combos.status === "error" || heroes.status === "error") onData?.(heroId, null, "error");
-    else if (combos.status === "success" && heroes.status === "success" && coachCombos !== null) onData?.(heroId, coachCombos, "success");
-  }, [heroId, combos.status, heroes.status, coachCombos, onData]);
+    if (combos.status === "error" || heroes.status === "error") onData?.(heroId, null, "error", retry);
+    else if (combos.status === "success" && heroes.status === "success" && coachCombos !== null) onData?.(heroId, coachCombos, "success", retry);
+  }, [heroId, combos.status, heroes.status, coachCombos, onData, retry]);
 
   return (
     <Card>
@@ -53,7 +57,7 @@ function HeroCombosCard({ heroId, heroName, onData }: { heroId: string; heroName
   );
 }
 
-export function HeroCombos(props: { heroId: string; heroName: string; eager?: boolean; onData?: (heroId: string, combos: CoachCombo[] | null, status: "success" | "error") => void }) {
+export function HeroCombos(props: { heroId: string; heroName: string; eager?: boolean; onData?: (heroId: string, combos: CoachCombo[] | null, status: "success" | "error", retry: () => void) => void }) {
   return (
     <LazySection eager={props.eager}>
       <HeroCombosCard {...props} />
