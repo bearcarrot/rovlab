@@ -63,7 +63,8 @@ export function CommunityDrafts({
   const list = useCommunityList((offset, limit) => listCommunityDrafts({ sort, q, offset, limit }), [sort, q]);
 
   // Coach ใช้รายการ Community ที่โหลดอยู่แล้ว และดึง snapshot เต็มเฉพาะ Draft ที่คำถามระบุ
-  const ensureCommunityDraftContext = useCallback(async (question: string): Promise<QuickChat[]> => {
+  const ensureCommunityDraftContext = useCallback(async (question: string): Promise<QuickChat[] | null> => {
+    if (!/(draft|ดราฟต์|community draft|คอมมูนิตี้ดราฟต์|ซีรีส์|series)/i.test(question)) return null;
     if (list.status !== "ready") throw new Error("ข้อมูล Community Draft ยังโหลดไม่เสร็จ กรุณาลองอีกครั้ง");
     const normalized = question.trim().toLocaleLowerCase();
     const matched = list.items.find((draft) => draft.title && normalized.includes(draft.title.toLocaleLowerCase()))
