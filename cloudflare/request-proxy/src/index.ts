@@ -117,7 +117,7 @@ function plain(status: number, body: string, extra: Record<string, string> = {})
 
 function supabaseHeaders(key: string): Headers {
   const headers = new Headers({ apikey: key, Accept: "application/json" });
-  if (!key.startsWith("sb_")) headers.set("Authorization", \`Bearer \${key}\`);
+  if (!key.startsWith("sb_")) headers.set("Authorization", `Bearer ${key}`);
   return headers;
 }
 
@@ -130,7 +130,7 @@ async function cachedPublicRead(request: Request, ttl: number, swr: number, load
   if (response.ok && ttl > 0) {
     const headers = new Headers(response.headers);
     if (!headers.has("cache-control")) {
-      headers.set("cache-control", \`public, max-age=0, s-maxage=\${ttl}, stale-while-revalidate=\${swr}\`);
+      headers.set("cache-control", `public, max-age=0, s-maxage=${ttl}, stale-while-revalidate=${swr}`);
     }
     const stored = new Response(response.clone().body, { status: response.status, statusText: response.statusText, headers });
     await cache.put(key, stored).catch(() => undefined);
@@ -140,7 +140,7 @@ async function cachedPublicRead(request: Request, ttl: number, swr: number, load
 }
 
 async function announcementSnapshot(env: Env): Promise<Response> {
-  const base = env.SUPABASE_URL.replace(/\\/+$/, "");
+  const base = env.SUPABASE_URL.replace(/\/+$/, "");
   const headers = supabaseHeaders(env.SUPABASE_ANON_KEY);
   const scheduleHeaders = supabaseHeaders(env.SUPABASE_ANON_KEY);
   scheduleHeaders.set("content-type", "application/json");
@@ -151,8 +151,8 @@ async function announcementSnapshot(env: Env): Promise<Response> {
   let scheduleResponse: Response;
   try {
     [itemsResponse, scheduleResponse] = await Promise.all([
-      fetch(\`\${base}/rest/v1/announcements?select=\${encodeURIComponent(ANNOUNCEMENT_COLUMNS)}&order=created_at.desc&limit=50\`, { headers, signal: controller.signal }),
-      fetch(\`\${base}/rest/v1/rpc/get_announcement_schedule\`, {
+      fetch(`${base}/rest/v1/announcements?select=${encodeURIComponent(ANNOUNCEMENT_COLUMNS)}&order=created_at.desc&limit=50`, { headers, signal: controller.signal }),
+      fetch(`${base}/rest/v1/rpc/get_announcement_schedule`, {
         method: "POST", headers: scheduleHeaders, body: "{}", signal: controller.signal,
       }),
     ]);
@@ -179,7 +179,7 @@ async function announcementSnapshot(env: Env): Promise<Response> {
   return json(200, {
     items,
     schedule: { serverNow: schedule.server_now, nextChange: schedule.next_change ?? null },
-  }, ttl > 0 ? \`public, max-age=0, s-maxage=\${ttl}, stale-while-revalidate=0\` : "no-store");
+  }, ttl > 0 ? `public, max-age=0, s-maxage=${ttl}, stale-while-revalidate=0` : "no-store");
 }
 
 async function handleApiSb(request: Request, env: Env): Promise<Response> {
@@ -196,7 +196,7 @@ async function handleApiSb(request: Request, env: Env): Promise<Response> {
   const [ttl, swr] = PROXY_TTL[table];
   return cachedPublicRead(request, ttl, swr, async () => {
     try {
-      const upstream = await fetch(\`\${env.SUPABASE_URL.replace(/\\/+$/, "")}/rest/v1/\${table}?\${query}\`, {
+      const upstream = await fetch(`${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/${table}?${query}`, {
         headers: supabaseHeaders(env.SUPABASE_ANON_KEY),
       });
       const body = await upstream.text();
@@ -204,7 +204,7 @@ async function handleApiSb(request: Request, env: Env): Promise<Response> {
         status: upstream.status,
         headers: {
           "content-type": upstream.headers.get("content-type") ?? "application/json",
-          "cache-control": upstream.ok ? \`public, max-age=0, s-maxage=\${ttl}, stale-while-revalidate=\${swr}\` : "no-store",
+          "cache-control": upstream.ok ? `public, max-age=0, s-maxage=${ttl}, stale-while-revalidate=${swr}` : "no-store",
         },
       });
     } catch {
@@ -217,7 +217,7 @@ async function handleSbRest(request: Request, env: Env): Promise<Response> {
   const incoming = new URL(request.url);
   const suffix = incoming.pathname.slice("/sb-rest/".length);
   if (!suffix || suffix.split("/").some((part) => part === "." || part === "..")) return plain(400, "Bad path");
-  const target = new URL(\`/rest/v1/\${suffix}\${incoming.search}\`, env.SUPABASE_URL);
+  const target = new URL(`/rest/v1/${suffix}${incoming.search}`, env.SUPABASE_URL);
   const headers = new Headers(request.headers);
   headers.delete("host");
   headers.delete("connection");
@@ -226,7 +226,7 @@ async function handleSbRest(request: Request, env: Env): Promise<Response> {
   const isPublicAnonRead = request.method === "GET" &&
     Object.prototype.hasOwnProperty.call(PROXY_TTL, table) &&
     headers.get("apikey") === env.SUPABASE_ANON_KEY &&
-    (!headers.has("authorization") || headers.get("authorization") === \`Bearer \${env.SUPABASE_ANON_KEY}\`);
+    (!headers.has("authorization") || headers.get("authorization") === `Bearer ${env.SUPABASE_ANON_KEY}`);
   const [cacheTtl, cacheSwr] = PROXY_TTL[table] ?? [300, 1800];
   const load = async () => {
     try {
@@ -238,7 +238,7 @@ async function handleSbRest(request: Request, env: Env): Promise<Response> {
       });
       const responseHeaders = new Headers(upstream.headers);
       responseHeaders.delete("set-cookie");
-      if (isPublicAnonRead && upstream.ok) responseHeaders.set("cache-control", \`public, max-age=0, s-maxage=\${cacheTtl}, stale-while-revalidate=\${cacheSwr}\`);
+      if (isPublicAnonRead && upstream.ok) responseHeaders.set("cache-control", `public, max-age=0, s-maxage=${cacheTtl}, stale-while-revalidate=${cacheSwr}`);
       return new Response(request.method === "HEAD" ? null : upstream.body, {
         status: upstream.status,
         statusText: upstream.statusText,
@@ -260,11 +260,11 @@ function validPublicRequest(request: Request): Response | null {
 
 function publicFailure<T>(value: T | null, key: string, swr: number): Response {
   return value !== null
-    ? json(200, { [key]: value }, \`public, max-age=0, s-maxage=300, stale-while-revalidate=\${swr}\`)
+    ? json(200, { [key]: value }, `public, max-age=0, s-maxage=300, stale-while-revalidate=${swr}`)
     : json(503, { [key]: null });
 }
 
-const VISITORS_QUERY = \`query($zone:String!,$start:Time!,$end:Time!){viewer{zones(filter:{zoneTag:$zone}){httpRequestsAdaptiveGroups(limit:10000,filter:{datetime_geq:$start,datetime_lt:$end,clientRequestHTTPHost:"rovlab.app",requestSource:"eyeball"}){dimensions{clientIP}}}}}\`;
+const VISITORS_QUERY = `query($zone:String!,$start:Time!,$end:Time!){viewer{zones(filter:{zoneTag:$zone}){httpRequestsAdaptiveGroups(limit:10000,filter:{datetime_geq:$start,datetime_lt:$end,clientRequestHTTPHost:"rovlab.app",requestSource:"eyeball"}){dimensions{clientIP}}}}}`;
 
 async function handlePublicVisitors(request: Request, env: Env): Promise<Response> {
   const invalid = validPublicRequest(request);
@@ -283,16 +283,16 @@ async function handlePublicVisitors(request: Request, env: Env): Promise<Respons
     try {
       const upstream = await fetch("https://api.cloudflare.com/client/v4/graphql", {
         method: "POST",
-        headers: { Authorization: \`Bearer \${env.CF_ANALYTICS_TOKEN}\`, "Content-Type": "application/json" },
+        headers: { Authorization: `Bearer ${env.CF_ANALYTICS_TOKEN}`, "Content-Type": "application/json" },
         body: JSON.stringify({ query: VISITORS_QUERY, variables: { zone: env.CF_ZONE_ID, start, end } }),
         signal: controller.signal,
       });
-      if (!upstream.ok) throw new Error(\`Cloudflare Analytics \${upstream.status}\`);
+      if (!upstream.ok) throw new Error(`Cloudflare Analytics ${upstream.status}`);
       const count = parsePublicVisitors(await upstream.json());
       if (count === null) throw new Error("Invalid Cloudflare Analytics response");
       visitorLastGood = { count, day };
       visitorFailedUntil = 0;
-      return json(200, { visitors: count }, \`public, max-age=0, s-maxage=\${PUBLIC_VISITORS_TTL}, stale-while-revalidate=\${PUBLIC_VISITORS_SWR}\`);
+      return json(200, { visitors: count }, `public, max-age=0, s-maxage=${PUBLIC_VISITORS_TTL}, stale-while-revalidate=${PUBLIC_VISITORS_SWR}`);
     } catch {
       visitorFailedUntil = now + FAIL_COOLDOWN_MS;
       return visitorLastGood?.day === day
@@ -314,15 +314,15 @@ async function handlePublicStats(request: Request, env: Env): Promise<Response> 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 5000);
     try {
-      const upstream = await fetch(\`\${env.SUPABASE_URL.replace(/\\/+$/, "")}/rest/v1/rpc/get_public_account_count\`, {
+      const upstream = await fetch(`${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/rpc/get_public_account_count`, {
         method: "POST", headers, body: "{}", signal: controller.signal,
       });
-      if (!upstream.ok) throw new Error(\`Supabase RPC \${upstream.status}\`);
+      if (!upstream.ok) throw new Error(`Supabase RPC ${upstream.status}`);
       const count = parsePublicAccounts(await upstream.json());
       if (count === null) throw new Error("Invalid public account count");
       statsLastGood = count;
       statsFailedUntil = 0;
-      return json(200, { accounts: count }, \`public, max-age=0, s-maxage=\${PUBLIC_STATS_TTL}, stale-while-revalidate=\${PUBLIC_STATS_SWR}\`);
+      return json(200, { accounts: count }, `public, max-age=0, s-maxage=${PUBLIC_STATS_TTL}, stale-while-revalidate=${PUBLIC_STATS_SWR}`);
     } catch {
       statsFailedUntil = Date.now() + FAIL_COOLDOWN_MS;
       return publicFailure(statsLastGood, "accounts", 3600);
@@ -342,15 +342,15 @@ async function handlePublicSponsors(request: Request, env: Env): Promise<Respons
     const timeout = setTimeout(() => controller.abort(), 5000);
     try {
       const upstream = await fetch(
-        \`\${env.SUPABASE_URL.replace(/\\/+$/, "")}/rest/v1/sponsors?select=id,name,tagline,logo_url,link_url&order=created_at.asc&limit=\${MAX_SPONSORS}\`,
+        `${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/sponsors?select=id,name,tagline,logo_url,link_url&order=created_at.asc&limit=${MAX_SPONSORS}`,
         { headers, signal: controller.signal },
       );
-      if (!upstream.ok) throw new Error(\`Supabase sponsors \${upstream.status}\`);
+      if (!upstream.ok) throw new Error(`Supabase sponsors ${upstream.status}`);
       const sponsors = parsePublicSponsors(await upstream.json());
       if (sponsors === null) throw new Error("Invalid public sponsors response");
       sponsorsLastGood = sponsors;
       sponsorsFailedUntil = 0;
-      return json(200, { sponsors }, \`public, max-age=0, s-maxage=\${PUBLIC_SPONSORS_TTL}, stale-while-revalidate=\${PUBLIC_SPONSORS_SWR}\`);
+      return json(200, { sponsors }, `public, max-age=0, s-maxage=${PUBLIC_SPONSORS_TTL}, stale-while-revalidate=${PUBLIC_SPONSORS_SWR}`);
     } catch {
       sponsorsFailedUntil = Date.now() + FAIL_COOLDOWN_MS;
       return publicFailure(sponsorsLastGood, "sponsors", 3600);
