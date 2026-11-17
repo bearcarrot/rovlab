@@ -42,7 +42,8 @@ export function MyDrafts({
 
   // โหลดรายละเอียด Draft เฉพาะเมื่อคำถามต้องอ้างอิง Draft ที่บันทึกไว้
   // ปกติใช้ summary ที่โหลดอยู่แล้ว ไม่ยิง query เพิ่ม และ RLS จำกัดเฉพาะ Draft ของเจ้าของบัญชี
-  const ensureDraftContext = useCallback(async (question: string): Promise<QuickChat[]> => {
+  const ensureDraftContext = useCallback(async (question: string): Promise<QuickChat[] | null> => {
+    if (!/(draft|ดราฟต์|ซีรีส์|series|แบน|ban|pick)/i.test(question)) return null;
     if (list.status !== "success") throw new Error("ข้อมูล Draft ของฉันยังโหลดไม่เสร็จ กรุณาลองอีกครั้ง");
     const summaries = list.data;
     const normalized = question.trim().toLocaleLowerCase();
