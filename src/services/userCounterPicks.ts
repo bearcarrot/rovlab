@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { cached, clearCache } from "@/lib/ttlCache";
 import type { CounterStrength } from "@/services/draft";
 
 // Counter Pick ของฉัน (ตาราง user_counter_picks): ข้อมูลส่วนตัวของบัญชีเดียว
@@ -34,11 +35,13 @@ function map(r: any): UserCounterPick {
 }
 
 // ไม่ส่ง owner_id ในการอ่าน: RLS กรองให้เฉพาะแถวของผู้ใช้ที่ล็อกอินอยู่ (guest ได้รายการว่าง)
-export async function listMyCounterPicks(): Promise<UserCounterPick[]> {
-  const { data, error } = await db.from("user_counter_picks").select(COLS).order("updated_at", { ascending: false }).limit(LIMIT);
-  if (error) throw new Error(error.message);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (data ?? []).map((r: any) => map(r));
+export async function listMyCounterPicks(userId?: string): Promise<UserCounterPick[]> {
+  return cached(`user-counter-picks:${userId ?? "session"}`, 30_000, async () => {
+    const { data, error } = await db.from("user_counter_picks").select(COLS).order("updated_at", { ascending: false }).limit(LIMIT);
+    if (error) throw new Error(error.message);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return (data ?? []).map((r: any) => map(r));
+  });
 }
 
 export interface CreateCounterPicksArgs {
@@ -62,6 +65,7 @@ export async function createCounterPicks(a: CreateCounterPicksArgs): Promise<voi
   if (rows.length === 0) return;
   const { error } = await db.from("user_counter_picks").insert(rows);
   if (error) throw error;
+  clearCache("user-counter-picks:");
 }
 
 // แก้ได้เฉพาะระดับและเหตุผล: เปลี่ยนคู่ฮีโร่ = ลบแล้วสร้างใหม่ (กันชนกับกฎห้ามซ้ำ)
@@ -69,11 +73,13 @@ export async function updateCounterPick(id: string, patch: { strength: CounterSt
   const reason = patch.reason.trim() === "" ? null : patch.reason.trim();
   const { error } = await db.from("user_counter_picks").update({ strength: patch.strength, reason }).eq("id", id);
   if (error) throw error;
+  clearCache("user-counter-picks:");
 }
 
 export async function deleteCounterPick(id: string): Promise<void> {
   const { error } = await db.from("user_counter_picks").delete().eq("id", id);
   if (error) throw error;
+  clearCache("user-counter-picks:");
 }
 
 const KNOWN = new Set(["PROFANITY_BLOCKED", "ACCOUNT_SUSPENDED", "COUNTER_LIMIT", "FORBIDDEN"]);

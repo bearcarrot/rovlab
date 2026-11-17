@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 import { Copy, FolderOpen, Globe, Lock, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -22,6 +22,7 @@ import {
   type MyDraftSummary,
 } from "@/services/draftSeries";
 import { FORMAT_LABEL } from "./SeriesBar";
+import { useCoachQuickChats, type QuickChat } from "@/features/coach/CoachChatContext";
 
 const btn = "inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs hover:bg-bg-raised disabled:opacity-50";
 
@@ -36,8 +37,48 @@ export function MyDrafts({
 }) {
   const { user, loading: authLoading } = useAuth();
   const toast = useToast();
-  const list = useAsync(() => (user ? listMyDrafts() : Promise.resolve([] as MyDraftSummary[])), [user?.id]);
+  const list = useAsync(() => (user ? listMyDrafts(user?.id) : Promise.resolve([] as MyDraftSummary[])), [user?.id]);
   const [busy, setBusy] = useState<string | null>(null);
+
+  // โหลดรายละเอียด Draft เฉพาะเมื่อคำถามต้องอ้างอิง Draft ที่บันทึกไว้
+  // ปกติใช้ summary ที่โหลดอยู่แล้ว ไม่ยิง query เพิ่ม และ RLS จำกัดเฉพาะ Draft ของเจ้าของบัญชี
+  const ensureDraftContext = useCallback(async (question: string): Promise<QuickChat[] | null> => {
+    if (!/(draft|ดราฟต์|ซีรีส์|series|แบน|ban|pick)/i.test(question)) return null;
+    if (list.status !== "success") throw new Error("ข้อมูล Draft ของฉันยังโหลดไม่เสร็จ กรุณาลองอีกครั้ง");
+    const summaries = list.data;
+    const normalized = question.trim().toLocaleLowerCase();
+    const matched = summaries.find((draft) => draft.name && normalized.includes(draft.name.toLocaleLowerCase()))
+      ?? (summaries.length === 1 ? summaries[0] : null);
+    if (matched) {
+      const draft = await getMyDraft(matched.id, user?.id);
+      return [{
+        id: "my-draft-detail",
+        label: `Draft: ${draft.name || "ไม่มีชื่อ"}`,
+        prompt: question,
+        context: {
+          source: "user-private-draft",
+          draft: {
+            name: draft.name, description: draft.description, format: draft.format,
+            globalBanPick: draft.globalBanPick, visibility: draft.visibility, series: draft.series,
+          },
+        },
+      }];
+    }
+    return [{
+      id: "my-drafts-list",
+      label: "Draft ที่บันทึกไว้",
+      prompt: question,
+      context: {
+        source: "user-private-draft-list",
+        drafts: summaries.map((draft) => ({
+          name: draft.name, description: draft.description, format: draft.format,
+          globalBanPick: draft.globalBanPick, visibility: draft.visibility, updatedAt: draft.updatedAt,
+        })),
+        note: "เป็นข้อมูลสรุปเท่านั้น หากต้องการวิเคราะห์รายละเอียด ให้ระบุชื่อ Draft เพื่อโหลดข้อมูลฉบับเต็ม",
+      },
+    }];
+  }, [list.status, list.status === "success" ? list.data : null]);
+  useCoachQuickChats([], `my-drafts:${user?.id ?? "signed-out"}`, list.status === "success" ? ensureDraftContext : undefined);
 
   async function run(id: string, ok: string, fn: () => Promise<unknown>) {
     setBusy(id);
@@ -55,7 +96,7 @@ export function MyDrafts({
   async function open(id: string) {
     setBusy(id);
     try {
-      onOpen(await getMyDraft(id));
+      onOpen(await getMyDraft(id, user?.id));
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "โหลด Draft ไม่สำเร็จ");
     } finally {

@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { cached, clearCache } from "@/lib/ttlCache";
 import { copyName } from "@/features/community/format";
 import { toReaction, type Reaction } from "@/features/community/reactions";
 import { createSeries, legacyTeams, parseSeries, type DraftSeries, type SeriesFormat } from "@/features/draft/series";
@@ -67,17 +68,21 @@ const toSummary = (r: any): MyDraftSummary => ({
   updatedAt: r.updated_at,
 });
 
-export async function listMyDrafts(): Promise<MyDraftSummary[]> {
-  const { data, error } = await supabase.from("saved_drafts").select(SUMMARY_COLS).order("updated_at", { ascending: false });
-  check(error);
-  return (data ?? []).map(toSummary);
+export async function listMyDrafts(userId?: string): Promise<MyDraftSummary[]> {
+  return cached(`user-drafts:${userId ?? "session"}`, 30_000, async () => {
+    const { data, error } = await supabase.from("saved_drafts").select(SUMMARY_COLS).order("updated_at", { ascending: false });
+    check(error);
+    return (data ?? []).map(toSummary);
+  });
 }
 
-export async function getMyDraft(id: string): Promise<MyDraft> {
-  const { data, error } = await supabase.from("saved_drafts").select(`${SUMMARY_COLS}, series`).eq("id", id).single();
-  check(error);
-  void trackActivity("draft_loaded", { draft_id: id }, { once: true });
-  return { ...toSummary(data), series: parseSeries(data?.series) ?? createSeries("single") };
+export async function getMyDraft(id: string, userId?: string): Promise<MyDraft> {
+  return cached(`user-draft:${userId ?? "session"}:${id}`, 30_000, async () => {
+    const { data, error } = await supabase.from("saved_drafts").select(`${SUMMARY_COLS}, series`).eq("id", id).single();
+    check(error);
+    void trackActivity("draft_loaded", { draft_id: id }, { once: true });
+    return { ...toSummary(data), series: parseSeries(data?.series) ?? createSeries("single") };
+  });
 }
 
 export interface SaveDraftInput {
@@ -106,11 +111,15 @@ export async function saveDraft(input: SaveDraftInput): Promise<string> {
   if (input.id) {
     const { data, error } = await supabase.from("saved_drafts").update(row).eq("id", input.id).select("id").single();
     check(error);
+    clearCache("user-drafts:");
+    clearCache("user-draft:");
     return data!.id as string;
   }
   const { data, error } = await supabase.from("saved_drafts").insert({ ...row, user_id: input.userId }).select("id").single();
   check(error);
   const newId = data!.id as string;
+  clearCache("user-drafts:");
+  clearCache("user-draft:");
   void trackActivity("draft_created", { draft_id: newId });
   return newId;
 }
@@ -127,24 +136,30 @@ export async function createDraftCopy(userId: string, src: { name: string; descr
 }
 
 export async function duplicateDraft(userId: string, id: string): Promise<string> {
-  const d = await getMyDraft(id);
+  const d = await getMyDraft(id, userId);
   return createDraftCopy(userId, d);
 }
 
 export async function deleteDraft(id: string): Promise<void> {
   const { error } = await supabase.from("saved_drafts").delete().eq("id", id);
   check(error);
+  clearCache("user-drafts:");
+  clearCache("user-draft:");
 }
 
 export async function setDraftVisibility(id: string, visibility: Visibility): Promise<void> {
   const { error } = await supabase.from("saved_drafts").update({ visibility }).eq("id", id);
   check(error);
+  clearCache("user-drafts:");
+  clearCache("user-draft:");
 }
 
 /** Publish (private -> public) or push a new snapshot version of an already public draft. */
 export async function publishDraft(id: string): Promise<void> {
   const { error } = await supabase.rpc("publish_draft", { p_id: id });
   check(error);
+  clearCache("user-drafts:");
+  clearCache("user-draft:");
   void trackActivity("draft_shared", { draft_id: id });
 }
 

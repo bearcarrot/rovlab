@@ -4,6 +4,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { Send, X } from "lucide-react";
 import { askCoach } from "@/services/ai";
 import { buildFreeformCoachContext } from "@/features/coach/freeformContext";
+import { ensureCoachContext } from "@/features/coach/core";
 import { useAuth } from "@/features/auth/AuthContext";
 import { withNext } from "@/features/auth/nav";
 import { useCoachChatState, type QuickChat } from "@/features/coach/CoachChatContext";
@@ -31,11 +32,13 @@ function Mascot({ className }: { className?: string }) {
 
 // ปุ่มลอยมุมขวาล่างเปิด Universal Coach: พิมพ์คำถามอิสระได้ พร้อม Quick Chat ตามบริบทของหน้า
 // แสดงเฉพาะหน้าที่เรียก useCoachQuickChats (ดู CoachChatContext)
-export function CoachFab() {
-  const { chats, resetKey } = useCoachChatState();
+export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = false }: { open?: boolean; onOpenChange?: (open: boolean) => void; hideTrigger?: boolean }) {
+  const { chats, resetKey, ensureContext } = useCoachChatState();
   const { user, loading } = useAuth();
   const { pathname, search } = useLocation();
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = controlledOpen ?? internalOpen;
+  const updateOpen = onOpenChange ?? setInternalOpen;
   const [messages, setMessages] = useState<Msg[]>([]);
   const [busy, setBusy] = useState(false);
   const [question, setQuestion] = useState("");
@@ -43,7 +46,7 @@ export function CoachFab() {
   const msgId = useRef(0);
   const endRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const hasChats = chats.length > 0;
+  // Coach เป็น global assistant: แสดงทุก route แม้หน้าปัจจุบันไม่มี Quick Chat
 
   // เปลี่ยนหน้า/ฮีโร่ (resetKey เปลี่ยน) → ล้างบทสนทนา และทิ้งคำตอบที่ยังค้างอยู่
   useEffect(() => {
@@ -63,11 +66,6 @@ export function CoachFab() {
     textarea.style.overflowY = textarea.scrollHeight > 120 ? "auto" : "hidden";
   }, [question]);
 
-  // ออกจากหน้าที่มีแชท (เช่นกด Back ตอนแชทเปิดอยู่) → ปิดแชท กันเด้งเปิดเองในหน้าถัดไป
-  useEffect(() => {
-    if (!hasChats) setOpen(false);
-  }, [hasChats]);
-
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
   }, [messages, busy, open]);
@@ -86,11 +84,24 @@ export function CoachFab() {
     const history = messages
       .filter((message) => message.role === "user" || message.role === "coach")
       .map((message) => ({ role: message.role as "user" | "coach", text: message.text }));
-    const context = buildFreeformCoachContext(chats, value, history);
-    const feedback: QuickChat = { id: "coach-chat", label: value, prompt: value, context };
     setQuestion("");
     push("user", value);
     setBusy(true);
+    let activeChats = chats;
+    try {
+      const pageContext = await ensureContext?.(value);
+      if (id !== reqId.current) return;
+      const globalContext = pageContext ? null : await ensureCoachContext(value, chats, user?.id);
+      if (id !== reqId.current) return;
+      if (pageContext) activeChats = pageContext;
+      else if (globalContext) activeChats = globalContext;
+    } catch (e) {
+      if (id === reqId.current) push("error", e instanceof Error ? e.message : "โหลดข้อมูลประกอบคำถามไม่สำเร็จ ลองใหม่อีกครั้ง");
+      if (id === reqId.current) setBusy(false);
+      return;
+    }
+    const context = buildFreeformCoachContext(activeChats, value, history);
+    const feedback: QuickChat = { id: "coach-chat", label: value, prompt: value, context };
     try {
       const text = await askCoach(value, context, "coach-chat");
       if (id === reqId.current) push("coach", text || "ยังไม่ได้คำตอบ ลองถามใหม่อีกครั้ง", text ? feedback : undefined);
@@ -121,11 +132,11 @@ export function CoachFab() {
     }
   }
 
-  if (!hasChats) return null;
+
 
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger asChild>
+    <Dialog.Root open={open} onOpenChange={updateOpen}>
+      {!hideTrigger && <Dialog.Trigger asChild>
         {/* เด่น: ขอบ cyan 2px + glow cyan บางๆ ชั้นเดียว, ไอคอน 56px ใน 64px (87%), hover = ขยาย + glow เข้มขึ้นเล็กน้อย + ไอคอนเอียงเล็กน้อย */}
         <button
           type="button"
@@ -134,7 +145,7 @@ export function CoachFab() {
         >
           <Mascot className="h-14 w-14 transition-transform duration-200 ease-out group-hover:-rotate-6 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:rotate-0 motion-reduce:group-hover:scale-100" />
         </button>
-      </Dialog.Trigger>
+      </Dialog.Trigger>}
 
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
@@ -254,7 +265,7 @@ export function CoachFab() {
               <p className="text-sm text-text-muted">
                 <Link
                   to={withNext("/login", pathname + search)}
-                  onClick={() => setOpen(false)}
+                  onClick={() => updateOpen(false)}
                   className="text-accent underline"
                 >
                   เข้าสู่ระบบ
