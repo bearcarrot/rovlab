@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useToast } from "@/components/ui/toast";
 import { getMyHandle, HANDLE_RE, communityError, updateMyHandle } from "@/services/community";
 
-// Edit your @handle (used for mentions). Own state: it loads/saves by itself so the profile form stays untouched.
+// Edit the account username used for profile URLs and mentions.
 export function HandleCard({ userId }: { userId: string }) {
   const toast = useToast();
   const [current, setCurrent] = useState<string | null>(null);
@@ -52,8 +52,8 @@ export function HandleCard({ userId }: { userId: string }) {
   }
 
   return (
-    <div className="space-y-1.5 rounded-card border border-border bg-bg-surface p-4">
-      <p className="text-sm font-medium">ชื่อผู้ใช้สำหรับ @แท็ก</p>
+    <div className="space-y-1.5">
+      <p className="text-sm font-medium">ชื่อผู้ใช้</p>
       <div className="flex gap-2">
         <div className="flex flex-1 items-center rounded-lg border border-border bg-bg px-3 text-sm focus-within:border-accent/60">
           <span className="text-text-faint">@</span>
@@ -75,7 +75,7 @@ export function HandleCard({ userId }: { userId: string }) {
         </button>
       </div>
       <p className={`text-[11px] ${value && !valid ? "text-loss" : "text-text-faint"}`}>
-        3–20 ตัว ใช้ได้เฉพาะ A–Z, 0–9 และ _ — คนอื่นใช้ชื่อนี้เพื่อแท็กคุณในความคิดเห็น
+        3–20 ตัว ใช้ได้เฉพาะ A–Z, 0–9 และ _ — ใช้เป็นชื่อผู้ใช้และลิงก์โปรไฟล์ของคุณ
       </p>
     </div>
   );

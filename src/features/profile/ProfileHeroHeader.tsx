@@ -16,6 +16,7 @@ type ProfileHeroHeaderProps = {
   followers?: number;
   actions?: ReactNode;
   eager?: boolean;
+  avatarAction?: () => void;
 };
 
 // Shared profile card used by the public profile (/players/:id) and the edit page (/profile).
@@ -30,6 +31,7 @@ export function ProfileHeroHeader({
   followers,
   actions,
   eager = false,
+  avatarAction,
 }: ProfileHeroHeaderProps) {
   return (
     <section className="overflow-hidden rounded-3xl border border-border bg-bg-surface shadow-[0_12px_32px_rgba(0,0,0,0.14)]">
@@ -53,12 +55,29 @@ export function ProfileHeroHeader({
       <div className="px-4 pb-5 sm:px-6 sm:pb-6">
         <div className="flex items-start justify-between gap-3">
           <div className="relative z-10 -mt-11 shrink-0 rounded-full bg-bg-surface p-1.5 sm:-mt-14">
-            <UserAvatar
-              name={name}
-              url={avatarUrl}
-              eager={eager}
-              className="h-20 w-20 text-2xl sm:h-28 sm:w-28 sm:text-3xl"
-            />
+            {avatarAction ? (
+              <button
+                type="button"
+                onClick={avatarAction}
+                aria-label="เปลี่ยนรูปโปรไฟล์"
+                title="กดเพื่อเปลี่ยนรูปโปรไฟล์"
+                className="block rounded-full transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg-surface"
+              >
+                <UserAvatar
+                  name={name}
+                  url={avatarUrl}
+                  eager={eager}
+                  className="h-20 w-20 text-2xl sm:h-28 sm:w-28 sm:text-3xl"
+                />
+              </button>
+            ) : (
+              <UserAvatar
+                name={name}
+                url={avatarUrl}
+                eager={eager}
+                className="h-20 w-20 text-2xl sm:h-28 sm:w-28 sm:text-3xl"
+              />
+            )}
           </div>
           {actions && <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 pt-3">{actions}</div>}
         </div>

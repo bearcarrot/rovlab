@@ -1,7 +1,7 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import type { ChangeEvent, ReactNode } from "react";
-import { ImagePlus, LogIn, LogOut, Share2, Trash2, UserRound } from "lucide-react";
+import { ImagePlus, LogIn, LogOut, MoreHorizontal, Share2, Trash2, UserRound } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useAsync } from "@/hooks/useAsync";
@@ -42,7 +42,30 @@ function Field({ label, hint, counter, children }: { label: string; hint?: strin
 
 function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes: HeroSummary[]; email: string }) {
   const fileRef = useRef<HTMLInputElement>(null);
+  const avatarMenuRef = useRef<HTMLDetailsElement>(null);
   const toast = useToast();
+
+  useEffect(() => {
+    function closeAvatarMenu(event: PointerEvent) {
+      const menu = avatarMenuRef.current;
+      if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) {
+        menu.open = false;
+      }
+    }
+
+    function closeAvatarMenuOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape" && avatarMenuRef.current?.open) {
+        avatarMenuRef.current.open = false;
+      }
+    }
+
+    document.addEventListener("pointerdown", closeAvatarMenu);
+    document.addEventListener("keydown", closeAvatarMenuOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeAvatarMenu);
+      document.removeEventListener("keydown", closeAvatarMenuOnEscape);
+    };
+  }, []);
 
   const [displayName, setDisplayName] = useState(profile.displayName ?? "");
   const [savedName, setSavedName] = useState(profile.displayName ?? "");
@@ -63,6 +86,16 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
   const emailPrefix = (email.split("@")[0] ?? "").toLowerCase();
   const nameFromEmail = emailPrefix !== "" && savedName.trim().toLowerCase() === emailPrefix;
   const shownName = savedName.trim() || "ผู้เล่น";
+
+  async function copyHandle() {
+    if (!profile.handle) return;
+    try {
+      await navigator.clipboard.writeText(`@${profile.handle}`);
+      toast.success("คัดลอก @handle แล้ว");
+    } catch {
+      toast.error("คัดลอก handle ไม่สำเร็จ");
+    }
+  }
 
   async function shareProfile() {
     const path = profilePathForHandle(profile.handle) ?? `/players/${profile.id}`;
@@ -151,29 +184,38 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
         verifiedCategory={profile.verifiedCategory}
         rankCode={rankCode}
         label="ROV LAB / MY PROFILE"
-        subtitle={email}
+        subtitle={profile.handle ? (
+          <button type="button" onClick={copyHandle} className="rounded-sm text-left text-accent transition-colors hover:text-accent/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            @{profile.handle}
+          </button>
+        ) : undefined}
         bio={savedBio}
+        avatarAction={() => fileRef.current?.click()}
         actions={
           <>
-            <button
-              type="button"
-              onClick={shareProfile}
-              aria-label="แชร์โปรไฟล์"
-              title="แชร์โปรไฟล์"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border text-text-muted transition-colors hover:border-accent/50 hover:bg-bg-raised hover:text-accent"
-            >
-              <Share2 className="h-4 w-4" />
-            </button>
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onPickFile} />
-            <button type="button" onClick={() => fileRef.current?.click()} disabled={avatarBusy !== null} className="flex min-h-10 items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm transition-colors hover:border-accent/50 hover:bg-bg-raised disabled:opacity-50">
-              <ImagePlus className="h-3.5 w-3.5" />
-              {avatarBusy === "upload" ? "กำลังตรวจสอบรูป..." : "เปลี่ยนรูป"}
-            </button>
-            {avatarUrl && (
-              <button type="button" onClick={onRemoveAvatar} disabled={avatarBusy !== null} className="flex min-h-10 items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm text-loss hover:bg-bg-raised disabled:opacity-50">
-                <Trash2 className="h-3.5 w-3.5" /> ลบรูป
-              </button>
-            )}
+            <details ref={avatarMenuRef} className="relative">
+              <summary
+                aria-label="ตัวเลือกโปรไฟล์"
+                title="ตัวเลือกโปรไฟล์"
+                className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full border border-border text-text-muted transition-colors hover:border-accent/50 hover:bg-bg-raised hover:text-accent [&::-webkit-details-marker]:hidden"
+              >
+                <MoreHorizontal className="h-5 w-5" />
+              </summary>
+              <div className="absolute right-0 z-30 mt-2 min-w-44 overflow-hidden rounded-xl border border-border bg-bg-surface p-1.5 shadow-xl">
+                <button type="button" onClick={() => { avatarMenuRef.current?.removeAttribute("open"); void shareProfile(); }} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm transition-colors hover:bg-bg-raised">
+                  <Share2 className="h-4 w-4 text-text-muted" /> แชร์โปรไฟล์
+                </button>
+                <button type="button" onClick={() => { avatarMenuRef.current?.removeAttribute("open"); fileRef.current?.click(); }} disabled={avatarBusy !== null} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm transition-colors hover:bg-bg-raised disabled:opacity-50">
+                  <ImagePlus className="h-4 w-4 text-text-muted" /> {avatarBusy === "upload" ? "กำลังอัปโหลด..." : "เปลี่ยนรูป"}
+                </button>
+                {avatarUrl && (
+                  <button type="button" onClick={() => { avatarMenuRef.current?.removeAttribute("open"); void onRemoveAvatar(); }} disabled={avatarBusy !== null} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-loss transition-colors hover:bg-bg-raised disabled:opacity-50">
+                    <Trash2 className="h-4 w-4" /> ลบรูป
+                  </button>
+                )}
+              </div>
+            </details>
           </>
         }
       />
@@ -184,8 +226,6 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
       <Link to={profilePathForHandle(profile.handle) ?? `/players/${profile.id}`} className="flex min-h-10 items-center text-sm text-accent">
         ดูโปรไฟล์สาธารณะของฉัน →
       </Link>
-
-      <HandleCard userId={profile.id} />
 
       <section className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
         <header className="space-y-1"><h2 className="font-display text-base font-semibold">ข้อมูลพื้นฐาน</h2><p className="text-xs text-text-faint">ชื่อที่แสดงและคำแนะนำตัวบนโปรไฟล์สาธารณะ</p></header>
@@ -207,6 +247,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
             className={INPUT_CLASS}
           />
         </Field>
+        <HandleCard userId={profile.id} />
         <Field label="แนะนำตัว" counter={`${bio.length}/${PROFILE_LIMITS.bio}`}>
           <textarea
             value={bio}
@@ -220,34 +261,31 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
         </section>
 
         <section className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
-          <header className="space-y-1"><h2 className="font-display text-base font-semibold">ข้อมูลเกมและการติดต่อ</h2><p className="text-xs text-text-faint">ข้อมูลผู้เล่นและช่องทางที่ต้องการให้ผู้อื่นติดต่อ</p></header>
+          <header className="space-y-1"><h2 className="font-display text-base font-semibold">ข้อมูลเกม</h2><p className="text-xs text-text-faint">ข้อมูลในเกม ตำแหน่ง และฮีโร่ที่คุณถนัด</p></header>
           <Field label="ชื่อในเกม (RoV)" counter={`${gameName.length}/${PROFILE_LIMITS.gameName}`}>
             <Input value={gameName} onChange={(e) => setGameName(e.target.value)} maxLength={PROFILE_LIMITS.gameName} className={INPUT_CLASS} />
           </Field>
           <VerifiedRankRequestCard onRankChange={setRankCode} />
-        <Field
-          label="ช่องทางติดต่อ"
-          hint="แสดงเฉพาะผู้ที่เข้าสู่ระบบเท่านั้น รับเฉพาะลิงก์ทางการของแอปที่เลือก และคนที่กดจะเห็นคำเตือนก่อนเปิดลิงก์"
-        >
-          <ContactLinksEditor value={contactLinks} onChange={setContactLinks} />
-        </Field>
-
+          <div>
+            <p className="mb-2 text-sm font-medium">Role ที่ถนัด</p>
+            <RoleMultiSelect value={roles} onToggle={toggleRole} />
+          </div>
+          <div>
+            <p className="mb-2 text-sm font-medium">
+              ฮีโร่ที่ถนัด <span className="text-xs font-normal text-text-faint">({heroIds.length}/{PROFILE_LIMITS.favoriteHeroes})</span>
+            </p>
+            <FavoriteHeroesPicker value={heroIds} onChange={setHeroIds} heroes={heroes} max={PROFILE_LIMITS.favoriteHeroes} />
+          </div>
         </section>
 
         <section className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
-          <header className="space-y-1"><h2 className="font-display text-base font-semibold">สไตล์การเล่น</h2><p className="text-xs text-text-faint">เลือกตำแหน่งและฮีโร่ที่คุณเล่นได้ถนัด</p></header>
-        <div>
-          <p className="mb-2 text-sm font-medium">Role ที่ถนัด</p>
-          <RoleMultiSelect value={roles} onToggle={toggleRole} />
-        </div>
-
-        <div>
-          <p className="mb-2 text-sm font-medium">
-            ฮีโร่ที่ถนัด <span className="text-xs font-normal text-text-faint">({heroIds.length}/{PROFILE_LIMITS.favoriteHeroes})</span>
-          </p>
-          <FavoriteHeroesPicker value={heroIds} onChange={setHeroIds} heroes={heroes} max={PROFILE_LIMITS.favoriteHeroes} />
-        </div>
-
+          <header className="space-y-1"><h2 className="font-display text-base font-semibold">ช่องทางติดต่อ</h2><p className="text-xs text-text-faint">เลือกช่องทางที่ต้องการให้ผู้อื่นใช้ติดต่อคุณ</p></header>
+          <Field
+            label="ช่องทางติดต่อ"
+            hint="แสดงเฉพาะผู้ที่เข้าสู่ระบบเท่านั้น รับเฉพาะลิงก์ทางการของแอปที่เลือก และคนที่กดจะเห็นคำเตือนก่อนเปิดลิงก์"
+          >
+            <ContactLinksEditor value={contactLinks} onChange={setContactLinks} />
+          </Field>
         </section>
 
         <section className="rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">

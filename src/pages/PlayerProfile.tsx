@@ -119,6 +119,7 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
   const { id: routeId = "" } = useParams();
   const id = userId ?? routeId;
   const { user } = useAuth();
+  const toast = useToast();
   const [activeTab, setActiveTab] = useState<ProfileTab>("works");
   const [followers, setFollowers] = useState<number | undefined>(undefined);
   const valid = UUID_RE.test(id);
@@ -183,6 +184,16 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
       : "";
   const hasPlayStyle = p.preferredRoles.length > 0 || favHeroes.length > 0;
 
+  async function copyHandle() {
+    if (!p.handle) return;
+    try {
+      await navigator.clipboard.writeText(`@${p.handle}`);
+      toast.success("คัดลอก @handle แล้ว");
+    } catch {
+      toast.error("คัดลอก handle ไม่สำเร็จ");
+    }
+  }
+
   return (
     <div className="mx-auto w-full max-w-4xl space-y-5 pb-6 sm:space-y-6">
       <ProfileHeroHeader
@@ -190,7 +201,14 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
         avatarUrl={p.avatarUrl}
         verifiedCategory={p.verifiedCategory}
         rankCode={p.rankCode}
-        subtitle={sinceText ? `สมาชิกตั้งแต่ ${sinceText}` : undefined}
+        subtitle={p.handle ? (
+          <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+            <button type="button" onClick={copyHandle} className="rounded-sm text-accent transition-colors hover:text-accent/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+              @{p.handle}
+            </button>
+            {sinceText && <span>· สมาชิกตั้งแต่ {sinceText}</span>}
+          </span>
+        ) : sinceText ? `สมาชิกตั้งแต่ ${sinceText}` : undefined}
         bio={p.bio}
         followers={followers}
         eager
