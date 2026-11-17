@@ -75,7 +75,7 @@ test("public sponsors: strips unapproved fields, rejects unsafe links and restri
 test("public sponsors: caps the response at six validated rows", () => {
   const rows = Array.from({ length: 9 }, (_, i) => ({
     ...sponsor,
-    id: \`0b6f5d4e-3c1a-4e8b-9f21-7a5c2d9e1b\${i}\`,
+    id: "0b6f5d4e-3c1a-4e8b-9f21-7a5c2d9e1b3" + i,
   }));
   assert.equal(parsePublicSponsors(rows)?.length, 6);
 });
