@@ -2,15 +2,29 @@ import { Navigate, useParams } from "react-router-dom";
 import { UserRound } from "lucide-react";
 import { useAsync } from "@/hooks/useAsync";
 import { resolveHandle } from "@/services/community";
+import { normalizeProfileHandle, profilePathForHandle } from "@/lib/profileUrl";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { Skeleton } from "@/components/layout/Skeleton";
 
-// /u/:handle -> /players/:id (the existing public profile page)
-export function UserByHandle() {
+// /@:handle -> /players/:id; legacy /u/:handle redirects to the canonical profile URL.
+export function UserByHandle({ legacy = false }: { legacy?: boolean }) {
   const { handle = "" } = useParams();
-  const q = useAsync(() => resolveHandle(handle), [handle]);
+  const normalized = normalizeProfileHandle(handle);
+  const q = useAsync(
+    () => (!legacy && normalized ? resolveHandle(normalized) : Promise.resolve(null)),
+    [legacy, normalized]
+  );
 
+  if (legacy) {
+    const destination = profilePathForHandle(handle);
+    return destination
+      ? <Navigate to={destination} replace />
+      : <EmptyState icon={UserRound} title="ไม่พบผู้ใช้นี้" description="ชื่อผู้ใช้อาจไม่ถูกต้อง หรือผู้ใช้เปลี่ยนชื่อไปแล้ว" />;
+  }
+  if (!normalized) {
+    return <EmptyState icon={UserRound} title="ไม่พบผู้ใช้นี้" description="ชื่อผู้ใช้อาจไม่ถูกต้อง หรือผู้ใช้เปลี่ยนชื่อไปแล้ว" />;
+  }
   if (q.status === "loading") return <Skeleton className="h-24" />;
   if (q.status === "error") return <ErrorState message={q.message} onRetry={q.refetch} />;
   if (q.status === "success" && q.data) return <Navigate to={`/players/${q.data}`} replace />;

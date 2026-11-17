@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { UserAvatar } from "@/components/UserAvatar";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { RankBadge } from "@/components/RankBadge";
+import { profilePathForHandle } from "@/lib/profileUrl";
 
 export interface CreatorIdentityProps {
   userId?: string | null;
@@ -28,7 +29,7 @@ export function CreatorIdentity({
   className = "",
 }: CreatorIdentityProps) {
   const displayName = name?.trim() || "ผู้เล่นนิรนาม";
-  const profilePath = handle ? `/u/${handle}` : userId ? `/players/${userId}` : null;
+  const profilePath = profilePathForHandle(handle) ?? (userId ? `/players/${userId}` : null);
   const rank = verifiedRank || rankCode || null;
   const avatar = (
     <UserAvatar
