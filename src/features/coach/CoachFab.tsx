@@ -4,6 +4,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { Send, X } from "lucide-react";
 import { askCoach } from "@/services/ai";
 import { buildFreeformCoachContext } from "@/features/coach/freeformContext";
+import { ensureCoachContext } from "@/features/coach/core";
 import { useAuth } from "@/features/auth/AuthContext";
 import { withNext } from "@/features/auth/nav";
 import { useCoachChatState, type QuickChat } from "@/features/coach/CoachChatContext";
@@ -43,7 +44,7 @@ export function CoachFab() {
   const msgId = useRef(0);
   const endRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const hasChats = chats.length > 0 || !!ensureContext;
+  // Coach เป็น global assistant: แสดงทุก route แม้หน้าปัจจุบันไม่มี Quick Chat
 
   // เปลี่ยนหน้า/ฮีโร่ (resetKey เปลี่ยน) → ล้างบทสนทนา และทิ้งคำตอบที่ยังค้างอยู่
   useEffect(() => {
@@ -91,9 +92,12 @@ export function CoachFab() {
     setBusy(true);
     let activeChats = chats;
     try {
-      const ensured = await ensureContext?.(value);
+      const pageContext = await ensureContext?.(value);
       if (id !== reqId.current) return;
-      if (ensured) activeChats = ensured;
+      const globalContext = pageContext ? null : await ensureCoachContext(value, chats);
+      if (id !== reqId.current) return;
+      if (pageContext) activeChats = pageContext;
+      else if (globalContext) activeChats = globalContext;
     } catch (e) {
       if (id === reqId.current) push("error", e instanceof Error ? e.message : "โหลดข้อมูลประกอบคำถามไม่สำเร็จ ลองใหม่อีกครั้ง");
       if (id === reqId.current) setBusy(false);
@@ -131,7 +135,7 @@ export function CoachFab() {
     }
   }
 
-  if (!hasChats) return null;
+
 
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
