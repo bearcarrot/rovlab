@@ -6,7 +6,7 @@ const CATALOG_INTENT = /(ไอเทม|ไอเท็ม|item|รูน|arcan
 
 async function resolveGameData(question: string, _activeChats: QuickChat[]): Promise<QuickChat[] | null> {
   if (!CATALOG_INTENT.test(question)) return null;
-  const q = question.toLocaleLowerCase();
+  const q = question.toLocaleLowerCase().replace(/(ช่วย|แนะนำ|อธิบาย|หน่อย|ให้หน่อย|อะไรบ้าง|มีอะไร|ตัวไหน|ควรใช้|ควรออก|ไอเทม|ไอเท็ม|รูน|arcana|สกิลชาเลนเจอร์|spell|พลังแฝง|enchantments?|คืออะไร|ในเกม|ของ)/gi, " ").trim();
   let category = "";
   let rows: unknown[] = [];
 
@@ -14,19 +14,19 @@ async function resolveGameData(question: string, _activeChats: QuickChat[]): Pro
   if (/รูน|arcana/i.test(q)) {
     category = "runes";
     const data = await getCatalogRunes();
-    rows = data.filter((item) => !question.trim() || [item.name, item.description].some((v) => v.toLocaleLowerCase().includes(q))).slice(0, 12);
+    rows = q ? data.filter((item) => [item.name, item.description].some((v) => v.toLocaleLowerCase().includes(q))).slice(0, 12) : data.slice(0, 12);
   } else if (/สกิลชาเลนเจอร์|spell/i.test(q)) {
     category = "spells";
     const data = await getCatalogSpells();
-    rows = data.filter((item) => [item.name, item.nameTh, item.description].some((v) => v.toLocaleLowerCase().includes(q))).slice(0, 12);
+    rows = q ? data.filter((item) => [item.name, item.nameTh, item.description].some((v) => v.toLocaleLowerCase().includes(q))).slice(0, 12) : data.slice(0, 12);
   } else if (/พลังแฝง|enchant/i.test(q)) {
     category = "enchantments";
     const data = await getCatalogEnchantments();
-    rows = data.list.filter((item) => [item.name, item.nameTh, item.description].some((v) => v.toLocaleLowerCase().includes(q))).slice(0, 12);
+    rows = q ? data.list.filter((item) => [item.name, item.nameTh, item.description].some((v) => v.toLocaleLowerCase().includes(q))).slice(0, 12) : data.list.slice(0, 12);
   } else {
     category = "items";
     const data = await getCatalogItems();
-    rows = data.filter((item) => [item.name, item.nameTh, item.passive, ...item.stats].some((v) => v.toLocaleLowerCase().includes(q))).slice(0, 12);
+    rows = q ? data.filter((item) => [item.name, item.nameTh, item.passive, ...item.stats].some((v) => v.toLocaleLowerCase().includes(q))).slice(0, 12) : data.slice(0, 12);
   }
 
   return [{
