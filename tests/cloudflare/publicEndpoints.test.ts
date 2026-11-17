@@ -34,7 +34,7 @@ test("public visitors: counts distinct client IP groups and rejects malformed or
   assert.equal(parsePublicVisitors({ errors: [{ message: "denied" }] }), null);
   assert.equal(parsePublicVisitors({ data: { viewer: { zones: [{}] } } }), null);
   assert.equal(parsePublicVisitors(visitors("1.1.1.1", "")), null);
-  assert.equal(parsePublicVisitors(visitors(...Array.from({ length: 10_000 }, (_, i) => \`10.0.0.\${i}\`))), null);
+  assert.equal(parsePublicVisitors(visitors(...Array.from({ length: 10_000 }, (_, i) => "10.0.0." + i))), null);
 });
 
 test("public visitors: uses the exact Bangkok calendar-day boundary", () => {
