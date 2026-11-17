@@ -37,7 +37,7 @@ export function MyDrafts({
 }) {
   const { user, loading: authLoading } = useAuth();
   const toast = useToast();
-  const list = useAsync(() => (user ? listMyDrafts() : Promise.resolve([] as MyDraftSummary[])), [user?.id]);
+  const list = useAsync(() => (user ? listMyDrafts(user?.id) : Promise.resolve([] as MyDraftSummary[])), [user?.id]);
   const [busy, setBusy] = useState<string | null>(null);
 
   // โหลดรายละเอียด Draft เฉพาะเมื่อคำถามต้องอ้างอิง Draft ที่บันทึกไว้
@@ -50,7 +50,7 @@ export function MyDrafts({
     const matched = summaries.find((draft) => draft.name && normalized.includes(draft.name.toLocaleLowerCase()))
       ?? (summaries.length === 1 ? summaries[0] : null);
     if (matched) {
-      const draft = await getMyDraft(matched.id);
+      const draft = await getMyDraft(matched.id, user?.id);
       return [{
         id: "my-draft-detail",
         label: `Draft: ${draft.name || "ไม่มีชื่อ"}`,
@@ -96,7 +96,7 @@ export function MyDrafts({
   async function open(id: string) {
     setBusy(id);
     try {
-      onOpen(await getMyDraft(id));
+      onOpen(await getMyDraft(id, user?.id));
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "โหลด Draft ไม่สำเร็จ");
     } finally {
