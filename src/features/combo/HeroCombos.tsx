@@ -24,9 +24,10 @@ function HeroCombosCard({ heroId, heroName, onData }: { heroId: string; heroName
     return comboData.map((combo) => ({ name: combo.name, note: combo.note, heroes: combo.heroIds.map((id) => byId.get(id)?.nameTh ?? id) }));
   }, [comboData, heroData, byId]);
   const retry = useCallback(() => {
-    void combos.refetch();
-    void heroes.refetch();
-  }, [combos.refetch, heroes.refetch]);
+    // Retry เฉพาะคำขอที่ล้มเหลว ไม่ยิง getHeroes ซ้ำเมื่อผิดพลาดเฉพาะ Combo
+    if (combos.status === "error") void combos.refetch();
+    if (heroes.status === "error") void heroes.refetch();
+  }, [combos.status, combos.refetch, heroes.status, heroes.refetch]);
   useEffect(() => {
     if (combos.status === "error" || heroes.status === "error") onData?.(heroId, null, "error", retry);
     else if (combos.status === "success" && heroes.status === "success" && coachCombos !== null) onData?.(heroId, coachCombos, "success", retry);
