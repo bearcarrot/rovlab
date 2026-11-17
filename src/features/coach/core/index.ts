@@ -5,6 +5,7 @@ import { resolveCoachContext } from "./contextRegistry";
 // no data request runs until a matching question is asked.
 import "./resolvers/combo";
 import "./resolvers/hero";
+import "./resolvers/build";
 import "./resolvers/gameData";
 
 export async function ensureCoachContext(question: string, activeChats: QuickChat[]): Promise<QuickChat[] | null> {
