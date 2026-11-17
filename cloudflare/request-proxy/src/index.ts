@@ -254,8 +254,19 @@ async function handleSbRest(request: Request, env: Env): Promise<Response> {
 
 function validPublicRequest(request: Request): Response | null {
   if (request.method !== "GET") return plain(405, "Method not allowed", { allow: "GET" });
-  if (new URL(request.url).search) return plain(400, "No parameters accepted");
+  const params = new URL(request.url).searchParams;
+  if (params.size > 10) return plain(400, "Invalid tracking parameters");
+  for (const [key, value] of params) {
+    if (!/^utm_[a-z0-9_]{1,40}$/i.test(key) || value.length > 256 || /[\u0000-\u001f\u007f]/.test(value)) {
+      return plain(400, "Invalid tracking parameters");
+    }
+  }
   return null;
+}
+
+function publicCacheRequest(request: Request): Request {
+  const url = new URL(request.url);
+  return new Request(url.origin + url.pathname, request);
 }
 
 function publicFailure<T>(value: T | null, key: string, swr: number): Response {
@@ -269,7 +280,7 @@ const VISITORS_QUERY = `query($zone:String!,$start:Time!,$end:Time!){viewer{zone
 async function handlePublicVisitors(request: Request, env: Env): Promise<Response> {
   const invalid = validPublicRequest(request);
   if (invalid) return invalid;
-  return cachedPublicRead(request, PUBLIC_VISITORS_TTL, PUBLIC_VISITORS_SWR, async () => {
+  return cachedPublicRead(publicCacheRequest(request), PUBLIC_VISITORS_TTL, PUBLIC_VISITORS_SWR, async () => {
     const now = Date.now();
     const { day, start, end } = bangkokDayWindow(now);
     if (now < visitorFailedUntil) {
@@ -307,7 +318,7 @@ async function handlePublicVisitors(request: Request, env: Env): Promise<Respons
 async function handlePublicStats(request: Request, env: Env): Promise<Response> {
   const invalid = validPublicRequest(request);
   if (invalid) return invalid;
-  return cachedPublicRead(request, PUBLIC_STATS_TTL, PUBLIC_STATS_SWR, async () => {
+  return cachedPublicRead(publicCacheRequest(request), PUBLIC_STATS_TTL, PUBLIC_STATS_SWR, async () => {
     if (Date.now() < statsFailedUntil) return publicFailure(statsLastGood, "accounts", 3600);
     const headers = supabaseHeaders(env.SUPABASE_ANON_KEY);
     headers.set("content-type", "application/json");
@@ -335,7 +346,7 @@ async function handlePublicStats(request: Request, env: Env): Promise<Response> 
 async function handlePublicSponsors(request: Request, env: Env): Promise<Response> {
   const invalid = validPublicRequest(request);
   if (invalid) return invalid;
-  return cachedPublicRead(request, PUBLIC_SPONSORS_TTL, PUBLIC_SPONSORS_SWR, async () => {
+  return cachedPublicRead(publicCacheRequest(request), PUBLIC_SPONSORS_TTL, PUBLIC_SPONSORS_SWR, async () => {
     if (Date.now() < sponsorsFailedUntil) return publicFailure(sponsorsLastGood, "sponsors", 3600);
     const headers = supabaseHeaders(env.SUPABASE_ANON_KEY);
     const controller = new AbortController();
