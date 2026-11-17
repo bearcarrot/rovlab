@@ -90,7 +90,7 @@ export function Stats() {
           context: {
             view: "hero-statistics", metric, metricLabel: METRIC_LABEL[metric], rank: RANK_LABEL[rank], patch: patchLabel,
             updatedAt: activeStat?.gameUpdatedAt ?? null, filters: { search: query.trim() || null, role, lane },
-            totalMatches: sorted.length, includedCount: Math.min(sorted.length, 40),
+            totalMatches: sorted.length, snapshotLimit: 40,
             heroes: sorted.slice(0, 40).map((h) => ({ name: h.nameTh, roles: heroRoles(h), lanes: heroLanes(h),
               winRate: h.stat.winRate, pickRate: h.stat.pickRate, banRate: h.stat.banRate, tier: h.stat.tier, matches: h.stat.matches,
               rank: movementRanks.get(h.id) ?? null,
