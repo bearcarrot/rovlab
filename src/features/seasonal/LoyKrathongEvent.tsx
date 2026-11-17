@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { isSeasonalEventActive, SEASONAL_EVENTS } from "@/features/seasonal/events";
 import "./loy-krathong.css";
 
