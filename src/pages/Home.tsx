@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import {
   ArrowRight,
   Ban,
+  CalendarDays,
   Check,
   Flame,
   Handshake,
@@ -15,7 +16,6 @@ import {
 } from "lucide-react";
 import { getHeroes } from "@/services/heroes";
 import { getCuratedTiers } from "@/services/tierlist";
-import { getLatestPatch } from "@/services/meta";
 import { useAsync } from "@/hooks/useAsync";
 import { HeroHelmetIcon } from "@/components/HeroHelmetIcon";
 import { HeroIcon } from "@/components/HeroIcon";
@@ -96,12 +96,15 @@ export function Home() {
   const rank = useRank();
   // Tier ที่ทีมงานจัด (ลิสต์รวมทุกเลน) — ถ้ายังไม่มี/อ่านไม่ได้ ใช้ tier จากสถิติเหมือนหน้า Tier List
   const curated = useAsync(() => getCuratedTiers(rank, null), [rank]);
-  const latestPatch = useAsync(() => getLatestPatch(), []);
 
   // useAsync returns a new object every render, so memoize on the data itself.
   const data = heroes.status === "success" ? heroes.data : null;
   const curatedTiers = curated.status === "success" ? curated.data : null;
   const curatedLoading = curated.status === "loading";
+  const statUpdatedAt = data?.find((hero) => hero.stat.hasStats)?.stat.gameUpdatedAt ?? null;
+  const statUpdatedAtLabel = statUpdatedAt
+    ? new Date(`${statUpdatedAt}T00:00:00`).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" })
+    : null;
 
   const meta = useMemo(() => {
     if (!data) return {
@@ -254,9 +257,10 @@ export function Home() {
           aside={metaLabel ? <MetaPill>{metaLabel}</MetaPill> : null}
         />
 
-        {latestPatch.status === "success" && latestPatch.data?.releasedAt && (
-          <p className="-mt-3 text-xs text-text-faint">
-            Tier List อัปเดตล่าสุด {new Date(`${latestPatch.data.releasedAt}T00:00:00`).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" })}
+        {statUpdatedAtLabel && (
+          <p className="-mt-3 flex items-center gap-1.5 text-xs text-text-faint">
+            <CalendarDays className="h-3.5 w-3.5" />
+            อัปเดตล่าสุด: {statUpdatedAtLabel}
           </p>
         )}
         <TopTierRows
