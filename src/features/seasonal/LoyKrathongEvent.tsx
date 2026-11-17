@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { isSeasonalEventActive } from "@/features/seasonal/events";
+import { isSeasonalEventActive, SEASONAL_EVENTS } from "@/features/seasonal/events";
 import "./loy-krathong.css";
 
 type KrathongKind = "banana" | "lotus" | "flower" | "bread";
@@ -25,13 +25,16 @@ export function LoyKrathongEvent() {
   const [kind, setKind] = useState<KrathongKind>("banana");
   const [prayer, setPrayer] = useState("");
   const [floating, setFloating] = useState<FloatingKrathong[]>([]);
-  const selected = useMemo(() => KRATHONG_OPTIONS.find((option) => option.id === kind)!, [kind]);
-
   useEffect(() => {
-    const update = () => setActive(isSeasonalEventActive("loy-krathong") || canPreviewEvent());
-    const timer = window.setInterval(update, 60_000);
-    return () => window.clearInterval(timer);
-  }, []);
+    if (canPreviewEvent()) return;
+    const now = Date.now();
+    const boundary = active
+      ? SEASONAL_EVENTS.find((event) => event.id === "loy-krathong")?.endAt
+      : SEASONAL_EVENTS.find((event) => event.id === "loy-krathong" && event.startAt > now)?.startAt;
+    if (boundary === undefined) return;
+    const timer = window.setTimeout(() => setActive(isSeasonalEventActive("loy-krathong")), Math.max(0, boundary - now + 25));
+    return () => window.clearTimeout(timer);
+  }, [active]);
 
   if (!active) return null;
 
@@ -57,7 +60,7 @@ export function LoyKrathongEvent() {
         {floating.map((entry) => {
           const option = KRATHONG_OPTIONS.find((item) => item.id === entry.kind)!;
           return (
-            <div className="lk-floating" key={entry.id} onAnimationEnd={() => setFloating((current) => current.filter((item) => item.id !== entry.id))}>
+            <div className="lk-floating" key={entry.id} onAnimationEnd={(event) => { if (event.target === event.currentTarget) setFloating((current) => current.filter((item) => item.id !== entry.id)); }}>
               <span className="lk-prayer">{entry.prayer}</span>
               <span className={`lk-boat lk-boat-${entry.kind}`} aria-label={option.detail}>{option.symbol}<i>🕯️</i></span>
             </div>
