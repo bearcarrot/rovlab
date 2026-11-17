@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import { isSeasonalEventActive, SEASONAL_EVENTS } from "@/features/seasonal/events";
+import { useState } from "react";
 import "./loy-krathong.css";
 
 type KrathongKind = "banana" | "lotus" | "flower" | "bread";
@@ -12,30 +11,11 @@ const KRATHONG_OPTIONS: { id: KrathongKind; label: string; symbol: string; detai
   { id: "bread", label: "ขนมปัง", symbol: "🍞", detail: "กระทงขนมปัง" },
 ];
 
-function canPreviewEvent(): boolean {
-  if (typeof window === "undefined") return false;
-  const host = window.location.hostname;
-  const previewHost = host === "localhost" || host === "127.0.0.1" || host.endsWith(".vercel.app");
-  return previewHost && new URLSearchParams(window.location.search).get("seasonalPreview") === "loy-krathong";
-}
-
-export function LoyKrathongEvent() {
-  const [active, setActive] = useState(() => isSeasonalEventActive("loy-krathong") || canPreviewEvent());
+export function LoyKrathongEvent({ active }: { active: boolean }) {
   const [composerOpen, setComposerOpen] = useState(false);
   const [kind, setKind] = useState<KrathongKind>("banana");
   const [prayer, setPrayer] = useState("");
   const [floating, setFloating] = useState<FloatingKrathong[]>([]);
-  useEffect(() => {
-    if (canPreviewEvent()) return;
-    const now = Date.now();
-    const boundary = active
-      ? SEASONAL_EVENTS.find((event) => event.id === "loy-krathong")?.endAt
-      : SEASONAL_EVENTS.find((event) => event.id === "loy-krathong" && event.startAt > now)?.startAt;
-    if (boundary === undefined) return;
-    const timer = window.setTimeout(() => setActive(isSeasonalEventActive("loy-krathong")), Math.max(0, boundary - now + 25));
-    return () => window.clearTimeout(timer);
-  }, [active]);
-
   if (!active) return null;
 
   function launchKrathong() {
