@@ -6,9 +6,11 @@ const CONTEXT_BUDGET = 5600;
 
 function focusFor(question: string): string {
   const q = question.toLowerCase();
+  if (/สถิติ|อัตราชนะ|win\s?rate|pick\s?rate|ban\s?rate|winrate|pickrate|banrate|อันดับฮีโร่/.test(q)) return "stats";
+  if (/tier\s?list|tierlist|จัดอันดับ|ระดับความแข็ง|แรงก์ของฮีโร่|tier\b/i.test(q)) return "tier";
+  if (/คอมโบ|combo|ประสานสกิล|ต่อสกิล/.test(q)) return "combo";
   if (/ดราฟต์|แบน|เลือกฮีโร่|ทีมเรา|ทีมศัตรู|draft|pick|ban/.test(q)) return "draft";
   if (/บิลด์|ไอเทม|รูน|พลังแฝง|build|item|enchant/.test(q)) return "build";
-  if (/คอมโบ|combo|ประสานสกิล|ต่อสกิล/.test(q)) return "combo";
   if (/บัฟ|เนิฟ|ปรับสมดุล|รีเวิร์ก|balance|buff|nerf/.test(q)) return "balance";
   if (/แพ้ทาง|ชนะทาง|เคาน์เตอร์|counter|แก้ทาง/.test(q)) return "counter";
   if (/matchup|ดวล|เลนเจอ|สู้กับ/.test(q)) return "matchup";
@@ -19,7 +21,9 @@ function preferredChat(chats: QuickChat[], focus: string): QuickChat | undefined
   const patterns: Record<string, (chat: QuickChat) => boolean> = {
     draft: (chat) => chat.id === "draft-eval" || chat.id.startsWith("pick-"),
     build: (chat) => chat.id.startsWith("build-") || chat.id === "item-build",
-    combo: (chat) => chat.id === "combo-analysis",
+    combo: (chat) => chat.id === "combo-analysis" || chat.id === "hero-combos",
+    stats: (chat) => chat.id === "stats-overview",
+    tier: (chat) => chat.id === "tier-list-analysis",
     balance: (chat) => chat.context !== undefined,
     counter: (chat) => ["how-to-face", "pros-cons"].includes(chat.id),
     matchup: (chat) => chat.id === "matchup-plan",
@@ -59,13 +63,38 @@ export function buildFreeformCoachContext(
   const focus = focusFor(question);
   const preferred = preferredChat(chats, focus);
   const source = mergeContexts(chats, preferred);
+  const priorities: Record<string, string[]> = {
+    combo: ["combos", "comboCount", "hero", "heroes", "abilities", "role", "lane"],
+    stats: ["metric", "metricLabel", "rank", "patch", "filters", "totalMatches", "includedCount", "heroes"],
+    tier: ["source", "tierList", "tiers", "rank", "patch", "filters", "name", "description"],
+    counter: ["enemy", "counteredBy", "countersAgainst", "abilities", "stats"],
+    matchup: ["me", "enemy", "matchup"],
+    build: ["build", "items", "runes", "enchantments", "hero", "abilities"],
+    draft: ["draft", "team", "enemies", "combos", "counters", "recommendations"],
+  };
+  const priority = priorities[focus] ?? [];
+  const entries = Object.entries(source).sort(([a], [b]) => {
+    const ai = priority.indexOf(a), bi = priority.indexOf(b);
+    return (ai < 0 ? Number.MAX_SAFE_INTEGER : ai) - (bi < 0 ? Number.MAX_SAFE_INTEGER : bi);
+  });
   const page: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(source)) {
-    const candidate = { ...page, [key]: value };
-    if (JSON.stringify({ focus, page: candidate }).length <= CONTEXT_BUDGET) page[key] = value;
+  const omittedFields: string[] = [], truncatedFields: string[] = [];
+  for (const [key, value] of entries) {
+    const fits = (candidateValue: unknown) => JSON.stringify({ focus, page: { ...page, [key]: candidateValue } }).length <= CONTEXT_BUDGET;
+    if (fits(value)) { page[key] = value; continue; }
+    if (Array.isArray(value) && value.length > 0) {
+      let low = 0, high = value.length;
+      while (low < high) {
+        const mid = Math.ceil((low + high) / 2);
+        if (fits(value.slice(0, mid))) low = mid; else high = mid - 1;
+      }
+      if (low > 0) { page[key] = value.slice(0, low); truncatedFields.push(key); continue; }
+    }
+    omittedFields.push(key);
   }
-
   const context: Record<string, unknown> = { focus, page };
+  if (truncatedFields.length) context.truncatedFields = truncatedFields;
+  if (omittedFields.length) context.omittedFields = omittedFields;
   const recent = history.slice(-4).map((message) => ({
     role: message.role,
     text: message.text.slice(0, 500),
