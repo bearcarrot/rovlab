@@ -87,6 +87,16 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
   const nameFromEmail = emailPrefix !== "" && savedName.trim().toLowerCase() === emailPrefix;
   const shownName = savedName.trim() || "ผู้เล่น";
 
+  async function copyHandle() {
+    if (!profile.handle) return;
+    try {
+      await navigator.clipboard.writeText(`@${profile.handle}`);
+      toast.success("คัดลอก @handle แล้ว");
+    } catch {
+      toast.error("คัดลอก handle ไม่สำเร็จ");
+    }
+  }
+
   async function shareProfile() {
     const path = profilePathForHandle(profile.handle) ?? `/players/${profile.id}`;
     const url = new URL(path, window.location.origin).toString();
@@ -174,8 +184,13 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
         verifiedCategory={profile.verifiedCategory}
         rankCode={rankCode}
         label="ROV LAB / MY PROFILE"
-        subtitle={profile.handle ? `@${profile.handle}` : undefined}
+        subtitle={profile.handle ? (
+          <button type="button" onClick={copyHandle} className="rounded-sm text-left text-accent transition-colors hover:text-accent/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            @{profile.handle}
+          </button>
+        ) : undefined}
         bio={savedBio}
+        avatarAction={() => fileRef.current?.click()}
         actions={
           <>
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onPickFile} />
