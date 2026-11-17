@@ -23,15 +23,15 @@ export const SEASONAL_EVENTS: readonly SeasonalEventDefinition[] = [
   {
     id: "christmas",
     mode: "ambient",
-    startAt: Date.parse("2026-12-24T00:00:00.000Z"),
-    endAt: Date.parse("2026-12-27T00:00:00.000Z"),
+    startAt: Date.parse("2026-12-23T17:00:00.000Z"),
+    endAt: Date.parse("2026-12-26T17:00:00.000Z"),
     priority: 20,
   },
   {
     id: "new-year",
     mode: "everyone",
     startAt: Date.parse("2026-12-31T16:59:50.000Z"),
-    endAt: Date.parse("2027-01-01T00:05:00.000Z"),
+    endAt: Date.parse("2026-12-31T17:05:00.000Z"),
     priority: 100,
   },
 ] as const;
