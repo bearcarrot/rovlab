@@ -269,7 +269,7 @@ export function MyCounterPicks() {
   const userId = user?.id ?? null;
   const heroesQ = useAsync(() => getHeroes(), []);
   // tagged with the user it was loaded for so a previous account's rows are never shown after switching accounts
-  const q = useAsync(() => (userId ? listMyCounterPicks().then((rows) => ({ userId, rows })) : Promise.resolve(null)), [userId]);
+  const q = useAsync(() => (userId ? listMyCounterPicks(userId).then((rows) => ({ userId, rows })) : Promise.resolve(null)), [userId]);
   const [editor, setEditor] = useState<{ pick: UserCounterPick | null } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
