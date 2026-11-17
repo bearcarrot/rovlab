@@ -24,7 +24,14 @@ async function resolveCombo(question: string, activeChats: QuickChat[]): Promise
     ? explicitlyMentioned.slice(0, 1)
     : heroes.filter((hero) => [hero.name, hero.nameTh, hero.thaiName].some((name) => name && serialized.includes(name)));
 
-  if (inferred.length === 0) return null;
+  if (inferred.length === 0) {
+    return [{
+      id: "global-combo-clarify",
+      label: "เลือกฮีโร่สำหรับดู Combo",
+      prompt: "ผู้ใช้ถามเรื่อง Combo แต่ไม่มีชื่อฮีโร่หรือทีมที่เลือกอยู่ในบริบท ให้ถามสั้นๆ ว่าต้องการดู Combo ของฮีโร่ตัวไหนก่อน ห้ามเดาชื่อฮีโร่",
+      context: { source: "rovlab-featured-combos", requiresHero: true },
+    }];
+  }
 
   // ถ้ารู้ฮีโร่ตัวเดียว ใช้ query แบบเจาะจงเดียวกับ Hero Detail;
   // ถ้าเป็นทีม Draft ใช้ featured list ชุดเดียวกับหน้า Combo แล้วกรองในหน่วยความจำ (ไม่ยิงแยกทีละฮีโร่)
