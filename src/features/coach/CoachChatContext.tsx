@@ -13,7 +13,8 @@ export type QuickChat = {
   onAnswer?: (text: string) => void;
 };
 
-type Registration = { chats: QuickChat[]; resetKey: string };
+type EnsureContext = (question: string) => Promise<QuickChat[] | null>;
+type Registration = { chats: QuickChat[]; resetKey: string; ensureContext?: EnsureContext };
 
 const EMPTY: Registration = { chats: [], resetKey: "" };
 
@@ -49,16 +50,18 @@ export function useCoachChatState() {
  * - ออกจากหน้า (unmount) แล้วลงทะเบียนถูกล้างให้เอง
  * - ถ้า chats ถูก memo ไว้ (reference คงที่) จะไม่ต้อง stringify ใหม่ทุก render
  */
-export function useCoachQuickChats(chats: QuickChat[], resetKey: string) {
+export function useCoachQuickChats(chats: QuickChat[], resetKey: string, ensureContext?: EnsureContext) {
   const { register, clear } = useContext(ActionsCtx);
   const chatsRef = useRef(chats);
+  const ensureRef = useRef(ensureContext);
   chatsRef.current = chats;
+  ensureRef.current = ensureContext;
   // เทียบด้วยเนื้อหา ไม่ใช่ reference: array ใหม่ทุก render จะไม่ทำให้ลงทะเบียนซ้ำ
   const signature = useMemo(() => JSON.stringify(chats), [chats]);
 
   useEffect(() => {
     if (chatsRef.current.length === 0) return undefined;
-    register({ chats: chatsRef.current, resetKey });
+    register({ chats: chatsRef.current, resetKey, ensureContext: ensureRef.current });
     return clear;
-  }, [signature, resetKey, register, clear]);
+  }, [signature, resetKey, ensureContext, register, clear]);
 }
