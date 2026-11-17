@@ -3,11 +3,12 @@ import { UserRound } from "lucide-react";
 import { useAsync } from "@/hooks/useAsync";
 import { resolveHandle } from "@/services/community";
 import { normalizeProfileHandle, profilePathForHandle } from "@/lib/profileUrl";
+import { PlayerProfile } from "@/pages/PlayerProfile";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { Skeleton } from "@/components/layout/Skeleton";
 
-// /@:handle -> /players/:id; legacy /u/:handle redirects to the canonical profile URL.
+// /@:handle renders the existing profile page without changing the canonical URL.
 export function UserByHandle({ legacy = false }: { legacy?: boolean }) {
   const { handle = "" } = useParams();
   const isCanonical = handle.startsWith("@");
@@ -31,6 +32,6 @@ export function UserByHandle({ legacy = false }: { legacy?: boolean }) {
   }
   if (q.status === "loading") return <Skeleton className="h-24" />;
   if (q.status === "error") return <ErrorState message={q.message} onRetry={q.refetch} />;
-  if (q.status === "success" && q.data) return <Navigate to={`/players/${q.data}`} replace />;
+  if (q.status === "success" && q.data) return <PlayerProfile userId={q.data} />;
   return <EmptyState icon={UserRound} title="ไม่พบผู้ใช้นี้" description="ชื่อผู้ใช้อาจไม่ถูกต้อง หรือผู้ใช้เปลี่ยนชื่อไปแล้ว" />;
 }

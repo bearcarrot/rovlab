@@ -115,8 +115,9 @@ function SectionHeading({
   );
 }
 
-export function PlayerProfile() {
-  const { id = "" } = useParams();
+export function PlayerProfile({ userId }: { userId?: string } = {}) {
+  const { id: routeId = "" } = useParams();
+  const id = userId ?? routeId;
   const { user } = useAuth();
   const [activeTab, setActiveTab] = useState<ProfileTab>("works");
   const [followers, setFollowers] = useState<number | undefined>(undefined);
