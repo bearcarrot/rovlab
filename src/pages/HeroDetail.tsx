@@ -41,7 +41,9 @@ type HeroFull = NonNullable<Awaited<ReturnType<typeof getHeroBySlug>>>;
 const GROUNDED = " ใช้เฉพาะข้อมูลที่ให้ ห้ามแต่งสกิลหรือตัวเลขที่ไม่มีในข้อมูล ถ้าข้อมูลไม่พอให้บอกตรงๆ";
 
 // คำถามแนะนำของ Universal Coach บนหน้าฮีโร่; freeform ใช้ข้อมูลชุดเดียวกันได้ทั้งหมด
-function buildHeroQuickChats(h: HeroFull, roleLabel: string, laneLabel: string, builds: HeroBuildsState, balanceChanges: BalanceChange[]): QuickChat[] {
+type HeroComboContext = { name: string; note: string; heroes: string[] };
+
+function buildHeroQuickChats(h: HeroFull, roleLabel: string, laneLabel: string, builds: HeroBuildsState, balanceChanges: BalanceChange[], combos: HeroComboContext[] | null): QuickChat[] {
   const context = {
     hero: h.nameTh,
     role: roleLabel,
@@ -96,6 +98,15 @@ function buildHeroQuickChats(h: HeroFull, roleLabel: string, laneLabel: string, 
       context,
     },
   ];
+
+  // Combo loads lazily as before; reuse the same rows rendered in HeroCombos (no second query).
+  if (combos !== null) {
+    chats.push({
+      id: "hero-combos", label: "Combo กับฮีโร่อื่น",
+      prompt: `อธิบาย Combo ของ ${h.nameTh} กับฮีโร่ตัวอื่นจากข้อมูลที่แสดง ระบุชื่อคู่ฮีโร่ เหตุผลและจังหวะประสานกัน ห้ามแต่งชื่อสกิลหรือกลไกที่ไม่มีในข้อมูล`,
+      context: { hero: h.nameTh, comboCount: combos.length, combos },
+    });
+  }
 
   // คำถามเรื่องบิลด์: เพิ่มเมื่อโหลดบิลด์เสร็จแล้วเท่านั้น (ยังโหลดอยู่/โหลดไม่สำเร็จ = ไม่แสดง จึงไม่มีทางตอบจากบิลด์ที่ไม่รู้)
   // ใช้บิลด์เดียวกับที่เลือกอยู่ในการ์ดบิลด์แนะนำ; context เล็กกว่าด้านบน (ชื่อสกิลอย่างเดียว) เพื่อเหลืองบให้ข้อมูลบิลด์
@@ -156,6 +167,11 @@ export function HeroDetail() {
     if (balanceHeroId) setBalanceSnapshot({ heroId: balanceHeroId, changes });
   }, [balanceHeroId]);
   const coachBalance = loaded && balanceSnapshot?.heroId === loaded.id ? balanceSnapshot.changes : [];
+  const [comboSnapshot, setComboSnapshot] = useState<{ heroId: string; combos: HeroComboContext[] | null } | null>(null);
+  const onCombosLoaded = useCallback((heroId: string, combos: HeroComboContext[] | null) => {
+    setComboSnapshot({ heroId, combos });
+  }, []);
+  const coachCombos = loaded && comboSnapshot?.heroId === loaded.id ? comboSnapshot.combos : null;
 
   // SEO: title/description/canonical/breadcrumb รายฮีโร่ (ต้องเรียกก่อน early return ทั้งหมด)
   // ชื่อที่ใช้ใน title: ถ้าชื่อไทยกับชื่ออังกฤษเหมือนกัน (เช่น Airi) ใส่แค่ครั้งเดียว
@@ -187,6 +203,7 @@ export function HeroDetail() {
           heroLanes(loaded).map((l) => laneName(l)).join(" / "),
           builds,
           coachBalance,
+          coachCombos,
         )
       : [],
     loaded?.slug ?? "",
@@ -365,7 +382,7 @@ export function HeroDetail() {
         </Card>
       </div>
 
-      <HeroCombos heroId={h.id} heroName={h.nameTh} />
+      <HeroCombos heroId={h.id} heroName={h.nameTh} onData={onCombosLoaded} />
 
       <Card>
         <CardHeader>
