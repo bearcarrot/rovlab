@@ -29,6 +29,7 @@ import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { RANK_LABEL, setRank, useRank } from "@/lib/rank";
 import type { HeroLane, HeroPhase, HeroRole, HeroSummary, Tier } from "@/types/hero";
+import { useCoachQuickChats } from "@/features/coach/CoachChatContext";
 
 const TIER_ORDER: Tier[] = TIER_OPTIONS;
 
@@ -154,6 +155,25 @@ export function TierList() {
   const statPatch = heroes.status === "success" ? heroes.data.find((h) => h.stat.hasStats)?.stat.patch : undefined;
   const patchLabel = (latestPatch.status === "success" ? latestPatch.data?.code : undefined) ?? statPatch ?? "—";
   const loading = heroes.status === "loading" || lists.status === "loading";
+  // Official Coach snapshot mirrors the visible Tier x Lane grid, including independently curated lane tiers.
+  useCoachQuickChats(
+    mode === "official" && heroes.status === "success" && lists.status === "success" && totalShown > 0
+      ? [{
+          id: "tier-list-analysis", label: "วิเคราะห์ Tier List ทางการ",
+          prompt: "วิเคราะห์ Tier List ทางการตามแรงก์และตัวกรองที่แสดง อธิบายการกระจาย Tier และข้อสังเกต ห้ามสับสนระหว่าง Tier ที่ทีมงานจัดกับ Tier ที่คำนวณจากสถิติ",
+          context: {
+            source: isCurated ? "curated-by-rovlab-team" : "derived-from-hero-statistics",
+            rank: RANK_LABEL[rank], patch: patchLabel, filters: { role, lane, phase, tier }, lanes: grid.lanes,
+            tiers: grid.rows.map((row) => ({
+              tier: row.label,
+              lanes: Object.entries(row.cells).map(([laneCode, laneHeroes]) => ({ lane: laneCode, heroes: laneHeroes.map((hero) => hero.nameTh) })),
+              unassigned: row.unassigned.map((hero) => hero.nameTh),
+            })),
+          },
+        }]
+      : [],
+    "tier-official:" + rank + ":" + (role ?? "all") + ":" + (lane ?? "all") + ":" + (phase ?? "all") + ":" + (tier ?? "all"),
+  );
   // คู่มือใช้งานครั้งแรกของโหมด “Tier List ของฉัน” (ใช้ตัวทัวร์เดียวกับ Draft Assistant): เปิดเองเมื่อโหลดฮีโร่เสร็จและยังไม่เคยดู
   const tour = useDraftOnboarding(mode === "mine" && heroes.status === "success", TIER_TOUR_KEY);
 

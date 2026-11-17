@@ -27,6 +27,7 @@ import type { HeroSummary } from "@/types/hero";
 import type { LaneAssign } from "./tierData";
 import type { TierData } from "./tierData";
 import { TierLaneView } from "./LaneGrid";
+import { useCoachQuickChats } from "@/features/coach/CoachChatContext";
 
 const SORTS: { value: CommunitySort; label: string }[] = [
   { value: "new", label: "ล่าสุด" },
@@ -232,6 +233,23 @@ function TierViewModal({
   onLoad: () => void;
 }) {
   const state = useAsync(() => getCommunityTierList(id), [id]);
+  useCoachQuickChats(
+    state.status === "success"
+      ? [{
+          id: "tier-list-analysis", label: "วิเคราะห์ Tier List นี้",
+          prompt: "วิเคราะห์ Tier List ของ Community ที่เปิดอยู่ อธิบายการกระจาย Tier และจุดที่น่าสังเกต โดยยึดตามรายการจริง ห้ามอ้างว่าเป็น Tier ทางการ",
+          context: {
+            source: "community", name: state.data.title, description: state.data.description, patch: state.data.patch,
+            tiers: state.data.data.map((row) => ({ tier: row.label, heroes: row.heroes.map((heroId) => byId.get(heroId)?.nameTh ?? heroId) })),
+            lanes: Object.entries(state.data.lanes ?? {}).map(([lane, rows]) => ({ lane, tiers: Object.entries(rows).map(([rowId, ids]) => ({
+              tier: state.data.data.find((row) => row.id === rowId)?.label ?? rowId,
+              heroes: ids.map((heroId) => byId.get(heroId)?.nameTh ?? heroId),
+            })) })),
+          },
+        }]
+      : [],
+    "tier-community:" + id,
+  );
   return (
     <Modal title={state.status === "success" ? state.data.title : "Tier List"} onClose={onClose} wide>
       {state.status === "loading" && <Skeleton className="h-40" />}

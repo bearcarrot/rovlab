@@ -33,3 +33,29 @@ test("large page context is bounded without slicing malformed JSON", () => {
   assert.ok(JSON.stringify(result).length <= 5600);
   assert.equal((result.page as Record<string, unknown>).hero, "Butterfly");
 });
+
+test("statistics and Tier List questions select their own context", () => {
+  const data: QuickChat[] = [
+    { id: "stats-overview", label: "สถิติ", prompt: "สถิติ", context: { metric: "Win Rate", rank: "Commander+", heroes: [{ name: "Butterfly", value: 52.1 }] } },
+    { id: "tier-list-analysis", label: "Tier", prompt: "Tier", context: { source: "curated", tiers: [{ tier: "S+", heroes: ["Butterfly"] }] } },
+    { id: "how-to-play", label: "เล่น", prompt: "เล่น", context: { abilities: [{ name: "Skill" }], unrelated: "x".repeat(5000) } },
+  ];
+  const stats = buildFreeformCoachContext(data, "วิเคราะห์สถิติ Win Rate", []);
+  assert.equal(stats.focus, "stats");
+  assert.equal((stats.page as Record<string, unknown>).metric, "Win Rate");
+  assert.ok(JSON.stringify(stats).length <= 5600);
+  const tier = buildFreeformCoachContext(data, "ทำไม Butterfly อยู่ Tier S+", []);
+  assert.equal(tier.focus, "tier");
+  assert.equal((tier.page as Record<string, unknown>).source, "curated");
+  assert.deepEqual((tier.page as Record<string, unknown>).tiers, [{ tier: "S+", heroes: ["Butterfly"] }]);
+});
+
+test("large relevant arrays retain a bounded prefix and disclose truncation", () => {
+  const rows = Array.from({ length: 100 }, (_, i) => ({ name: "Hero " + i, note: "x".repeat(250) }));
+  const result = buildFreeformCoachContext([{ id: "combo-analysis", label: "Combo", prompt: "Combo", context: { combos: rows, comboCount: rows.length } }], "วิเคราะห์ Combo", []);
+  const page = result.page as Record<string, unknown>;
+  assert.ok(Array.isArray(page.combos));
+  assert.ok((page.combos as unknown[]).length > 0 && (page.combos as unknown[]).length < rows.length);
+  assert.deepEqual(result.truncatedFields, ["combos"]);
+  assert.ok(JSON.stringify(result).length <= 5600);
+});

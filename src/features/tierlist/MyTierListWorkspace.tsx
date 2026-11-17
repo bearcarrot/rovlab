@@ -29,6 +29,7 @@ import { MyTierLists } from "./MyTierLists";
 import { SaveTierListDialog, type SaveTierListValues } from "./SaveTierListDialog";
 import { TierLinkShare } from "./TierLinkShare";
 import { tierHeroCount } from "./tierData";
+import { useCoachQuickChats } from "@/features/coach/CoachChatContext";
 import type { PresetLoad } from "./CommunityTierLists";
 
 export interface IncomingPreset extends PresetLoad {
@@ -70,6 +71,19 @@ export function MyTierListWorkspace({
 
   const dirty = cloud.id ? sigOf(current) !== cloud.savedSig : hasLocalWork(current.tiers, current.lanes);
   const name = current.name.trim() || DEFAULT_CUSTOM_NAME;
+  const heroById = new Map(heroes.map((hero) => [hero.id, hero]));
+  useCoachQuickChats([{
+    id: "tier-list-analysis", label: "วิเคราะห์ Tier List ของฉัน",
+    prompt: "วิเคราะห์ Tier List ที่กำลังจัดอยู่ อธิบายการกระจาย Tier และจุดที่น่าสังเกต โดยยึดตามรายการจริง ห้ามเปลี่ยนหรือเดาอันดับฮีโร่",
+    context: {
+      source: "my-custom-tier-list", name, patch: current.patch || patch, allowDuplicates: current.allowDuplicates,
+      tiers: current.tiers.map((row) => ({ tier: row.label, heroes: row.heroes.map((id) => heroById.get(id)?.nameTh ?? id) })),
+      lanes: Object.entries(current.lanes ?? {}).map(([lane, rows]) => ({ lane, tiers: Object.entries(rows).map(([rowId, ids]) => ({
+        tier: current.tiers.find((row) => row.id === rowId)?.label ?? rowId,
+        heroes: ids.map((id) => heroById.get(id)?.nameTh ?? id),
+      })) })),
+    },
+  }], "tier-mine");
 
   function replaceBoard(list: CustomTierList, nextCloud: CloudState) {
     setInitial(list);

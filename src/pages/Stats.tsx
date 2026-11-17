@@ -15,6 +15,7 @@ import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { cn } from "@/lib/utils";
 import { RANK_LABEL, useRank } from "@/lib/rank";
+import { useCoachQuickChats } from "@/features/coach/CoachChatContext";
 import type { HeroLane, HeroRole } from "@/types/hero";
 
 type Metric = "winRate" | "pickRate" | "banRate";
@@ -79,6 +80,27 @@ export function Stats() {
   const gameUpdatedAtLabel = activeStat?.gameUpdatedAt
     ? new Date(`${activeStat.gameUpdatedAt}T00:00:00`).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" })
     : null;
+
+  // Coach receives the same filtered and ranked rows as the visible page; no additional data request.
+  useCoachQuickChats(
+    heroesQ.status === "success"
+      ? [{
+          id: "stats-overview", label: "วิเคราะห์สถิติ",
+          prompt: "วิเคราะห์สถิติฮีโร่ตามตัวชี้วัดและตัวกรองที่กำลังแสดง เปรียบเทียบอันดับและอธิบายความหมายของตัวเลข ห้ามคาดเดาหรือสร้างตัวเลขที่ไม่มีในข้อมูล",
+          context: {
+            view: "hero-statistics", metric, metricLabel: METRIC_LABEL[metric], rank: RANK_LABEL[rank], patch: patchLabel,
+            updatedAt: activeStat?.gameUpdatedAt ?? null, filters: { search: query.trim() || null, role, lane },
+            totalMatches: sorted.length, snapshotLimit: 40,
+            heroes: sorted.slice(0, 40).map((h) => ({ name: h.nameTh, roles: heroRoles(h), lanes: heroLanes(h),
+              winRate: h.stat.winRate, pickRate: h.stat.pickRate, banRate: h.stat.banRate, tier: h.stat.tier, matches: h.stat.matches,
+              rank: movementRanks.get(h.id) ?? null,
+              previousRank: metric === "winRate" ? h.stat.previousWinRateRank : metric === "pickRate" ? h.stat.previousPickRateRank : h.stat.previousBanRateRank,
+            })),
+          },
+        }]
+      : [],
+    "stats:" + rank + ":" + metric + ":" + (role ?? "all") + ":" + (lane ?? "all") + ":" + query.trim(),
+  );
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">

@@ -80,8 +80,7 @@ export function CounterPick() {
     !!selected &&
     !!selectedHero &&
     detailQ.status === "success" &&
-    detailQ.data?.slug === selected &&
-    counters.length > 0;
+    detailQ.data?.slug === selected;
   useCoachQuickChats(
     coachReady && selectedHero
       ? [
@@ -91,8 +90,12 @@ export function CounterPick() {
             prompt: `ผู้เล่นต้องเจอ ${selectedHero.nameTh} ฝั่งศัตรู แนะนำวิธีเล่นให้ชนะทางและจังหวะที่ต้องระวัง ไม่เกิน 4 ประโยค`,
             context: {
               enemy: selectedHero.nameTh,
+              stats: selectedHero.stat.hasStats ? { winRate: selectedHero.stat.winRate, pickRate: selectedHero.stat.pickRate, banRate: selectedHero.stat.banRate, tier: selectedHero.stat.tier } : null,
+              strengths: detailQ.data?.strengths ?? [],
+              weaknesses: detailQ.data?.weaknesses ?? [],
               ...buildCoachAbilities(detailQ.data?.abilities ?? []),
               counteredBy: counters,
+              countersAgainst: detailQ.data?.countersAgainst ?? [],
             },
           },
         ]
