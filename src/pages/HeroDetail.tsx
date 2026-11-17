@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { ThumbsUp, ThumbsDown, Users, MessageCircle } from "lucide-react";
 import { getHeroBySlug } from "@/services/heroes";
@@ -42,6 +42,8 @@ const GROUNDED = " ใช้เฉพาะข้อมูลที่ให้ 
 
 // คำถามแนะนำของ Universal Coach บนหน้าฮีโร่; freeform ใช้ข้อมูลชุดเดียวกันได้ทั้งหมด
 type HeroComboContext = { name: string; note: string; heroes: string[] };
+type ComboLoadSnapshot = { heroId: string; combos: HeroComboContext[] | null; status: "success" | "error" };
+type ComboWaiter = { heroId: string; resolve: (combos: HeroComboContext[]) => void; reject: (error: Error) => void };
 
 function buildHeroQuickChats(h: HeroFull, roleLabel: string, laneLabel: string, builds: HeroBuildsState, balanceChanges: BalanceChange[], combos: HeroComboContext[] | null): QuickChat[] {
   const context = {
@@ -168,11 +170,26 @@ export function HeroDetail() {
     if (balanceHeroId) setBalanceSnapshot({ heroId: balanceHeroId, changes });
   }, [balanceHeroId]);
   const coachBalance = loaded && balanceSnapshot?.heroId === loaded.id ? balanceSnapshot.changes : [];
-  const [comboSnapshot, setComboSnapshot] = useState<{ heroId: string; combos: HeroComboContext[] | null } | null>(null);
-  const onCombosLoaded = useCallback((heroId: string, combos: HeroComboContext[] | null) => {
-    setComboSnapshot({ heroId, combos });
+  const [comboSnapshot, setComboSnapshot] = useState<ComboLoadSnapshot | null>(null);
+  const [comboEager, setComboEager] = useState(false);
+  const comboWaiter = useRef<ComboWaiter | null>(null);
+  const onCombosLoaded = useCallback((heroId: string, combos: HeroComboContext[] | null, status: "success" | "error") => {
+    setComboSnapshot({ heroId, combos, status });
+    const waiter = comboWaiter.current;
+    if (waiter?.heroId === heroId) {
+      comboWaiter.current = null;
+      if (status === "success" && combos !== null) waiter.resolve(combos);
+      else waiter.reject(new Error("โหลดข้อมูล Combo ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง"));
+    }
   }, []);
-  const coachCombos = loaded && comboSnapshot?.heroId === loaded.id ? comboSnapshot.combos : null;
+  const coachCombos = loaded && comboSnapshot?.heroId === loaded.id && comboSnapshot.status === "success" ? comboSnapshot.combos : null;
+  useEffect(() => {
+    setComboEager(false);
+    if (comboWaiter.current && comboWaiter.current.heroId !== loaded?.id) {
+      comboWaiter.current.reject(new Error("ฮีโร่เปลี่ยนระหว่างโหลดข้อมูล กรุณาลองใหม่อีกครั้ง"));
+      comboWaiter.current = null;
+    }
+  }, [loaded?.id]);
 
   // SEO: title/description/canonical/breadcrumb รายฮีโร่ (ต้องเรียกก่อน early return ทั้งหมด)
   // ชื่อที่ใช้ใน title: ถ้าชื่อไทยกับชื่ออังกฤษเหมือนกัน (เช่น Airi) ใส่แค่ครั้งเดียว
@@ -195,6 +212,29 @@ export function HeroDetail() {
   // บิลด์แนะนำ: โหลดครั้งเดียว ใช้ทั้งการ์ดและ Coach Ai (ต้องเรียกก่อน early return)
   const builds = useHeroBuilds(loaded ? { id: loaded.id, slug: loaded.slug } : null);
 
+  // เมื่อถามเรื่อง Combo ให้โหลด LazySection ทันทีเหมือนผู้ใช้เลื่อนไปถึงส่วนนั้น แล้วรอข้อมูลชุดเดียวกับที่การ์ดใช้
+  const ensureHeroContext = useCallback(async (question: string): Promise<QuickChat[] | null> => {
+    if (!loaded || !/(combo|คอมโบ)/i.test(question)) return null;
+    let combos = comboSnapshot?.heroId === loaded.id && comboSnapshot.status === "success" ? comboSnapshot.combos : null;
+    if (combos === null) {
+      if (comboSnapshot?.heroId === loaded.id && comboSnapshot.status === "error") {
+        throw new Error("โหลดข้อมูล Combo ไม่สำเร็จ กรุณาลองใหม่ที่ส่วน Combo ก่อนถามอีกครั้ง");
+      }
+      setComboEager(true);
+      combos = await new Promise<HeroComboContext[]>((resolve, reject) => {
+        comboWaiter.current = { heroId: loaded.id, resolve, reject };
+      });
+    }
+    return buildHeroQuickChats(
+      loaded,
+      heroRoles(loaded).map((r) => roleName(r)).join(" / "),
+      heroLanes(loaded).map((l) => laneName(l)).join(" / "),
+      builds,
+      coachBalance,
+      combos,
+    );
+  }, [loaded, comboSnapshot, builds, coachBalance, roleName, laneName]);
+
   // FAB Coach Ai: ลงทะเบียน Quick Chat ของฮีโร่ตัวนี้ (ยังโหลดไม่เสร็จ = ไม่แสดงปุ่ม) ต้องเรียกก่อน early return
   useCoachQuickChats(
     loaded
@@ -208,6 +248,7 @@ export function HeroDetail() {
         )
       : [],
     loaded?.slug ?? "",
+    ensureHeroContext,
   );
 
   // ปุ่ม < > ไปฮีโร่ตัวก่อนหน้า/ถัดไป ตามตัวกรองตำแหน่ง/เลนที่เลือกไว้ในหน้ารายชื่อฮีโร่ (ต้องเรียกก่อน early return)
@@ -383,7 +424,7 @@ export function HeroDetail() {
         </Card>
       </div>
 
-      <HeroCombos heroId={h.id} heroName={h.nameTh} onData={onCombosLoaded} />
+      <HeroCombos heroId={h.id} heroName={h.nameTh} eager={comboEager} onData={onCombosLoaded} />
 
       <Card>
         <CardHeader>
