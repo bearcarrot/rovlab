@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { profilePathForHandle } from "@/lib/profileUrl";
 
 const SPLIT = /(@[A-Za-z0-9_]{3,20})/g;
 const IS_MENTION = /^@[A-Za-z0-9_]{3,20}$/;
@@ -9,7 +10,7 @@ export function MentionText({ text }: { text: string }) {
     <>
       {text.split(SPLIT).map((part, i) =>
         IS_MENTION.test(part) ? (
-          <Link key={i} to={`/u/${part.slice(1)}`} className="text-accent hover:underline">
+          <Link key={i} to={profilePathForHandle(part.slice(1)) ?? "/"} className="text-accent hover:underline">
             {part}
           </Link>
         ) : (

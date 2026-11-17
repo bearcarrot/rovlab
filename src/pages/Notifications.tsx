@@ -15,6 +15,7 @@ import { RankBadge } from "@/components/RankBadge";
 import { useToast } from "@/components/ui/toast";
 import { timeAgo } from "@/lib/timeAgo";
 import { cn } from "@/lib/utils";
+import { profilePathForHandle } from "@/lib/profileUrl";
 import type { NotificationItem, NotificationType } from "@/types/community";
 
 type FilterKey = "all" | "unread" | NotificationType;
@@ -39,7 +40,7 @@ const FILTERS: { id: FilterKey; label: string }[] = [
 ];
 
 function hrefFor(n: NotificationItem): string {
-  if (n.type === "follow") return `/players/${n.actorId}`;
+  if (n.type === "follow") return profilePathForHandle(n.actorHandle) ?? `/players/${n.actorId}`;
   if (n.heroSlug && n.commentId) return `/heroes/${n.heroSlug}?c=${n.commentId}`;
   return "/";
 }

@@ -7,6 +7,7 @@ import type { ContactLink, Profile, PublicProfile } from "@/types/profile";
 
 type ProfileRow = {
   id: string;
+  handle?: string | null;
   display_name: string | null;
   avatar_url: string | null;
   preferred_roles: string[] | null;
@@ -25,6 +26,7 @@ type ProfileRow = {
 function toProfile(row: ProfileRow): Profile {
   return {
     id: row.id,
+    handle: row.handle ?? null,
     displayName: row.display_name,
     avatarUrl: row.avatar_url,
     preferredRoles: row.preferred_roles ?? [],

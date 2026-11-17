@@ -39,6 +39,7 @@ import {
 import { EMOJIS, REPORT_REASONS, type CommentRow, type EmojiKey, type ReportReason } from "@/types/community";
 import { timeAgo } from "@/lib/timeAgo";
 import { cn } from "@/lib/utils";
+import { profilePathForHandle } from "@/lib/profileUrl";
 
 type Panel = "reply" | "edit" | "report" | "share" | null;
 
@@ -305,7 +306,7 @@ export function CommentItem({
         ) : (
           <p className="whitespace-pre-wrap break-words text-sm text-text-muted">
             {isReply && c.replyToHandle && !c.body.includes(`@${c.replyToHandle}`) && (
-              <Link to={`/u/${c.replyToHandle}`} className="mr-1 text-text-faint hover:text-accent">
+              <Link to={profilePathForHandle(c.replyToHandle) ?? "/"} className="mr-1 text-text-faint hover:text-accent">
                 ↪ @{c.replyToHandle}
               </Link>
             )}

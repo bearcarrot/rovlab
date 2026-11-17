@@ -164,7 +164,8 @@ export default function App() {
           }
         />
         <Route path="players/:id" element={<WithNav crumbs={[HOME, { label: "โปรไฟล์ผู้เล่น" }]}><PlayerProfile /></WithNav>} />
-        <Route path="u/:handle" element={<UserByHandle />} />
+        <Route path=":handle" element={<WithNav crumbs={[HOME, { label: "โปรไฟล์ผู้เล่น" }]}><UserByHandle /></WithNav>} />
+        <Route path="u/:handle" element={<UserByHandle legacy />} />
         <Route path="login" element={<WithNav crumbs={[HOME, { label: "เข้าสู่ระบบ" }]}><Login /></WithNav>} />
         <Route path="register" element={<WithNav crumbs={[HOME, { label: "สมัครสมาชิก" }]} fallback="/login"><Register /></WithNav>} />
         <Route

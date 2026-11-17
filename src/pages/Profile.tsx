@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import type { ChangeEvent, ReactNode } from "react";
-import { ImagePlus, LogIn, LogOut, Trash2, UserRound } from "lucide-react";
+import { ImagePlus, LogIn, LogOut, Share2, Trash2, UserRound } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useAsync } from "@/hooks/useAsync";
@@ -19,6 +19,7 @@ import { RoleMultiSelect } from "@/features/profile/RoleChips";
 import { ProfileHeroHeader } from "@/features/profile/ProfileHeroHeader";
 import { fileToAvatarBase64 } from "@/lib/image";
 import { cn } from "@/lib/utils";
+import { profilePathForHandle } from "@/lib/profileUrl";
 import { PROFILE_LIMITS } from "@/types/profile";
 import type { ContactLink, Profile as ProfileData } from "@/types/profile";
 import type { HeroSummary } from "@/types/hero";
@@ -62,6 +63,28 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
   const emailPrefix = (email.split("@")[0] ?? "").toLowerCase();
   const nameFromEmail = emailPrefix !== "" && savedName.trim().toLowerCase() === emailPrefix;
   const shownName = savedName.trim() || "ผู้เล่น";
+
+  async function shareProfile() {
+    const path = profilePathForHandle(profile.handle) ?? `/players/${profile.id}`;
+    const url = new URL(path, window.location.origin).toString();
+    const shareData = { title: `${shownName} | RoV LAB`, text: `ดูโปรไฟล์ของ ${shownName} บน RoV LAB`, url };
+
+    if (navigator.share) {
+      try {
+        await navigator.share(shareData);
+        return;
+      } catch (error) {
+        if (error instanceof Error && error.name === "AbortError") return;
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success("คัดลอกลิงก์โปรไฟล์แล้ว");
+    } catch {
+      toast.error("ไม่สามารถแชร์หรือคัดลอกลิงก์ได้");
+    }
+  }
 
   function toggleRole(role: string) {
     setRoles((cur) => (cur.includes(role) ? cur.filter((r) => r !== role) : [...cur, role]));
@@ -132,6 +155,15 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
         bio={savedBio}
         actions={
           <>
+            <button
+              type="button"
+              onClick={shareProfile}
+              aria-label="แชร์โปรไฟล์"
+              title="แชร์โปรไฟล์"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border text-text-muted transition-colors hover:border-accent/50 hover:bg-bg-raised hover:text-accent"
+            >
+              <Share2 className="h-4 w-4" />
+            </button>
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onPickFile} />
             <button type="button" onClick={() => fileRef.current?.click()} disabled={avatarBusy !== null} className="flex min-h-10 items-center gap-1.5 rounded-full border border-border px-4 py-2 text-sm transition-colors hover:border-accent/50 hover:bg-bg-raised disabled:opacity-50">
               <ImagePlus className="h-3.5 w-3.5" />
@@ -149,7 +181,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
         รูปจะถูกตรวจสอบอัตโนมัติก่อนแสดง ไม่รับรูปโป๊ รุนแรง หรือไม่เหมาะสม (ระบบตรวจด้วย AI อาจผิดพลาดได้)
       </p>
 
-      <Link to={`/players/${profile.id}`} className="flex min-h-10 items-center text-sm text-accent">
+      <Link to={profilePathForHandle(profile.handle) ?? `/players/${profile.id}`} className="flex min-h-10 items-center text-sm text-accent">
         ดูโปรไฟล์สาธารณะของฉัน →
       </Link>
 
