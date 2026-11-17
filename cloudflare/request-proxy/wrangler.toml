@@ -5,7 +5,10 @@ workers_dev = true
 preview_urls = true
 
 # Production routes are intentionally not configured here.
-# Validate on the workers.dev preview first, then attach:
+# After preview validation and explicit approval, attach:
 # - rovlab.app/api/sb
+# - rovlab.app/api/public-visitors
+# - rovlab.app/api/public-stats
+# - rovlab.app/api/public-sponsors
 # - rovlab.app/sb-rest/*
-# only after explicit production approval.
+# Keep www.rovlab.app routes in sync only if that hostname is actively used.
