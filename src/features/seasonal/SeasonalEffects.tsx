@@ -1,4 +1,5 @@
 import { useEffect, useState, type CSSProperties } from "react";
+import { LoyKrathongEvent } from "@/features/seasonal/LoyKrathongEvent";
 import { isHalloweenActive, msUntilHalloweenEnd } from "@/features/seasonal/halloween";
 import "./halloween.css";
 
@@ -40,10 +41,10 @@ export function SeasonalEffects() {
     return () => window.clearTimeout(id);
   }, []);
 
-  if (!active) return null;
-
   return (
-    <div className="hw-root" aria-hidden="true">
+    <>
+      <LoyKrathongEvent />
+      {!active ? null : <div className="hw-root" aria-hidden="true">
       <div className="hw-glow" />
       <Web className="hw-web-l" />
       <Web className="hw-web-r" />
@@ -60,6 +61,7 @@ export function SeasonalEffects() {
           strokeWidth=".6"
         />
       </svg>
-    </div>
+    </div>}
+    </>
   );
 }
