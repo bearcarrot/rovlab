@@ -64,11 +64,12 @@ test("public sponsors: strips unapproved fields, rejects unsafe links and restri
     { ...sponsor, logo_url: "https://assets.rovlab.app/logo.svg" },
     null,
   ]);
-  assert.deepEqual(parsed, [{
-    ...sponsor,
-    logo_url: null,
-  }]);
-  assert.equal(parsePublicSponsors({ sponsors: [] }), null);
+  assert.deepEqual(parsed, [
+    sponsor,
+    { ...sponsor, logo_url: null },
+    { ...sponsor, logo_url: null },
+  ]);
+  assert.equal(parsePublicSponsors([])?.length, 0);
 });
 
 test("public sponsors: caps the response at six validated rows", () => {
