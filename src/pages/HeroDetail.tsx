@@ -187,6 +187,7 @@ export function HeroDetail() {
   const coachCombos = loaded && comboSnapshot?.heroId === loaded.id && comboSnapshot.status === "success" ? comboSnapshot.combos : null;
   useEffect(() => {
     setComboEager(false);
+    comboRetry.current = null;
     if (comboWaiter.current && comboWaiter.current.heroId !== loaded?.id) {
       comboWaiter.current.reject(new Error("ฮีโร่เปลี่ยนระหว่างโหลดข้อมูล กรุณาลองใหม่อีกครั้ง"));
       comboWaiter.current = null;
