@@ -121,10 +121,19 @@ function supabaseHeaders(key: string): Headers {
   return headers;
 }
 
+function cacheResourceLabel(request: Request): string {
+  const url = new URL(request.url);
+  if (url.pathname === "/api/sb") return `table:${url.searchParams.get("t") ?? "unknown"}`;
+  if (url.pathname.startsWith("/sb-rest/")) return `table:${url.pathname.slice("/sb-rest/".length).split("/")[0]}`;
+  return url.pathname;
+}
+
 async function cachedPublicRead(request: Request, ttl: number, swr: number, load: () => Promise<Response>): Promise<Response> {
   const cache = caches.default;
   const key = new Request(request.url, { method: "GET" });
+  const resource = cacheResourceLabel(request);
   const hit = await cache.match(key);
+  console.log(JSON.stringify({ event: "public_cache", outcome: hit ? "hit" : "miss", resource }));
   if (hit) return hit;
   const response = await load();
   if (response.ok && ttl > 0) {
