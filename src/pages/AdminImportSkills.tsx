@@ -25,6 +25,7 @@ export function AdminImportSkills() {
   const [fetched, setFetched] = useState<Map<number, Skill[]>>(new Map());
   const [fileName, setFileName] = useState("");
   const [overwriteName, setOverwriteName] = useState(false);
+  const [overwriteIcon, setOverwriteIcon] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
 
@@ -68,7 +69,7 @@ export function AdminImportSkills() {
       }
       const old = new Map<string, Existing>();
       for (const [k, v] of existing) if (k.startsWith(`${hero.id}|`)) old.set(k.slice(hero.id.length + 1), v);
-      const b = buildAbilityRows(gameId, skills, old, overwriteName);
+      const b = buildAbilityRows(gameId, skills, old, overwriteName, overwriteIcon);
       prepared.push({ gameId, heroUuid: hero.id, name: hero.name || hero.name_th || String(gameId), skills, ...b });
     }
     prepared.sort((a, b) => a.name.localeCompare(b.name));
@@ -187,6 +188,21 @@ export function AdminImportSkills() {
               ทับชื่อสกิลเดิมด้วยชื่อจากเกม
               <span className="mt-0.5 block text-xs text-text-muted">
                 ปิดไว้ = คงชื่อที่มีอยู่ในฐานข้อมูล (ถ้าไม่เคยมีจะใช้ชื่อจากเกม) · คำอธิบาย ไอคอน และแท็กอัปเดตตามเกมเสมอ ถ้าเกมไม่ส่งไอคอนจะคงไอคอนเดิม
+              </span>
+            </span>
+          </label>
+
+          <label className="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-lg border border-border bg-bg-raised p-3">
+            <input
+              type="checkbox"
+              className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--accent,#3b82f6)]"
+              checked={overwriteIcon}
+              onChange={(e) => setOverwriteIcon(e.target.checked)}
+            />
+            <span className="text-sm">
+              ทับรูปไอคอนสกิลเดิมด้วยรูปจากเกม
+              <span className="mt-0.5 block text-xs text-text-muted">
+                ปิดไว้ = ใช้รูปเดิมในฐานข้อมูล · เปิดไว้ = ใช้รูปจากเกมเมื่อมี URL ใหม่ หากเกมไม่ส่งรูปมาจะคงรูปเดิม
               </span>
             </span>
           </label>
