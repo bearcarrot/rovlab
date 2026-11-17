@@ -65,7 +65,7 @@ export function buildFreeformCoachContext(
   const source = mergeContexts(chats, preferred);
   const priorities: Record<string, string[]> = {
     combo: ["comboDataStatus", "combos", "comboCount", "hero", "heroes", "abilities", "role", "lane"],
-    stats: ["metric", "metricLabel", "rank", "patch", "filters", "totalMatches", "includedCount", "heroes"],
+    stats: ["metric", "metricLabel", "rank", "patch", "filters", "totalMatches", "snapshotLimit", "heroes"],
     tier: ["source", "tierList", "tiers", "rank", "patch", "filters", "name", "description"],
     counter: ["enemy", "counteredBy", "countersAgainst", "abilities", "stats"],
     matchup: ["me", "enemy", "matchup"],
