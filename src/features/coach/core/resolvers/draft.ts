@@ -3,7 +3,7 @@ import { getHeroes } from "@/services/heroes";
 import { getDraftRelations } from "@/services/draft";
 import { registerCoachContextResolver } from "../contextRegistry";
 
-const DRAFT_INTENT = /(ดราฟต์|draft|จัดทีม|คอมโพสิชัน|ทีมเรา|ทีมศัตรู|synergy|counter pick)/i;
+const DRAFT_INTENT = /(ดราฟต์|draft|จัดทีม|คอมโพสิชัน|ทีมเรา|ทีมศัตรู|synergy|counter pick|counter|แพ้ทาง|ชนะทาง|matchup|ดวล)/i;
 
 function normalize(value: string) {
   return value.toLocaleLowerCase().replace(/[\s._-]+/g, "");
