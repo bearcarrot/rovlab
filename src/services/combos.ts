@@ -100,7 +100,10 @@ async function list(filter: (q: any) => any): Promise<Combo[]> {
   return withMeta((data ?? []).map((r: any) => map(r)));
 }
 
-export const listFeaturedCombos = () => list((q) => q.eq("is_featured", true).eq("hidden", false).order("name"));
+export const listFeaturedCombos = () =>
+  cached("combos:featured:all", CACHE_TTL_MS, () =>
+    list((q) => q.eq("is_featured", true).eq("hidden", false).order("name")),
+  );
 
 // Combo แนะนำที่มีฮีโร่ตัวนี้อยู่ด้วย (ใช้ในหน้ารายละเอียดฮีโร่ — index GIN บน hero_ids)
 export const listFeaturedCombosForHero = (heroId: string) =>
@@ -141,7 +144,7 @@ export async function saveCombo(a: SaveComboArgs): Promise<void> {
     ? await db.from("user_combos").update(row).eq("id", a.id)
     : await db.from("user_combos").insert({ ...row, owner_id: a.ownerId, ...(a.featured ? { is_featured: true } : {}) });
   if (error) throw error;
-  clearCache("combos:featured:hero:");
+  clearCache("combos:featured:");
 }
 
 export async function setComboPublic(id: string, isPublic: boolean) {
