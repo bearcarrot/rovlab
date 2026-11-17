@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import type { ChangeEvent, ReactNode } from "react";
 import { ImagePlus, LogIn, LogOut, MoreHorizontal, Share2, Trash2, UserRound } from "lucide-react";
@@ -44,6 +44,28 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
   const fileRef = useRef<HTMLInputElement>(null);
   const avatarMenuRef = useRef<HTMLDetailsElement>(null);
   const toast = useToast();
+
+  useEffect(() => {
+    function closeAvatarMenu(event: PointerEvent) {
+      const menu = avatarMenuRef.current;
+      if (menu?.open && event.target instanceof Node && !menu.contains(event.target)) {
+        menu.open = false;
+      }
+    }
+
+    function closeAvatarMenuOnEscape(event: KeyboardEvent) {
+      if (event.key === "Escape" && avatarMenuRef.current?.open) {
+        avatarMenuRef.current.open = false;
+      }
+    }
+
+    document.addEventListener("pointerdown", closeAvatarMenu);
+    document.addEventListener("keydown", closeAvatarMenuOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeAvatarMenu);
+      document.removeEventListener("keydown", closeAvatarMenuOnEscape);
+    };
+  }, []);
 
   const [displayName, setDisplayName] = useState(profile.displayName ?? "");
   const [savedName, setSavedName] = useState(profile.displayName ?? "");
