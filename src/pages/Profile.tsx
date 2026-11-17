@@ -246,34 +246,31 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
         </section>
 
         <section className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
-          <header className="space-y-1"><h2 className="font-display text-base font-semibold">ข้อมูลเกมและการติดต่อ</h2><p className="text-xs text-text-faint">ข้อมูลผู้เล่นและช่องทางที่ต้องการให้ผู้อื่นติดต่อ</p></header>
+          <header className="space-y-1"><h2 className="font-display text-base font-semibold">ข้อมูลเกม</h2><p className="text-xs text-text-faint">ข้อมูลในเกม ตำแหน่ง และฮีโร่ที่คุณถนัด</p></header>
           <Field label="ชื่อในเกม (RoV)" counter={`${gameName.length}/${PROFILE_LIMITS.gameName}`}>
             <Input value={gameName} onChange={(e) => setGameName(e.target.value)} maxLength={PROFILE_LIMITS.gameName} className={INPUT_CLASS} />
           </Field>
           <VerifiedRankRequestCard onRankChange={setRankCode} />
-        <Field
-          label="ช่องทางติดต่อ"
-          hint="แสดงเฉพาะผู้ที่เข้าสู่ระบบเท่านั้น รับเฉพาะลิงก์ทางการของแอปที่เลือก และคนที่กดจะเห็นคำเตือนก่อนเปิดลิงก์"
-        >
-          <ContactLinksEditor value={contactLinks} onChange={setContactLinks} />
-        </Field>
-
+          <div>
+            <p className="mb-2 text-sm font-medium">Role ที่ถนัด</p>
+            <RoleMultiSelect value={roles} onToggle={toggleRole} />
+          </div>
+          <div>
+            <p className="mb-2 text-sm font-medium">
+              ฮีโร่ที่ถนัด <span className="text-xs font-normal text-text-faint">({heroIds.length}/{PROFILE_LIMITS.favoriteHeroes})</span>
+            </p>
+            <FavoriteHeroesPicker value={heroIds} onChange={setHeroIds} heroes={heroes} max={PROFILE_LIMITS.favoriteHeroes} />
+          </div>
         </section>
 
         <section className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
-          <header className="space-y-1"><h2 className="font-display text-base font-semibold">สไตล์การเล่น</h2><p className="text-xs text-text-faint">เลือกตำแหน่งและฮีโร่ที่คุณเล่นได้ถนัด</p></header>
-        <div>
-          <p className="mb-2 text-sm font-medium">Role ที่ถนัด</p>
-          <RoleMultiSelect value={roles} onToggle={toggleRole} />
-        </div>
-
-        <div>
-          <p className="mb-2 text-sm font-medium">
-            ฮีโร่ที่ถนัด <span className="text-xs font-normal text-text-faint">({heroIds.length}/{PROFILE_LIMITS.favoriteHeroes})</span>
-          </p>
-          <FavoriteHeroesPicker value={heroIds} onChange={setHeroIds} heroes={heroes} max={PROFILE_LIMITS.favoriteHeroes} />
-        </div>
-
+          <header className="space-y-1"><h2 className="font-display text-base font-semibold">ช่องทางติดต่อ</h2><p className="text-xs text-text-faint">เลือกช่องทางที่ต้องการให้ผู้อื่นใช้ติดต่อคุณ</p></header>
+          <Field
+            label="ช่องทางติดต่อ"
+            hint="แสดงเฉพาะผู้ที่เข้าสู่ระบบเท่านั้น รับเฉพาะลิงก์ทางการของแอปที่เลือก และคนที่กดจะเห็นคำเตือนก่อนเปิดลิงก์"
+          >
+            <ContactLinksEditor value={contactLinks} onChange={setContactLinks} />
+          </Field>
         </section>
 
         <section className="rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
