@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, useId, type ReactNode } from "react";
 
 // คำถามแนะนำและบริบทของแต่ละหน้าสำหรับ Universal Coach (คำถามอิสระใช้บริบทชุดเดียวกัน)
 export type QuickChat = {
@@ -15,26 +15,51 @@ export type QuickChat = {
 
 type EnsureContext = (question: string) => Promise<QuickChat[] | null>;
 type Registration = { chats: QuickChat[]; resetKey: string; ensureContext?: EnsureContext };
+type StoredRegistration = { id: string; value: Registration };
 
 const EMPTY: Registration = { chats: [], resetKey: "" };
 
-// แยกเป็น 2 context: หน้าที่ลงทะเบียนใช้เฉพาะ actions (ค่าคงที่)
-// จะไม่ re-render ตามทุกครั้งที่ state ของ FAB เปลี่ยน และไม่เกิด loop ลงทะเบียนซ้ำ
+// แต่ละ section ลงทะเบียนแยกกัน เพื่อไม่ให้ useEffect cleanup ของ parent ล้าง context
+// ของแท็บลูกที่เพิ่ง mount (เช่น Draft ของฉัน / Community / Counter ของฉัน)
 const StateCtx = createContext<Registration>(EMPTY);
-const ActionsCtx = createContext<{ register: (r: Registration) => void; clear: () => void }>({
+const ActionsCtx = createContext<{
+  register: (id: string, r: Registration) => void;
+  clear: (id: string) => void;
+}>({
   register: () => {},
   clear: () => {},
 });
 
 export function CoachChatProvider({ children }: { children: ReactNode }) {
-  const [reg, setReg] = useState<Registration>(EMPTY);
+  const [registrations, setRegistrations] = useState<StoredRegistration[]>([]);
   const actions = useMemo(
-    () => ({ register: (r: Registration) => setReg(r), clear: () => setReg(EMPTY) }),
+    () => ({
+      register: (id: string, value: Registration) =>
+        setRegistrations((current) => [...current.filter((entry) => entry.id !== id), { id, value }]),
+      clear: (id: string) => setRegistrations((current) => current.filter((entry) => entry.id !== id)),
+    }),
     []
   );
+  const state = useMemo<Registration>(() => {
+    const active = registrations.map((entry) => entry.value);
+    const chats = active.flatMap((entry) => entry.chats);
+    const resetKey = active.map((entry) => entry.resetKey).join("|");
+    const loaders = active.map((entry) => entry.ensureContext).filter((fn): fn is EnsureContext => !!fn).reverse();
+    const ensureContext: EnsureContext | undefined = loaders.length
+      ? async (question) => {
+          for (const load of loaders) {
+            const result = await load(question);
+            if (result !== null) return result;
+          }
+          return null;
+        }
+      : undefined;
+    return { chats, resetKey, ensureContext };
+  }, [registrations]);
+
   return (
     <ActionsCtx.Provider value={actions}>
-      <StateCtx.Provider value={reg}>{children}</StateCtx.Provider>
+      <StateCtx.Provider value={state}>{children}</StateCtx.Provider>
     </ActionsCtx.Provider>
   );
 }
@@ -46,12 +71,13 @@ export function useCoachChatState() {
 /**
  * หน้าไหนเรียก hook นี้ FAB Coach AI จะโผล่ในหน้านั้น พร้อมคำถามด่วนที่ส่งมา
  * - resetKey: เปลี่ยนค่านี้ (เช่น slug ฮีโร่) เพื่อล้างบทสนทนาเก่า
- * - ส่ง chats เป็น [] ระหว่างข้อมูลยังโหลดไม่เสร็จได้ FAB จะยังไม่แสดง
- * - ออกจากหน้า (unmount) แล้วลงทะเบียนถูกล้างให้เอง
+ * - ส่ง chats เป็น [] ระหว่างข้อมูลยังโหลดไม่เสร็จได้ FAB ยังรับคำถามอิสระได้เมื่อมี ensureContext
+ * - ออกจาก component (unmount) แล้วล้างเฉพาะ registration ของ component นั้น
  * - ถ้า chats ถูก memo ไว้ (reference คงที่) จะไม่ต้อง stringify ใหม่ทุก render
  */
 export function useCoachQuickChats(chats: QuickChat[], resetKey: string, ensureContext?: EnsureContext) {
   const { register, clear } = useContext(ActionsCtx);
+  const registrationId = useId();
   const chatsRef = useRef(chats);
   const ensureRef = useRef(ensureContext);
   chatsRef.current = chats;
@@ -60,9 +86,8 @@ export function useCoachQuickChats(chats: QuickChat[], resetKey: string, ensureC
   const signature = useMemo(() => JSON.stringify(chats), [chats]);
 
   useEffect(() => {
-    // ลงทะเบียนแม้ยังไม่มี Quick Chat: Coach ยังต้องรับคำถามอิสระและเรียกโหลดบริบท
-    // ของแท็บ/ส่วนที่ยังไม่ mount ได้ ไม่ควรผูกการมี FAB กับจำนวนปุ่มคำถามด่วน
-    register({ chats: chatsRef.current, resetKey, ensureContext: ensureRef.current });
-    return clear;
-  }, [signature, resetKey, register, clear]);
+    // ลงทะเบียนแม้ยังไม่มี Quick Chat เพื่อให้ on-demand loader ทำงานได้
+    register(registrationId, { chats: chatsRef.current, resetKey, ensureContext: ensureRef.current });
+    return () => clear(registrationId);
+  }, [signature, resetKey, registrationId, register, clear]);
 }
