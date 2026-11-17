@@ -60,8 +60,9 @@ export function useCoachQuickChats(chats: QuickChat[], resetKey: string, ensureC
   const signature = useMemo(() => JSON.stringify(chats), [chats]);
 
   useEffect(() => {
-    if (chatsRef.current.length === 0) return undefined;
+    // ลงทะเบียนแม้ยังไม่มี Quick Chat: Coach ยังต้องรับคำถามอิสระและเรียกโหลดบริบท
+    // ของแท็บ/ส่วนที่ยังไม่ mount ได้ ไม่ควรผูกการมี FAB กับจำนวนปุ่มคำถามด่วน
     register({ chats: chatsRef.current, resetKey, ensureContext: ensureRef.current });
     return clear;
-  }, [signature, resetKey, ensureContext, register, clear]);
+  }, [signature, resetKey, register, clear]);
 }
