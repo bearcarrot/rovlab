@@ -19,6 +19,7 @@ import { RoleMultiSelect } from "@/features/profile/RoleChips";
 import { ProfileHeroHeader } from "@/features/profile/ProfileHeroHeader";
 import { fileToAvatarBase64 } from "@/lib/image";
 import { cn } from "@/lib/utils";
+import { profilePathForHandle } from "@/lib/profileUrl";
 import { PROFILE_LIMITS } from "@/types/profile";
 import type { ContactLink, Profile as ProfileData } from "@/types/profile";
 import type { HeroSummary } from "@/types/hero";
@@ -149,7 +150,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
         รูปจะถูกตรวจสอบอัตโนมัติก่อนแสดง ไม่รับรูปโป๊ รุนแรง หรือไม่เหมาะสม (ระบบตรวจด้วย AI อาจผิดพลาดได้)
       </p>
 
-      <Link to={`/players/${profile.id}`} className="flex min-h-10 items-center text-sm text-accent">
+      <Link to={profilePathForHandle(profile.handle) ?? `/players/${profile.id}`} className="flex min-h-10 items-center text-sm text-accent">
         ดูโปรไฟล์สาธารณะของฉัน →
       </Link>
 

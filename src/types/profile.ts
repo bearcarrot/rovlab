@@ -16,6 +16,7 @@ export interface ContactLink {
 
 export interface Profile {
   id: string;
+  handle?: string | null;
   displayName: string | null;
   avatarUrl: string | null;
   preferredRoles: string[];
