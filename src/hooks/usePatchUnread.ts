@@ -11,10 +11,11 @@ export function usePatchUnread(): boolean {
   const latest = useAsync(() => getLatestPatch(), []);
   const { pathname } = useLocation();
   const [unread, setUnread] = useState(false);
+  const latestCode = latest.status === "success" ? latest.data?.code : undefined;
 
   useEffect(() => {
-    if (latest.status !== "success" || !latest.data?.code) return;
-    const code = latest.data.code;
+    if (!latestCode) return;
+    const code = latestCode;
     const markRead = () => {
       try {
         window.localStorage.setItem(READ_KEY, code);
@@ -38,7 +39,7 @@ export function usePatchUnread(): boolean {
       window.removeEventListener("storage", sync);
       window.removeEventListener(CHANGE_EVENT, sync);
     };
-  }, [latest, pathname]);
+  }, [latestCode, pathname]);
 
   return unread;
 }
