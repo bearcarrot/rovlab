@@ -185,8 +185,6 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
         ดูโปรไฟล์สาธารณะของฉัน →
       </Link>
 
-      <HandleCard userId={profile.id} />
-
       <section className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
         <header className="space-y-1"><h2 className="font-display text-base font-semibold">ข้อมูลพื้นฐาน</h2><p className="text-xs text-text-faint">ชื่อที่แสดงและคำแนะนำตัวบนโปรไฟล์สาธารณะ</p></header>
         {nameFromEmail && (
@@ -207,6 +205,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
             className={INPUT_CLASS}
           />
         </Field>
+        <HandleCard userId={profile.id} />
         <Field label="แนะนำตัว" counter={`${bio.length}/${PROFILE_LIMITS.bio}`}>
           <textarea
             value={bio}
