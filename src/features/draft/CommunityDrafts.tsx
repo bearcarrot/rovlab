@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Search, Users } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useToast } from "@/components/ui/toast";
@@ -28,6 +28,7 @@ import type { HeroSummary } from "@/types/hero";
 import { isGameEmpty, type DraftSeries } from "./series";
 import { FORMAT_LABEL } from "./SeriesBar";
 import { MiniHero } from "./MiniHero";
+import { useCoachQuickChats, type QuickChat } from "@/features/coach/CoachChatContext";
 
 const SORTS: { value: CommunitySort; label: string }[] = [
   { value: "new", label: "ล่าสุด" },
@@ -60,6 +61,48 @@ export function CommunityDrafts({
   const [viewId, setViewId] = useState<string | null>(openId ?? null);
   const [pending, setPending] = useState<Set<string>>(new Set());
   const list = useCommunityList((offset, limit) => listCommunityDrafts({ sort, q, offset, limit }), [sort, q]);
+
+  // Coach ใช้รายการ Community ที่โหลดอยู่แล้ว และดึง snapshot เต็มเฉพาะ Draft ที่คำถามระบุ
+  const ensureCommunityDraftContext = useCallback(async (question: string): Promise<QuickChat[]> => {
+    if (list.status !== "ready") throw new Error("ข้อมูล Community Draft ยังโหลดไม่เสร็จ กรุณาลองอีกครั้ง");
+    const normalized = question.trim().toLocaleLowerCase();
+    const matched = list.items.find((draft) => draft.title && normalized.includes(draft.title.toLocaleLowerCase()))
+      ?? (list.items.length === 1 && !list.hasMore ? list.items[0] : null);
+    if (matched) {
+      const draft = await getCommunityDraft(matched.id);
+      return [{
+        id: "community-draft-detail",
+        label: `Community: ${matched.title}`,
+        prompt: question,
+        context: {
+          source: "community-draft",
+          title: draft.title,
+          description: draft.description,
+          series: draft.series,
+          format: draft.format,
+          globalBanPick: draft.globalBanPick,
+        },
+      }];
+    }
+    return [{
+      id: "community-draft-list",
+      label: "Community Draft",
+      prompt: question,
+      context: {
+        source: "community-draft-list",
+        sort,
+        search: q,
+        drafts: list.items.map((draft) => ({
+          title: draft.title, description: draft.description, author: draft.authorName,
+          format: draft.format, globalBanPick: draft.globalBanPick, likes: draft.likes,
+          publishedAt: draft.publishedAt,
+        })),
+        hasMore: list.hasMore,
+        note: "รายการนี้เป็นข้อมูลหน้าปัจจุบัน หากต้องการวิเคราะห์ Draft ฉบับเต็ม ให้ระบุชื่อ Draft ที่ต้องการ",
+      },
+    }];
+  }, [list.status, list.items, list.hasMore, sort, q]);
+  useCoachQuickChats([], `community-drafts:${sort}:${q}`, list.status === "ready" ? ensureCommunityDraftContext : undefined);
 
   useEffect(() => {
     if (openId) setViewId(openId);
