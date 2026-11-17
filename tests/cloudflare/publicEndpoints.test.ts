@@ -34,7 +34,7 @@ test("public visitors: counts distinct client IP groups and rejects malformed or
   assert.equal(parsePublicVisitors({ errors: [{ message: "denied" }] }), null);
   assert.equal(parsePublicVisitors({ data: { viewer: { zones: [{}] } } }), null);
   assert.equal(parsePublicVisitors(visitors("1.1.1.1", "")), null);
-  assert.equal(parsePublicVisitors(visitors(...Array.from({ length: 10_000 }, (_, i) => \`10.0.0.\${i}\`))), null);
+  assert.equal(parsePublicVisitors(visitors(...Array.from({ length: 10_000 }, (_, i) => `10.0.0.${i}`))), null);
 });
 
 test("public visitors: uses the exact Bangkok calendar-day boundary", () => {
@@ -75,7 +75,7 @@ test("public sponsors: strips unapproved fields, rejects unsafe links and restri
 test("public sponsors: caps the response at six validated rows", () => {
   const rows = Array.from({ length: 9 }, (_, i) => ({
     ...sponsor,
-    id: \`0b6f5d4e-3c1a-4e8b-9f21-7a5c2d9e1b\${i}\`,
+    id: `0b6f5d4e-3c1a-4e8b-9f21-7a5c2d9e1b${i}`,
   }));
   assert.equal(parsePublicSponsors(rows)?.length, 6);
 });
