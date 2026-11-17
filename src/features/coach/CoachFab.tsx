@@ -86,6 +86,9 @@ export function CoachFab() {
     const history = messages
       .filter((message) => message.role === "user" || message.role === "coach")
       .map((message) => ({ role: message.role as "user" | "coach", text: message.text }));
+    setQuestion("");
+    push("user", value);
+    setBusy(true);
     let activeChats = chats;
     try {
       const ensured = await ensureContext?.(value);
@@ -98,9 +101,6 @@ export function CoachFab() {
     }
     const context = buildFreeformCoachContext(activeChats, value, history);
     const feedback: QuickChat = { id: "coach-chat", label: value, prompt: value, context };
-    setQuestion("");
-    push("user", value);
-    setBusy(true);
     try {
       const text = await askCoach(value, context, "coach-chat");
       if (id === reqId.current) push("coach", text || "ยังไม่ได้คำตอบ ลองถามใหม่อีกครั้ง", text ? feedback : undefined);
