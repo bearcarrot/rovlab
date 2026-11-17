@@ -16,9 +16,9 @@ test("events outside their configured windows are inactive", () => {
   assert.equal(isSeasonalEventActive("christmas", utc("2026-12-23T16:59:59.999Z")), false);
 });
 
-test("New Year has the highest priority when its countdown overlaps Christmas", () => {
+test("New Year has the highest priority while Christmas ambience overlaps the countdown", () => {
   const active = getActiveSeasonalEvents(utc("2026-12-31T16:59:55.000Z"));
-  assert.equal(active[0]?.id, "new-year");
+  assert.deepEqual(active.map((event) => event.id), ["new-year", "christmas"]);
   assert.equal(getTopSeasonalEvent(utc("2026-12-31T16:59:55.000Z"))?.id, "new-year");
 });
 
