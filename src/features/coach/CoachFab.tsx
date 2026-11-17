@@ -64,11 +64,6 @@ export function CoachFab() {
     textarea.style.overflowY = textarea.scrollHeight > 120 ? "auto" : "hidden";
   }, [question]);
 
-  // ออกจากหน้าที่มีแชท (เช่นกด Back ตอนแชทเปิดอยู่) → ปิดแชท กันเด้งเปิดเองในหน้าถัดไป
-  useEffect(() => {
-    if (!hasChats) setOpen(false);
-  }, [hasChats]);
-
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
   }, [messages, busy, open]);
