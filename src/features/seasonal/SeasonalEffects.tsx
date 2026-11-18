@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getActiveSeasonalEvents, SEASONAL_EVENTS, type SeasonalEventId } from "@/features/seasonal/events";
+import { getActiveSeasonalEvents, getSeasonalEventSchedule, type SeasonalEventId } from "@/features/seasonal/events";
 import { LoyKrathongEvent } from "@/features/seasonal/LoyKrathongEvent";
 import { ChristmasEvent } from "@/features/seasonal/ChristmasEvent";
 import { readSeasonalEventsEnabled } from "@/features/settings/preferences";
@@ -41,7 +41,8 @@ export function SeasonalEffects() {
 
     const scheduleNextBoundary = () => {
       const now = Date.now();
-      const nextBoundary = SEASONAL_EVENTS
+      const bangkokYear = new Date(now + 7 * 60 * 60 * 1000).getUTCFullYear();
+      const nextBoundary = getSeasonalEventSchedule(bangkokYear - 1, bangkokYear + 2)
         .flatMap((event) => [event.startAt, event.endAt])
         .filter((timestamp) => timestamp > now)
         .sort((a, b) => a - b)[0];
