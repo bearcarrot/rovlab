@@ -78,7 +78,7 @@
 @keyframes new-year-particle {
   0% { opacity: 1; transform: rotate(var(--particle-angle)) translateY(0) scale(1); }
   70% { opacity: 1; }
-  100% { opacity: 0; transform: rotate(var(--particle-angle)) translateY(calc(var(--burst-size) * -1)) scale(.15); }
+  100% { opacity: 0; transform: rotate(var(--particle-angle)) translateY(calc(0px - var(--burst-size))) scale(.15); }
 }
 
 @media (prefers-reduced-motion: reduce) {
