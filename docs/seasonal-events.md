@@ -1,52 +1,52 @@
 # Seasonal Events
 
-## Current implementation
+## Scheduler and event windows
 
-- A single global mount in `AppShell`; the layer is omitted on `/admin`.
-- Event windows use explicit UTC timestamps that represent Thailand (Asia/Bangkok) local boundaries.
-- Event definitions carry a priority. New Year outranks Christmas while Christmas ambient effects may continue underneath.
-- Loy Krathong has two selectable R2 artworks (banana-leaf and lotus), a 120-character prayer, randomized vertical launch lanes, and immediate local animation.
-- Prayer bubbles render in a separate overflow-visible layer so long messages are not clipped by the river viewport. The launch control is positioned on the lower-left to avoid the Coach AI FAB default lower-right position.
-- Decorative layers use CSS only, respect `prefers-reduced-motion`, and do not intercept clicks outside the composer controls.
-- The shared Settings page (`/settings`) exposes a seasonal-events toggle in both desktop Sidebar and mobile Drawer navigation. Its preference is stored locally on the device and updates the event layer immediately; there is intentionally no close (X) button on the event itself.
-- Preview-only activation is available on localhost and Vercel preview hosts with `?seasonalPreview=loy-krathong`.
+- One page-wide scheduler in `AppShell`; it wakes only at event boundaries and makes no scheduler network requests.
+- Event windows use explicit UTC timestamps representing Thailand (`Asia/Bangkok`) local dates.
+- Loy Krathong is scheduled for 24 Nov 2026 (Thailand time).
+- Christmas is scheduled for 25 Dec 2026 only (00:00–23:59:59 Thailand time); Santa and snow are ambient effects.
+- New Year has its own independent short event window and priority.
+- The Settings seasonal-events toggle remains the user's opt-out and updates the event layer immediately.
+- Preview-only activation is available on localhost and Vercel preview hosts with `?seasonalPreview=loy-krathong` or `?seasonalPreview=christmas`.
+
+## Loy Krathong experience
+
+- Two selectable R2 artworks (banana-leaf and lotus), 120-character prayer, randomized vertical launch lanes, and immediate local animation.
+- The shared feed is polled every 10 seconds only while the event is active.
+- When recent submissions exist, they are shown normally. When the feed is quiet, the Worker selects one existing prayer from the one-day retention window at random; the client replays one ambient prayer at most every 30 seconds.
+- Ambient replay creates no new database records and does not change submission counts. This prevents an empty river when community activity is low.
+- The sender's own krathong launches immediately after the API accepts the prayer.
+- Prayer bubbles render in a separate overflow-visible layer; decorative layers do not intercept page interactions.
+- Animations respect `prefers-reduced-motion`.
+
+## Christmas experience
+
+- Santa artwork: `event/Christmas/Santa.webp` from the existing R2 bucket.
+- Santa appears at randomized intervals and travels across the viewport in either direction.
+- The uploaded artwork faces left. Right-to-left uses the source orientation; left-to-right flips it horizontally.
+- Each flight receives a randomized tilt. Snowfall is CSS-only and decorative.
+- Santa and snowfall respect `prefers-reduced-motion`.
 
 ## Shared community API
 
-The shared Loy Krathong API now runs on a dedicated Cloudflare Worker and D1 database:
-
-- Worker: `rovlab-seasonal-events`
+- Dedicated Worker: `rovlab-seasonal-events`
 - D1: `rovlab-seasonal-events` (APAC primary, read replication disabled)
 - Endpoint: `https://rovlab-seasonal-events.rovlab.workers.dev`
 - Source and migration: `workers/seasonal-events/`
-- The frontend polls the shared feed every 10 seconds only while the event layer is mounted.
-- New prayers are persisted and become visible to other visitors; the sender's krathong still launches immediately after the API accepts it.
-- The API accepts only the two supported krathong types and up to 120 Unicode characters.
-- Each client address is HMAC-SHA256 hashed with a Worker secret; raw IP addresses are never stored. A client can submit once every eight seconds. Links and control characters are rejected; full human moderation is still a separate follow-up.
-- Old records are deleted by a D1 trigger when a new krathong is inserted; the feed only returns the last 35 seconds.
-- CORS permits the production RoV LAB origin, RoV LAB Vercel previews, and localhost for development.
+- `GET /v1/krathongs` returns recent submissions (last 35 seconds, max 12); if none exist, it returns one random existing prayer from the last day with `ambient: true`.
+- `POST /v1/krathongs` accepts only the two supported krathong types and up to 120 Unicode characters.
+- Client addresses are HMAC-SHA256 hashed; raw IP addresses are never stored. One submission per address every eight seconds. Links and control characters are rejected.
+- Old records are deleted by a D1 trigger when a new krathong is inserted.
+- Full human moderation remains a separate follow-up.
 
-The Worker is isolated from the existing Discord Bot and Main Proxy. It has no custom route on `rovlab.app`; the frontend calls its dedicated `workers.dev` hostname. Supabase, DNS, and existing production routing are untouched.
+## Isolation and assets
 
-## Remaining merge gate
+The Worker is isolated from the existing Discord Bot and Main Proxy. It has no custom route on `rovlab.app`; the frontend calls its dedicated `workers.dev` hostname. Supabase, DNS, Main Proxy, and Discord Bot are untouched.
 
-The backend and frontend integration are in place, but the public shared experience must remain behind review until the latest Preview is tested across at least two separate browser sessions. Confirm that submissions appear across sessions, rate limiting works, and the existing event animation and Settings toggle still behave correctly.
-
-## R2 assets
-
-Assets are in the existing `rovlab-assets` bucket and served from `https://assets.rovlab.app`:
-
+Assets are served from the existing `rovlab-assets` R2 bucket:
 - `event/Loy_krathong/Krathong_banana_leaf.webp`
 - `event/Loy_krathong/Krathong_Lotus.webp`
+- `event/Christmas/Santa.webp`
 
-The filenames and directory casing are intentionally used exactly as uploaded. No R2 objects were modified by the application change.
-
-## Manual preview
-
-Open a Vercel Preview URL with:
-
-```text
-?seasonalPreview=loy-krathong
-```
-
-Check mobile and desktop layouts, safe-area spacing, bottom navigation clearance, composer controls, both R2 images, and the immediate left-to-right launch animation.
+No new npm dependencies or external services are introduced.
