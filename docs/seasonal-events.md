@@ -23,7 +23,7 @@
 
 ## Christmas experience
 
-- Santa artwork: `event/Christmas/Santa.webp` from the existing R2 bucket.
+- Santa artwork: `event/Christmas/Santa.gif (animated, 1.35 MB)` from the existing R2 bucket.
 - Santa appears at randomized intervals and travels across the viewport in either direction.
 - The uploaded artwork faces left. Right-to-left uses the source orientation; left-to-right flips it horizontally.
 - Each flight receives a randomized tilt. Snowfall is CSS-only and decorative.
