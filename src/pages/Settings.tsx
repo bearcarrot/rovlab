@@ -25,8 +25,8 @@ export function Settings() {
           ประสบการณ์ใช้งาน
         </h2>
 
-        <div className="overflow-hidden rounded-2xl border border-border bg-bg-surface">
-          <div className="flex min-h-[76px] items-center justify-between gap-4 px-4 py-4 sm:px-5">
+        <div className="px-1">
+          <div className="flex min-h-[76px] items-center justify-between gap-4 py-4">
             <div className="min-w-0">
               <p className="text-sm font-medium text-text">กิจกรรมตามฤดูกาล</p>
             </div>
