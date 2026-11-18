@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { CreatorIdentity } from "@/components/CreatorIdentity";
 import { CompactBuild } from "@/features/build/buildView";
 import { BuildReactions } from "@/features/build/BuildReactions";
-import { ContentReportButton } from "@/features/community/ContentReportButton";
+import { CommunityContentMenu } from "@/features/community/CommunityContentMenu";
 import type { UserBuild } from "@/services/userBuilds";
 
 const dateTh = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" }) : "");
@@ -30,15 +30,18 @@ export function BuildCard({ b, showHero }: { b: UserBuild; showHero: boolean }) 
           ) : <p className="mt-1 text-xs text-text-faint">ผู้เล่นนิรนาม</p>}
           <p className="mt-1 truncate text-xs text-text-faint">{showHero ? `${b.hero.nameTh} · ` : ""}{dateTh(b.isPublic ? b.publishedAt : b.updatedAt)}</p>
         </div>
-        {showHero && (
-          <span className={`shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${b.hidden ? "border-loss/40 text-loss" : b.isPublic ? "border-win/40 text-win" : "border-border text-text-faint"}`}>
-            {b.hidden ? "ถูกซ่อน" : b.isPublic ? "เผยแพร่แล้ว" : "ส่วนตัว"}
-          </span>
-        )}
+        <div className="flex shrink-0 items-center gap-1.5">
+          {showHero && (
+            <span className={`rounded-full border px-2 py-0.5 text-[11px] ${b.hidden ? "border-loss/40 text-loss" : b.isPublic ? "border-win/40 text-win" : "border-border text-text-faint"}`}>
+              {b.hidden ? "ถูกซ่อน" : b.isPublic ? "เผยแพร่แล้ว" : "ส่วนตัว"}
+            </span>
+          )}
+          {b.isPublic && !b.hidden && <CommunityContentMenu kind="build" contentId={b.id} />}
+        </div>
       </div>
       <div className="space-y-3 border-t border-border p-3">
         <CompactBuild build={b.view} />
-        {b.isPublic && !b.hidden && <div className="flex flex-wrap items-center justify-between gap-2"><BuildReactions b={b} /><ContentReportButton kind="build" contentId={b.id} /></div>}
+        {b.isPublic && !b.hidden && <BuildReactions b={b} />}
       </div>
     </article>
   );
