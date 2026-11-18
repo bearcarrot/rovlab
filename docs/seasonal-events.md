@@ -22,7 +22,7 @@ The shared Loy Krathong API now runs on a dedicated Cloudflare Worker and D1 dat
 - The frontend polls the shared feed every 10 seconds only while the event layer is mounted.
 - New prayers are persisted and become visible to other visitors; the sender's krathong still launches immediately after the API accepts it.
 - The API accepts only the two supported krathong types and up to 120 Unicode characters.
-- Each client address is HMAC-SHA256 hashed with a Worker secret; raw IP addresses are never stored. A client can submit once every eight seconds.
+- Each client address is HMAC-SHA256 hashed with a Worker secret; raw IP addresses are never stored. A client can submit once every eight seconds. Links and control characters are rejected; full human moderation is still a separate follow-up.
 - Old records are deleted by a D1 trigger when a new krathong is inserted; the feed only returns the last 35 seconds.
 - CORS permits the production RoV LAB origin, RoV LAB Vercel previews, and localhost for development.
 
