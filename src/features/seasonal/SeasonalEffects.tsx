@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getActiveSeasonalEvents, SEASONAL_EVENTS, type SeasonalEventId } from "@/features/seasonal/events";
 import { LoyKrathongEvent } from "@/features/seasonal/LoyKrathongEvent";
+import { readSeasonalEventsEnabled } from "@/features/settings/preferences";
 
 // One page-wide scheduler. It wakes only at the next event boundary; no polling or network requests.
 function isLoyKrathongPreview(): boolean {
@@ -18,6 +19,17 @@ function readActiveEvents(): Set<SeasonalEventId> {
 
 export function SeasonalEffects() {
   const [activeEvents, setActiveEvents] = useState<Set<SeasonalEventId>>(readActiveEvents);
+  const [enabled, setEnabled] = useState(readSeasonalEventsEnabled);
+
+  useEffect(() => {
+    const syncPreference = () => {
+      const nextEnabled = readSeasonalEventsEnabled();
+      setEnabled(nextEnabled);
+      if (nextEnabled) setActiveEvents(readActiveEvents());
+    };
+    window.addEventListener("rovlab:settings-change", syncPreference);
+    return () => window.removeEventListener("rovlab:settings-change", syncPreference);
+  }, []);
 
   useEffect(() => {
     if (isLoyKrathongPreview()) return;
@@ -45,5 +57,5 @@ export function SeasonalEffects() {
 
   // Priority order is provided by getActiveSeasonalEvents; higher-priority events
   // (New Year) can take visual focus while lower-priority ambience remains active.
-  return <LoyKrathongEvent active={activeEvents.has("loy-krathong")} />;
+  return enabled ? <LoyKrathongEvent active={activeEvents.has("loy-krathong")} /> : null;
 }
