@@ -106,14 +106,44 @@ async function createKrathong(request, env, cors) {
     return json({ error: "Content-Type must be application/json" }, 415, cors);
   }
 
-  const contentLength = Number(request.headers.get("Content-Length") ?? 0);
-  if (contentLength > 2048) return json({ error: "Request too large" }, 413, cors);
+  const contentLengthHeader = request.headers.get("Content-Length");
+  if (contentLengthHeader !== null) {
+    const contentLength = Number(contentLengthHeader);
+    if (!Number.isFinite(contentLength) || contentLength < 0 || contentLength > 2048) {
+      return json({ error: "Request too large" }, 413, cors);
+    }
+  }
+
+  // Enforce the limit while streaming; Content-Length may be absent or inaccurate.
+  let rawBody = "";
+  let bodyBytes = 0;
+  try {
+    const reader = request.body?.getReader();
+    if (!reader) return json({ error: "Invalid JSON" }, 400, cors);
+    const decoder = new TextDecoder();
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      bodyBytes += value.byteLength;
+      if (bodyBytes > 2048) {
+        await reader.cancel();
+        return json({ error: "Request too large" }, 413, cors);
+      }
+      rawBody += decoder.decode(value, { stream: true });
+    }
+    rawBody += decoder.decode();
+  } catch {
+    return json({ error: "Invalid request body" }, 400, cors);
+  }
 
   let body;
   try {
-    body = await request.json();
+    body = JSON.parse(rawBody);
   } catch {
     return json({ error: "Invalid JSON" }, 400, cors);
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return json({ error: "Invalid request body" }, 400, cors);
   }
 
   const kind = body?.kind;
@@ -132,6 +162,28 @@ async function createKrathong(request, env, cors) {
     return json({ error: "Unsupported characters in prayer" }, 400, cors);
   }
 
+  const address = request.headers.get("CF-Connecting-IP");
+  if (!address) return json({ error: "Unable to verify request" }, 400, cors);
+
+  const ipHash = await hashClientAddress(address, env.RATE_LIMIT_SALT);
+
+  // Reject repeat submissions before performing the more expensive blocklist lookup.
+  // The INSERT below repeats this condition atomically to close concurrent-request races.
+  const recentSubmission = await env.DB.prepare(
+    `SELECT 1 AS limited
+     FROM krathongs
+     WHERE ip_hash = ?1
+       AND created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-8 seconds')
+     LIMIT 1`,
+  ).bind(ipHash).first();
+
+  if (recentSubmission) {
+    return json({ error: "Please wait a few seconds before floating another krathong" }, 429, {
+      ...cors,
+      "Retry-After": "8",
+    });
+  }
+
   if (await containsBlockedLanguage(env, prayer)) {
     return json({
       error: "คำอธิษฐานมีคำไม่เหมาะสม กรุณาแก้ไขก่อนส่ง",
@@ -139,10 +191,6 @@ async function createKrathong(request, env, cors) {
     }, 400, cors);
   }
 
-  const address = request.headers.get("CF-Connecting-IP");
-  if (!address) return json({ error: "Unable to verify request" }, 400, cors);
-
-  const ipHash = await hashClientAddress(address, env.RATE_LIMIT_SALT);
   const id = crypto.randomUUID();
   const inserted = await env.DB.prepare(
     `INSERT INTO krathongs (id, kind, prayer, ip_hash)
