@@ -168,6 +168,7 @@ export function NewYearEvent({ active, preview = false }: { active: boolean; pre
   const burstId = useRef(0);
 
   const toggleSound = () => {
+    if (!soundAllowedRef.current) return;
     if (soundEnabledRef.current) {
       soundEnabledRef.current = false;
       setSoundEnabled(false);
@@ -185,6 +186,21 @@ export function NewYearEvent({ active, preview = false }: { active: boolean; pre
       setSoundEnabled(false);
     });
   };
+
+  useEffect(() => {
+    const syncSoundPreferences = () => {
+      const allowed = readSoundEnabled() && readActivitySoundsEnabled();
+      soundAllowedRef.current = allowed;
+      setSoundAllowed(allowed);
+      if (!allowed) {
+        soundEnabledRef.current = false;
+        setSoundEnabled(false);
+      }
+    };
+    window.addEventListener("rovlab:settings-change", syncSoundPreferences);
+    syncSoundPreferences();
+    return () => window.removeEventListener("rovlab:settings-change", syncSoundPreferences);
+  }, []);
 
   useEffect(() => {
     if (!active) {
@@ -279,8 +295,10 @@ export function NewYearEvent({ active, preview = false }: { active: boolean; pre
         type="button"
         onClick={toggleSound}
         aria-pressed={soundEnabled}
+        disabled={!soundAllowed}
+        title={!soundAllowed ? "เปิดใช้งานเสียงจากหน้าตั้งค่าก่อน" : undefined}
       >
-        {soundEnabled ? "ปิดเสียงพลุ" : "เปิดเสียงพลุ"}
+        {!soundAllowed ? "ปิดเสียงจากตั้งค่า" : soundEnabled ? "ปิดเสียงพลุ" : "เปิดเสียงพลุ"}
       </button>
       {countdown !== null && countdown > 0 && (
         <div className="new-year-countdown" key={countdown} aria-hidden="true">
