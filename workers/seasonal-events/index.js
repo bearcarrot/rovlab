@@ -80,9 +80,9 @@ function normalizeForModeration(value) {
   return value
     .normalize("NFKC")
     .toLocaleLowerCase()
-    .replace(/[\\u200B-\\u200D\\uFEFF]/gu, "")
-    .replace(/[\\s\\p{P}\\p{S}_]+/gu, "")
-    .replace(/(.)\\1+/gu, "$1");
+    .replace(/[\u200B-\u200D\uFEFF]/gu, "")
+    .replace(/[\s\p{P}\p{S}_]+/gu, "")
+    .replace(/(.)\1+/gu, "$1");
 }
 
 async function containsBlockedLanguage(env, prayer) {
@@ -130,6 +130,13 @@ async function createKrathong(request, env, cors) {
   }
   if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/u.test(prayer)) {
     return json({ error: "Unsupported characters in prayer" }, 400, cors);
+  }
+
+  if (await containsBlockedLanguage(env, prayer)) {
+    return json({
+      error: "คำอธิษฐานมีคำไม่เหมาะสม กรุณาแก้ไขก่อนส่ง",
+      code: "PROFANITY_DETECTED",
+    }, 400, cors);
   }
 
   const address = request.headers.get("CF-Connecting-IP");
