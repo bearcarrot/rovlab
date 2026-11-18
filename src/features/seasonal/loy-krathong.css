@@ -132,6 +132,7 @@
 }
 .lk-composer textarea:focus { outline: 2px solid rgba(232, 163, 61, .5); outline-offset: 1px; }
 .lk-composer-footer { margin-top: 9px; }
+.lk-error { margin: 8px 0 0; color: #ffb4a9; font-size: 12px; line-height: 1.45; }
 .lk-composer-footer small { color: #8e95a1; font-size: 11px; }
 .lk-launch { border: 0; border-radius: 9px; padding: 9px 13px; color: #17130d; background: #e8a33d; font-size: 12px; font-weight: 800; cursor: pointer; }
 .lk-launch:disabled { opacity: .4; cursor: not-allowed; }
