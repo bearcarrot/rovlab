@@ -3,10 +3,11 @@
 ## Scheduler and event windows
 
 - One page-wide scheduler in `AppShell`; it wakes only at event boundaries and makes no scheduler network requests.
-- Event windows use explicit UTC timestamps representing Thailand (`Asia/Bangkok`) local dates.
-- Loy Krathong is scheduled for 24 Nov 2026 (Thailand time).
-- Christmas is scheduled for 25 Dec 2026 only (00:00–23:59:59 Thailand time); Santa and snow are ambient effects.
+- Event windows use Thailand (`Asia/Bangkok`) local dates; the scheduler computes upcoming boundaries and wakes only when needed.
+- Fixed-date events (Christmas and New Year) recur automatically every year without manual activation.
+- Christmas runs only on 25 December (00:00–23:59:59 Thailand time); Santa and snow are ambient effects.
 - New Year has its own independent short event window and priority.
+- Lunar events such as Loy Krathong use an explicitly confirmed Gregorian date for each year; the 2026 date is 24 November. Future dates are added when confirmed.
 - The Settings seasonal-events toggle remains the user's opt-out and updates the event layer immediately.
 - Preview-only activation is available on localhost and Vercel preview hosts with `?seasonalPreview=loy-krathong` or `?seasonalPreview=christmas`.
 
