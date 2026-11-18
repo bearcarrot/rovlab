@@ -32,8 +32,10 @@
 ## New Year experience
 
 - The preview starts a 10-second countdown when the preview component mounts; the live event aligns the countdown to midnight in Thailand.
-- Fireworks are rendered with lightweight CSS particles (no canvas loop, image downloads, external service, or additional dependency). Burst positions, colors, sizes, and launch intervals are randomized.
-- Each visitor gets a randomized 3–5 minute fireworks window after midnight. Reduced-motion preferences disable the fireworks.
+- Multi-ring CSS fireworks vary in size, color, shape, position, and launch interval. Concurrent bursts are capped to keep mobile rendering light.
+- A HAPPY NEW YEAR title appears briefly at the start of the celebration.
+- Firework sound is synthesized with Web Audio only after the visitor taps the sound toggle; no audio files or dependencies are downloaded.
+- Each visitor gets a randomized 3–5 minute fireworks window after midnight. Reduced-motion preferences disable visual fireworks.
 
 ## Shared community API
 
