@@ -41,7 +41,27 @@ test("community feed returns recent items with the allowed RoV LAB CORS origin",
   }), env);
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("Access-Control-Allow-Origin"), "https://rovlab.app");
-  assert.deepEqual(await response.json(), { items });
+  assert.deepEqual(await response.json(), { items, ambient: false });
+});
+
+test("quiet-period feed falls back to a random prayer from retained community data", async () => {
+  const items = [{ id: "older", kind: "lotus", prayer: "ขอให้โชคดี", createdAt: "2026-11-18T00:00:00.000Z" }];
+  const { env, calls } = createEnv({ items: [] });
+  let queryCount = 0;
+  env.DB.prepare = (sql: string) => {
+    calls.push(sql);
+    queryCount += 1;
+    return {
+      bind() { return this; },
+      async all() { return { results: queryCount === 1 ? [] : items }; },
+    };
+  };
+  const response = await worker.fetch(new Request("https://example.workers.dev/v1/krathongs", {
+    headers: { Origin: "https://rovlab.app" },
+  }), env);
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { items, ambient: true });
+  assert.match(calls[1], /ORDER BY RANDOM\(\)/);
 });
 
 test("valid prayer submission is accepted", async () => {
