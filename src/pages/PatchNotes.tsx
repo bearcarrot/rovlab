@@ -143,8 +143,8 @@ export function PatchNotes() {
                   </span>
                 ))}
               </div>
-              <div className="mt-3 flex flex-wrap gap-2">
-                {heroRows.slice(0, 12).map((row) => (
+              <div className="-mx-1 mt-3 flex flex-nowrap gap-2 overflow-x-auto overscroll-x-contain px-1 pb-2">
+                {heroRows.map((row) => (
                   <button
                     key={row.hero_id}
                     type="button"
@@ -155,15 +155,15 @@ export function PatchNotes() {
                       setExpandedPatch(group.code);
                       setSelectedHeroId(row.hero_id);
                     }}
-                    className={`relative rounded-md transition-all hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${expandedPatch === group.code && selectedHeroId === row.hero_id ? "ring-2 ring-accent ring-offset-2 ring-offset-bg-surface" : ""}`}
+                    className={`relative h-10 w-10 shrink-0 rounded-md transition-all hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${expandedPatch === group.code && selectedHeroId === row.hero_id ? "ring-2 ring-accent ring-offset-2 ring-offset-bg-surface" : ""}`}
                   >
-                    <HeroIcon icon={row.hero!.icon} name={row.hero!.name} className="h-9 w-9 rounded-md" />
+                    <HeroIcon icon={row.hero!.icon} name={row.hero!.name} className="h-10 w-10 rounded-md" />
                     <span className={`absolute -bottom-0.5 -right-0.5 rounded-full bg-bg-surface p-0.5 ${BALANCE_TEXT_CLASS[row.kind]}`}>
                       <BalanceIcon kind={row.kind} className="h-3 w-3" />
                     </span>
                   </button>
                 ))}
-                {heroRows.length > 12 && <span className="flex h-9 items-center px-2 text-xs text-text-faint">+{heroRows.length - 12}</span>}
+                
               </div>
               <p className="mt-2 text-xs text-text-faint">เลือกไอคอนฮีโร่เพื่อดูรายละเอียดของฮีโร่ตัวนั้น</p>
             </div>
