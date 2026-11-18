@@ -6,10 +6,10 @@
 - Event windows use Thailand (`Asia/Bangkok`) local dates; the scheduler computes upcoming boundaries and wakes only when needed.
 - Fixed-date events (Christmas and New Year) recur automatically every year without manual activation.
 - Christmas runs only on 25 December (00:00–23:59:59 Thailand time); Santa and snow are ambient effects.
-- New Year has its own independent short event window and priority.
+- New Year begins at 23:59:50 Thailand time with a synchronized 10-second countdown to midnight. After the countdown, CSS fireworks launch in randomized positions, colors, sizes, and intervals for a randomized 3–5 minutes (within the event window).
 - Lunar events such as Loy Krathong use an explicitly confirmed Gregorian date for each year; the 2026 date is 24 November. Future dates are added when confirmed.
 - The Settings seasonal-events toggle remains the user's opt-out and updates the event layer immediately.
-- Preview-only activation is available on localhost and Vercel preview hosts with `?seasonalPreview=loy-krathong` or `?seasonalPreview=christmas`.
+- Preview-only activation is available on localhost and Vercel preview hosts with `?seasonalPreview=loy-krathong`, `?seasonalPreview=christmas`, or `?seasonalPreview=new-year`.
 
 ## Loy Krathong experience
 
@@ -29,7 +29,7 @@
 - Each flight receives a randomized tilt. Snowfall is CSS-only and decorative.
 - Santa and snowfall respect `prefers-reduced-motion`.
 
-## Shared community API
+## New Year experience\n\n- The preview starts a 10-second countdown when the preview component mounts; the live event aligns the countdown to midnight in Thailand.\n- Fireworks are rendered with lightweight CSS particles (no canvas loop, image downloads, external service, or additional dependency). Burst positions, colors, sizes, and launch intervals are randomized.\n- Each visitor gets a randomized 3–5 minute fireworks window after midnight. Reduced-motion preferences disable the fireworks.\n\n## Shared community API
 
 - Dedicated Worker: `rovlab-seasonal-events`
 - D1: `rovlab-seasonal-events` (APAC primary, read replication disabled)
@@ -48,6 +48,6 @@ The Worker is isolated from the existing Discord Bot and Main Proxy. It has no c
 Assets are served from the existing `rovlab-assets` R2 bucket:
 - `event/Loy_krathong/Krathong_banana_leaf.webp`
 - `event/Loy_krathong/Krathong_Lotus.webp`
-- `event/Christmas/Santa.webp`
+- `event/Christmas/Santa.gif`
 
 No new npm dependencies or external services are introduced.
