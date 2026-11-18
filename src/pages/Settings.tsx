@@ -148,11 +148,11 @@ export function Settings() {
       </Section>
 
       <Section title="เสียง">
-        <SettingRow title="เปิดใช้งานเสียง" description="ยังไม่มีระบบเสียงในแอปให้ควบคุม" disabled>
-          <Toggle label="เปิดใช้งานเสียง" enabled={false} disabled />
+        <SettingRow title="เปิดใช้งานเสียง" description="อนุญาตให้ RoV LAB เล่นเสียงทั้งหมด">
+          <Toggle label="เปิดใช้งานเสียง" enabled={soundEnabled} onChange={handleSoundChange} />
         </SettingRow>
-        <SettingRow title="เสียงกิจกรรม" description="จะเปิดให้ตั้งค่าเมื่อมีกิจกรรมที่รองรับเสียง" disabled>
-          <Toggle label="เสียงกิจกรรม" enabled={false} disabled />
+        <SettingRow title="เสียงกิจกรรม" description="ควบคุมเสียงประกอบในกิจกรรมตามฤดูกาล เช่น เสียงพลุ">
+          <Toggle label="เสียงกิจกรรม" enabled={activitySoundsEnabled} onChange={handleActivitySoundsChange} />
         </SettingRow>
       </Section>
 
