@@ -4,11 +4,15 @@ import { AlertTriangle, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import {
+  readActivitySoundsEnabled,
   readReducedMotionEnabled,
+  readSoundEnabled,
   readSeasonalEventsEnabled,
   readThemePreference,
   resetSettings,
+  setActivitySoundsEnabled,
   setReducedMotionEnabled,
+  setSoundEnabled,
   setSeasonalEventsEnabled,
   type ThemePreference,
 } from "@/features/settings/preferences";
@@ -84,12 +88,24 @@ export function Settings() {
   const toast = useToast();
   const [seasonalEventsEnabled, setSeasonalEventsEnabledState] = useState(readSeasonalEventsEnabled);
   const [reducedMotionEnabled, setReducedMotionEnabledState] = useState(readReducedMotionEnabled);
+  const [soundEnabled, setSoundEnabledState] = useState(readSoundEnabled);
+  const [activitySoundsEnabled, setActivitySoundsEnabledState] = useState(readActivitySoundsEnabled);
   const theme: ThemePreference = readThemePreference();
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
 
   const handleSeasonalEventsChange = (enabled: boolean) => {
     setSeasonalEventsEnabledState(enabled);
     setSeasonalEventsEnabled(enabled);
+  };
+
+  const handleSoundChange = (enabled: boolean) => {
+    setSoundEnabledState(enabled);
+    setSoundEnabled(enabled);
+  };
+
+  const handleActivitySoundsChange = (enabled: boolean) => {
+    setActivitySoundsEnabledState(enabled);
+    setActivitySoundsEnabled(enabled);
   };
 
   const handleReducedMotionChange = (enabled: boolean) => {
@@ -102,6 +118,8 @@ export function Settings() {
       resetSettings();
       setSeasonalEventsEnabledState(true);
       setReducedMotionEnabledState(false);
+      setSoundEnabledState(true);
+      setActivitySoundsEnabledState(true);
       setResetDialogOpen(false);
       toast.success("คืนค่าการตั้งค่าเริ่มต้นแล้ว");
     } catch {
