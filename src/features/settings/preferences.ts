@@ -40,18 +40,16 @@ export function syncReducedMotionPreference(): void {
 
 export function setReducedMotionEnabled(enabled: boolean): void {
   writePreference(REDUCED_MOTION_KEY, String(enabled));
-  syncReducedMotionPreference();
+  if (typeof document !== "undefined") {
+    document.documentElement.dataset.reduceMotion = String(enabled);
+  }
 }
 
 export type ThemePreference = "dark" | "light" | "system";
 
 export function readThemePreference(): ThemePreference {
-  try {
-    const value = window.localStorage.getItem(THEME_KEY);
-    return value === "light" || value === "system" ? value : "dark";
-  } catch {
-    return "dark";
-  }
+  // Light and system themes remain unavailable until the app has complete theme tokens.
+  return "dark";
 }
 
 export function setThemePreference(theme: ThemePreference): void {
