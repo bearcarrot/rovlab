@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type MouseEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { HeroIcon } from "@/components/HeroIcon";
@@ -31,7 +31,7 @@ export function HeroCard({
     if (tapTimer.current) clearTimeout(tapTimer.current);
   }, []);
 
-  function handleHeroImageClick(event: React.MouseEvent<HTMLDivElement>) {
+  function handleHeroImageClick(event: MouseEvent<HTMLDivElement>) {
     event.preventDefault();
     event.stopPropagation();
     // Keyboard activation (detail === 0) keeps normal single-activation navigation.
