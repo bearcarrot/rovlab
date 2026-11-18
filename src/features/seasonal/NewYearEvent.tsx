@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import "./new-year.css";
+import { readActivitySoundsEnabled, readSoundEnabled } from "@/features/settings/preferences";
 
 type FireworkShape = "circle" | "heart" | "star" | "smiley" | "spiral" | "flower" | "willow";
 type Burst = {
@@ -162,6 +163,8 @@ export function NewYearEvent({ active, preview = false }: { active: boolean; pre
   const [soundEnabled, setSoundEnabled] = useState(false);
   const audioRef = useRef<AudioState | null>(null);
   const soundEnabledRef = useRef(false);
+  const soundAllowedRef = useRef(readSoundEnabled() && readActivitySoundsEnabled());
+  const [soundAllowed, setSoundAllowed] = useState(soundAllowedRef.current);
   const burstId = useRef(0);
 
   const toggleSound = () => {
