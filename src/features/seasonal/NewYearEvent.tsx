@@ -164,13 +164,13 @@ export function NewYearEvent({ active, preview = false }: { active: boolean; pre
           particles: [16, 20, 24, 28][Math.floor(Math.random() * 4)],
           shape: (["peony", "willow", "chrysanthemum"] as const)[Math.floor(Math.random() * 3)],
         };
-        setBursts((current) => [...current.slice(-5), burst]);
+        setBursts((current) => [...current.slice(-3), burst]);
         if (soundEnabledRef.current) playFireworkSound(audioRef.current);
         const cleanup = window.setTimeout(() => {
           if (mounted) setBursts((current) => current.filter((item) => item.id !== id));
         }, 2_600);
         burstCleanupTimers.push(cleanup);
-        burstTimer = window.setTimeout(launchBurst, 450 + Math.floor(Math.random() * 850));
+        burstTimer = window.setTimeout(launchBurst, 600 + Math.floor(Math.random() * 700));
       };
       launchBurst();
     };
