@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import worker from "../../workers/seasonal-events/index.js";
 
-function createEnv({ changes = 1, items = [], ambientItems = [] } = {}) {
+function createEnv({ changes = 1, items = [], ambientItems = [], blockedWord = null } = {}) {
   const calls: string[] = [];
   let allCalls = 0;
   const DB = {
@@ -13,6 +13,7 @@ function createEnv({ changes = 1, items = [], ambientItems = [] } = {}) {
           return this;
         },
         async first() {
+          if (/FROM blocked_words/i.test(sql)) return blockedWord ? { word: blockedWord } : null;
           return { ok: 1 };
         },
         async all() {
@@ -74,6 +75,36 @@ test("valid prayer submission is accepted", async () => {
   assert.equal(payload.item.kind, "banana-leaf");
   assert.equal(payload.item.prayer, "ขอให้มีความสุข");
   assert.match(calls.join(" "), /INSERT INTO krathongs/);
+});
+
+test("prayer containing a D1 blocklist term is rejected before insert", async () => {
+  const { env, calls } = createEnv({ blockedWord: "ควย" });
+  const response = await worker.fetch(new Request("https://example.workers.dev/v1/krathongs", {
+    method: "POST",
+    headers: {
+      Origin: "https://rovlab.app",
+      "Content-Type": "application/json",
+      "CF-Connecting-IP": "192.0.2.13",
+    },
+    body: JSON.stringify({ kind: "lotus", prayer: "ขอให้ ค-ว-ย โชคดี" }),
+  }), env);
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).code, "PROFANITY_DETECTED");
+  assert.equal(calls.some((sql) => /INSERT INTO krathongs/i.test(sql)), false);
+});
+
+test("clean prayer passes the D1 blocklist lookup", async () => {
+  const { env } = createEnv({ blockedWord: null });
+  const response = await worker.fetch(new Request("https://example.workers.dev/v1/krathongs", {
+    method: "POST",
+    headers: {
+      Origin: "https://rovlab.app",
+      "Content-Type": "application/json",
+      "CF-Connecting-IP": "192.0.2.14",
+    },
+    body: JSON.stringify({ kind: "lotus", prayer: "ขอให้มีความสุขและสุขภาพแข็งแรง" }),
+  }), env);
+  assert.equal(response.status, 201);
 });
 
 test("rate-limited prayer submission returns 429", async () => {
