@@ -10,6 +10,7 @@
 
 .lk-river {
   position: absolute;
+  z-index: 1;
   left: 0;
   right: 0;
   bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
@@ -54,10 +55,23 @@
   box-shadow: 0 -5px 16px rgba(78, 177, 182, .08);
 }
 
+.lk-floating-layer {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
+  height: 112px;
+  overflow: visible;
+  pointer-events: none;
+}
+
 .lk-open-button {
   pointer-events: auto;
+  z-index: 4;
   position: absolute;
-  right: max(16px, env(safe-area-inset-right, 0px));
+  left: max(16px, env(safe-area-inset-left, 0px));
+  right: auto;
   bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
   display: inline-flex;
   align-items: center;
@@ -75,8 +89,10 @@
 
 .lk-composer {
   pointer-events: auto;
+  z-index: 5;
   position: absolute;
-  right: max(12px, env(safe-area-inset-right, 0px));
+  left: max(12px, env(safe-area-inset-left, 0px));
+  right: auto;
   bottom: calc(9rem + env(safe-area-inset-bottom, 0px));
   width: min(360px, calc(100vw - 24px));
   padding: 16px;
@@ -164,14 +180,14 @@
 
 @media (min-width: 1024px) {
   .lk-river { bottom: 0; height: 132px; }
-  .lk-open-button { bottom: 18px; right: 22px; }
-  .lk-composer { bottom: 76px; right: 22px; }
-  .lk-floating { bottom: 25px; }
+  .lk-floating-layer { bottom: 0; height: 132px; }
+  .lk-open-button { bottom: 18px; left: 22px; }
+  .lk-composer { bottom: 76px; left: 22px; }
 }
 
 @media (max-width: 480px) {
   .lk-river { height: 92px; }
-  .lk-floating { bottom: 10px; }
+  .lk-floating-layer { height: 92px; }
   .lk-prayer { max-width: 68vw; font-size: 12px; }
   .lk-boat { width: 64px; height: 56px; }
 }
