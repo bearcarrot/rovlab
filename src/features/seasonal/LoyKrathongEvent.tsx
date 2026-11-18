@@ -40,6 +40,7 @@ export function LoyKrathongEvent({ active }: { active: boolean }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const seenIds = useRef(new Set<string>());
+  const lastAmbientAt = useRef(0);
 
   useEffect(() => {
     if (!active) return;
@@ -53,10 +54,26 @@ export function LoyKrathongEvent({ active }: { active: boolean }) {
           credentials: "omit",
         });
         if (!response.ok) return;
-        const payload = await response.json() as { items?: CommunityKrathong[] };
+        const payload = await response.json() as { items?: CommunityKrathong[]; ambient?: boolean };
         if (!mounted || !Array.isArray(payload.items)) return;
 
         const now = Date.now();
+        if (payload.ambient && payload.items.length > 0) {
+          // In a quiet room, replay one existing community prayer at most once
+          // every 30 seconds. Give this rendering a fresh key so the same stored
+          // prayer can reappear later without creating a new database record.
+          if (now - lastAmbientAt.current < 30_000) return;
+          const item = payload.items[0];
+          lastAmbientAt.current = now;
+          setFloating((current) => [...current, {
+            ...item,
+            id: `ambient-${item.id}-${now}`,
+            createdAt: new Date(now).toISOString(),
+            lane: randomLane(),
+          }].slice(-8));
+          return;
+        }
+
         const unseen = payload.items
           .slice()
           .reverse()
