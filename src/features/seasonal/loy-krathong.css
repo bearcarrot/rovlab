@@ -99,13 +99,13 @@
 .lk-composer-heading strong { color: #f5c779; font-size: 15px; }
 .lk-composer-heading p { margin: 3px 0 0; color: #a8adb7; font-size: 12px; }
 .lk-close { border: 0; color: #a8adb7; background: transparent; font-size: 24px; cursor: pointer; }
-.lk-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; margin: 14px 0; }
+.lk-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 14px 0; }
 .lk-option {
-  display: flex; flex-direction: column; align-items: center; gap: 4px;
-  padding: 8px 3px; border: 1px solid #353943; border-radius: 10px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
+  min-height: 108px; padding: 9px; border: 1px solid #353943; border-radius: 10px;
   color: #c9cdd4; background: #1c1f26; cursor: pointer;
 }
-.lk-option span { font-size: 23px; }
+.lk-option img { display: block; width: 76px; height: 68px; object-fit: contain; }
 .lk-option small { font-size: 11px; }
 .lk-option.is-selected { border-color: #e8a33d; color: #ffe0a1; background: rgba(232, 163, 61, .12); }
 .lk-prayer-label { display: block; margin-bottom: 6px; color: #c9cdd4; font-size: 12px; font-weight: 600; }
@@ -146,16 +146,16 @@
 }
 .lk-boat {
   position: relative;
-  display: inline-block;
-  min-width: 46px;
-  text-align: center;
-  font-size: 35px;
-  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .38));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 78px;
+  height: 66px;
   animation: lk-bob 2.6s ease-in-out infinite;
 }
-.lk-boat i { position: absolute; top: -7px; left: 50%; font-size: 12px; font-style: normal; transform: translateX(-50%); }
-.lk-boat-lotus { filter: drop-shadow(0 0 8px rgba(232, 163, 61, .42)); }
-.lk-boat-bread { filter: drop-shadow(0 0 5px rgba(255, 224, 153, .28)); }
+.lk-boat img { display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .38)); }
+.lk-boat i { position: absolute; top: 0; left: 50%; font-size: 12px; font-style: normal; transform: translateX(-50%); }
+.lk-boat-lotus img { filter: drop-shadow(0 0 8px rgba(232, 163, 61, .42)); }
 
 @keyframes lk-water { from { transform: translateX(0); } to { transform: translateX(38px); } }
 @keyframes lk-sail { from { transform: translateX(0); } to { transform: translateX(calc(100vw + 360px)); } }
@@ -172,7 +172,7 @@
   .lk-river { height: 92px; }
   .lk-floating { bottom: 10px; animation-duration: 14s; }
   .lk-prayer { max-width: 56vw; font-size: 10px; }
-  .lk-boat { font-size: 29px; }
+  .lk-boat { width: 64px; height: 56px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
