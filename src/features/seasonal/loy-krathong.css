@@ -111,8 +111,8 @@
 .lk-prayer-label { display: block; margin-bottom: 6px; color: #c9cdd4; font-size: 12px; font-weight: 600; }
 .lk-composer textarea {
   display: block; width: 100%; resize: vertical; box-sizing: border-box;
-  border: 1px solid #d9dde5; border-radius: 14px; padding: 11px 12px;
-  color: #17191e; background: #ffffff; font: inherit; font-size: 16px; line-height: 1.5;
+  border: 1px solid #3b414d; border-radius: 9px; padding: 9px 10px;
+  color: #f3f4f6; background: #0f1116; font: inherit; font-size: 16px; line-height: 1.5;
 }
 .lk-composer textarea:focus { outline: 2px solid rgba(232, 163, 61, .5); outline-offset: 1px; }
 .lk-composer-footer { margin-top: 9px; }
