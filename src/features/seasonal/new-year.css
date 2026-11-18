@@ -35,11 +35,56 @@
   filter: drop-shadow(0 5px 22px rgba(232, 163, 61, .35));
 }
 
-.new-year-fireworks {
+.new-year-sound-toggle {
   position: absolute;
-  inset: 0;
+  z-index: 5;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(84px, calc(env(safe-area-inset-bottom) + 76px));
+  pointer-events: auto;
+  border: 1px solid rgba(245, 198, 107, .45);
+  border-radius: 999px;
+  padding: 9px 14px;
+  color: #fff3d2;
+  background: rgba(10, 11, 14, .76);
+  backdrop-filter: blur(10px);
+  font: 600 12px/1.2 "IBM Plex Sans Thai", sans-serif;
 }
 
+.new-year-greeting {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  pointer-events: none;
+  color: #fff2c4;
+  text-align: center;
+  text-shadow: 0 0 12px rgba(255, 196, 73, .9), 0 0 34px rgba(255, 116, 35, .65);
+  animation: new-year-greeting-in 1s ease-out both;
+}
+.new-year-greeting span {
+  font: 700 clamp(28px, 7vw, 64px)/.95 "Kanit", sans-serif;
+  letter-spacing: .2em;
+}
+.new-year-greeting strong {
+  font: 700 clamp(42px, 10vw, 96px)/1 "Kanit", sans-serif;
+  letter-spacing: .08em;
+  background: linear-gradient(180deg, #fffde8, #ffd16a 55%, #f18b32);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 18px rgba(255, 188, 71, .65));
+}
+.new-year-greeting i {
+  margin-top: 10px;
+  color: #fff4bd;
+  font-size: 28px;
+  font-style: normal;
+  animation: new-year-sparkle 1.2s ease-in-out infinite alternate;
+}
+
+.new-year-fireworks { position: absolute; inset: 0; }
 .new-year-burst {
   position: absolute;
   left: var(--burst-x);
@@ -47,43 +92,63 @@
   width: 1px;
   height: 1px;
 }
-
-.new-year-burst i {
+.new-year-burst__ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+}
+.new-year-burst__ring i {
   position: absolute;
   left: 0;
   top: 0;
   width: 4px;
-  height: 4px;
+  height: 7px;
   border-radius: 50%;
-  background: hsl(var(--burst-hue) 100% 70%);
-  box-shadow: 0 0 7px 2px hsl(var(--burst-hue) 100% 65% / .7);
-  transform: rotate(var(--particle-angle)) translateY(0) scale(.4);
-  animation: new-year-particle 1.8s cubic-bezier(.12,.62,.28,1) forwards;
+  background: hsl(var(--burst-hue) 100% 72%);
+  box-shadow: 0 0 8px 2px hsl(var(--burst-hue) 100% 65% / .8);
+  transform: rotate(var(--particle-angle)) translateY(0) scale(.35);
+  animation: new-year-particle 1.9s cubic-bezier(.12,.62,.28,1) var(--ring-delay, 0ms) forwards;
 }
-
-.new-year-burst i:nth-child(3n) {
-  width: 3px;
-  height: 3px;
-  animation-duration: 2.15s;
+.new-year-burst__ring i:nth-child(3n) { width: 3px; height: 5px; }
+.new-year-burst__ring i:nth-child(4n) { animation-duration: 2.25s; }
+.new-year-burst--willow .new-year-burst__ring i {
+  width: 2px;
+  height: 10px;
+  border-radius: 2px;
+  animation-duration: 2.5s;
 }
-.new-year-burst i:nth-child(4n) {
-  animation-delay: .08s;
+.new-year-burst--chrysanthemum .new-year-burst__ring i {
+  width: 5px;
+  height: 5px;
+  box-shadow: 0 0 12px 3px hsl(var(--burst-hue) 100% 65% / .9);
 }
 
 @keyframes new-year-countdown-in {
   from { opacity: 0; transform: scale(1.18); }
   to { opacity: 1; transform: scale(1); }
 }
-
+@keyframes new-year-greeting-in {
+  0% { opacity: 0; transform: scale(.82); }
+  18% { opacity: 1; transform: scale(1.04); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes new-year-sparkle {
+  from { opacity: .55; transform: scale(.9) rotate(-12deg); }
+  to { opacity: 1; transform: scale(1.15) rotate(12deg); }
+}
 @keyframes new-year-particle {
   0% { opacity: 1; transform: rotate(var(--particle-angle)) translateY(0) scale(1); }
   70% { opacity: 1; }
-  100% { opacity: 0; transform: rotate(var(--particle-angle)) translateY(calc(0px - var(--burst-size))) scale(.15); }
+  100% { opacity: 0; transform: rotate(var(--particle-angle)) translateY(calc(0px - var(--ring-radius))) scale(.15); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .new-year-countdown { animation: none; }
+  .new-year-countdown, .new-year-greeting, .new-year-greeting i { animation: none; }
   .new-year-fireworks { display: none; }
 }
-html[data-reduce-motion="true"] .new-year-countdown { animation: none; }
+html[data-reduce-motion="true"] .new-year-countdown,
+html[data-reduce-motion="true"] .new-year-greeting,
+html[data-reduce-motion="true"] .new-year-greeting i { animation: none; }
 html[data-reduce-motion="true"] .new-year-fireworks { display: none; }
