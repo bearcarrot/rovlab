@@ -8,6 +8,7 @@
 - Loy Krathong has two selectable R2 artworks (banana-leaf and lotus), a 120-character prayer, randomized vertical launch lanes, and immediate local animation.
 - Prayer bubbles render in a separate overflow-visible layer so long messages are not clipped by the river viewport. The launch control is positioned on the lower-left to avoid the Coach AI FAB default lower-right position.
 - Decorative layers use CSS only, respect `prefers-reduced-motion`, and do not intercept clicks outside the composer controls.
+- The shared Settings page (`/settings`) exposes a seasonal-events toggle in both desktop Sidebar and mobile Drawer navigation. Its preference is stored locally on the device and updates the event layer immediately; there is intentionally no close (X) button on the event itself.
 - Preview-only activation is available on localhost and Vercel preview hosts with `?seasonalPreview=loy-krathong`.
 
 ## Not yet included — merge gate
