@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import worker from "../../workers/seasonal-events/index.js";
 
-function createEnv({ changes = 1, items = [], ambientItems = [], blockedWord = null }: { changes?: number; items?: unknown[]; ambientItems?: unknown[]; blockedWord?: string | null } = {}) {
+function createEnv({ changes = 1, items = [], ambientItems = [], blockedWord = null, recentSubmission = false }: { changes?: number; items?: unknown[]; ambientItems?: unknown[]; blockedWord?: string | null; recentSubmission?: boolean } = {}) {
   const calls: string[] = [];
   const bindings: unknown[][] = [];
   let allCalls = 0;
@@ -16,6 +16,7 @@ function createEnv({ changes = 1, items = [], ambientItems = [], blockedWord = n
         },
         async first() {
           if (/FROM blocked_words/i.test(sql)) return blockedWord ? { word: blockedWord } : null;
+          if (/FROM krathongs/i.test(sql) && /ip_hash/i.test(sql)) return recentSubmission ? { limited: 1 } : null;
           return { ok: 1 };
         },
         async all() {
@@ -137,4 +138,51 @@ test("submission rejects unapproved origins", async () => {
     body: JSON.stringify({ kind: "lotus", prayer: "ทดสอบ" }),
   }), env);
   assert.equal(response.status, 403);
+});
+
+
+test("oversized streamed request is rejected even without Content-Length", async () => {
+  const { env, calls } = createEnv();
+  const body = JSON.stringify({ kind: "lotus", prayer: "ก".repeat(1100) });
+  const response = await worker.fetch(new Request("https://example.workers.dev/v1/krathongs", {
+    method: "POST",
+    headers: {
+      Origin: "https://rovlab.app",
+      "Content-Type": "application/json",
+      "CF-Connecting-IP": "192.0.2.20",
+    },
+    body,
+  }), env);
+  assert.equal(response.status, 413);
+  assert.equal(calls.length, 0);
+});
+
+test("rate limit is checked before blocklist lookup", async () => {
+  const { env, calls } = createEnv({ recentSubmission: true });
+  const response = await worker.fetch(new Request("https://example.workers.dev/v1/krathongs", {
+    method: "POST",
+    headers: {
+      Origin: "https://rovlab.app",
+      "Content-Type": "application/json",
+      "CF-Connecting-IP": "192.0.2.21",
+    },
+    body: JSON.stringify({ kind: "lotus", prayer: "ข้อความทดสอบ" }),
+  }), env);
+  assert.equal(response.status, 429);
+  assert.equal(calls.some((sql) => /FROM blocked_words/i.test(sql)), false);
+});
+
+test("non-object JSON payload is rejected", async () => {
+  const { env, calls } = createEnv();
+  const response = await worker.fetch(new Request("https://example.workers.dev/v1/krathongs", {
+    method: "POST",
+    headers: {
+      Origin: "https://rovlab.app",
+      "Content-Type": "application/json",
+      "CF-Connecting-IP": "192.0.2.22",
+    },
+    body: JSON.stringify(["lotus", "test"]),
+  }), env);
+  assert.equal(response.status, 400);
+  assert.equal(calls.length, 0);
 });
