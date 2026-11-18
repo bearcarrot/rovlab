@@ -51,7 +51,7 @@ async function hashClientAddress(address, salt) {
 }
 
 async function listKrathongs(env, cors) {
-  const result = await env.DB.prepare(
+  const recent = await env.DB.prepare(
     `SELECT id, kind, prayer, created_at AS createdAt
      FROM krathongs
      WHERE created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-35 seconds')
@@ -59,7 +59,21 @@ async function listKrathongs(env, cors) {
      LIMIT 12`,
   ).all();
 
-  return json({ items: result.results ?? [] }, 200, cors);
+  if ((recent.results ?? []).length > 0) {
+    return json({ items: recent.results, ambient: false }, 200, cors);
+  }
+
+  // Quiet-period fallback: reuse one community prayer from the existing one-day
+  // retention window. No new rows, writes, or additional service are created.
+  const ambient = await env.DB.prepare(
+    `SELECT id, kind, prayer, created_at AS createdAt
+     FROM krathongs
+     WHERE created_at >= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-1 day')
+     ORDER BY RANDOM()
+     LIMIT 1`,
+  ).all();
+
+  return json({ items: ambient.results ?? [], ambient: true }, 200, cors);
 }
 
 async function createKrathong(request, env, cors) {
