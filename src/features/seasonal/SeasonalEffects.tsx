@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getActiveSeasonalEvents, getSeasonalEventSchedule, type SeasonalEventId } from "@/features/seasonal/events";
 import { LoyKrathongEvent } from "@/features/seasonal/LoyKrathongEvent";
 import { ChristmasEvent } from "@/features/seasonal/ChristmasEvent";
+import { NewYearEvent } from "@/features/seasonal/NewYearEvent";
 import { readSeasonalEventsEnabled } from "@/features/settings/preferences";
 
 // One page-wide scheduler. It wakes only at the next event boundary; no polling or network requests.
@@ -64,6 +65,7 @@ export function SeasonalEffects() {
     <>
       <LoyKrathongEvent active={activeEvents.has("loy-krathong")} />
       <ChristmasEvent active={activeEvents.has("christmas")} />
+      <NewYearEvent active={activeEvents.has("new-year")} preview={getSeasonalPreview() === "new-year"} />
     </>
   ) : null;
 }
