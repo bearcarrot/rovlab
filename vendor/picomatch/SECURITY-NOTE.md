@@ -10,3 +10,7 @@ Do not remove this vendor copy until an official patched release is available
 and verified.
 
 Upstream source is MIT licensed; see LICENSE.
+
+Regression coverage: `tests/security/picomatch-redos.test.ts` exercises the affected
+patterns and safe-pattern compatibility. The package is installed as a dev-only
+dependency and forced for the full dependency tree through npm overrides.
