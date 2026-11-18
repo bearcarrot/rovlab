@@ -754,7 +754,7 @@ export function DraftAssistant() {
               <h2 className="font-display text-sm font-semibold">รูปแบบดราฟต์</h2>
               <span className="text-xs text-text-faint">เลือกกติกาก่อนเริ่มจัดทีม</span>
             </div>
-            <ModeSwitch rank={rank} onChange={(toRank) => void switchMode(toRank)} />
+            <div data-tour="draft-mode"><ModeSwitch rank={rank} onChange={(toRank) => void switchMode(toRank)} /></div>
 
           <SeriesBar
             rank={rank}
@@ -775,6 +775,7 @@ export function DraftAssistant() {
           <div className="grid items-start gap-3 xl:grid-cols-2">
           {rank ? (
             <>
+            <div data-tour="rank-ban-settings">
             <RankPanel
               turn={rankTurn}
               firstPick={comp.first}
@@ -785,6 +786,7 @@ export function DraftAssistant() {
               banEnabled={!skipRankBan}
               onBanEnabledChange={(enabled) => setRankBanSkipped({ ...rankBanSkipped, [ds.gameNumber]: !enabled })}
             />
+            </div>
             </>
           ) : (
             <CompetitivePanel
