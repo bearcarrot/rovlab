@@ -1,19 +1,23 @@
 import { useEffect, useState } from "react";
 import { getActiveSeasonalEvents, SEASONAL_EVENTS, type SeasonalEventId } from "@/features/seasonal/events";
 import { LoyKrathongEvent } from "@/features/seasonal/LoyKrathongEvent";
+import { ChristmasEvent } from "@/features/seasonal/ChristmasEvent";
 import { readSeasonalEventsEnabled } from "@/features/settings/preferences";
 
 // One page-wide scheduler. It wakes only at the next event boundary; no polling or network requests.
-function isLoyKrathongPreview(): boolean {
-  if (typeof window === "undefined") return false;
+function getSeasonalPreview(): SeasonalEventId | null {
+  if (typeof window === "undefined") return null;
   const host = window.location.hostname;
   const previewHost = host === "localhost" || host === "127.0.0.1" || host.endsWith(".vercel.app");
-  return previewHost && new URLSearchParams(window.location.search).get("seasonalPreview") === "loy-krathong";
+  if (!previewHost) return null;
+  const requested = new URLSearchParams(window.location.search).get("seasonalPreview");
+  return requested === "loy-krathong" || requested === "christmas" || requested === "new-year" ? requested : null;
 }
 
 function readActiveEvents(): Set<SeasonalEventId> {
   const active = new Set(getActiveSeasonalEvents().map((event) => event.id));
-  if (isLoyKrathongPreview()) active.add("loy-krathong");
+  const preview = getSeasonalPreview();
+  if (preview) active.add(preview);
   return active;
 }
 
@@ -32,7 +36,7 @@ export function SeasonalEffects() {
   }, []);
 
   useEffect(() => {
-    if (isLoyKrathongPreview()) return;
+    if (getSeasonalPreview()) return;
     let timer: number | undefined;
 
     const scheduleNextBoundary = () => {
@@ -55,7 +59,10 @@ export function SeasonalEffects() {
     };
   }, []);
 
-  // Priority order is provided by getActiveSeasonalEvents; higher-priority events
-  // (New Year) can take visual focus while lower-priority ambience remains active.
-  return enabled ? <LoyKrathongEvent active={activeEvents.has("loy-krathong")} /> : null;
+  return enabled ? (
+    <>
+      <LoyKrathongEvent active={activeEvents.has("loy-krathong")} />
+      <ChristmasEvent active={activeEvents.has("christmas")} />
+    </>
+  ) : null;
 }
