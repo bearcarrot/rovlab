@@ -1,4 +1,5 @@
-import { lazy, type ComponentType, type ReactNode } from "react";
+import { lazy, useEffect, type ComponentType, type ReactNode } from "react";
+import { syncReducedMotionPreference } from "@/features/settings/preferences";
 import { Routes, Route } from "react-router-dom";
 import { AppShell } from "@/layouts/AppShell";
 import { PageNav, type Crumb } from "@/components/layout/PageNav";
@@ -71,6 +72,10 @@ function WithNav({ crumbs, fallback = "/", children }: { crumbs: Crumb[]; fallba
 }
 
 export default function App() {
+  useEffect(() => {
+    syncReducedMotionPreference();
+  }, []);
+
   return (
     <>
     <RouteMeta />
