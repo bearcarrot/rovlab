@@ -53,6 +53,7 @@ const DataSources = lazyNamed(() => import("@/pages/Legal"), "DataSources");
 const CommunityGuidelines = lazyNamed(() => import("@/pages/Legal"), "CommunityGuidelines");
 const Contact = lazyNamed(() => import("@/pages/Contact"), "Contact");
 const DiscordLink = lazyNamed(() => import("@/pages/DiscordLink"), "DiscordLink");
+const Settings = lazyNamed(() => import("@/pages/Settings"), "Settings");
 
 const HOME: Crumb = { label: "หน้าแรก", to: "/" };
 const BUILD: Crumb = { label: "Item Build", to: "/build" };
@@ -114,6 +115,7 @@ export default function App() {
           element={<WithNav crumbs={[HOME, GAME_DATA, { label: "รายละเอียด" }]} fallback="/game-data"><GameDataDetail /></WithNav>}
         />
         <Route path="stats" element={<Stats />} />
+        <Route path="settings" element={<WithNav crumbs={[HOME, { label: "ตั้งค่า" }]}><Settings /></WithNav>} />
         <Route path="learn" element={<Learn />} />
         <Route
           path="learn/create"
