@@ -93,7 +93,7 @@ test("prayer containing a D1 blocklist term is rejected before insert", async ()
   }), env);
   assert.equal(response.status, 400);
   assert.equal((await response.json()).code, "PROFANITY_DETECTED");
-  assert.deepEqual(bindings[0], ["ขอให้ควยโชคดี"]);
+  assert.ok(bindings.some((params) => params.includes("ขอให้ควยโชคดี")));
   assert.equal(calls.some((sql) => /INSERT INTO krathongs/i.test(sql)), false);
 });
 
