@@ -11,7 +11,7 @@ export interface SeasonalEventDefinition {
   priority: number;
 }
 
-// 2026 Loy Krathong: 24 Nov 2026, full-day event in Thailand.
+// Explicit UTC timestamps represent full local calendar dates in Thailand.
 export const SEASONAL_EVENTS: readonly SeasonalEventDefinition[] = [
   {
     id: "loy-krathong",
@@ -23,8 +23,8 @@ export const SEASONAL_EVENTS: readonly SeasonalEventDefinition[] = [
   {
     id: "christmas",
     mode: "ambient",
-    startAt: Date.parse("2026-12-23T17:00:00.000Z"),
-    endAt: Date.parse("2026-12-31T17:05:00.000Z"),
+    startAt: Date.parse("2026-12-24T17:00:00.000Z"),
+    endAt: Date.parse("2026-12-25T17:00:00.000Z"),
     priority: 20,
   },
   {
