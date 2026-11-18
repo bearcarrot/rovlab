@@ -50,6 +50,8 @@ export function ChristmasEvent({ active }: { active: boolean }) {
     };
   }, [active]);
 
+  if (!active) return null;
+
   return (
     <div className="xmas-event" aria-hidden="true">
       <div className="xmas-snow" />
