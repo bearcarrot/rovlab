@@ -115,7 +115,7 @@ export default function App() {
           element={<WithNav crumbs={[HOME, GAME_DATA, { label: "รายละเอียด" }]} fallback="/game-data"><GameDataDetail /></WithNav>}
         />
         <Route path="stats" element={<Stats />} />
-        <Route path="settings" element={<WithNav crumbs={[HOME, { label: "ตั้งค่า" }]}><Settings /></WithNav>} />
+        <Route path="settings" element={<Settings />} />
         <Route path="learn" element={<Learn />} />
         <Route
           path="learn/create"
@@ -123,7 +123,7 @@ export default function App() {
         />
         <Route
           path="learn/edit/:id"
-          element={<RequireAuth><WithNav crumbs={[HOME, { label: "คู่มือ", to: "/learn" }, { label: "แก้ไขคู่มือ" }]} fallback="/learn/my"><GuideEditor /></WithNav></RequireAuth>}
+          element={<RequireAuth><WithNav crumbs={[HOME, { label: "คู่มือ", to: "/learn" }, { label: "แก้ไขคู่มือ" }]} fallback="/learn"><GuideEditor /></WithNav></RequireAuth>}
         />
         <Route
           path="learn/my"
