@@ -14,6 +14,7 @@ import {
   Library,
   ScrollText,
   ShieldCheck,
+  Settings as SettingsIcon,
   type LucideIcon,
 } from "lucide-react";
 import { HeroHelmetIcon } from "@/components/HeroHelmetIcon";
@@ -66,6 +67,7 @@ const NAV_GROUPS: NavGroup[] = [
 ];
 
 const ADMIN_ITEM: NavItem = { to: "/admin", label: "แอดมิน", icon: ShieldCheck };
+const SETTINGS_ITEM: NavItem = { to: "/settings", label: "ตั้งค่า", icon: SettingsIcon };
 
 export function Sidebar() {
   const { isAdmin } = useIsAdmin();
@@ -73,8 +75,8 @@ export function Sidebar() {
   const patchUnread = usePatchUnread();
 
   const groups = isAdmin
-    ? [...NAV_GROUPS, { label: "จัดการระบบ", items: [ADMIN_ITEM] }]
-    : NAV_GROUPS;
+    ? [...NAV_GROUPS, { label: "จัดการระบบ", items: [ADMIN_ITEM] }, { label: "ระบบ", items: [SETTINGS_ITEM] }]
+    : [...NAV_GROUPS, { label: "ระบบ", items: [SETTINGS_ITEM] }];
 
   return (
     <aside className="sticky top-0 hidden h-dvh w-[17rem] shrink-0 border-r border-border/80 bg-bg-surface/95 shadow-[8px_0_28px_rgba(0,0,0,0.08)] backdrop-blur-xl lg:flex lg:flex-col">

@@ -1,4 +1,5 @@
-import { lazy, type ComponentType, type ReactNode } from "react";
+import { lazy, useEffect, type ComponentType, type ReactNode } from "react";
+import { syncReducedMotionPreference } from "@/features/settings/preferences";
 import { Routes, Route } from "react-router-dom";
 import { AppShell } from "@/layouts/AppShell";
 import { PageNav, type Crumb } from "@/components/layout/PageNav";
@@ -53,6 +54,7 @@ const DataSources = lazyNamed(() => import("@/pages/Legal"), "DataSources");
 const CommunityGuidelines = lazyNamed(() => import("@/pages/Legal"), "CommunityGuidelines");
 const Contact = lazyNamed(() => import("@/pages/Contact"), "Contact");
 const DiscordLink = lazyNamed(() => import("@/pages/DiscordLink"), "DiscordLink");
+const Settings = lazyNamed(() => import("@/pages/Settings"), "Settings");
 
 const HOME: Crumb = { label: "หน้าแรก", to: "/" };
 const BUILD: Crumb = { label: "Item Build", to: "/build" };
@@ -70,6 +72,10 @@ function WithNav({ crumbs, fallback = "/", children }: { crumbs: Crumb[]; fallba
 }
 
 export default function App() {
+  useEffect(() => {
+    syncReducedMotionPreference();
+  }, []);
+
   return (
     <>
     <RouteMeta />
@@ -114,6 +120,7 @@ export default function App() {
           element={<WithNav crumbs={[HOME, GAME_DATA, { label: "รายละเอียด" }]} fallback="/game-data"><GameDataDetail /></WithNav>}
         />
         <Route path="stats" element={<Stats />} />
+        <Route path="settings" element={<Settings />} />
         <Route path="learn" element={<Learn />} />
         <Route
           path="learn/create"
@@ -121,7 +128,7 @@ export default function App() {
         />
         <Route
           path="learn/edit/:id"
-          element={<RequireAuth><WithNav crumbs={[HOME, { label: "คู่มือ", to: "/learn" }, { label: "แก้ไขคู่มือ" }]} fallback="/learn/my"><GuideEditor /></WithNav></RequireAuth>}
+          element={<RequireAuth><WithNav crumbs={[HOME, { label: "คู่มือ", to: "/learn" }, { label: "แก้ไขคู่มือ" }]} fallback="/learn"><GuideEditor /></WithNav></RequireAuth>}
         />
         <Route
           path="learn/my"
