@@ -108,8 +108,8 @@
   border-radius: 50%;
   background: hsl(var(--burst-hue) 100% 72%);
   box-shadow: 0 0 8px 2px hsl(var(--burst-hue) 100% 65% / .8);
-  transform: rotate(var(--particle-angle)) translateY(0) scale(.35);
-  animation: new-year-particle 1.9s cubic-bezier(.12,.62,.28,1) var(--ring-delay, 0ms) forwards;
+  transform: translate(0, 0) scale(.25);
+  animation: new-year-particle 1.9s cubic-bezier(.12,.62,.28,1) var(--particle-delay, 0ms) forwards;
 }
 .new-year-burst__ring i:nth-child(3n) { width: 3px; height: 5px; }
 .new-year-burst__ring i:nth-child(4n) { animation-duration: 2.25s; }
@@ -119,10 +119,25 @@
   border-radius: 2px;
   animation-duration: 2.5s;
 }
-.new-year-burst--chrysanthemum .new-year-burst__ring i {
+.new-year-burst--flower .new-year-burst__ring i {
   width: 5px;
   height: 5px;
   box-shadow: 0 0 12px 3px hsl(var(--burst-hue) 100% 65% / .9);
+}
+.new-year-burst--heart .new-year-burst__ring i,
+.new-year-burst--star .new-year-burst__ring i {
+  width: 5px;
+  height: 5px;
+}
+.new-year-burst--smiley .new-year-burst__ring i {
+  width: 5px;
+  height: 5px;
+  box-shadow: 0 0 10px 3px hsl(var(--burst-hue) 100% 65% / .9);
+}
+.new-year-burst--spiral .new-year-burst__ring i {
+  width: 3px;
+  height: 8px;
+  border-radius: 2px;
 }
 
 @keyframes new-year-countdown-in {
@@ -139,9 +154,9 @@
   to { opacity: 1; transform: scale(1.15) rotate(12deg); }
 }
 @keyframes new-year-particle {
-  0% { opacity: 1; transform: rotate(var(--particle-angle)) translateY(0) scale(1); }
+  0% { opacity: 1; transform: translate(0, 0) scale(.25); }
   70% { opacity: 1; }
-  100% { opacity: 0; transform: rotate(var(--particle-angle)) translateY(calc(0px - var(--ring-radius))) scale(.15); }
+  100% { opacity: 0; transform: translate(var(--particle-x), var(--particle-y)) scale(.15); }
 }
 
 @media (prefers-reduced-motion: reduce) {
