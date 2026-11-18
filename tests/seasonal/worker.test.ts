@@ -4,12 +4,14 @@ import worker from "../../workers/seasonal-events/index.js";
 
 function createEnv({ changes = 1, items = [], ambientItems = [], blockedWord = null }: { changes?: number; items?: unknown[]; ambientItems?: unknown[]; blockedWord?: string | null } = {}) {
   const calls: string[] = [];
+  const bindings: unknown[][] = [];
   let allCalls = 0;
   const DB = {
     prepare(sql: string) {
       calls.push(sql);
       return {
-        bind() {
+        bind(...params: unknown[]) {
+          bindings.push(params);
           return this;
         },
         async first() {
@@ -26,7 +28,7 @@ function createEnv({ changes = 1, items = [], ambientItems = [], blockedWord = n
       };
     },
   };
-  return { env: { DB, RATE_LIMIT_SALT: "test-only-secret" }, calls };
+  return { env: { DB, RATE_LIMIT_SALT: "test-only-secret" }, calls, bindings };
 }
 
 test("health endpoint confirms the isolated D1 binding", async () => {
@@ -78,7 +80,7 @@ test("valid prayer submission is accepted", async () => {
 });
 
 test("prayer containing a D1 blocklist term is rejected before insert", async () => {
-  const { env, calls } = createEnv({ blockedWord: "ควย" });
+  const { env, calls, bindings } = createEnv({ blockedWord: "ควย" });
   const response = await worker.fetch(new Request("https://example.workers.dev/v1/krathongs", {
     method: "POST",
     headers: {
@@ -90,6 +92,7 @@ test("prayer containing a D1 blocklist term is rejected before insert", async ()
   }), env);
   assert.equal(response.status, 400);
   assert.equal((await response.json()).code, "PROFANITY_DETECTED");
+  assert.deepEqual(bindings[0], ["ขอให้ควยโชคดี"]);
   assert.equal(calls.some((sql) => /INSERT INTO krathongs/i.test(sql)), false);
 });
 
