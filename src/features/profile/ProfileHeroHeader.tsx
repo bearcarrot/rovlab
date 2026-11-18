@@ -34,8 +34,8 @@ export function ProfileHeroHeader({
   avatarAction,
 }: ProfileHeroHeaderProps) {
   return (
-    <section className="overflow-hidden rounded-3xl border border-border bg-bg-surface shadow-[0_12px_32px_rgba(0,0,0,0.14)]">
-      <div className="relative h-28 overflow-hidden bg-[radial-gradient(ellipse_at_85%_15%,rgba(232,163,61,0.24),transparent_48%),linear-gradient(120deg,#17191f,#22252d_55%,#17191f)] sm:h-36">
+    <section className="relative rounded-3xl border border-border bg-bg-surface shadow-[0_12px_32px_rgba(0,0,0,0.14)]">
+      <div className="relative h-28 overflow-hidden rounded-t-3xl bg-[radial-gradient(ellipse_at_85%_15%,rgba(232,163,61,0.24),transparent_48%),linear-gradient(120deg,#17191f,#22252d_55%,#17191f)] sm:h-36">
         {/* Keep the decorative rings identical with or without a rank. The badge is only an overlay. */}
         <div className="pointer-events-none absolute -right-8 top-1/2 h-48 w-48 -translate-y-1/2 rounded-full border border-accent/15" />
         <div className="absolute -right-2 top-1/2 flex h-36 w-36 -translate-y-1/2 items-center justify-center rounded-full border border-accent/10">
@@ -53,7 +53,7 @@ export function ProfileHeroHeader({
       </div>
 
       <div className="px-4 pb-5 sm:px-6 sm:pb-6">
-        <div className="flex items-start justify-between gap-3">
+        <div className="relative z-50 flex items-start justify-between gap-3">
           <div className="relative z-10 -mt-11 shrink-0 rounded-full bg-bg-surface p-1.5 sm:-mt-14">
             {avatarAction ? (
               <button
