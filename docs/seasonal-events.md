@@ -5,7 +5,7 @@
 - A single global mount in `AppShell`; the layer is omitted on `/admin`.
 - Event windows use explicit UTC timestamps that represent Thailand (Asia/Bangkok) local boundaries.
 - Event definitions carry a priority. New Year outranks Christmas while Christmas ambient effects may continue underneath.
-- Loy Krathong has a client-side composer with four selectable styles, a 120-character prayer, and immediate local animation.
+- Loy Krathong has two selectable R2 artworks (banana-leaf and lotus), a 120-character prayer, and immediate local animation.
 - Decorative layers use CSS only, respect `prefers-reduced-motion`, and do not intercept clicks outside the composer controls.
 - Preview-only activation is available on localhost and Vercel preview hosts with `?seasonalPreview=loy-krathong`.
 
@@ -15,9 +15,14 @@ The current Loy Krathong interaction is local to the current browser tab. It doe
 
 No Event Worker or D1 database has been created or deployed in this change. The existing Main Proxy, Supabase, DNS, and production routing are intentionally untouched.
 
-## R2 asset convention
+## R2 assets
 
-Future event assets belong in the existing `rovlab-assets` bucket under `event/{eventname}/`, for example `event/loy-krathong/krathong-lotus.png`. This change uses CSS/emoji placeholders and does not upload or overwrite any R2 objects.
+Assets are in the existing `rovlab-assets` bucket and served from `https://assets.rovlab.app`:
+
+- `event/Loy_krathong/Krathong_banana_leaf.webp`
+- `event/Loy_krathong/Krathong_Lotus.webp`
+
+The filenames and directory casing are intentionally used exactly as uploaded. No R2 objects were modified by the application change.
 
 ## Manual preview
 
@@ -27,4 +32,4 @@ Open a Vercel Preview URL with:
 ?seasonalPreview=loy-krathong
 ```
 
-Check mobile and desktop layouts, safe-area spacing, bottom navigation clearance, composer controls, and the immediate left-to-right launch animation.
+Check mobile and desktop layouts, safe-area spacing, bottom navigation clearance, composer controls, both R2 images, and the immediate left-to-right launch animation.
