@@ -7,7 +7,7 @@ type SantaFlight = {
   tilt: number;
 };
 
-const SANTA_IMAGE = "https://assets.rovlab.app/event/Christmas/Santa.webp";
+const SANTA_IMAGE = "https://assets.rovlab.app/event/Christmas/Santa.gif";
 
 export function ChristmasEvent({ active }: { active: boolean }) {
   const [flight, setFlight] = useState<SantaFlight | null>(null);
