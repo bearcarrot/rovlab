@@ -90,6 +90,12 @@ async function createKrathong(request, env, cors) {
   if (prayerLength < 1 || prayerLength > 120) {
     return json({ error: "Prayer must be between 1 and 120 characters" }, 400, cors);
   }
+  if (/(https?:\\/\\/|www\\.)/i.test(prayer)) {
+    return json({ error: "Links are not allowed in prayers" }, 400, cors);
+  }
+  if (/[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F]/u.test(prayer)) {
+    return json({ error: "Unsupported characters in prayer" }, 400, cors);
+  }
 
   const address = request.headers.get("CF-Connecting-IP");
   if (!address) return json({ error: "Unable to verify request" }, 400, cors);
