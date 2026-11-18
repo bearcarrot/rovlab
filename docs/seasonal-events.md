@@ -11,11 +11,26 @@
 - The shared Settings page (`/settings`) exposes a seasonal-events toggle in both desktop Sidebar and mobile Drawer navigation. Its preference is stored locally on the device and updates the event layer immediately; there is intentionally no close (X) button on the event itself.
 - Preview-only activation is available on localhost and Vercel preview hosts with `?seasonalPreview=loy-krathong`.
 
-## Not yet included — merge gate
+## Shared community API
 
-The current Loy Krathong interaction is local to the current browser tab. It does **not** yet persist prayers or display other visitors' krathongs. The randomized community queue, D1 storage, moderation/rate limiting, and separate Event Worker API must be implemented and tested before enabling the public shared experience.
+The shared Loy Krathong API now runs on a dedicated Cloudflare Worker and D1 database:
 
-No Event Worker or D1 database has been created or deployed in this change. The existing Main Proxy, Supabase, DNS, and production routing are intentionally untouched.
+- Worker: `rovlab-seasonal-events`
+- D1: `rovlab-seasonal-events` (APAC primary, read replication disabled)
+- Endpoint: `https://rovlab-seasonal-events.rovlab.workers.dev`
+- Source and migration: `workers/seasonal-events/`
+- The frontend polls the shared feed every 10 seconds only while the event layer is mounted.
+- New prayers are persisted and become visible to other visitors; the sender's krathong still launches immediately after the API accepts it.
+- The API accepts only the two supported krathong types and up to 120 Unicode characters.
+- Each client address is HMAC-SHA256 hashed with a Worker secret; raw IP addresses are never stored. A client can submit once every eight seconds.
+- Old records are deleted by a D1 trigger when a new krathong is inserted; the feed only returns the last 35 seconds.
+- CORS permits the production RoV LAB origin, RoV LAB Vercel previews, and localhost for development.
+
+The Worker is isolated from the existing Discord Bot and Main Proxy. It has no custom route on `rovlab.app`; the frontend calls its dedicated `workers.dev` hostname. Supabase, DNS, and existing production routing are untouched.
+
+## Remaining merge gate
+
+The backend and frontend integration are in place, but the public shared experience must remain behind review until the latest Preview is tested across at least two separate browser sessions. Confirm that submissions appear across sessions, rate limiting works, and the existing event animation and Settings toggle still behave correctly.
 
 ## R2 assets
 
