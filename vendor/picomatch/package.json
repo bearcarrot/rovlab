@@ -1,0 +1,11 @@
+{
+  "name": "picomatch",
+  "version": "4.0.8",
+  "description": "RoV LAB vendored picomatch 4.0.7 with upstream ReDoS mitigation from micromatch/picomatch commit 0150ed1",
+  "license": "MIT",
+  "main": "index.js",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=12"
+  }
+}
