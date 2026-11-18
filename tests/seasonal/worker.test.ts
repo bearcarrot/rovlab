@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import worker from "../../workers/seasonal-events/index.js";
 
-function createEnv({ changes = 1, items = [], ambientItems = [], blockedWord = null } = {}) {
+function createEnv({ changes = 1, items = [], ambientItems = [], blockedWord = null }: { changes?: number; items?: unknown[]; ambientItems?: unknown[]; blockedWord?: string | null } = {}) {
   const calls: string[] = [];
   let allCalls = 0;
   const DB = {
