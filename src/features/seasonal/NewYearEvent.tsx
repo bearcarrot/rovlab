@@ -85,10 +85,12 @@ export function NewYearEvent({ active, preview = false }: { active: boolean; pre
   const [showGreeting, setShowGreeting] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const audioRef = useRef<AudioState | null>(null);
+  const soundEnabledRef = useRef(false);
   const burstId = useRef(0);
 
   const toggleSound = () => {
-    if (soundEnabled) {
+    if (soundEnabledRef.current) {
+      soundEnabledRef.current = false;
       setSoundEnabled(false);
       return;
     }
@@ -96,9 +98,13 @@ export function NewYearEvent({ active, preview = false }: { active: boolean; pre
     const audio = audioRef.current;
     if (!audio) return;
     void audio.context.resume().then(() => {
+      soundEnabledRef.current = true;
       setSoundEnabled(true);
       playFireworkSound(audio);
-    }).catch(() => setSoundEnabled(false));
+    }).catch(() => {
+      soundEnabledRef.current = false;
+      setSoundEnabled(false);
+    });
   };
 
   useEffect(() => {
@@ -159,7 +165,7 @@ export function NewYearEvent({ active, preview = false }: { active: boolean; pre
           shape: (["peony", "willow", "chrysanthemum"] as const)[Math.floor(Math.random() * 3)],
         };
         setBursts((current) => [...current.slice(-5), burst]);
-        if (soundEnabled) playFireworkSound(audioRef.current);
+        if (soundEnabledRef.current) playFireworkSound(audioRef.current);
         const cleanup = window.setTimeout(() => {
           if (mounted) setBursts((current) => current.filter((item) => item.id !== id));
         }, 2_600);
@@ -178,7 +184,7 @@ export function NewYearEvent({ active, preview = false }: { active: boolean; pre
       window.clearTimeout(greetingTimer);
       burstCleanupTimers.forEach(window.clearTimeout);
     };
-  }, [active, preview, soundEnabled]);
+  }, [active, preview]);
 
   useEffect(() => () => {
     audioRef.current?.context.close();
