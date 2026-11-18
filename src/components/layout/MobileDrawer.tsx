@@ -15,6 +15,7 @@ import {
   Heart,
   Home,
   ShieldCheck,
+  Settings as SettingsIcon,
   type LucideIcon,
 } from "lucide-react";
 import { HeroHelmetIcon } from "@/components/HeroHelmetIcon";
@@ -67,6 +68,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
 ];
 
 const ADMIN_ITEM: NavItem = { to: "/admin", label: "แอดมิน", icon: ShieldCheck };
+const SETTINGS_ITEM: NavItem = { to: "/settings", label: "ตั้งค่า", icon: SettingsIcon };
 
 export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { isAdmin } = useIsAdmin();
@@ -174,6 +176,22 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
               </NavLink>
             </section>
           )}
+          <section>
+            <h2 className="px-3 pb-2 text-[10px] font-semibold tracking-[0.14em] text-text-faint">ระบบ</h2>
+            <NavLink
+              to={SETTINGS_ITEM.to}
+              onClick={onClose}
+              className={({ isActive }) =>
+                cn(
+                  "flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-text-muted transition-colors hover:bg-bg-raised hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                  isActive && "bg-accent/10 font-medium text-accent"
+                )
+              }
+            >
+              <SETTINGS_ITEM.icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.9} />
+              {SETTINGS_ITEM.label}
+            </NavLink>
+          </section>
         </nav>
         {/* ติดตั้งเป็นแอป: แยกจากเมนูนำทางด้วยเส้นคั่น; ซ่อนเองเมื่อติดตั้งแล้ว (standalone) */}
         <InstallAppButton onClose={onClose} />
