@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import "./new-year.css";
 
+type FireworkShape = "circle" | "heart" | "star" | "smiley" | "spiral" | "flower" | "willow";
 type Burst = {
   id: number;
   x: number;
@@ -9,7 +10,7 @@ type Burst = {
   size: number;
   rings: number;
   particles: number;
-  shape: "peony" | "willow" | "chrysanthemum";
+  shape: FireworkShape;
 };
 
 const COUNTDOWN_SECONDS = 10;
@@ -29,6 +30,72 @@ function countdownTarget(now: number): number {
 function prefersReducedMotion(): boolean {
   return document.documentElement.dataset.reduceMotion === "true"
     || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function particlePositions(shape: FireworkShape, count: number, radius: number) {
+  if (shape === "heart") {
+    return Array.from({ length: count }, (_, index) => {
+      const t = (index / count) * Math.PI * 2;
+      const x = 16 * Math.pow(Math.sin(t), 3);
+      const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+      return { x: (x / 17) * radius, y: (-y / 17) * radius };
+    });
+  }
+
+  if (shape === "star") {
+    const vertices = Array.from({ length: 10 }, (_, index) => {
+      const angle = -Math.PI / 2 + (index / 10) * Math.PI * 2;
+      const r = radius * (index % 2 === 0 ? 1 : 0.43);
+      return { x: Math.cos(angle) * r, y: Math.sin(angle) * r };
+    });
+    return Array.from({ length: count }, (_, index) => {
+      const progress = (index / count) * 10;
+      const edge = Math.floor(progress);
+      const mix = progress - edge;
+      const from = vertices[edge % 10];
+      const to = vertices[(edge + 1) % 10];
+      return { x: from.x + (to.x - from.x) * mix, y: from.y + (to.y - from.y) * mix };
+    });
+  }
+
+  if (shape === "smiley") {
+    const points = Array.from({ length: 15 }, (_, index) => {
+      const angle = (index / 15) * Math.PI * 2;
+      return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius };
+    });
+    points.push(
+      { x: -radius * 0.34, y: -radius * 0.22 },
+      { x: radius * 0.34, y: -radius * 0.22 },
+    );
+    for (let index = 0; index < 7; index += 1) {
+      const angle = Math.PI * (0.12 + (index / 6) * 0.76);
+      points.push({ x: Math.cos(angle) * radius * 0.48, y: radius * 0.28 + Math.sin(angle) * radius * 0.34 });
+    }
+    return points;
+  }
+
+  if (shape === "spiral") {
+    return Array.from({ length: count }, (_, index) => {
+      const progress = index / Math.max(1, count - 1);
+      const angle = progress * Math.PI * 5;
+      const distance = radius * (0.12 + progress * 0.88);
+      return { x: Math.cos(angle) * distance, y: Math.sin(angle) * distance };
+    });
+  }
+
+  if (shape === "flower") {
+    return Array.from({ length: count }, (_, index) => {
+      const angle = (index / count) * Math.PI * 2;
+      const distance = radius * (0.58 + 0.42 * Math.pow(Math.cos(angle * 5), 2));
+      return { x: Math.cos(angle) * distance, y: Math.sin(angle) * distance };
+    });
+  }
+
+  return Array.from({ length: count }, (_, index) => {
+    const angle = (index / count) * Math.PI * 2;
+    const distance = shape === "willow" ? radius * (0.78 + (index % 3) * 0.07) : radius;
+    return { x: Math.cos(angle) * distance, y: Math.sin(angle) * distance };
+  });
 }
 
 type AudioState = {
@@ -76,6 +143,15 @@ function playFireworkSound(audio: AudioState | null) {
   boom.connect(boomGain).connect(context.destination);
   boom.start(now);
   boom.stop(now + 0.5);
+}
+
+function chooseFireworkShape(): FireworkShape {
+  const roll = Math.random() * 100;
+  if (roll < 50) return "circle";
+  if (roll < 70) return Math.random() < 0.5 ? "heart" : "star";
+  if (roll < 85) return Math.random() < 0.5 ? "spiral" : "flower";
+  if (roll < 95) return "smiley";
+  return "willow";
 }
 
 export function NewYearEvent({ active, preview = false }: { active: boolean; preview?: boolean }) {
@@ -162,7 +238,7 @@ export function NewYearEvent({ active, preview = false }: { active: boolean; pre
           size: 42 + Math.floor(Math.random() * 82),
           rings: 2 + Math.floor(Math.random() * 2),
           particles: [16, 20, 24, 28][Math.floor(Math.random() * 4)],
-          shape: (["peony", "willow", "chrysanthemum"] as const)[Math.floor(Math.random() * 3)],
+          shape: chooseFireworkShape(),
         };
         setBursts((current) => [...current.slice(-3), burst]);
         if (soundEnabledRef.current) playFireworkSound(audioRef.current);
@@ -229,24 +305,27 @@ export function NewYearEvent({ active, preview = false }: { active: boolean; pre
                 "--burst-size": `${burst.size}px`,
               } as CSSProperties}
             >
-              {Array.from({ length: burst.rings }, (_, ring) => (
-                <div
-                  className="new-year-burst__ring"
-                  key={ring}
-                  style={{
-                    "--ring-radius": `${burst.size * (0.55 + ring * 0.48)}px`,
-                    "--ring-delay": `${ring * 100}ms`,
-                    "--ring-scale": 1 + ring * 0.22,
-                  } as CSSProperties}
-                >
-                  {Array.from({ length: burst.particles }, (_, index) => (
-                    <i
-                      key={index}
-                      style={{ "--particle-angle": `${(index / burst.particles) * 360}deg` } as CSSProperties}
-                    />
-                  ))}
-                </div>
-              ))}
+              {Array.from({ length: burst.rings }, (_, ring) => {
+                const points = particlePositions(
+                  burst.shape,
+                  burst.shape === "smiley" ? 24 : burst.particles,
+                  burst.size * (0.55 + ring * 0.48),
+                );
+                return (
+                  <div className="new-year-burst__ring" key={ring}>
+                    {points.map((point, index) => (
+                      <i
+                        key={index}
+                        style={{
+                          "--particle-x": `${point.x}px`,
+                          "--particle-y": `${point.y}px`,
+                          "--particle-delay": `${ring * 90 + (index % 4) * 12}ms`,
+                        } as CSSProperties}
+                      />
+                    ))}
+                  </div>
+                );
+              })}
             </div>
           ))}
         </div>
