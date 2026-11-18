@@ -1,19 +1,28 @@
 import { useState } from "react";
 import "./loy-krathong.css";
 
-type KrathongKind = "banana" | "lotus" | "flower" | "bread";
+type KrathongKind = "banana-leaf" | "lotus";
 type FloatingKrathong = { id: string; kind: KrathongKind; prayer: string };
 
-const KRATHONG_OPTIONS: { id: KrathongKind; label: string; symbol: string; detail: string }[] = [
-  { id: "banana", label: "ใบตอง", symbol: "🍃", detail: "กระทงใบตอง" },
-  { id: "lotus", label: "ดอกบัว", symbol: "🪷", detail: "กระทงดอกบัว" },
-  { id: "flower", label: "ดอกไม้", symbol: "🌼", detail: "กระทงดอกไม้" },
-  { id: "bread", label: "ขนมปัง", symbol: "🍞", detail: "กระทงขนมปัง" },
+const ASSET_BASE = "https://assets.rovlab.app/event/Loy_krathong";
+const KRATHONG_OPTIONS: { id: KrathongKind; label: string; image: string; detail: string }[] = [
+  {
+    id: "banana-leaf",
+    label: "ใบตอง",
+    image: `${ASSET_BASE}/Krathong_banana_leaf.webp`,
+    detail: "กระทงใบตอง",
+  },
+  {
+    id: "lotus",
+    label: "ดอกบัว",
+    image: `${ASSET_BASE}/Krathong_Lotus.webp`,
+    detail: "กระทงดอกบัว",
+  },
 ];
 
 export function LoyKrathongEvent({ active }: { active: boolean }) {
   const [composerOpen, setComposerOpen] = useState(false);
-  const [kind, setKind] = useState<KrathongKind>("banana");
+  const [kind, setKind] = useState<KrathongKind>("banana-leaf");
   const [prayer, setPrayer] = useState("");
   const [floating, setFloating] = useState<FloatingKrathong[]>([]);
   if (!active) return null;
@@ -42,7 +51,10 @@ export function LoyKrathongEvent({ active }: { active: boolean }) {
           return (
             <div className="lk-floating" key={entry.id} onAnimationEnd={(event) => { if (event.target === event.currentTarget) setFloating((current) => current.filter((item) => item.id !== entry.id)); }}>
               <span className="lk-prayer">{entry.prayer}</span>
-              <span className={`lk-boat lk-boat-${entry.kind}`} aria-label={option.detail}>{option.symbol}<i>🕯️</i></span>
+              <span className={`lk-boat lk-boat-${entry.kind}`} aria-label={option.detail}>
+                <img src={option.image} alt="" />
+                <i>🕯️</i>
+              </span>
             </div>
           );
         })}
@@ -77,7 +89,7 @@ export function LoyKrathongEvent({ active }: { active: boolean }) {
                 onClick={() => setKind(option.id)}
                 aria-pressed={kind === option.id}
               >
-                <span>{option.symbol}</span>
+                <img src={option.image} alt="" />
                 <small>{option.label}</small>
               </button>
             ))}
