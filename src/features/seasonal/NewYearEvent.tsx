@@ -123,7 +123,7 @@ export function NewYearEvent({ active, preview = false }: { active: boolean; pre
               } as CSSProperties}
             >
               {Array.from({ length: 16 }, (_, index) => (
-                <i key={index} style={{ "--particle-angle": `${index * 22.5}deg` } as React.CSSProperties} />
+                <i key={index} style={{ "--particle-angle": `${index * 22.5}deg` } as CSSProperties} />
               ))}
             </div>
           ))}
