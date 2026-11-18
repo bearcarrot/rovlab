@@ -29,7 +29,13 @@
 - Each flight receives a randomized tilt. Snowfall is CSS-only and decorative.
 - Santa and snowfall respect `prefers-reduced-motion`.
 
-## New Year experience\n\n- The preview starts a 10-second countdown when the preview component mounts; the live event aligns the countdown to midnight in Thailand.\n- Fireworks are rendered with lightweight CSS particles (no canvas loop, image downloads, external service, or additional dependency). Burst positions, colors, sizes, and launch intervals are randomized.\n- Each visitor gets a randomized 3–5 minute fireworks window after midnight. Reduced-motion preferences disable the fireworks.\n\n## Shared community API
+## New Year experience
+
+- The preview starts a 10-second countdown when the preview component mounts; the live event aligns the countdown to midnight in Thailand.
+- Fireworks are rendered with lightweight CSS particles (no canvas loop, image downloads, external service, or additional dependency). Burst positions, colors, sizes, and launch intervals are randomized.
+- Each visitor gets a randomized 3–5 minute fireworks window after midnight. Reduced-motion preferences disable the fireworks.
+
+## Shared community API
 
 - Dedicated Worker: `rovlab-seasonal-events`
 - D1: `rovlab-seasonal-events` (APAC primary, read replication disabled)
