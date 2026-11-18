@@ -2,8 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import worker from "../../workers/seasonal-events/index.js";
 
-function createEnv({ changes = 1, items = [] } = {}) {
+function createEnv({ changes = 1, items = [], ambientItems = [] } = {}) {
   const calls: string[] = [];
+  let allCalls = 0;
   const DB = {
     prepare(sql: string) {
       calls.push(sql);
@@ -15,7 +16,8 @@ function createEnv({ changes = 1, items = [] } = {}) {
           return { ok: 1 };
         },
         async all() {
-          return { results: items };
+          const results = allCalls++ === 0 ? items : ambientItems;
+          return { results };
         },
         async run() {
           return { meta: { changes } };
@@ -46,16 +48,7 @@ test("community feed returns recent items with the allowed RoV LAB CORS origin",
 
 test("quiet-period feed falls back to a random prayer from retained community data", async () => {
   const items = [{ id: "older", kind: "lotus", prayer: "ขอให้โชคดี", createdAt: "2026-11-18T00:00:00.000Z" }];
-  const { env, calls } = createEnv({ items: [] });
-  let queryCount = 0;
-  env.DB.prepare = (sql: string) => {
-    calls.push(sql);
-    queryCount += 1;
-    return {
-      bind() { return this; },
-      async all() { return { results: queryCount === 1 ? [] : items }; },
-    };
-  };
+  const { env, calls } = createEnv({ items: [], ambientItems: items });
   const response = await worker.fetch(new Request("https://example.workers.dev/v1/krathongs", {
     headers: { Origin: "https://rovlab.app" },
   }), env);
