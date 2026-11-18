@@ -84,19 +84,17 @@ export function Settings() {
   const toast = useToast();
   const [seasonalEventsEnabled, setSeasonalEventsEnabledState] = useState(readSeasonalEventsEnabled);
   const [reducedMotionEnabled, setReducedMotionEnabledState] = useState(readReducedMotionEnabled);
-  const [theme] = useState<ThemePreference>(readThemePreference);
+  const theme: ThemePreference = readThemePreference();
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
 
   const handleSeasonalEventsChange = (enabled: boolean) => {
     setSeasonalEventsEnabledState(enabled);
     setSeasonalEventsEnabled(enabled);
-    toast.success(enabled ? "เปิดกิจกรรมตามฤดูกาลแล้ว" : "ปิดกิจกรรมตามฤดูกาลแล้ว");
   };
 
   const handleReducedMotionChange = (enabled: boolean) => {
     setReducedMotionEnabledState(enabled);
     setReducedMotionEnabled(enabled);
-    toast.success(enabled ? "เปิดการลดการเคลื่อนไหวแล้ว" : "ปิดการลดการเคลื่อนไหวแล้ว");
   };
 
   const handleReset = () => {
