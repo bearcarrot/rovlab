@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import "./christmas.css";
 
 type SantaFlight = {
@@ -18,46 +18,37 @@ export function ChristmasEvent({ active }: { active: boolean }) {
       return;
     }
 
-    let timeout = 0;
+    let scheduleTimer = 0;
+    let finishTimer = 0;
     let sequence = 0;
     let mounted = true;
-    const scheduleFlight = () => {
-      timeout = window.setTimeout(() => {
+
+    const scheduleNext = (initial = false) => {
+      const delay = initial
+        ? 2_000 + Math.floor(Math.random() * 5_000)
+        : 9_000 + Math.floor(Math.random() * 11_000);
+      scheduleTimer = window.setTimeout(() => {
         if (!mounted) return;
         setFlight({
           id: ++sequence,
           direction: Math.random() < 0.5 ? "right-to-left" : "left-to-right",
           tilt: Math.round((Math.random() * 2 - 1) * 14),
         });
-      }, 9_000 + Math.floor(Math.random() * 11_000));
+        finishTimer = window.setTimeout(() => {
+          if (!mounted) return;
+          setFlight(null);
+          scheduleNext();
+        }, 13_000);
+      }, delay);
     };
 
-    const initial = window.setTimeout(() => {
-      if (mounted) {
-        setFlight({
-          id: ++sequence,
-          direction: Math.random() < 0.5 ? "right-to-left" : "left-to-right",
-          tilt: Math.round((Math.random() * 2 - 1) * 14),
-        });
-      }
-    }, 2_000 + Math.floor(Math.random() * 5_000));
-
-    scheduleFlight();
+    scheduleNext(true);
     return () => {
       mounted = false;
-      window.clearTimeout(initial);
-      window.clearTimeout(timeout);
+      window.clearTimeout(scheduleTimer);
+      window.clearTimeout(finishTimer);
     };
   }, [active]);
-
-  useEffect(() => {
-    if (!flight) return;
-    const duration = 13_000;
-    const timer = window.setTimeout(() => {
-      setFlight(null);
-    }, duration);
-    return () => window.clearTimeout(timer);
-  }, [flight]);
 
   return (
     <div className="xmas-event" aria-hidden="true">
@@ -66,7 +57,10 @@ export function ChristmasEvent({ active }: { active: boolean }) {
         <div
           key={flight.id}
           className={`xmas-santa-flight xmas-santa-${flight.direction}`}
-          style={{ "--santa-tilt": `${flight.tilt}deg`, "--santa-flip": flight.direction === "left-to-right" ? "-1" : "1" } as React.CSSProperties}
+          style={{
+            "--santa-tilt": `${flight.tilt}deg`,
+            "--santa-flip": flight.direction === "left-to-right" ? "-1" : "1",
+          } as CSSProperties}
         >
           <img src={SANTA_IMAGE} alt="" />
         </div>
