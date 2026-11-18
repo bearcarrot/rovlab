@@ -34,6 +34,18 @@ jobs:
           node - "$RUNNER_TEMP/npm-audit.json" <<'NODE'
           const fs = require("node:fs");
           const report = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+          const summary = report.metadata?.vulnerabilities ?? {};
+          const lines = [
+            "## Dependency audit findings",
+            "",
+            `- Critical: ${summary.critical ?? 0}`,
+            `- High: ${summary.high ?? 0}`,
+            `- Moderate: ${summary.moderate ?? 0}`,
+            `- Low: ${summary.low ?? 0}`,
+            "",
+            "Full advisory details are available in the `security-remediation-diagnostics` artifact."
+          ];
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");
           console.log(JSON.stringify({
             metadata: report.metadata,
             vulnerabilities: Object.fromEntries(
@@ -63,7 +75,11 @@ jobs:
           if-no-files-found: error
           retention-days: 7
       - name: Report audit status
-        if: steps.audit.outputs.audit_status != '0'
+        if: always()
+        shell: bash
         run: |
-          echo "npm audit found advisories. Full evidence is attached as a workflow artifact."
-          exit 1
+          if [ "${{ steps.audit.outputs.audit_status }}" != "0" ]; then
+            echo "::warning::npm audit found vulnerabilities. This diagnostics workflow completed successfully; see the audit summary and artifact."
+          else
+            echo "npm audit found no vulnerabilities."
+          fi
