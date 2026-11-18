@@ -6,7 +6,7 @@
 - Event windows use Thailand (`Asia/Bangkok`) local dates; the scheduler computes upcoming boundaries and wakes only when needed.
 - Fixed-date events (Christmas and New Year) recur automatically every year without manual activation.
 - Christmas runs only on 25 December (00:00–23:59:59 Thailand time); Santa and snow are ambient effects.
-- New Year begins at 23:59:50 Thailand time with a synchronized 10-second countdown to midnight. After the countdown, CSS fireworks launch in randomized positions, colors, sizes, and intervals for a randomized 3–5 minutes (within the event window).
+- New Year begins at 23:59:50 Thailand time with a synchronized 10-second countdown to midnight. After the countdown, multi-ring fireworks launch in randomized sizes, colors, shapes, and intervals for a randomized 3–5 minutes. A short HAPPY NEW YEAR title appears at the start of the celebration. Sound is synthesized with Web Audio after the visitor explicitly enables it; no audio files or dependencies are downloaded.
 - Lunar events such as Loy Krathong use an explicitly confirmed Gregorian date for each year; the 2026 date is 24 November. Future dates are added when confirmed.
 - The Settings seasonal-events toggle remains the user's opt-out and updates the event layer immediately.
 - Preview-only activation is available on localhost and Vercel preview hosts with `?seasonalPreview=loy-krathong`, `?seasonalPreview=christmas`, or `?seasonalPreview=new-year`.
@@ -36,10 +36,10 @@
 - Endpoint: `https://rovlab-seasonal-events.rovlab.workers.dev`
 - Source and migration: `workers/seasonal-events/`
 - `GET /v1/krathongs` returns recent submissions (last 35 seconds, max 12); if none exist, it returns one random existing prayer from the last day with `ambient: true`.
-- `POST /v1/krathongs` accepts only the two supported krathong types and up to 120 Unicode characters.
+- `POST /v1/krathongs` accepts only the two supported krathong types and up to 120 Unicode characters. Before insert, the Worker normalizes the prayer and checks it against the `blocked_words` table in D1; rejected submissions return `PROFANITY_DETECTED`.
 - Client addresses are HMAC-SHA256 hashed; raw IP addresses are never stored. One submission per address every eight seconds. Links and control characters are rejected.
 - Old records are deleted by a D1 trigger when a new krathong is inserted.
-- Full human moderation remains a separate follow-up.
+- The `blocked_words` table is seeded by migration `0002_create_blocked_words.sql`; entries can be enabled or disabled directly in D1. This automated word filter is a first-pass filter, not full human moderation.
 
 ## Isolation and assets
 
