@@ -1,0 +1,91 @@
+name: Security Dependency Remediation
+
+on:
+  push:
+    branches:
+      - fix/security-dependency-remediation
+    paths:
+      - "package.json"
+      - "package-lock.json"
+      - "vite.config.ts"
+      - "postcss.config.js"
+      - "tailwind.config.ts"
+      - "src/index.css"
+      - ".github/workflows/security-dependency-remediation.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: security-dependency-remediation
+  cancel-in-progress: false
+
+jobs:
+  install-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/security-dependency-remediation
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Generate lockfile
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Commit regenerated lockfile
+        run: |
+          if ! git diff --quiet -- package-lock.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "fix(security): regenerate dependency lockfile"
+            git push origin HEAD:fix/security-dependency-remediation
+          fi
+      - name: Install exact locked dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Capture full security audit
+        id: audit
+        shell: bash
+        run: |
+          set +e
+          npm audit --json > "$RUNNER_TEMP/npm-audit.json"
+          audit_status=$?
+          node - "$RUNNER_TEMP/npm-audit.json" <<'NODE'
+          const fs = require("node:fs");
+          const report = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+          for (const [name, item] of Object.entries(report.vulnerabilities ?? {})) {
+            console.log("\\nPACKAGE:", name);
+            console.log("severity:", item.severity, "direct:", item.isDirect, "range:", item.range);
+            console.log("nodes:", JSON.stringify(item.nodes ?? []));
+            for (const advisory of item.via ?? []) {
+              if (typeof advisory === "string") console.log("via:", advisory);
+              else console.log("advisory:", JSON.stringify({
+                name: advisory.name, title: advisory.title, url: advisory.url,
+                range: advisory.range, severity: advisory.severity
+              }));
+            }
+            console.log("fixAvailable:", JSON.stringify(item.fixAvailable));
+          }
+          console.log("\\nmetadata:", JSON.stringify(report.metadata?.vulnerabilities ?? {}));
+          NODE
+          echo "status=$audit_status" >> "$GITHUB_OUTPUT"
+          exit 0
+      - name: Upload full audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-audit-report
+          path: ${{ runner.temp }}/npm-audit.json
+          retention-days: 7
+      - name: Enforce high-severity audit result
+        if: steps.audit.outputs.status != '0'
+        run: exit 1
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Tests
+        run: npm test
+      - name: Production build
+        run: npm run build
