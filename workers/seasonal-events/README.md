@@ -1,6 +1,6 @@
 # RoV LAB Seasonal Events API
 
-An isolated Cloudflare Worker + D1 service for the shared Loy Krathong experience.
+An isolated Cloudflare Worker + D1 service for the shared Loy Krathong experience. Fixed-date seasonal events are scheduled annually in the frontend; lunar dates are explicitly configured per year.
 
 ## Isolation
 
