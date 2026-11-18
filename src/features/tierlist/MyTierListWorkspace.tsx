@@ -192,6 +192,7 @@ export function MyTierListWorkspace({
         {/* ON/OFF switch: ON = editable lane grid, OFF = the traditional board. Pure view state; no data is touched. */}
         <button
           type="button"
+          data-tour="custom-lane-toggle"
           role="switch"
           aria-checked={showLanes}
           aria-label="มุมมองตามเลน (แก้ไขได้)"

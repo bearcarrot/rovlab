@@ -125,22 +125,28 @@ function Recommended({ hero }: { hero: HeroSummary }) {
   const [index, setIndex] = useState(0);
   useEffect(() => setIndex(0), [hero.id]);
 
+  // Hooks must run on every render: q changes from loading to success after the first render.
+  const list = q.status === "success" ? q.data.list : [];
+  const items = q.status === "success" ? q.data.items : [];
+  const build = list.length > 0 ? list[Math.min(index, list.length - 1)] : null;
+  useCoachQuickChats(
+    build
+      ? [{
+          id: "build-why",
+          label: "วิเคราะห์บิลด์นี้",
+          prompt: `วิเคราะห์บิลด์ของ ${hero.nameTh} ว่าไอเทม รูน และพลังแฝงที่เลือกทำงานร่วมกันอย่างไร จุดแข็ง จุดเสี่ยง และควรปรับตามสถานการณ์แบบไหน ใช้เฉพาะข้อมูลจริงในบิลด์ ห้ามแต่งชื่อไอเทมหรือสถิติ`,
+          context: buildForCoach(build, items, null, {
+            page: "item-build",
+            hero: { name: hero.nameTh, role: hero.role },
+          }),
+        }]
+      : [],
+    build ? `item-build:${hero.slug}:${build.id ?? build.patch}:${index}` : `item-build:${hero.slug}:loading`
+  );
+
   if (q.status === "loading") return <Skeleton className="h-48" />;
   if (q.status === "error") return <ErrorState message={q.message} onRetry={q.refetch} />;
-  const { list, items } = q.data;
-  const build = list[Math.min(index, list.length - 1)];
-  useCoachQuickChats(
-    [{
-      id: "build-why",
-      label: "วิเคราะห์บิลด์นี้",
-      prompt: `วิเคราะห์บิลด์ของ ${hero.nameTh} ว่าไอเทม รูน และพลังแฝงที่เลือกทำงานร่วมกันอย่างไร จุดแข็ง จุดเสี่ยง และควรปรับตามสถานการณ์แบบไหน ใช้เฉพาะข้อมูลจริงในบิลด์ ห้ามแต่งชื่อไอเทมหรือสถิติ`,
-      context: buildForCoach(build, items, null, {
-        page: "item-build",
-        hero: { name: hero.nameTh, role: hero.role },
-      }),
-    }],
-    `item-build:${hero.slug}:${build.id ?? build.patch}:${index}`
-  );
+  if (!build) return <EmptyState title="ยังไม่มีบิลด์สำหรับฮีโร่นี้" description="ลองเลือกฮีโร่อื่นหรือกลับมาตรวจสอบภายหลัง" />;
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">

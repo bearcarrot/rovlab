@@ -9,6 +9,23 @@ import { useToast } from "@/components/ui/toast";
 const db: any = supabase;
 
 const DEFAULT_URL = "https://liquipedia.net/honorofkings/RoV_Pro_League/2026/Winter/Statistics";
+const SOURCE_URL_KEY = "rovlab:pro-stats:source-url";
+
+function getInitialUrl(): string {
+  try {
+    return localStorage.getItem(SOURCE_URL_KEY)?.trim() || DEFAULT_URL;
+  } catch {
+    return DEFAULT_URL;
+  }
+}
+
+function rememberValidatedUrl(value: string) {
+  try {
+    localStorage.setItem(SOURCE_URL_KEY, value);
+  } catch {
+    // Storage may be unavailable (private browsing / quota); importing still works.
+  }
+}
 
 type ProRow = { name: string; picks: number; win_rate: number; pick_rate: number; ban_rate: number; sigma: number; tier: string };
 type Result = { stats: number; unmatched: string[] };
@@ -32,17 +49,35 @@ async function fnError(error: any): Promise<string> {
 
 export function ProStatsImport() {
   const toast = useToast();
-  const [url, setUrl] = useState(DEFAULT_URL);
+  const [url, setUrl] = useState(getInitialUrl);
   const [rows, setRows] = useState<ProRow[] | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function fetchRows() {
+    const submittedUrl = url.trim();
+    if (!submittedUrl) return;
     setBusy(true);
     setRows(null);
-    const { data, error } = await db.functions.invoke("pro-stats", { body: { url: url.trim() } });
-    setBusy(false);
-    if (error) toast.error(`ดึงข้อมูลไม่สำเร็จ: ${await fnError(error)}`);
-    else setRows(data.rows as ProRow[]);
+    try {
+      const { data, error } = await db.functions.invoke("pro-stats", { body: { url: submittedUrl } });
+      if (error) {
+        toast.error(`ดึงข้อมูลไม่สำเร็จ: ${await fnError(error)}`);
+        return;
+      }
+      const importedRows = Array.isArray(data?.rows) ? (data.rows as ProRow[]) : [];
+      if (importedRows.length === 0) {
+        toast.error("ไม่พบข้อมูลฮีโร่จากลิงก์นี้");
+        return;
+      }
+      // จำเฉพาะ URL ที่ Edge Function ตรวจสอบและอ่านสถิติสำเร็จแล้ว
+      rememberValidatedUrl(submittedUrl);
+      setUrl(submittedUrl);
+      setRows(importedRows);
+    } catch (error) {
+      toast.error(error instanceof Error ? `ดึงข้อมูลไม่สำเร็จ: ${error.message}` : "ดึงข้อมูลไม่สำเร็จ");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function save() {

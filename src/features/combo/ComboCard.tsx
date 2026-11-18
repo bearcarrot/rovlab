@@ -4,7 +4,7 @@ import { Pencil, Plus, Sparkles, Trash2 } from "lucide-react";
 import { HeroIcon } from "@/components/HeroIcon";
 import { CreatorIdentity } from "@/components/CreatorIdentity";
 import { ReactionButtons } from "@/features/community/ReactionButtons";
-import { ContentReportButton } from "@/features/community/ContentReportButton";
+import { CommunityContentMenu } from "@/features/community/CommunityContentMenu";
 import { Switch } from "@/features/community/Switch";
 import { cn } from "@/lib/utils";
 import type { Combo } from "@/services/combos";
@@ -44,7 +44,7 @@ export function ComboCard({
   return (
     <article className="group flex flex-col overflow-hidden rounded-card border border-border bg-bg-surface transition-colors hover:border-accent/30">
       <div className="bg-gradient-to-br from-accent/[0.07] via-transparent to-transparent px-3 pb-3 pt-3.5 sm:px-4">
-        <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-text-faint">ทีมคอมโบ</p>
+        <div className="mb-2 flex items-center justify-between gap-2"><p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-text-faint">ทีมคอมโบ</p>{live && !featured && <CommunityContentMenu kind="combo" contentId={combo.id} />}</div>
         <div className="flex items-start gap-1 sm:gap-1.5">
           {combo.heroIds.map((id, i) => {
             const h = heroes.get(id);
@@ -122,7 +122,7 @@ export function ComboCard({
             ) : <span />}
             {metaDate && <span className="text-xs text-text-faint">{metaDate}</span>}
           </div>
-          {live && !featured && <div className="flex items-center gap-1"><ReactionButtons likes={r.likes} dislikes={r.dislikes} value={r.value} disabled={r.pending} onChange={(n) => void r.react(n)} /><ContentReportButton kind="combo" contentId={combo.id} /></div>}
+          {live && !featured && <div className="flex items-center gap-1"><ReactionButtons likes={r.likes} dislikes={r.dislikes} value={r.value} disabled={r.pending} onChange={(n) => void r.react(n)} /></div>}
         </div>
       </div>
 

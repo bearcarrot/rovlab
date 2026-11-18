@@ -4,9 +4,108 @@ import { Flag, X } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useToast } from "@/components/ui/toast";
 import { submitContentReport, type ContentReportKind, type ContentReportReason } from "@/services/contentReports";
-const REASONS:{value:ContentReportReason;label:string}[]=[{value:"spam",label:"สแปม / โฆษณา"},{value:"abuse",label:"เนื้อหาไม่เหมาะสม"},{value:"hate",label:"ถ้อยคำเกลียดชัง"},{value:"misleading",label:"ข้อมูลหลอกลวง / ทำให้เข้าใจผิด"},{value:"other",label:"อื่น ๆ"}];
-export function ContentReportButton({kind,contentId}:{kind:ContentReportKind;contentId:string}){
- const {user}=useAuth();const toast=useToast();const [open,setOpen]=useState(false);const [reason,setReason]=useState<ContentReportReason>("other");const [detail,setDetail]=useState("");const [busy,setBusy]=useState(false);
- async function submit(){if(!user){toast.info("เข้าสู่ระบบก่อนแจ้งรายงาน");return;}setBusy(true);try{await submitContentReport({kind,contentId,reason,detail});toast.success("ส่งรายงานให้ทีมงานแล้ว");setOpen(false);setDetail("");}catch(e){toast.error(e instanceof Error?e.message:"ส่งรายงานไม่สำเร็จ");}finally{setBusy(false);}}
- return <><button type="button" aria-label="รายงานเนื้อหา" title="รายงานเนื้อหา" onClick={()=>setOpen(true)} className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-text-faint hover:bg-bg-raised hover:text-text"><Flag aria-hidden="true" className="h-4 w-4"/></button>{open&&createPortal(<div className="fixed inset-0 z-[120] flex items-end justify-center bg-black/65 p-0 sm:items-center sm:p-4" onMouseDown={e=>{if(e.target===e.currentTarget)setOpen(false);}}><section role="dialog" aria-modal="true" aria-labelledby="content-report-title" className="w-full max-w-md space-y-3 rounded-t-2xl border border-border bg-bg-surface p-4 shadow-2xl sm:rounded-2xl"><div className="flex items-center justify-between"><h2 id="content-report-title" className="font-display font-semibold">รายงานเนื้อหานี้</h2><button type="button" aria-label="ปิด" onClick={()=>setOpen(false)} className="rounded-lg p-1 text-text-muted"><X className="h-5 w-5"/></button></div><p className="text-xs text-text-faint">รายงานได้หนึ่งครั้งต่อเนื้อหา ทีมงานจะตรวจสอบตามความเหมาะสม</p><label className="block text-xs text-text-muted">เหตุผล<select value={reason} onChange={e=>setReason(e.target.value as ContentReportReason)} className="mt-1 w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm">{REASONS.map(r=><option key={r.value} value={r.value}>{r.label}</option>)}</select></label><label className="block text-xs text-text-muted">รายละเอียดเพิ่มเติม (ไม่บังคับ)<textarea value={detail} onChange={e=>setDetail(e.target.value)} maxLength={500} rows={3} className="mt-1 w-full resize-y rounded-lg border border-border bg-bg px-3 py-2 text-sm" placeholder="ระบุรายละเอียด..."/></label>{!user&&<p className="text-xs text-text-faint">ต้องเข้าสู่ระบบก่อนส่งรายงาน</p>}<div className="flex justify-end gap-2"><button type="button" onClick={()=>setOpen(false)} className="rounded-lg border border-border px-3 py-2 text-sm">ยกเลิก</button><button type="button" disabled={busy||!user} onClick={()=>void submit()} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg disabled:opacity-50">{busy?"กำลังส่ง…":"ส่งรายงาน"}</button></div></section></div>,document.body)}</>;
+
+const REASONS: { value: ContentReportReason; label: string }[] = [
+  { value: "spam", label: "สแปม / โฆษณา" },
+  { value: "abuse", label: "เนื้อหาไม่เหมาะสม" },
+  { value: "hate", label: "ถ้อยคำเกลียดชัง" },
+  { value: "misleading", label: "ข้อมูลหลอกลวง / ทำให้เข้าใจผิด" },
+  { value: "other", label: "อื่น ๆ" },
+];
+
+export function ContentReportButton({
+  kind,
+  contentId,
+  menuItem = false,
+  onSubmitted,
+}: {
+  kind: ContentReportKind;
+  contentId: string;
+  /** Render as a text action inside the community three-dot menu. */
+  menuItem?: boolean;
+  onSubmitted?: () => void;
+}) {
+  const { user } = useAuth();
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState<ContentReportReason>("other");
+  const [detail, setDetail] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit() {
+    if (!user) {
+      toast.info("เข้าสู่ระบบก่อนแจ้งรายงาน");
+      return;
+    }
+    setBusy(true);
+    try {
+      await submitContentReport({ kind, contentId, reason, detail });
+      toast.success("ส่งรายงานให้ทีมงานแล้ว");
+      setOpen(false);
+      setDetail("");
+      onSubmitted?.();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "ส่งรายงานไม่สำเร็จ");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-label="รายงานเนื้อหา"
+        title="รายงานเนื้อหา"
+        onClick={() => setOpen(true)}
+        className={menuItem
+          ? "flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-text-muted transition-colors hover:bg-bg-raised hover:text-text"
+          : "inline-flex h-8 w-8 items-center justify-center rounded-lg text-text-faint hover:bg-bg-raised hover:text-text"}
+      >
+        <Flag aria-hidden="true" className="h-4 w-4" />
+        {menuItem && <span>รายงานเนื้อหา</span>}
+      </button>
+      {open && createPortal(
+        <div
+          className="fixed inset-0 z-[120] flex items-end justify-center bg-black/65 p-0 sm:items-center sm:p-4"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setOpen(false);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="content-report-title"
+            className="w-full max-w-md space-y-3 rounded-t-2xl border border-border bg-bg-surface p-4 shadow-2xl sm:rounded-2xl"
+          >
+            <div className="flex items-center justify-between">
+              <h2 id="content-report-title" className="font-display font-semibold">รายงานเนื้อหานี้</h2>
+              <button type="button" aria-label="ปิด" onClick={() => setOpen(false)} className="rounded-lg p-1 text-text-muted">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <p className="text-xs text-text-faint">รายงานได้หนึ่งครั้งต่อเนื้อหา ทีมงานจะตรวจสอบตามความเหมาะสม</p>
+            <label className="block text-xs text-text-muted">
+              เหตุผล
+              <select value={reason} onChange={(event) => setReason(event.target.value as ContentReportReason)} className="mt-1 w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm">
+                {REASONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+              </select>
+            </label>
+            <label className="block text-xs text-text-muted">
+              รายละเอียดเพิ่มเติม (ไม่บังคับ)
+              <textarea value={detail} onChange={(event) => setDetail(event.target.value)} maxLength={500} rows={3} className="mt-1 w-full resize-y rounded-lg border border-border bg-bg px-3 py-2 text-sm" placeholder="ระบุรายละเอียด..." />
+            </label>
+            {!user && <p className="text-xs text-text-faint">ต้องเข้าสู่ระบบก่อนส่งรายงาน</p>}
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setOpen(false)} className="rounded-lg border border-border px-3 py-2 text-sm">ยกเลิก</button>
+              <button type="button" disabled={busy || !user} onClick={() => void submit()} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg disabled:opacity-50">
+                {busy ? "กำลังส่ง…" : "ส่งรายงาน"}
+              </button>
+            </div>
+          </section>
+        </div>,
+        document.body
+      )}
+    </>
+  );
 }

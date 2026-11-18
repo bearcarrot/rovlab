@@ -1,7 +1,9 @@
-import { Link } from "react-router-dom";
+import { useEffect, useRef, type MouseEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { Badge } from "@/components/ui/badge";
 import { HeroIcon } from "@/components/HeroIcon";
 import { FavoriteButton } from "@/features/favorites/FavoriteButton";
+import { useFavorites } from "@/hooks/useFavorites";
 import { HeroBalanceBadge } from "@/features/balance/HeroBalanceBadge";
 import { useFilterLabels } from "@/features/heroes/HeroFilters";
 import { heroRoles } from "@/lib/heroPositions";
@@ -21,12 +23,41 @@ export function HeroCard({
   hideRoles?: boolean;
 }) {
   const { roleLabel } = useFilterLabels();
+  const navigate = useNavigate();
+  const { toggle, canToggle } = useFavorites();
+  const tapTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => () => {
+    if (tapTimer.current) clearTimeout(tapTimer.current);
+  }, []);
+
+  function handleHeroImageClick(event: MouseEvent<HTMLDivElement>) {
+    event.preventDefault();
+    event.stopPropagation();
+    // Keyboard activation (detail === 0) keeps normal single-activation navigation.
+    if (event.detail === 0) {
+      navigate(`/heroes/${hero.slug}`);
+      return;
+    }
+    if (tapTimer.current) {
+      clearTimeout(tapTimer.current);
+      tapTimer.current = null;
+      if (canToggle) toggle(hero.slug);
+      else navigate("/login");
+      return;
+    }
+    // Delay normal navigation briefly so a second tap can be interpreted as Favorite.
+    tapTimer.current = setTimeout(() => {
+      tapTimer.current = null;
+      navigate(`/heroes/${hero.slug}`);
+    }, 320);
+  }
 
   // ปุ่มหัวใจวางเป็นพี่น้องของ <Link> (ไม่ใช่ลูก) เพราะ <button> ซ้อนใน <a> เป็น HTML ที่ไม่ถูกต้องและกระทบ screen reader/คีย์บอร์ด
   return (
     <div className="group relative flex flex-col overflow-hidden rounded-card border border-border bg-bg-surface transition-colors hover:border-accent/40">
       <Link to={`/heroes/${hero.slug}`} className="flex flex-1 flex-col">
-        <div className="relative aspect-square bg-bg-raised">
+        <div className="relative aspect-square bg-bg-raised" onClick={handleHeroImageClick} onDoubleClick={(event) => { event.preventDefault(); event.stopPropagation(); }}>
           <div className="absolute left-1.5 top-1.5">
             {hero.stat.hasStats ? <Badge tier={hero.stat.tier}>{hero.stat.tier}</Badge> : <Badge>N/A</Badge>}
           </div>
