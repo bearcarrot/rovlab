@@ -1,0 +1,69 @@
+name: Security Remediation Diagnostics
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-diagnostics-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dependency-diagnostics:
+    name: Capture dependency advisory details
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Capture complete npm audit report
+        id: audit
+        shell: bash
+        run: |
+          set +e
+          npm audit --json > "$RUNNER_TEMP/npm-audit.json"
+          audit_status=$?
+          node - "$RUNNER_TEMP/npm-audit.json" <<'NODE'
+          const fs = require("node:fs");
+          const report = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+          console.log(JSON.stringify({
+            metadata: report.metadata,
+            vulnerabilities: Object.fromEntries(
+              Object.entries(report.vulnerabilities ?? {}).map(([name, item]) => [name, {
+                severity: item.severity,
+                direct: item.isDirect,
+                range: item.range,
+                nodes: item.nodes,
+                fixAvailable: item.fixAvailable,
+                via: item.via
+              }])
+            )
+          }, null, 2));
+          NODE
+          echo "audit_status=$audit_status" >> "$GITHUB_OUTPUT"
+      - name: Capture dependency tree
+        if: always()
+        run: npm ls --all --json > "$RUNNER_TEMP/npm-tree.json" || true
+      - name: Upload audit evidence
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: security-remediation-diagnostics
+          path: |
+            ${{ runner.temp }}/npm-audit.json
+            ${{ runner.temp }}/npm-tree.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Report audit status
+        if: steps.audit.outputs.audit_status != '0'
+        run: |
+          echo "npm audit found advisories. Full evidence is attached as a workflow artifact."
+          exit 1
