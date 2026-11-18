@@ -1,6 +1,6 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@config "../tailwind.config.ts";
+@plugin "tailwindcss-animate";
 
 @layer base {
   :root {
@@ -42,10 +42,7 @@
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 }
 
-/* ---------------------------------------------------------------------------
-   Home redesign: เอฟเฟกต์ตกแต่งล้วน (CSS อย่างเดียว ไม่มี dependency เพิ่ม)
-   สีเรืองแสงของการ์ดกำหนดผ่านตัวแปร --glow เป็น "R G B" เช่น style={{ "--glow": "232 163 61" }}
-   --------------------------------------------------------------------------- */
+/* Home redesign: decorative effects only; no additional dependencies. */
 @keyframes home-gradient-pan { to { background-position: 200% center; } }
 @keyframes home-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
 @keyframes home-marquee { to { transform: translateX(-50%); } }
@@ -67,7 +64,6 @@
   .home-ping { animation: home-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite; }
   .home-marquee-track { animation: home-marquee 55s linear infinite; width: max-content; will-change: transform; backface-visibility: hidden; transform: translateZ(0); }
   .home-marquee:hover .home-marquee-track { animation-play-state: paused; }
-
   .home-cta {
     position: relative;
     overflow: hidden;
@@ -85,7 +81,6 @@
     transform: translateX(-120%) skewX(-20deg);
   }
   .home-cta:hover::after { animation: home-sheen 0.9s ease; }
-
   .home-glow {
     --glow: 232 163 61;
     position: relative;
