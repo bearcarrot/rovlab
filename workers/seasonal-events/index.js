@@ -76,6 +76,27 @@ async function listKrathongs(env, cors) {
   return json({ items: ambient.results ?? [], ambient: true }, 200, cors);
 }
 
+function normalizeForModeration(value) {
+  return value
+    .normalize("NFKC")
+    .toLocaleLowerCase()
+    .replace(/[\\u200B-\\u200D\\uFEFF]/gu, "")
+    .replace(/[\\s\\p{P}\\p{S}_]+/gu, "")
+    .replace(/(.)\\1+/gu, "$1");
+}
+
+async function containsBlockedLanguage(env, prayer) {
+  const normalized = normalizeForModeration(prayer);
+  if (!normalized) return false;
+  const match = await env.DB.prepare(
+    `SELECT word
+     FROM blocked_words
+     WHERE enabled = 1 AND instr(?1, word) > 0
+     LIMIT 1`,
+  ).bind(normalized).first();
+  return Boolean(match);
+}
+
 async function createKrathong(request, env, cors) {
   if (!cors["Access-Control-Allow-Origin"]) return json({ error: "Origin not allowed" }, 403);
   if (!env.RATE_LIMIT_SALT) return json({ error: "Service unavailable" }, 503);
