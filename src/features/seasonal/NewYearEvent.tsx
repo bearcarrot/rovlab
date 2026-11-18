@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import "./new-year.css";
 
 type Burst = {
@@ -13,12 +13,13 @@ const COUNTDOWN_SECONDS = 10;
 const MIN_SHOW_MS = 3 * 60 * 1000;
 const MAX_SHOW_MS = 5 * 60 * 1000;
 
-function nextBangkokMidnight(now: number): number {
+function countdownTarget(now: number): number {
   const bangkok = new Date(now + 7 * 60 * 60 * 1000);
+  const isBangkokNewYearEve = bangkok.getUTCHours() === 23;
   return Date.UTC(
     bangkok.getUTCFullYear(),
     bangkok.getUTCMonth(),
-    bangkok.getUTCDate() + 1,
+    bangkok.getUTCDate() + (isBangkokNewYearEve ? 1 : 0),
   ) - 7 * 60 * 60 * 1000;
 }
 
@@ -44,7 +45,7 @@ export function NewYearEvent({ active, preview = false }: { active: boolean; pre
     const startAt = Date.now();
     const countdownEndsAt = preview
       ? startAt + COUNTDOWN_SECONDS * 1000
-      : nextBangkokMidnight(startAt);
+      : countdownTarget(startAt);
     const reducedMotion = prefersReducedMotion();
     let countdownTimer = 0;
     let burstTimer = 0;
@@ -119,7 +120,7 @@ export function NewYearEvent({ active, preview = false }: { active: boolean; pre
                 "--burst-y": `${burst.y}%`,
                 "--burst-hue": burst.hue,
                 "--burst-size": `${burst.size}px`,
-              } as React.CSSProperties}
+              } as CSSProperties}
             >
               {Array.from({ length: 16 }, (_, index) => (
                 <i key={index} style={{ "--particle-angle": `${index * 22.5}deg` } as React.CSSProperties} />
