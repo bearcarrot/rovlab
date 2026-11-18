@@ -1,4 +1,8 @@
 import { useState } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
+import { AlertTriangle, RotateCcw, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast";
 import {
   readReducedMotionEnabled,
   readSeasonalEventsEnabled,
@@ -57,8 +61,8 @@ function SettingRow({
   disabled?: boolean;
 }) {
   return (
-    <div className={`flex min-h-[76px] items-center justify-between gap-4 py-4 ${disabled ? "opacity-50" : ""}`}>
-      <div className="min-w-0">
+    <div className={`flex min-h-[76px] items-center justify-between gap-4 py-4 ${disabled ? "opacity-55" : ""}`}>
+      <div className="min-w-0 pr-2">
         <p className="text-sm font-medium text-text">{title}</p>
         {description && <p className="mt-1 text-xs leading-relaxed text-text-muted">{description}</p>}
       </div>
@@ -77,27 +81,34 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 export function Settings() {
+  const toast = useToast();
   const [seasonalEventsEnabled, setSeasonalEventsEnabledState] = useState(readSeasonalEventsEnabled);
   const [reducedMotionEnabled, setReducedMotionEnabledState] = useState(readReducedMotionEnabled);
-  const [theme, setTheme] = useState<ThemePreference>(readThemePreference);
-  const [resetNotice, setResetNotice] = useState(false);
+  const [theme] = useState<ThemePreference>(readThemePreference);
+  const [resetDialogOpen, setResetDialogOpen] = useState(false);
 
   const handleSeasonalEventsChange = (enabled: boolean) => {
     setSeasonalEventsEnabledState(enabled);
     setSeasonalEventsEnabled(enabled);
+    toast.success(enabled ? "เปิดกิจกรรมตามฤดูกาลแล้ว" : "ปิดกิจกรรมตามฤดูกาลแล้ว");
   };
 
   const handleReducedMotionChange = (enabled: boolean) => {
     setReducedMotionEnabledState(enabled);
     setReducedMotionEnabled(enabled);
+    toast.success(enabled ? "เปิดการลดการเคลื่อนไหวแล้ว" : "ปิดการลดการเคลื่อนไหวแล้ว");
   };
 
   const handleReset = () => {
-    resetSettings();
-    setSeasonalEventsEnabledState(true);
-    setReducedMotionEnabledState(false);
-    setTheme("dark");
-    setResetNotice(true);
+    try {
+      resetSettings();
+      setSeasonalEventsEnabledState(true);
+      setReducedMotionEnabledState(false);
+      setResetDialogOpen(false);
+      toast.success("คืนค่าการตั้งค่าเริ่มต้นแล้ว");
+    } catch {
+      toast.error("คืนค่าการตั้งค่าไม่สำเร็จ");
+    }
   };
 
   return (
@@ -112,7 +123,10 @@ export function Settings() {
       </header>
 
       <Section title="ประสบการณ์ใช้งาน">
-        <SettingRow title="กิจกรรมตามฤดูกาล">
+        <SettingRow
+          title="กิจกรรมตามฤดูกาล"
+          description="แสดงกิจกรรมพิเศษในช่วงเทศกาล เช่น ลอยกระทง"
+        >
           <Toggle label="กิจกรรมตามฤดูกาล" enabled={seasonalEventsEnabled} onChange={handleSeasonalEventsChange} />
         </SettingRow>
       </Section>
@@ -127,7 +141,10 @@ export function Settings() {
       </Section>
 
       <Section title="การเคลื่อนไหว">
-        <SettingRow title="ลดการเคลื่อนไหว" description="ลดแอนิเมชันและเอฟเฟกต์การเคลื่อนไหวทั่วทั้งแอป">
+        <SettingRow
+          title="ลดการเคลื่อนไหว"
+          description="ลดแอนิเมชันและเอฟเฟกต์ที่ไม่จำเป็นทั่วทั้งแอป"
+        >
           <Toggle label="ลดการเคลื่อนไหว" enabled={reducedMotionEnabled} onChange={handleReducedMotionChange} />
         </SettingRow>
       </Section>
@@ -145,9 +162,7 @@ export function Settings() {
                   type="button"
                   aria-pressed={selected}
                   disabled={disabled}
-                  onClick={() => {
-                    setTheme(option);
-                  }}
+                  onClick={() => undefined}
                   className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${selected ? "bg-accent text-black" : "text-text-muted hover:text-text"}`}
                 >
                   {labels[option]}
@@ -159,21 +174,59 @@ export function Settings() {
       </Section>
 
       <Section title="อื่น ๆ">
-        <SettingRow title="คืนค่าการตั้งค่าเริ่มต้น" description="คืนค่าตัวเลือกทั้งหมดกลับเป็นค่าเริ่มต้น">
-          <button
-            type="button"
-            onClick={handleReset}
-            className="shrink-0 rounded-lg border border-border px-3 py-2 text-xs font-medium text-text transition-colors hover:bg-bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        <SettingRow
+          title="คืนค่าการตั้งค่าเริ่มต้น"
+          description="คืนค่าตัวเลือกที่ปรับไว้กลับเป็นค่าเริ่มต้นของ RoV LAB"
+        >
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setResetDialogOpen(true)}
+            className="min-h-10 gap-2"
           >
+            <RotateCcw className="h-3.5 w-3.5" />
             คืนค่าเริ่มต้น
-          </button>
+          </Button>
         </SettingRow>
-        {resetNotice && (
-          <p role="status" className="pb-3 text-xs text-accent">
-            คืนค่าการตั้งค่าเริ่มต้นแล้ว
-          </p>
-        )}
       </Section>
+
+      <Dialog.Root open={resetDialogOpen} onOpenChange={setResetDialogOpen}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-[110] bg-black/70 backdrop-blur-sm data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+          <Dialog.Content className="fixed left-1/2 top-1/2 z-[111] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border bg-bg-surface p-5 shadow-2xl focus:outline-none sm:p-6">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-loss/10 text-loss">
+                <AlertTriangle className="h-5 w-5" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <Dialog.Title className="text-base font-semibold text-text">
+                  คืนค่าการตั้งค่าเริ่มต้น?
+                </Dialog.Title>
+                <Dialog.Description className="mt-2 text-sm leading-relaxed text-text-muted">
+                  การตั้งค่าที่คุณปรับไว้จะถูกคืนเป็นค่าเริ่มต้นทั้งหมด และไม่สามารถย้อนกลับได้
+                </Dialog.Description>
+              </div>
+              <Dialog.Close asChild>
+                <button
+                  type="button"
+                  aria-label="ปิดหน้าต่าง"
+                  className="rounded-lg p-1.5 text-text-muted transition-colors hover:bg-bg-raised hover:text-text"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </Dialog.Close>
+            </div>
+            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button variant="outline" onClick={() => setResetDialogOpen(false)}>
+                ยกเลิก
+              </Button>
+              <Button variant="destructive" onClick={handleReset}>
+                ยืนยันคืนค่า
+              </Button>
+            </div>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </main>
   );
 }
