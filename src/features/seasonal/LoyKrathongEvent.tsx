@@ -67,7 +67,6 @@ export function LoyKrathongEvent({ active }: { active: boolean }) {
         aria-expanded={composerOpen}
         aria-controls="lk-composer"
       >
-        <span aria-hidden="true">🪷</span>
         <span>ลอยกระทง</span>
       </button>
 
@@ -106,7 +105,7 @@ export function LoyKrathongEvent({ active }: { active: boolean }) {
           <div className="lk-composer-footer">
             <small>{prayer.length}/120</small>
             <button type="button" className="lk-launch" onClick={launchKrathong} disabled={!prayer.trim()}>
-              ลอยกระทงของฉัน
+              ลอยกระทง
             </button>
           </div>
         </section>
