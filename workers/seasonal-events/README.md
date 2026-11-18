@@ -13,10 +13,10 @@ An isolated Cloudflare Worker + D1 service for the shared Loy Krathong experienc
 ## API
 
 - `GET /health` — service and D1 health check.
-- `GET /v1/krathongs` — recent public krathongs (last 35 seconds, maximum 12).
+- `GET /v1/krathongs` — recent public krathongs (last 35 seconds, maximum 12). If no recent items exist, returns one random existing prayer from the last one-day retention window with `ambient: true`.
 - `POST /v1/krathongs` — create a krathong with `{ "kind": "banana-leaf" | "lotus", "prayer": "..." }`.
 
-Prayers are limited to 120 Unicode characters. A client address is HMAC-SHA256 hashed with the `RATE_LIMIT_SALT` secret; raw IP addresses are never stored. Each address can submit once every eight seconds. Records older than one day are removed by a D1 trigger when a new record is inserted.
+Ambient fallback is read-only: it reuses existing rows and does not create new submissions. Prayers are limited to 120 Unicode characters. A client address is HMAC-SHA256 hashed with the `RATE_LIMIT_SALT` secret; raw IP addresses are never stored. Each address can submit once every eight seconds. Records older than one day are removed by a D1 trigger when a new record is inserted.
 
 CORS permits the production RoV LAB origin, RoV LAB Vercel previews, and localhost for development. This is not an authentication boundary; server-side validation and rate limiting are still enforced.
 
