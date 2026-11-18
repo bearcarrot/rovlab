@@ -1,0 +1,27 @@
+{
+  "$schema": "https://raw.githubusercontent.com/cloudflare/workers-sdk/main/packages/wrangler/config-schema.json",
+  "name": "rovlab-seasonal-events",
+  "main": "index.js",
+  "compatibility_date": "2026-11-18",
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 0.1,
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 0.1,
+      "invocation_logs": false
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 0.05
+    }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "rovlab-seasonal-events",
+      "database_id": "2c130a65-52e7-4fac-abed-5ec0a6ef5131",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
