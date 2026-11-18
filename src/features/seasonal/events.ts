@@ -11,34 +11,61 @@ export interface SeasonalEventDefinition {
   priority: number;
 }
 
-// Explicit UTC timestamps represent full local calendar dates in Thailand.
-export const SEASONAL_EVENTS: readonly SeasonalEventDefinition[] = [
-  {
-    id: "loy-krathong",
-    mode: "ambient",
-    startAt: Date.parse("2026-11-23T17:00:00.000Z"),
-    endAt: Date.parse("2026-11-24T17:00:00.000Z"),
-    priority: 10,
-  },
-  {
-    id: "christmas",
-    mode: "ambient",
-    startAt: Date.parse("2026-12-24T17:00:00.000Z"),
-    endAt: Date.parse("2026-12-25T17:00:00.000Z"),
-    priority: 20,
-  },
-  {
-    id: "new-year",
-    mode: "everyone",
-    startAt: Date.parse("2026-12-31T16:59:50.000Z"),
-    endAt: Date.parse("2026-12-31T17:05:00.000Z"),
-    priority: 100,
-  },
-] as const;
+const BANGKOK_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+function bangkokDate(year: number, month: number, day: number, hour = 0, minute = 0, second = 0): number {
+  return Date.UTC(year, month - 1, day, hour, minute, second) - BANGKOK_OFFSET_MS;
+}
+
+// Fixed-date events recur every year. Lunar events such as Loy Krathong use
+// explicitly confirmed annual dates because their Gregorian date changes.
+export function getSeasonalEventSchedule(startYear = 2026, endYear = startYear + 1): SeasonalEventDefinition[] {
+  const events: SeasonalEventDefinition[] = [];
+
+  for (let year = startYear; year <= endYear; year += 1) {
+    events.push(
+      {
+        id: "christmas",
+        mode: "ambient",
+        startAt: bangkokDate(year, 12, 25),
+        endAt: bangkokDate(year, 12, 26),
+        priority: 20,
+      },
+      {
+        id: "new-year",
+        mode: "everyone",
+        startAt: bangkokDate(year, 12, 31, 23, 59, 50),
+        endAt: bangkokDate(year + 1, 1, 1, 0, 5),
+        priority: 100,
+      },
+    );
+  }
+
+  // Confirmed 2026 Loy Krathong date in Thailand: 24 November.
+  if (startYear <= 2026 && endYear >= 2026) {
+    events.push({
+      id: "loy-krathong",
+      mode: "ambient",
+      startAt: bangkokDate(2026, 11, 24),
+      endAt: bangkokDate(2026, 11, 25),
+      priority: 10,
+    });
+  }
+
+  return events.sort((a, b) => a.startAt - b.startAt);
+}
+
+// A current-year snapshot retained for simple consumers and documentation.
+export const SEASONAL_EVENTS: readonly SeasonalEventDefinition[] = getSeasonalEventSchedule(2026, 2026);
+
+function getBangkokYear(timestamp: number): number {
+  return new Date(timestamp + BANGKOK_OFFSET_MS).getUTCFullYear();
+}
 
 export function getActiveSeasonalEvents(now: number = Date.now()): SeasonalEventDefinition[] {
   if (!Number.isFinite(now)) return [];
-  return SEASONAL_EVENTS
+  const year = getBangkokYear(now);
+  return getSeasonalEventSchedule(year - 1, year + 1)
     .filter((event) => now >= event.startAt && now < event.endAt)
     .sort((a, b) => b.priority - a.priority);
 }
@@ -48,5 +75,5 @@ export function getTopSeasonalEvent(now: number = Date.now()): SeasonalEventDefi
 }
 
 export function isSeasonalEventActive(id: SeasonalEventId, now: number = Date.now()): boolean {
-  return SEASONAL_EVENTS.some((event) => event.id === id && now >= event.startAt && now < event.endAt);
+  return getActiveSeasonalEvents(now).some((event) => event.id === id);
 }
