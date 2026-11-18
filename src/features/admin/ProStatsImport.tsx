@@ -71,8 +71,9 @@ export function ProStatsImport() {
     <section className={card}>
       <h2 className="font-display text-base font-semibold">นำเข้าสถิติ Pro จาก Liquipedia</h2>
       <p className="text-xs text-text-muted">
-        ดึงตาราง Hero Statistics ของ RoV Pro League · Tier ตัดจาก ∑ (Picks + Bans) เทียบฮีโร่ที่ ∑ สูงสุด: ≥80% = S+ · ≥60% = S · ≥40% = A ·
-        ≥20% = B · ต่ำกว่า = C · ข้อมูลจาก Liquipedia (CC-BY-SA 3.0) · Liquipedia จำกัดการดึง 1 ครั้งต่อ 30 วินาที
+        วาง URL หน้า Hero Statistics ของรายการ RoV บน Liquipedia ได้ เช่น RPL, AIC, AIC Wildcard หรือ TPL
+        · Tier ตัดจาก ∑ (Picks + Bans) เทียบฮีโร่ที่ ∑ สูงสุด: ≥80% = S+ · ≥60% = S · ≥40% = A · ≥20% = B · ต่ำกว่า = C
+        · ข้อมูลจาก Liquipedia (CC-BY-SA 3.0) · Liquipedia จำกัดการดึง 1 ครั้งต่อ 30 วินาที
       </p>
       <div className="flex flex-col gap-2 sm:flex-row">
         <input className={ctl} value={url} onChange={(e) => setUrl(e.target.value)} inputMode="url" aria-label="URL หน้า Statistics" />

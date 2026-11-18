@@ -2,10 +2,11 @@ import { withCors } from "../_shared/cors.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { parseProTable } from "./parse.ts";
 
-// ดึงสถิติฮีโร่ของ RoV Pro League จาก Liquipedia (ผ่าน MediaWiki API) แล้วคืนแถวพร้อม Tier ให้หน้า Admin แสดงก่อนบันทึก
-// ไม่เขียน DB เอง — หน้า Admin เรียก RPC admin_import_pro_stats ต่อ (migration 20261015)
-// เฉพาะแอดมิน · รับเฉพาะ URL หน้า .../honorofkings/RoV_Pro_League/<ปี>/<ฤดู>/Statistics (กัน SSRF/ยิงหน้าอื่น)
-// Liquipedia กำหนดให้ใส่ User-Agent ที่ระบุตัวตน และ action=parse ยิงได้ไม่เกิน 1 ครั้ง/30 วินาที (กดทีละครั้งจากหน้า Admin)
+// ดึง Hero Statistics จาก Liquipedia: รองรับทุกทัวร์นาเมนต์/ฤดูกาล/Stage ใต้ honorofkings
+// ไม่ผูกกับชื่อรายการ เพื่อรองรับ RPL, AIC, AIC Wildcard, TPL และรายการใหม่ในอนาคต
+// ไม่เขียน DB เอง — หน้า Admin เรียก RPC admin_import_pro_stats ต่อ
+// เฉพาะแอดมิน · จำกัด host + path เพื่อป้องกัน SSRF/ยิงหน้าอื่น
+// Liquipedia กำหนด User-Agent และ action=parse ไม่เกิน 1 ครั้ง/30 วินาที
 // ข้อมูลเป็น CC-BY-SA 3.0 ต้องให้เครดิต Liquipedia ในหน้าที่แสดงผล
 
 const CORS = {
@@ -15,8 +16,10 @@ const CORS = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
-const PAGE = /^\/honorofkings\/(RoV_Pro_League\/[\w-]+\/[\w-]+\/Statistics)\/?$/;
-const UA = "RoVLab/1.0 (https://rovlab.vercel.app; admin stats import)";
+// ยอมรับ path แบบ /honorofkings/<Tournament>/<Season>/<Stage>/Statistics
+// ไม่ whitelist ชื่อรายการ เพื่อให้เพิ่ม tournament ใหม่ได้โดยไม่ต้องแก้โค้ด
+const PAGE = /^\/honorofkings\/([A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*\/Statistics)\/?$/;
+const UA = "RoVLab/1.0 (https://rovlab.app; admin stats import)";
 
 Deno.serve(withCors(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -31,11 +34,13 @@ Deno.serve(withCors(async (req) => {
   try {
     const { url } = await req.json();
     const u = new URL(String(url));
-    const m = u.hostname === "liquipedia.net" ? PAGE.exec(u.pathname) : null;
+    const m = u.protocol === "https:" && u.hostname === "liquipedia.net" && !u.username && !u.password
+      ? PAGE.exec(u.pathname)
+      : null;
     if (!m) throw new Error();
     page = m[1];
   } catch {
-    return json({ error: "URL ต้องเป็นหน้า Statistics ของ RoV Pro League บน liquipedia.net/honorofkings" }, 400);
+    return json({ error: "กรุณาใส่ URL หน้า Statistics บน https://liquipedia.net/honorofkings/ ของรายการ RoV" }, 400);
   }
 
   const api = `https://liquipedia.net/honorofkings/api.php?action=parse&format=json&prop=text&disablelimitreport=1&page=${encodeURIComponent(page)}`;
