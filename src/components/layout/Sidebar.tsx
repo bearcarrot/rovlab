@@ -75,7 +75,7 @@ export function Sidebar() {
   const patchUnread = usePatchUnread();
 
   const groups = isAdmin
-    ? [...NAV_GROUPS, { label: "ระบบ", items: [SETTINGS_ITEM] }, { label: "จัดการระบบ", items: [ADMIN_ITEM] }]
+    ? [...NAV_GROUPS, { label: "ระบบ", items: [SETTINGS_ITEM, ADMIN_ITEM] }]
     : [...NAV_GROUPS, { label: "ระบบ", items: [SETTINGS_ITEM] }];
 
   return (
