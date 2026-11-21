@@ -1,3 +1,4 @@
+import { ContactAppIcon } from "@/features/profile/ContactAppIcon";
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
@@ -18,7 +19,6 @@ import {
   UserCog,
   ShieldCheck,
   Crown,
-  X,
 } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { Skeleton } from "@/components/layout/Skeleton";
@@ -442,9 +442,9 @@ export function CommentItem({
             {panel === "share" && (
               <div id={`comment-share-${c.id}`} role="menu" onKeyDown={(event) => handleMenuKeyDown(event.nativeEvent, event.currentTarget)} data-comment-menu-surface={c.id} className="absolute bottom-full right-0 z-40 mb-2 flex min-w-48 flex-col rounded-xl border border-border bg-bg-surface p-1.5 text-xs shadow-xl">
                 <button type="button" role="menuitem" onClick={() => void copyLink()} className="flex min-h-9 items-center gap-2 rounded-lg px-3 text-left text-text-muted hover:bg-bg-raised hover:text-text"><Link2 className="h-3.5 w-3.5" />คัดลอกลิงก์</button>
-                <a role="menuitem" href={`https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noopener noreferrer" onClick={() => { setPanel(null); shareTriggerRef.current?.focus(); }} className="flex min-h-9 items-center gap-2 rounded-lg px-3 text-text-muted hover:bg-bg-raised hover:text-text"><span className="flex h-4 w-4 items-center justify-center rounded bg-[#06C755] text-[9px] font-bold text-white">L</span>LINE</a>
-                <a role="menuitem" href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noopener noreferrer" onClick={() => { setPanel(null); shareTriggerRef.current?.focus(); }} className="flex min-h-9 items-center gap-2 rounded-lg px-3 text-text-muted hover:bg-bg-raised hover:text-text"><span className="flex h-4 w-4 items-center justify-center rounded bg-[#1877F2] text-[10px] font-bold text-white">f</span>Facebook</a>
-                <a role="menuitem" href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer" onClick={() => { setPanel(null); shareTriggerRef.current?.focus(); }} className="flex min-h-9 items-center gap-2 rounded-lg px-3 text-text-muted hover:bg-bg-raised hover:text-text"><X className="h-3.5 w-3.5" />X</a>
+                <a role="menuitem" href={`https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noopener noreferrer" onClick={() => { setPanel(null); shareTriggerRef.current?.focus(); }} className="flex min-h-9 items-center gap-2 rounded-lg px-3 text-text-muted hover:bg-bg-raised hover:text-text"><ContactAppIcon app="line" className="h-5 w-5 rounded-md" />LINE</a>
+                <a role="menuitem" href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noopener noreferrer" onClick={() => { setPanel(null); shareTriggerRef.current?.focus(); }} className="flex min-h-9 items-center gap-2 rounded-lg px-3 text-text-muted hover:bg-bg-raised hover:text-text"><ContactAppIcon app="facebook" className="h-5 w-5 rounded-md" />Facebook</a>
+                <a role="menuitem" href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer" onClick={() => { setPanel(null); shareTriggerRef.current?.focus(); }} className="flex min-h-9 items-center gap-2 rounded-lg px-3 text-text-muted hover:bg-bg-raised hover:text-text"><ContactAppIcon app="x" className="h-5 w-5 rounded-md" />X</a>
                 {canNativeShare && <button type="button" role="menuitem" onClick={() => void shareNative()} className="flex min-h-9 items-center gap-2 rounded-lg px-3 text-left text-text-muted hover:bg-bg-raised hover:text-text"><Share2 className="h-3.5 w-3.5" />แชร์ผ่านแอปอื่น…</button>}
               </div>
             )}
