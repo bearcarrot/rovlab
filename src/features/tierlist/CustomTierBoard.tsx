@@ -60,6 +60,7 @@ export function CustomTierBoard({
   onReset,
   shareExtra,
   laneView,
+  laneSwitch,
 }: {
   heroes: HeroSummary[];
   patch: string;
@@ -79,7 +80,10 @@ export function CustomTierBoard({
     list: CustomTierList;
     setLanes: (fn: (cur: LaneAssign | null) => LaneAssign | null) => void;
     shareExtra?: ReactNode;
+    laneSwitch?: ReactNode;
   }) => ReactNode;
+  /** สวิตช์ "ตามเลน" จากตัวห่อ: แสดงเหนือสวิตช์ "อนุญาตให้ฮีโร่อยู่ได้หลาย Tier" (และบนสุดของมุมมองตามเลน) */
+  laneSwitch?: ReactNode;
 }) {
   const toast = useToast();
   const [list, setList] = useState<CustomTierList>(() => initial ?? loadCustom() ?? createDefault(patch));
@@ -231,12 +235,13 @@ export function CustomTierBoard({
       : [];
 
   // ตัวแก้รายเลน (ถ้าเปิดอยู่) แสดงแทนบอร์ด — บอร์ดแค่ซ่อน ไม่ unmount
-  const lanes = laneView?.({ list, setLanes, shareExtra }) ?? null;
+  const lanes = laneView?.({ list, setLanes, shareExtra, laneSwitch }) ?? null;
 
   return (
     <div className="space-y-4">
       {lanes}
       <div hidden={lanes !== null} className="space-y-4">
+        {lanes === null && <OfficialTierListPiP grid={pipGrid} columns={laneCols} patch={patchLabel} rankLabel="ของฉัน" title={list.name.trim() || DEFAULT_CUSTOM_NAME} />}
         <div className="flex flex-wrap items-end gap-2">
           <label data-tour="custom-name" className="min-w-[10rem] flex-1">
             <span className="mb-1 block text-xs text-text-faint">ชื่อ Tier List (แสดงบนรูปที่แชร์)</span>
@@ -273,6 +278,8 @@ export function CustomTierBoard({
             {confirmReset ? "ยืนยันรีเซ็ต?" : "รีเซ็ต"}
           </button>
         </div>
+
+        {laneSwitch}
 
         <div data-tour="custom-dup" className="space-y-1 rounded-card border border-border bg-bg-surface px-3 py-2">
           <Switch checked={allow} onChange={(next) => void toggleDuplicates(next)} label="อนุญาตให้ฮีโร่อยู่ได้หลาย Tier" />
@@ -427,7 +434,6 @@ export function CustomTierBoard({
             onDownload={share.download}
             extra={shareExtra}
           />
-          {lanes === null && <OfficialTierListPiP grid={pipGrid} columns={laneCols} patch={patchLabel} rankLabel="ของฉัน" title={list.name.trim() || DEFAULT_CUSTOM_NAME} />}
         </div>
         {totalPlaced === 0 && <p className="-mt-2 text-xs text-text-faint">เลือกฮีโร่เข้า Tier อย่างน้อย 1 ตัวก่อนแชร์</p>}
 
