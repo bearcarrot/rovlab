@@ -86,6 +86,7 @@ export async function listMyMatches(limit = 100): Promise<MatchRecord[]> {
     .from("match_results")
     .select(COLS)
     .order("played_at", { ascending: false })
+    .order("id", { ascending: false })
     .limit(limit);
   if (error) {
     console.error("listMyMatches", error);
@@ -94,6 +95,25 @@ export async function listMyMatches(limit = 100): Promise<MatchRecord[]> {
   const rows = (data ?? []).map(toRecord);
   if (userId) listCache.put(userId, limit, rows, started);
   return rows;
+}
+
+/** Load the next older page only when the user asks, using a stable (played_at,id) cursor. */
+export async function listOlderMatches(
+  limit: number,
+  cursor: { playedAt: string; id: string },
+): Promise<MatchRecord[]> {
+  const { data, error } = await supabase
+    .from("match_results")
+    .select(COLS)
+    .or(`played_at.lt.${cursor.playedAt},and(played_at.eq.${cursor.playedAt},id.lt.${cursor.id})`)
+    .order("played_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(limit);
+  if (error) {
+    console.error("listOlderMatches", error);
+    throw new Error("โหลดแมตช์เก่าไม่สำเร็จ");
+  }
+  return (data ?? []).map(toRecord);
 }
 
 /**

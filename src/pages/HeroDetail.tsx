@@ -23,7 +23,7 @@ import { HeroPager } from "@/features/heroes/HeroPager";
 import { useHeroNeighbors } from "@/features/heroes/useHeroNeighbors";
 import { useFilterLabels } from "@/features/heroes/HeroFilters";
 import { heroLanes, heroRoles } from "@/lib/heroPositions";
-import { useRank, type RankBucket } from "@/lib/rank";
+import { useRank, getRankLabel } from "@/lib/rank";
 import { HeroBuilds } from "@/features/heroes/HeroBuilds";
 import { HeroVideos } from "@/features/heroes/HeroVideos";
 import { HeroCombos } from "@/features/combo/HeroCombos";
@@ -32,9 +32,6 @@ import { buildForCoach, noBuildForCoach } from "@/features/heroes/buildCoachCont
 import { buildCoachAbilities, buildCoachCounterContext } from "@/features/heroes/coachSkills";
 
 const DIFFICULTY_LABEL: Record<string, string> = { easy: "ง่าย", medium: "ปานกลาง", hard: "ยาก" };
-
-// ชื่อแหล่งสถิติที่แสดงใต้กล่อง Win/Pick/Ban (ตาม RankBucket ที่เลือกอยู่)
-const RANK_NAME: Record<RankBucket, string> = { all: "ทั้งหมด", high: "Commander+", pro: "Pro League" };
 
 type HeroFull = NonNullable<Awaited<ReturnType<typeof getHeroBySlug>>>;
 
@@ -343,11 +340,11 @@ export function HeroDetail() {
       {h.stat.hasStats ? (
         <p className="text-center text-[11px] text-text-faint">
           {rank === "pro"
-            ? "อ้างอิงจาก RoV Pro League · ข้อมูลจาก Liquipedia"
-            : `อ้างอิงจากแรงก์ ${RANK_NAME[rank]} · Patch ${h.stat.patch}`}
+            ? `อ้างอิงจาก ${getRankLabel(rank)} · ข้อมูลจาก Liquipedia`
+            : `อ้างอิงจากแรงก์ ${getRankLabel(rank)} · Patch ${h.stat.patch}`}
         </p>
       ) : (
-        <p className="text-center text-[11px] text-text-faint">* ยังไม่มีข้อมูลสถิติ ({RANK_NAME[rank]}) สำหรับฮีโร่นี้</p>
+        <p className="text-center text-[11px] text-text-faint">* ยังไม่มีข้อมูลสถิติ ({getRankLabel(rank)}) สำหรับฮีโร่นี้</p>
       )}
       </section>
 

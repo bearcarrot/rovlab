@@ -381,15 +381,15 @@ const SOURCES: SourceEntry[] = [
   },
   {
     kind: "analysis",
-    title: "สถิติระดับ Pro League",
-    basedOn: "สถิติ RoV Pro League จาก Liquipedia (CC BY-SA 3.0)",
+    title: "สถิติระดับ Pro",
+    basedOn: "สถิติรายการแข่งขันจาก Liquipedia (CC BY-SA 3.0)",
     links: [
       { href: "https://liquipedia.net/honorofkings/", label: "Liquipedia" },
       { href: "https://creativecommons.org/licenses/by-sa/3.0/", label: "CC BY-SA 3.0" },
     ],
     provides:
-      "สถิติฮีโร่ในระดับการแข่งขันอาชีพ (จำนวนครั้งที่ถูกเลือก/แบน และอัตราชนะ) จัดทำโดยทีมงานและบันทึกในกลุ่ม “Pro League” ภายใต้แพตช์ที่เลือก ระบบไม่ได้เก็บข้อมูลแยกตามซีซัน จึงยังไม่มีสถิติย้อนหลังรายซีซันให้ดู Tier ของกลุ่มนี้คำนวณอัตโนมัติจากจำนวนเลือก+แบน",
-    usedIn: "ตัวเลือกกลุ่มแรงก์ Pro League ในหน้าแรก /stats /tier-list และหน้ารายละเอียดฮีโร่",
+      "สถิติฮีโร่จากการแข่งขันอาชีพ เช่น RPL, AIC, AIC Wildcard และ TPL (จำนวนครั้งที่ถูกเลือก/แบน และอัตราชนะ) จัดเก็บแยกตามรายการแข่งขันและหน้าสถิติที่นำเข้า Tier คำนวณจากจำนวนเลือก+แบนของแหล่งข้อมูลนั้นโดยอัตโนมัติ",
+    usedIn: "ตัวเลือกแหล่งสถิติ Pro ในส่วนเลือกแรงก์ของหน้าแรก /stats /tier-list และหน้ารายละเอียดฮีโร่",
   },
   {
     kind: "analysis",

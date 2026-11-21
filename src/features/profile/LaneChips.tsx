@@ -1,0 +1,40 @@
+import { FilterIcon } from "@/components/FilterIcon";
+import { Chip, LANE_OPTIONS, useFilterIcons } from "@/features/heroes/HeroFilters";
+import { sortByOrder } from "@/services/filterIcons";
+import { cn } from "@/lib/utils";
+
+export function LaneMultiSelect({ value, onToggle }: { value: string[]; onToggle: (lane: string) => void }) {
+  const icons = useFilterIcons();
+  return (
+    <div className="flex flex-wrap gap-2">
+      {sortByOrder(LANE_OPTIONS, icons.laneOrder).map((lane) => (
+        <Chip
+          key={lane.value}
+          active={value.includes(lane.value)}
+          onClick={() => onToggle(lane.value)}
+          label={icons.laneLabels[lane.value] ?? lane.label}
+          icon={icons.lanes[lane.value]}
+          showLabel
+        />
+      ))}
+    </div>
+  );
+}
+
+export function LaneBadges({ lanes }: { lanes: string[] }) {
+  const icons = useFilterIcons();
+  const shown = sortByOrder(LANE_OPTIONS.filter((lane) => lanes.includes(lane.value)), icons.laneOrder);
+  return (
+    <div className="flex flex-wrap gap-2">
+      {shown.map((lane) => {
+        const icon = icons.lanes[lane.value];
+        return (
+          <span key={lane.value} className={cn("flex items-center gap-1.5 rounded-full border border-accent bg-accent py-1.5 text-xs font-medium text-accent-fg", icon ? "px-2.5" : "px-3")}>
+            <FilterIcon icon={icon} label={icons.laneLabels[lane.value] ?? lane.label} className="h-5 w-5" />
+            {icons.laneLabels[lane.value] ?? lane.label}
+          </span>
+        );
+      })}
+    </div>
+  );
+}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Send } from "lucide-react";
 import { UserAvatar } from "@/components/UserAvatar";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { useToast } from "@/components/ui/toast";
@@ -31,6 +32,14 @@ export function CommentComposer({ placeholder, initialValue = "", submitLabel = 
   const ref = useRef<HTMLTextAreaElement>(null);
 
   const query = token?.query ?? "";
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+    el.style.overflowY = el.scrollHeight > 160 ? "auto" : "hidden";
+  }, [value]);
+
   useEffect(() => {
     if (!query) {
       setSuggestions([]);
@@ -83,14 +92,32 @@ export function CommentComposer({ placeholder, initialValue = "", submitLabel = 
           autoFocus={autoFocus}
           value={value}
           maxLength={COMMENT_MAX_LENGTH}
-          rows={3}
+          rows={1}
+          aria-label={placeholder ?? "เขียนความคิดเห็น"}
           placeholder={placeholder ?? "แชร์เคล็ดลับหรือประสบการณ์... พิมพ์ @ เพื่อแท็กผู้ใช้"}
           onChange={(e) => {
             setValue(e.target.value);
             setToken(detectToken(e.target.value, e.target.selectionStart));
           }}
-          className="w-full resize-none rounded-lg border border-border bg-bg px-3 py-2 text-sm outline-none placeholder:text-text-faint focus:border-accent/60"
+          onKeyDown={(e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+              e.preventDefault();
+              void submit();
+            }
+          }}
+          className="max-h-40 min-h-11 w-full resize-none rounded-xl border border-border bg-bg py-2.5 pl-3 pr-12 text-sm outline-none placeholder:text-text-faint focus:border-accent/60"
+          style={{ overflowY: "hidden" }}
         />
+        <button
+          type="button"
+          onClick={() => void submit()}
+          disabled={busy || value.trim() === ""}
+          aria-label={busy ? "กำลังส่ง..." : submitLabel}
+          title={submitLabel}
+          className="absolute bottom-1.5 right-1.5 flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-accent-fg transition-colors hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <Send className="h-4 w-4" />
+        </button>
         {suggestions.length > 0 && (
           <ul className="absolute left-0 right-0 z-20 mt-1 overflow-hidden rounded-lg border border-border bg-bg-surface shadow-card">
             {suggestions.map((p) => (
@@ -123,14 +150,6 @@ export function CommentComposer({ placeholder, initialValue = "", submitLabel = 
               ยกเลิก
             </button>
           )}
-          <button
-            type="button"
-            onClick={submit}
-            disabled={busy || value.trim() === ""}
-            className="rounded-lg bg-accent px-4 py-1.5 text-sm font-medium text-accent-fg disabled:opacity-50"
-          >
-            {busy ? "กำลังส่ง..." : submitLabel}
-          </button>
         </div>
       </div>
     </div>

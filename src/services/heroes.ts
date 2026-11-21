@@ -1,6 +1,7 @@
 import type { HeroAbility, HeroDetail, HeroLane, HeroPhase, HeroRole, HeroSummary, Tier, CounterEntry, SynergyEntry } from "@/types/hero";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
-import { getRank, type RankBucket } from "@/lib/rank";
+import { getRank, getProSource, type RankBucket } from "@/lib/rank";
+import { proDbRank } from "@/features/proStats/sourceKey";
 import { parseEffectTags } from "@/lib/effectTags";
 import { cached, peek } from "@/lib/ttlCache";
 import { loadSnapshotRows } from "@/lib/snapshots";
@@ -96,10 +97,14 @@ async function fetchStatsByHeroId(heroIds: string[] | null, rank: RankBucket, st
   if (heroIds && heroIds.length === 0) return map;
   const patch = await getLatestPatch();
   if (strict && !patch) throw new Error("โหลดสถิติฮีโร่ไม่สำเร็จ");
+  const sourceKey = rank === "pro" ? getProSource() : "ranked";
+  // Keep the legacy rank_tier='pro' rows exclusive to RPL so older app versions still read RPL safely.
+  const dbRank = rank === "pro" ? proDbRank(sourceKey) : rank;
   let query = supabase
     .from("hero_stats")
     .select("hero_id, rank_tier, win_rate, pick_rate, ban_rate, tier, matches, previous_win_rate_rank, previous_pick_rate_rank, previous_ban_rate_rank")
-    .eq("rank_tier", rank);
+    .eq("rank_tier", dbRank)
+    .eq("source_key", sourceKey);
   if (heroIds) query = query.in("hero_id", heroIds);
   if (patch) query = query.eq("patch_id", patch.id);
   const { data, error } = await query;
@@ -108,8 +113,8 @@ async function fetchStatsByHeroId(heroIds: string[] | null, rank: RankBucket, st
   for (const row of data) {
     map.set(row.hero_id, {
       patch: patch?.code ?? "N/A",
-      gameUpdatedAt: rank === "all" ? patch?.gameUpdatedAtAll ?? null : patch?.gameUpdatedAtHigh ?? null,
-      rankTier: row.rank_tier,
+      gameUpdatedAt: rank === "all" ? patch?.gameUpdatedAtAll ?? null : rank === "high" ? patch?.gameUpdatedAtHigh ?? null : null,
+      rankTier: rank,
       winRate: Number(row.win_rate),
       pickRate: Number(row.pick_rate),
       banRate: Number(row.ban_rate),
@@ -164,7 +169,7 @@ async function loadHeroes(rank: RankBucket, withCurated = true): Promise<HeroSum
   const [rows, statMap, curated] = await Promise.all([
     loadHeroListRows(),
     fetchStatsByHeroId(null, rank),
-    withCurated ? getCuratedTierLists(rank) : null,
+    withCurated && rank !== "pro" ? getCuratedTierLists(rank) : null,
   ]);
   return applyCuratedTiers(rows.map((row) => toSummary(row, statMap)), curated);
 }
@@ -191,15 +196,19 @@ export async function getHeroChipsByIds(ids: string[]): Promise<HeroChip[]> {
 
 export function getHeroes(rank: RankBucket = getRank()): Promise<HeroSummary[]> {
   // slice(): callers may sort the array in place; never hand out the cached instance itself
-  return cached(`heroes:${rank}`, CACHE_TTL_MS, () => loadHeroes(rank)).then((list) => list.slice());
+  const sourceKey = rank === "pro" ? getProSource() : "ranked";
+  const cacheKey = rank === "pro" ? `heroes:pro:${sourceKey}` : `heroes:${rank}`;
+  return cached(cacheKey, CACHE_TTL_MS, () => loadHeroes(rank)).then((list) => list.slice());
 }
 
 // หน้า Stats ไม่แสดง stat.tier จึงไม่ดึง tier_lists: ใช้ list เต็มที่อุ่นอยู่แล้วก่อน ไม่มีค่อยโหลดแบบไม่มี curated
 // key "heroes-stats:" ต้องแยกจาก "heroes:<rank>" (ไม่ persist) ไม่งั้น loadHeroBySlug จะ peek เจอ list ที่ tier ไม่ถูกทับ
 export function getHeroesForStats(rank: RankBucket = getRank()): Promise<HeroSummary[]> {
-  const full = peek<HeroSummary[]>(`heroes:${rank}`, CACHE_TTL_MS);
+  const sourceKey = rank === "pro" ? getProSource() : "ranked";
+  const cacheKey = rank === "pro" ? `heroes:pro:${sourceKey}` : `heroes:${rank}`;
+  const full = peek<HeroSummary[]>(cacheKey, CACHE_TTL_MS);
   if (full) return Promise.resolve(full.slice());
-  return cached(`heroes-stats:${rank}`, CACHE_TTL_MS, () => loadHeroes(rank, false)).then((list) => list.slice());
+  return cached(`heroes-stats:${rank}:${sourceKey}`, CACHE_TTL_MS, () => loadHeroes(rank, false)).then((list) => list.slice());
 }
 
 function fallbackDetail(summary: HeroSummary, description: string | null, strengths: string[] | null, weaknesses: string[] | null): Omit<HeroDetail, "abilities" | "counteredBy" | "countersAgainst" | "synergies"> {
@@ -226,7 +235,9 @@ async function loadHeroBySlug(slug: string, rank: RankBucket): Promise<HeroDetai
 
   // Reuse what other pages already cached (no extra request): the hero list carries this hero's stat + curated tier,
   // and draft-relations carries every counter/synergy row. Anything missing falls back to the per-hero queries.
-  const list = peek<HeroSummary[]>(`heroes:${rank}`, CACHE_TTL_MS);
+  const sourceKey = rank === "pro" ? getProSource() : "ranked";
+  const listKey = rank === "pro" ? `heroes:pro:${sourceKey}` : `heroes:${rank}`;
+  const list = peek<HeroSummary[]>(listKey, CACHE_TTL_MS);
   const listed = list?.find((h) => h.id === heroRow.id);
   const allRel = peekDraftRelations();
   const local = allRel && list ? relationsForHero(heroRow.id, allRel, list) : null;
@@ -234,7 +245,7 @@ async function loadHeroBySlug(slug: string, rank: RankBucket): Promise<HeroDetai
   // everything below only needs the hero id, so run it all at once
   const [statMap, curated, abilitiesRes, remote] = await Promise.all([
     listed ? null : fetchStatsByHeroId([heroRow.id], rank, true),
-    listed ? null : getCuratedTierLists(rank),
+    listed || rank === "pro" ? null : getCuratedTierLists(rank),
     supabase.from("hero_abilities").select("slot, name, description, icon_url, effect_tags").eq("hero_id", heroRow.id).order("sort_order", { ascending: true }),
     local
       ? null
@@ -297,5 +308,6 @@ async function loadHeroBySlug(slug: string, rank: RankBucket): Promise<HeroDetai
 }
 
 export function getHeroBySlug(slug: string, rank: RankBucket = getRank()): Promise<HeroDetail | null> {
-  return cached(`hero:${slug}:${rank}`, CACHE_TTL_MS, () => loadHeroBySlug(slug, rank)).then((d) => (d ? { ...d } : d));
+  const sourceKey = rank === "pro" ? getProSource() : "ranked";
+  return cached(`hero:${slug}:${rank}:${sourceKey}`, CACHE_TTL_MS, () => loadHeroBySlug(slug, rank)).then((d) => (d ? { ...d } : d));
 }

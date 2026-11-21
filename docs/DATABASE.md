@@ -42,6 +42,9 @@ Typical tables:
 
 - `hero_stats`
 - `patches`
+- `pro_sources` — แหล่งสถิติ Pro แยกตามหน้า Liquipedia (source key = relative page path)
+
+`hero_stats.source_key` แยกแหล่งข้อมูลโดยไม่เพิ่ม query ต่อฮีโร่: `ranked` ใช้กับแรงก์ `all`/`high`; RPL เดิมใช้ `RoV_Pro_League/2026/Winter/Statistics` และคง `rank_tier = 'pro'` เพื่อให้แอปเวอร์ชันเก่าอ่าน RPL ได้; Pro รายการอื่นใช้ `rank_tier = 'pro:<source_key>'` เพื่อไม่ปะปนกับ RPL รุ่นเก่า. `pro_sources` เปิดให้อ่านได้ แต่เขียนผ่าน `admin_import_pro_stats_v2` เท่านั้น.
 
 ### Matchups
 
@@ -58,6 +61,7 @@ Typical tables:
 
 ### Builds
 
+- `user_builds` — บิลด์ชุมชน; `get_public_authors(uuid[])` อนุญาตให้เจ้าของ resolve ตัวตนของตนเองได้แม้บิลด์เป็น private โดยไม่เปิดข้อมูลเจ้าของคนอื่นของบิลด์ private
 - `item_builds`
 - `item_build_items`
 - `item_build_arcana`
@@ -151,3 +155,9 @@ data_status
 ```
 
 Do not scatter source fields across unrelated tables without considering normalization and query requirements.
+
+
+### Profile compatibility (V1.1.0)
+
+- `profiles.preferred_lanes` เก็บตำแหน่งที่ผู้เล่นถนัด (`slayer`, `jungle`, `mid`, `abyssal`, `roaming`). `preferred_roles` ยังอยู่เพื่อรองรับแอปเวอร์ชันเก่า; `get_public_profile_v2(uuid)` ส่งคืนทั้งสองฟิลด์ โดยแอปใหม่ใช้ `preferred_lanes`.
+- `hero_item_usage` คิด `players` จาก `count(distinct user_id)` ไม่ใช่จำนวน match/slot; คง `share_items` และ RLS เดิม.

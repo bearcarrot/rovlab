@@ -47,4 +47,6 @@ export interface ShareHero {
   id: string;
   name: string;
   icon: string;
+  difficulty?: "easy" | "medium" | "hard";
+  balanceKind?: "buff" | "nerf" | "adjust" | "rework";
 }

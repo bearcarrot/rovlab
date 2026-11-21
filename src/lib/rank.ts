@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from "react";
+import { DEFAULT_PRO_SOURCE_KEY, DEFAULT_PRO_SOURCE_LABEL } from "@/features/proStats/sourceKey";
 
 // Global stats-bucket toggle. Matches hero_stats.rank_tier values.
 // "high" = Commander and above (in-game definition); "all" = every rank;
-// "pro" = RoV Pro League (Liquipedia), tier cut automatically from picks+bans.
+// "pro" = selected tournament source from Liquipedia; each source is stored separately.
 export type RankBucket = "all" | "high" | "pro";
 
 export const RANK_LABEL: Record<RankBucket, string> = {
@@ -12,6 +13,8 @@ export const RANK_LABEL: Record<RankBucket, string> = {
 };
 
 const STORAGE_KEY = "rovlab.rank";
+const PRO_SOURCE_KEY = "rovlab.pro-source";
+const PRO_SOURCE_LABEL_KEY = "rovlab.pro-source-label";
 
 function isRank(v: unknown): v is RankBucket {
   return v === "all" || v === "high" || v === "pro";
@@ -31,10 +34,39 @@ function initialRank(): RankBucket {
 }
 
 let current: RankBucket = initialRank();
+let currentProSource = (() => {
+  try { return window.localStorage.getItem(PRO_SOURCE_KEY) || DEFAULT_PRO_SOURCE_KEY; } catch { return DEFAULT_PRO_SOURCE_KEY; }
+})();
+let currentProSourceLabel = (() => {
+  try { return window.localStorage.getItem(PRO_SOURCE_LABEL_KEY) || DEFAULT_PRO_SOURCE_LABEL; } catch { return DEFAULT_PRO_SOURCE_LABEL; }
+})();
 const listeners = new Set<() => void>();
 
 export function getRank(): RankBucket {
   return current;
+}
+
+export function getProSource(): string {
+  return currentProSource;
+}
+
+export function getProSourceLabel(): string {
+  return currentProSourceLabel;
+}
+
+export function setProSource(sourceKey: string, label: string) {
+  if (!sourceKey || !label || (sourceKey === currentProSource && label === currentProSourceLabel)) return;
+  currentProSource = sourceKey;
+  currentProSourceLabel = label;
+  try {
+    window.localStorage.setItem(PRO_SOURCE_KEY, sourceKey);
+    window.localStorage.setItem(PRO_SOURCE_LABEL_KEY, label);
+  } catch { /* ignore unavailable storage */ }
+  listeners.forEach((listener) => listener());
+}
+
+export function getRankLabel(rank: RankBucket): string {
+  return rank === "pro" ? currentProSourceLabel : RANK_LABEL[rank];
 }
 
 export function setRank(next: RankBucket) {
@@ -57,4 +89,12 @@ function subscribe(listener: () => void) {
 
 export function useRank(): RankBucket {
   return useSyncExternalStore(subscribe, getRank, getRank);
+}
+
+export function useProSource(): string {
+  return useSyncExternalStore(subscribe, getProSource, getProSource);
+}
+
+export function useProSourceLabel(): string {
+  return useSyncExternalStore(subscribe, getProSourceLabel, getProSourceLabel);
 }

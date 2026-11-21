@@ -6,6 +6,8 @@ import { RuneSlots, ItemSlots, type RowMove } from "@/features/admin/BuildSlots"
 import { ITEM_TYPE_CHOICES } from "@/features/build/buildView";
 import { ImageSelect, Thumb } from "@/features/admin/ImageSelect";
 import { usePersistedState } from "@/hooks/usePersistedState";
+import { getProSource } from "@/lib/rank";
+import { proDbRank } from "@/features/proStats/sourceKey";
 import { uploadCatalogImage } from "@/lib/r2Upload";
 import { EFFECT_COLOR_PRESETS, safeHex, tagColor, tagNames } from "@/lib/effectTags";
 import { clearFilterIconsCache, sortByOrder } from "@/services/filterIcons";
@@ -712,6 +714,11 @@ export function Editor({
     if (cfg.filter) body[cfg.filter.col] = fv;
     // สถิติ: ถ้าไม่ได้กรอกแรงก์ ใช้แรงก์ที่ชิปเลือกอยู่
     if (cfg.rankChips && body.rank_tier == null && rankV) body.rank_tier = rankV;
+    if (cfg.table === "hero_stats" && rankV === "pro") {
+      const sourceKey = typeof body.source_key === "string" && body.source_key ? body.source_key : getProSource();
+      body.source_key = sourceKey;
+      body.rank_tier = proDbRank(sourceKey);
+    }
     const { error } = await db.from(cfg.table).insert(body);
     if (error) err(error.message);
     else {
@@ -817,7 +824,12 @@ export function Editor({
       });
     }
     // สถิติ: แสดงเฉพาะแถวของแรงก์ที่ชิปเลือก
-    if (cfg.rankChips) list = list.filter(({ row }) => row.rank_tier === rankV);
+    if (cfg.rankChips) list = list.filter(({ row }) => {
+      if (cfg.table === "hero_stats" && rankV === "pro") {
+        return row.rank_tier === "pro" || (typeof row.rank_tier === "string" && row.rank_tier.startsWith("pro:"));
+      }
+      return row.rank_tier === rankV;
+    });
     // ไอเทม: กรองตาม Tier (T1–T3 / ยังไม่ระบุ) และประเภท (ไอเทมที่มีประเภทนั้นอยู่ใน role_tags)
     if (cfg.table === "items") {
       if (itemTier) {

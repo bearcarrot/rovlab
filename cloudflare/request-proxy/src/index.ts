@@ -37,6 +37,29 @@ const PUBLIC_SPONSORS_SWR = 86400;
 const PUBLIC_VISITORS_TTL = 3600;
 const PUBLIC_VISITORS_SWR = 300;
 const FAIL_COOLDOWN_MS = 5 * 60 * 1000;
+const ERROR_LOG_COOLDOWN_MS = 60 * 1000;
+const MAX_ERROR_LOG_KEYS = 32;
+const errorLogLastAt = new Map<string, number>();
+
+function safeResourceLabel(value: string): string {
+  return /^[A-Za-z0-9_]{1,64}$/.test(value) ? value : "other";
+}
+
+function logProxyError(key: string, detail: Record<string, string | number>): void {
+  const now = Date.now();
+  if (now - (errorLogLastAt.get(key) ?? 0) < ERROR_LOG_COOLDOWN_MS) return;
+  if (!errorLogLastAt.has(key) && errorLogLastAt.size >= MAX_ERROR_LOG_KEYS) {
+    const oldest = errorLogLastAt.keys().next().value;
+    if (oldest !== undefined) errorLogLastAt.delete(oldest);
+  }
+  errorLogLastAt.set(key, now);
+  // Never include request URLs, query strings, headers, payloads, IPs or user identifiers.
+  console.error(JSON.stringify({ event: "proxy_error", ...detail }));
+}
+
+function errorName(error: unknown): string {
+  return error instanceof Error ? error.name : "UnknownError";
+}
 
 export interface PublicSponsor {
   id: string;
@@ -121,19 +144,12 @@ function supabaseHeaders(key: string): Headers {
   return headers;
 }
 
-function cacheResourceLabel(request: Request): string {
-  const url = new URL(request.url);
-  if (url.pathname === "/api/sb") return `table:${url.searchParams.get("t") ?? "unknown"}`;
-  if (url.pathname.startsWith("/sb-rest/")) return `table:${url.pathname.slice("/sb-rest/".length).split("/")[0]}`;
-  return url.pathname;
-}
-
 async function cachedPublicRead(request: Request, ttl: number, swr: number, load: () => Promise<Response>): Promise<Response> {
   const cache = caches.default;
   const key = new Request(request.url, { method: "GET" });
-  const resource = cacheResourceLabel(request);
   const hit = await cache.match(key);
-  console.log(JSON.stringify({ event: "public_cache", outcome: hit ? "hit" : "miss", resource }));
+  // Successful cache hits/misses are intentionally silent. Rare upstream failures
+  // are logged at their source below, with a per-resource cooldown.
   if (hit) return hit;
   const response = await load();
   if (response.ok && ttl > 0) {
@@ -165,20 +181,30 @@ async function announcementSnapshot(env: Env): Promise<Response> {
         method: "POST", headers: scheduleHeaders, body: "{}", signal: controller.signal,
       }),
     ]);
-  } catch {
+  } catch (error) {
+    logProxyError("announcement:fetch", { event: "announcement_source_error", reason: errorName(error) });
     return plain(502, "Announcement source unavailable");
   } finally {
     clearTimeout(timeout);
   }
-  if (!itemsResponse.ok || !scheduleResponse.ok) return plain(502, "Announcement source unavailable");
+  if (!itemsResponse.ok || !scheduleResponse.ok) {
+    logProxyError("announcement:status", {
+      event: "announcement_source_error",
+      itemsStatus: itemsResponse.status,
+      scheduleStatus: scheduleResponse.status,
+    });
+    return plain(502, "Announcement source unavailable");
+  }
   const [items, scheduleData] = await Promise.all([itemsResponse.json(), scheduleResponse.json()]);
   const schedule = Array.isArray(scheduleData) ? scheduleData[0] : scheduleData;
   if (!Array.isArray(items) || !schedule || typeof schedule.server_now !== "string") {
+    logProxyError("announcement:invalid", { event: "announcement_invalid_response", reason: "shape" });
     return plain(502, "Invalid announcement response");
   }
   const serverNow = Date.parse(schedule.server_now);
   const nextChange = schedule.next_change == null ? null : Date.parse(schedule.next_change);
   if (!Number.isFinite(serverNow) || (nextChange !== null && !Number.isFinite(nextChange))) {
+    logProxyError("announcement:schedule", { event: "announcement_invalid_response", reason: "schedule" });
     return plain(502, "Invalid announcement schedule");
   }
   const boundaryTtl = nextChange === null
@@ -209,6 +235,11 @@ async function handleApiSb(request: Request, env: Env): Promise<Response> {
         headers: supabaseHeaders(env.SUPABASE_ANON_KEY),
       });
       const body = await upstream.text();
+      if (!upstream.ok) {
+        logProxyError(`supabase:${table}:${upstream.status}`, {
+          event: "supabase_proxy_response_error", resource: table, status: upstream.status,
+        });
+      }
       return new Response(body, {
         status: upstream.status,
         headers: {
@@ -216,7 +247,8 @@ async function handleApiSb(request: Request, env: Env): Promise<Response> {
           "cache-control": upstream.ok ? `public, max-age=0, s-maxage=${ttl}, stale-while-revalidate=${swr}` : "no-store",
         },
       });
-    } catch {
+    } catch (error) {
+      logProxyError(`supabase:${table}`, { event: "supabase_proxy_error", resource: table, reason: errorName(error) });
       return plain(502, "Upstream unavailable");
     }
   });
@@ -245,6 +277,11 @@ async function handleSbRest(request: Request, env: Env): Promise<Response> {
         body: request.method === "GET" || request.method === "HEAD" ? undefined : request.body,
         redirect: "manual",
       });
+      if (!upstream.ok && (upstream.status >= 500 || upstream.status === 429)) {
+        logProxyError(`supabase-rest:${table}:${upstream.status}`, {
+          event: "supabase_rest_proxy_response_error", resource: table, method: request.method, status: upstream.status,
+        });
+      }
       const responseHeaders = new Headers(upstream.headers);
       responseHeaders.delete("set-cookie");
       if (isPublicAnonRead && upstream.ok) responseHeaders.set("cache-control", `public, max-age=0, s-maxage=${cacheTtl}, stale-while-revalidate=${cacheSwr}`);
@@ -253,7 +290,10 @@ async function handleSbRest(request: Request, env: Env): Promise<Response> {
         statusText: upstream.statusText,
         headers: responseHeaders,
       });
-    } catch {
+    } catch (error) {
+      logProxyError(`supabase-rest:${safeResourceLabel(table)}`, {
+        event: "supabase_rest_proxy_error", resource: safeResourceLabel(table), method: request.method, reason: errorName(error),
+      });
       return plain(502, "Supabase REST unavailable");
     }
   };
@@ -313,7 +353,8 @@ async function handlePublicVisitors(request: Request, env: Env): Promise<Respons
       visitorLastGood = { count, day };
       visitorFailedUntil = 0;
       return json(200, { visitors: count }, `public, max-age=0, s-maxage=${PUBLIC_VISITORS_TTL}, stale-while-revalidate=${PUBLIC_VISITORS_SWR}`);
-    } catch {
+    } catch (error) {
+      logProxyError("public-visitors", { event: "public_visitors_error", reason: errorName(error) });
       visitorFailedUntil = now + FAIL_COOLDOWN_MS;
       return visitorLastGood?.day === day
         ? json(200, { visitors: visitorLastGood.count }, "public, max-age=0, s-maxage=300, stale-while-revalidate=300")
@@ -343,7 +384,8 @@ async function handlePublicStats(request: Request, env: Env): Promise<Response> 
       statsLastGood = count;
       statsFailedUntil = 0;
       return json(200, { accounts: count }, `public, max-age=0, s-maxage=${PUBLIC_STATS_TTL}, stale-while-revalidate=${PUBLIC_STATS_SWR}`);
-    } catch {
+    } catch (error) {
+      logProxyError("public-stats", { event: "public_stats_error", reason: errorName(error) });
       statsFailedUntil = Date.now() + FAIL_COOLDOWN_MS;
       return publicFailure(statsLastGood, "accounts", 3600);
     } finally {
@@ -371,7 +413,8 @@ async function handlePublicSponsors(request: Request, env: Env): Promise<Respons
       sponsorsLastGood = sponsors;
       sponsorsFailedUntil = 0;
       return json(200, { sponsors }, `public, max-age=0, s-maxage=${PUBLIC_SPONSORS_TTL}, stale-while-revalidate=${PUBLIC_SPONSORS_SWR}`);
-    } catch {
+    } catch (error) {
+      logProxyError("public-sponsors", { event: "public_sponsors_error", reason: errorName(error) });
       sponsorsFailedUntil = Date.now() + FAIL_COOLDOWN_MS;
       return publicFailure(sponsorsLastGood, "sponsors", 3600);
     } finally {

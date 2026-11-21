@@ -60,10 +60,12 @@ export function MatchAnalytics({
   matches,
   iconById,
   loadLimit,
+  hasMore = false,
 }: {
   matches: MatchRecord[]; // newest first, as loaded
   iconById: Map<string, string>;
   loadLimit: number;
+  hasMore?: boolean;
 }) {
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
   const [heroSort, setHeroSort] = useState<HeroSort>("games");
@@ -138,8 +140,8 @@ export function MatchAnalytics({
           )}
         </div>
         <p className="text-xs text-text-faint" aria-live="polite">
-          {filtered.length} จาก {matches.length} แมตช์
-          {matches.length >= loadLimit && ` · โหลดเฉพาะ ${loadLimit} แมตช์ล่าสุด`}
+          {filtered.length} จาก {matches.length} แมตช์ที่โหลดแล้ว
+          {hasMore ? ` · ยังมีแมตช์เก่ากว่า ${matches.length} เกมที่ยังไม่ได้โหลด` : matches.length >= loadLimit ? ` · โหลดครบ ${matches.length} แมตช์ที่มีในบัญชี` : ""}
         </p>
       </section>
 

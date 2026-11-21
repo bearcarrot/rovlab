@@ -19,7 +19,7 @@ export interface Profile {
   handle?: string | null;
   displayName: string | null;
   avatarUrl: string | null;
-  preferredRoles: string[];
+  preferredLanes: string[];
   preferredHeroes: string[]; // hero ids (uuid), at most PROFILE_LIMITS.favoriteHeroes
   bio: string | null;
   gameName: string | null; // in-game name (RoV) — shown to signed-in users only

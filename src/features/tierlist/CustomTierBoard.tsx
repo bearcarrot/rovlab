@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Plus, RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import { HeroIcon } from "@/components/HeroIcon";
+import { BalanceBadge } from "@/features/balance/HeroBalanceBadge";
+import { useRecentBalance } from "@/features/balance/useRecentBalance";
+import type { BalanceKind } from "@/services/balance";
 import { SearchField } from "@/components/ui/search-field";
 import { useToast } from "@/components/ui/toast";
 import { HeroFilterBar, useHeroFilters } from "@/features/heroes/HeroFilterBar";
@@ -36,9 +39,10 @@ import {
   updateRow,
 } from "./tierData";
 import { dropRowFromLanes, laneTierOf, type LaneAssign } from "./tierData";
-import { useLaneColumns } from "./LaneGrid";
 import { TierLabel } from "./TierRows";
 import { TierRowEditor } from "./TierRowEditor";
+import { useTierLaneGrid } from "./LaneGrid";
+import { OfficialTierListPiP } from "./OfficialTierListPiP";
 
 const DRAG_TYPE = "text/rovlab-hero";
 
@@ -79,6 +83,7 @@ export function CustomTierBoard({
 }) {
   const toast = useToast();
   const [list, setList] = useState<CustomTierList>(() => initial ?? loadCustom() ?? createDefault(patch));
+  const recentBalance = useRecentBalance();
   const [selected, setSelected] = useState<Selection | null>(null);
   const [query, setQuery] = useState("");
   const [confirmReset, setConfirmReset] = useState(false);
@@ -86,9 +91,8 @@ export function CustomTierBoard({
   const [editRows, setEditRows] = useState(false);
   const filters = useHeroFilters("custom");
   const resetTimer = useRef<ReturnType<typeof setTimeout>>();
-  const laneCols = useLaneColumns(null, list.lanes);
-
   const byId = useMemo(() => new Map(heroes.map((h) => [h.id, h])), [heroes]);
+  const { grid: pipGrid, columns: laneCols } = useTierLaneGrid(list.tiers, byId, list.lanes);
   const allow = list.allowDuplicates;
 
   // เก็บร่างลง localStorage ทุกครั้งที่แก้ (การเก็บบนบัญชีทำเมื่อกด "บันทึก" เท่านั้น) — รวมค่า "อนุญาตให้ฮีโร่อยู่ได้หลาย Tier"
@@ -188,13 +192,13 @@ export function CustomTierBoard({
         color: r.color,
         heroes: r.heroes.flatMap((id) => {
           const h = byId.get(id);
-          return h ? [{ id: h.id, name: h.name, icon: h.icon }] : [];
+          return h ? [{ id: h.id, name: h.name, icon: h.icon, difficulty: h.difficulty, balanceKind: recentBalance?.get(h.id) }] : [];
         }),
       })),
       generatedDate: formatGeneratedDate(),
     };
     return { data, filename: makeFilename("rovlab-my-tier-list"), title: data.title };
-  }, [list, patchLabel, byId]);
+  }, [list, patchLabel, byId, recentBalance]);
   const share = useShareImage(tierListTemplate, buildShare);
 
   const totalPlaced = list.tiers.reduce((n, r) => n + r.heroes.filter((id) => byId.has(id)).length, 0);
@@ -316,6 +320,7 @@ export function CustomTierBoard({
                         <HeroTile
                           key={id}
                           hero={h}
+                          balanceKind={recentBalance?.get(h.id)}
                           active={isSel}
                           allowCopy={allow}
                           onSelect={() => setSelected(isSel ? null : { id, rowId: row.id })}
@@ -413,7 +418,7 @@ export function CustomTierBoard({
           </div>
         )}
 
-        <div data-tour="custom-share" onPointerEnter={preloadShareIcons} onPointerDown={preloadShareIcons} onFocus={preloadShareIcons}>
+        <div className="flex flex-wrap items-center gap-2" data-tour="custom-share" onPointerEnter={preloadShareIcons} onPointerDown={preloadShareIcons} onFocus={preloadShareIcons}>
           <ShareImageButtons
             busy={share.busy}
             pending={share.pending}
@@ -422,6 +427,7 @@ export function CustomTierBoard({
             onDownload={share.download}
             extra={shareExtra}
           />
+          {lanes === null && <OfficialTierListPiP grid={pipGrid} columns={laneCols} patch={patchLabel} rankLabel="ของฉัน" title={list.name.trim() || DEFAULT_CUSTOM_NAME} />}
         </div>
         {totalPlaced === 0 && <p className="-mt-2 text-xs text-text-faint">เลือกฮีโร่เข้า Tier อย่างน้อย 1 ตัวก่อนแชร์</p>}
 
@@ -439,6 +445,7 @@ export function CustomTierBoard({
                   <HeroTile
                     key={h.id}
                     hero={h}
+                    balanceKind={recentBalance?.get(h.id)}
                     active={isSel}
                     allowCopy={allow}
                     onSelect={() => setSelected(isSel ? null : { id: h.id, rowId: null })}
@@ -457,12 +464,14 @@ export function CustomTierBoard({
 function HeroTile({
   hero,
   active,
+  balanceKind,
   onSelect,
   block,
   allowCopy,
 }: {
   hero: HeroSummary;
   active: boolean;
+  balanceKind?: BalanceKind;
   onSelect: () => void;
   block?: boolean;
   /** โหมดหลาย Tier: การลากคือ "คัดลอกไปเพิ่ม" (เคอร์เซอร์ copy) ไม่ใช่ย้าย */
@@ -482,7 +491,10 @@ function HeroTile({
       title={hero.name}
       className={cn("rounded-lg", block ? "aspect-square w-full" : "h-11 w-11", active ? "ring-2 ring-accent" : "hover:ring-2 hover:ring-accent/40")}
     >
-      <HeroIcon icon={hero.icon} name={hero.name} className="h-full w-full" />
+      <span className={cn("relative block h-full w-full rounded-lg border", hero.difficulty === "easy" ? "border-win" : hero.difficulty === "medium" ? "border-[#eab308]" : "border-loss")}>
+        <HeroIcon icon={hero.icon} name={hero.name} className="h-full w-full rounded-lg" />
+        <BalanceBadge kind={balanceKind} size="xs" inside />
+      </span>
     </button>
   );
 }

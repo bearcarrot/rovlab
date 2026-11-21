@@ -14,6 +14,7 @@ import { CommunityTierLists, type PresetLoad } from "@/features/tierlist/Communi
 import { editorHasUnsavedWork } from "@/features/tierlist/cloudTierList";
 import { LaneGrid, useLaneColumns } from "@/features/tierlist/LaneGrid";
 import { OfficialTierListPiP } from "@/features/tierlist/OfficialTierListPiP";
+import { useRecentBalance } from "@/features/balance/useRecentBalance";
 import { buildCuratedLaneGrid, buildLaneGrid, toShareTiers, type GridRowIn } from "@/features/tierlist/laneGrid";
 import { ConfirmHost, confirmDialog } from "@/features/community/confirm";
 import { DraftOnboarding, useDraftOnboarding } from "@/features/draft/DraftOnboarding";
@@ -27,7 +28,7 @@ import { formatGeneratedDate, makeFilename, preloadImages, tierLaneGridTemplate,
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
-import { RANK_LABEL, setRank, useRank } from "@/lib/rank";
+import { getRankLabel, setRank, useRank } from "@/lib/rank";
 import type { HeroLane, HeroPhase, HeroRole, HeroSummary, Tier } from "@/types/hero";
 import { useCoachQuickChats } from "@/features/coach/CoachChatContext";
 
@@ -39,6 +40,7 @@ export function TierList() {
   const heroes = useAsync(() => getHeroes(), []);
   const rank = useRank();
   const toast = useToast();
+  const recentBalance = useRecentBalance();
   const navigate = useNavigate();
   // /tier-list/<id> = ลิงก์แชร์ของ Community Tier List; ?view=official&... = ลิงก์แชร์ของ Tier List ทางการ (ตัวกรอง)
   const { shareId } = useParams();
@@ -141,7 +143,7 @@ export function TierList() {
       const visible = heroes.data.filter((h) => (role === null || heroRoles(h).includes(role)) && (phase === null || h.phase === phase));
       return buildCuratedLaneGrid(visible, laneLists, { lanes: codes, laneOf: heroLanes, tiers: TIER_ORDER, allKey: ALL_LANES, tier });
     }
-    return buildLaneGrid(gridRows, { lanes: codes, laneOf: heroLanes, forceLane: lane });
+    return buildLaneGrid<HeroSummary>(gridRows, { lanes: codes, laneOf: heroLanes, forceLane: lane });
   }, [perLane, laneLists, heroes, role, phase, tier, columns, gridRows, lane]);
 
   const isCurated = lists.status === "success" && tiers !== null;
@@ -163,7 +165,7 @@ export function TierList() {
           prompt: "วิเคราะห์ Tier List ทางการตามแรงก์และตัวกรองที่แสดง อธิบายการกระจาย Tier และข้อสังเกต ห้ามสับสนระหว่าง Tier ที่ทีมงานจัดกับ Tier ที่คำนวณจากสถิติ",
           context: {
             source: isCurated ? "curated-by-rovlab-team" : "derived-from-hero-statistics",
-            rank: RANK_LABEL[rank], patch: patchLabel, filters: { role, lane, phase, tier }, lanes: grid.lanes,
+            rank: getRankLabel(rank), patch: patchLabel, filters: { role, lane, phase, tier }, lanes: grid.lanes,
             tiers: grid.rows.map((row) => ({
               tier: row.label,
               lanes: Object.entries(row.cells).map(([laneCode, laneHeroes]) => ({ lane: laneCode, heroes: laneHeroes.map((hero) => hero.nameTh) })),
@@ -184,13 +186,13 @@ export function TierList() {
       title: "Tier List",
       patch: patchLabel,
       filterLabel: filterParts.length > 0 ? filterParts.join(" · ") : "All Roles",
-      extraLabel: RANK_LABEL[rank],
+      extraLabel: getRankLabel(rank),
       lanes: columns,
-      tiers: toShareTiers(grid),
+      tiers: toShareTiers(grid, recentBalance ?? undefined),
       generatedDate: formatGeneratedDate(),
     };
     return { data, filename: makeFilename("rovlab-tier-list"), title: "RoV LAB Tier List" };
-  }, [grid, columns, patchLabel, rank, role, lane, roleLabel, laneLabel]);
+  }, [grid, columns, patchLabel, rank, role, lane, roleLabel, laneLabel, recentBalance]);
   const share = useShareImage(tierLaneGridTemplate, buildShare);
 
   // ลิงก์ของ Tier List ทางการ = ตัวกรองที่ใช้อยู่ (ไม่ต้องเก็บอะไรลง DB ไม่ต้องล็อกอิน)
@@ -236,7 +238,7 @@ export function TierList() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex min-h-8 items-center rounded-full border border-border bg-bg-surface px-3 text-xs font-medium text-text-muted">Patch {patchLabel}</span>
-            <span className="inline-flex min-h-8 items-center rounded-full border border-accent/25 bg-accent/10 px-3 text-xs font-medium text-accent">{RANK_LABEL[rank]}</span>
+            <span className="inline-flex min-h-8 items-center rounded-full border border-accent/25 bg-accent/10 px-3 text-xs font-medium text-accent">{getRankLabel(rank)}</span>
             {mode === "mine" && heroes.status === "success" && (
               <button type="button" onClick={tour.show} className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 text-sm text-text-muted transition-colors hover:border-accent/40 hover:text-text">
                 <HelpCircle className="h-4 w-4" />
@@ -304,7 +306,7 @@ export function TierList() {
             // ห่อด้วย div ธรรมดา: space-y-4 ของพาเรนต์รีเซ็ต margin-bottom ของลูกตรง ๆ เป็น 0 ทำให้การ์ด PiP ชิดปุ่มแชร์
             // (แถวปุ่มแชร์อยู่ใน div.contents จึงไม่ได้รับ margin-top ของ space-y) margin ของการ์ดข้างในจึงต้องอยู่ในตัวห่อนี้
             <div>
-              <OfficialTierListPiP grid={grid} columns={columns} patch={patchLabel} rankLabel={RANK_LABEL[rank]} />
+              <OfficialTierListPiP grid={grid} columns={columns} patch={patchLabel} rankLabel={getRankLabel(rank)} />
             </div>
           )}
 

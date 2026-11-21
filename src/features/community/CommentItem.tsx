@@ -5,6 +5,7 @@ import {
   ChevronUp,
   EyeOff,
   Flag,
+  Link2,
   MessageCircle,
   MoreHorizontal,
   Pencil,
@@ -17,6 +18,7 @@ import {
   UserCog,
   ShieldCheck,
   Crown,
+  X,
 } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { Skeleton } from "@/components/layout/Skeleton";
@@ -40,6 +42,7 @@ import { EMOJIS, REPORT_REASONS, type CommentRow, type EmojiKey, type ReportReas
 import { timeAgo } from "@/lib/timeAgo";
 import { cn } from "@/lib/utils";
 import { profilePathForHandle } from "@/lib/profileUrl";
+import { handleMenuKeyDown } from "@/features/community/menuKeyboard";
 
 type Panel = "reply" | "edit" | "report" | "share" | null;
 
@@ -83,11 +86,40 @@ export function CommentItem({
   const [reason, setReason] = useState<ReportReason>("abuse");
   const [detail, setDetail] = useState("");
   const ref = useRef<HTMLDivElement>(null);
+  const menuTriggerRef = useRef<HTMLButtonElement>(null);
+  const shareTriggerRef = useRef<HTMLButtonElement>(null);
   const mine = user?.id === c.userId;
   const name = c.authorName?.trim() || "ผู้เล่นนิรนาม";
   const canModerate = isAdmin || isModerator;
   const [roleTooltipOpen, setRoleTooltipOpen] = useState(false);
   const roleTooltipRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen && panel !== "share") return;
+    const menu = ref.current?.querySelector<HTMLElement>(`[role="menu"][data-comment-menu-surface="${c.id}"]`);
+    menu?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (!target?.closest(`[data-comment-menu-surface="${c.id}"]`)) {
+        setMenuOpen(false);
+        setPanel((current) => current === "share" ? null : current);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        const trigger = panel === "share" ? shareTriggerRef.current : menuTriggerRef.current;
+        setMenuOpen(false);
+        setPanel((current) => current === "share" ? null : current);
+        trigger?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen, panel, c.id]);
 
   useEffect(() => {
     if (!roleTooltipOpen) return;
@@ -246,8 +278,21 @@ export function CommentItem({
     try {
       await navigator.clipboard.writeText(shareUrl);
       toast.success("คัดลอกลิงก์แล้ว");
+      setPanel(null);
+      shareTriggerRef.current?.focus();
     } catch {
       toast.error("คัดลอกไม่สำเร็จ");
+    }
+  }
+
+  async function shareNative() {
+    try {
+      await navigator.share({ title: shareText, url: shareUrl });
+    } catch (error) {
+      if (!(error instanceof Error && error.name === "AbortError")) toast.error("แชร์ไม่สำเร็จ");
+    } finally {
+      setPanel(null);
+      shareTriggerRef.current?.focus();
     }
   }
 
@@ -315,11 +360,11 @@ export function CommentItem({
         )}
 
         {panel !== "edit" && (
-          <div className="-ml-1.5 flex flex-wrap items-center gap-0.5">
-            <button onClick={() => react(1)} aria-pressed={c.myValue === 1} aria-label="ถูกใจ" className={cn(actionBtn, c.myValue === 1 && "text-win")}>
+          <div className="relative -ml-1.5 flex flex-wrap items-center gap-0.5">
+            <button type="button" onClick={() => react(1)} aria-pressed={c.myValue === 1} aria-label="ถูกใจ" className={cn(actionBtn, c.myValue === 1 && "text-win")}>
               <ThumbsUp className="h-3.5 w-3.5" fill={c.myValue === 1 ? "currentColor" : "none"} /> {c.likeCount}
             </button>
-            <button onClick={() => react(-1)} aria-pressed={c.myValue === -1} aria-label="ไม่ถูกใจ" className={cn(actionBtn, c.myValue === -1 && "text-loss")}>
+            <button type="button" onClick={() => react(-1)} aria-pressed={c.myValue === -1} aria-label="ไม่ถูกใจ" className={cn(actionBtn, c.myValue === -1 && "text-loss")}>
               <ThumbsDown className="h-3.5 w-3.5" fill={c.myValue === -1 ? "currentColor" : "none"} /> {c.dislikeCount}
             </button>
             {EMOJIS.map((e) => {
@@ -328,6 +373,7 @@ export function CommentItem({
               return (
                 <button
                   key={e.key}
+                  type="button"
                   onClick={() => toggleEmoji(e.key)}
                   aria-label={e.label}
                   aria-pressed={on}
@@ -339,6 +385,7 @@ export function CommentItem({
               );
             })}
             <button
+              type="button"
               onClick={() => {
                 if (!requireLogin()) return;
                 if (!canPost) {
@@ -346,66 +393,67 @@ export function CommentItem({
                   return;
                 }
                 setPanel(panel === "reply" ? null : "reply");
+                setMenuOpen(false);
               }}
               className={actionBtn}
             >
               <MessageCircle className="h-3.5 w-3.5" /> ตอบกลับ
             </button>
-            <button onClick={() => setPanel(panel === "share" ? null : "share")} className={actionBtn} aria-label="แชร์">
+            <button ref={shareTriggerRef} type="button" onClick={() => { setMenuOpen(false); setPanel(panel === "share" ? null : "share"); }} className={actionBtn} aria-label="แชร์ความคิดเห็น" aria-haspopup="menu" aria-controls={`comment-share-${c.id}`} aria-expanded={panel === "share"} data-comment-menu-surface={c.id}>
               <Share2 className="h-3.5 w-3.5" />
             </button>
             {user && (
-              <button onClick={() => setMenuOpen((o) => !o)} className={actionBtn} aria-label="เมนูเพิ่มเติม">
+              <button ref={menuTriggerRef} type="button" onClick={() => { setPanel(null); setMenuOpen((open) => !open); }} className={actionBtn} aria-label="เมนูเพิ่มเติม" aria-haspopup="menu" aria-controls={`comment-actions-${c.id}`} aria-expanded={menuOpen} data-comment-menu-surface={c.id}>
                 <MoreHorizontal className="h-3.5 w-3.5" />
               </button>
             )}
-          </div>
-        )}
 
-        {menuOpen && (
-          <div className="flex flex-wrap gap-x-3 gap-y-1 rounded-lg bg-bg-raised px-2.5 py-1.5 text-xs">
-            {mine ? (
-              <>
-                <button onClick={() => { setPanel("edit"); setMenuOpen(false); }} className="flex items-center gap-1 text-text-muted hover:text-text">
-                  <Pencil className="h-3 w-3" /> แก้ไข
-                </button>
-                <button onClick={remove} className="flex items-center gap-1 text-loss">
-                  <Trash2 className="h-3 w-3" /> ลบ
-                </button>
-              </>
-            ) : (
-              <>
-                <button onClick={() => setPanel("report")} className="flex items-center gap-1 text-text-muted hover:text-text">
-                  <Flag className="h-3 w-3" /> รายงาน
-                </button>
-                <button onClick={block} className="flex items-center gap-1 text-text-muted hover:text-text">
-                  <UserX className="h-3 w-3" /> บล็อกผู้ใช้
-                </button>
-              </>
-            )}
-            {canModerate && (
-              <>
-                {!isReply && (
-                  <button onClick={() => adminToggle({ pinned: !c.pinned })} className="flex items-center gap-1 text-accent">
-                    <Pin className="h-3 w-3" /> {c.pinned ? "เลิกปักหมุด" : "ปักหมุด"}
-                  </button>
+            {menuOpen && (
+              <div id={`comment-actions-${c.id}`} role="menu" onKeyDown={(event) => handleMenuKeyDown(event.nativeEvent, event.currentTarget)} data-comment-menu-surface={c.id} className="absolute bottom-full right-0 z-40 mb-2 flex min-w-44 flex-col rounded-xl border border-border bg-bg-surface p-1.5 text-xs shadow-xl">
+                {mine ? (
+                  <>
+                    <button type="button" role="menuitem" onClick={() => { setPanel("edit"); setMenuOpen(false); }} className="flex min-h-9 items-center gap-2 rounded-lg px-3 text-left text-text-muted hover:bg-bg-raised hover:text-text">
+                      <Pencil className="h-3.5 w-3.5" /> แก้ไข
+                    </button>
+                    <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); void remove(); }} className="flex min-h-9 items-center gap-2 rounded-lg px-3 text-left text-loss hover:bg-loss/10">
+                      <Trash2 className="h-3.5 w-3.5" /> ลบ
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button type="button" role="menuitem" onClick={() => { setPanel("report"); setMenuOpen(false); }} className="flex min-h-9 items-center gap-2 rounded-lg px-3 text-left text-text-muted hover:bg-bg-raised hover:text-text">
+                      <Flag className="h-3.5 w-3.5" /> รายงานความคิดเห็น
+                    </button>
+                    <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); void block(); }} className="flex min-h-9 items-center gap-2 rounded-lg px-3 text-left text-text-muted hover:bg-bg-raised hover:text-text">
+                      <UserX className="h-3.5 w-3.5" /> บล็อกผู้ใช้
+                    </button>
+                  </>
                 )}
-                <button onClick={() => adminToggle({ hidden: !c.hidden })} className="flex items-center gap-1 text-accent">
-                  <EyeOff className="h-3 w-3" /> {c.hidden ? "เลิกซ่อน" : "ซ่อน"}
-                </button>
-              </>
+                {canModerate && (
+                  <>
+                    {!isReply && <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); void adminToggle({ pinned: !c.pinned }); }} className="flex min-h-9 items-center gap-2 rounded-lg px-3 text-left text-accent hover:bg-bg-raised"><Pin className="h-3.5 w-3.5" />{c.pinned ? "เลิกปักหมุด" : "ปักหมุด"}</button>}
+                    <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); void adminToggle({ hidden: !c.hidden }); }} className="flex min-h-9 items-center gap-2 rounded-lg px-3 text-left text-accent hover:bg-bg-raised"><EyeOff className="h-3.5 w-3.5" />{c.hidden ? "เลิกซ่อน" : "ซ่อน"}</button>
+                  </>
+                )}
+                {isAdmin && !mine && <button type="button" role="menuitem" onClick={() => { setMenuOpen(false); void remove(); }} className="flex min-h-9 items-center gap-2 rounded-lg px-3 text-left text-loss hover:bg-loss/10"><Trash2 className="h-3.5 w-3.5" />ลบ (แอดมิน)</button>}
+              </div>
             )}
-            {isAdmin && !mine && (
-              <button onClick={remove} className="flex items-center gap-1 text-loss">
-                <Trash2 className="h-3 w-3" /> ลบ (แอดมิน)
-              </button>
+
+            {panel === "share" && (
+              <div id={`comment-share-${c.id}`} role="menu" onKeyDown={(event) => handleMenuKeyDown(event.nativeEvent, event.currentTarget)} data-comment-menu-surface={c.id} className="absolute bottom-full right-0 z-40 mb-2 flex min-w-48 flex-col rounded-xl border border-border bg-bg-surface p-1.5 text-xs shadow-xl">
+                <button type="button" role="menuitem" onClick={() => void copyLink()} className="flex min-h-9 items-center gap-2 rounded-lg px-3 text-left text-text-muted hover:bg-bg-raised hover:text-text"><Link2 className="h-3.5 w-3.5" />คัดลอกลิงก์</button>
+                <a role="menuitem" href={`https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noopener noreferrer" onClick={() => { setPanel(null); shareTriggerRef.current?.focus(); }} className="flex min-h-9 items-center gap-2 rounded-lg px-3 text-text-muted hover:bg-bg-raised hover:text-text"><span className="flex h-4 w-4 items-center justify-center rounded bg-[#06C755] text-[9px] font-bold text-white">L</span>LINE</a>
+                <a role="menuitem" href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noopener noreferrer" onClick={() => { setPanel(null); shareTriggerRef.current?.focus(); }} className="flex min-h-9 items-center gap-2 rounded-lg px-3 text-text-muted hover:bg-bg-raised hover:text-text"><span className="flex h-4 w-4 items-center justify-center rounded bg-[#1877F2] text-[10px] font-bold text-white">f</span>Facebook</a>
+                <a role="menuitem" href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer" onClick={() => { setPanel(null); shareTriggerRef.current?.focus(); }} className="flex min-h-9 items-center gap-2 rounded-lg px-3 text-text-muted hover:bg-bg-raised hover:text-text"><X className="h-3.5 w-3.5" />X</a>
+                {canNativeShare && <button type="button" role="menuitem" onClick={() => void shareNative()} className="flex min-h-9 items-center gap-2 rounded-lg px-3 text-left text-text-muted hover:bg-bg-raised hover:text-text"><Share2 className="h-3.5 w-3.5" />แชร์ผ่านแอปอื่น…</button>}
+              </div>
             )}
           </div>
         )}
 
         {panel === "report" && (
           <div className="space-y-2 rounded-lg border border-border bg-bg-surface p-2.5 text-sm">
-            <select value={reason} onChange={(e) => setReason(e.target.value as ReportReason)} className="w-full rounded-md border border-border bg-bg px-2 py-1.5 text-sm">
+            <select autoFocus aria-label="เหตุผลที่รายงาน" value={reason} onChange={(e) => setReason(e.target.value as ReportReason)} className="w-full rounded-md border border-border bg-bg px-2 py-1.5 text-sm">
               {REPORT_REASONS.map((r) => (
                 <option key={r.value} value={r.value}>{r.label}</option>
               ))}
@@ -415,18 +463,6 @@ export function CommentItem({
               <button onClick={() => setPanel(null)} className="rounded-md border border-border px-3 py-1 text-xs text-text-muted">ยกเลิก</button>
               <button onClick={submitReport} className="rounded-md bg-loss px-3 py-1 text-xs font-medium text-white">ส่งรายงาน</button>
             </div>
-          </div>
-        )}
-
-        {panel === "share" && (
-          <div className="flex flex-wrap gap-x-3 gap-y-1 rounded-lg bg-bg-raised px-2.5 py-1.5 text-xs">
-            <button onClick={copyLink} className="text-text-muted hover:text-text">คัดลอกลิงก์</button>
-            <a href={`https://social-plugins.line.me/lineit/share?url=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noopener noreferrer" className="text-text-muted hover:text-text">LINE</a>
-            <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noopener noreferrer" className="text-text-muted hover:text-text">Facebook</a>
-            <a href={`https://twitter.com/intent/tweet?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer" className="text-text-muted hover:text-text">X</a>
-            {canNativeShare && (
-              <button onClick={() => void navigator.share({ title: shareText, url: shareUrl }).catch(() => {})} className="text-text-muted hover:text-text">แชร์ผ่านแอปอื่น…</button>
-            )}
           </div>
         )}
 

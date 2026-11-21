@@ -52,7 +52,7 @@ export const tierListTemplate: ImageTemplate<TierListImageData> = {
   heightFor: (d) => tierListHeight(d.tiers),
   collectImageUrls: (d) => d.tiers.flatMap((t) => t.heroes.map((h) => h.icon)),
   draw({ ctx, images, height }, d) {
-    drawBackground(ctx, W, height);
+    drawBackground(ctx, W, height, true);
     drawTierHeader(ctx, images, d);
 
     // Preserve custom Tier order, labels, colors, and empty rows.

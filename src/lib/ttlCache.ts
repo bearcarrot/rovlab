@@ -34,7 +34,7 @@ const PERSIST_TTL_MS = 15 * 60 * 1000;
 // The two heaviest public payloads (hero list ~39 KB, draft relations ~166 KB) change only when an admin imports stats or
 // edits relations, yet each visitor refetched them about 3 times a day. They stay in localStorage for 6 hours instead.
 // Admins bypass the cache, so their own edits still show at once; visitors see a change within 6 hours.
-// index.html (the early prefetch) hardcodes the same 6 h for "heroes:<rank>": keep the two in step.
+// index.html (the early prefetch) uses the same 6 h for "heroes:<rank>" and "heroes:pro:<source>": keep in step.
 // "snap:data:" entries are immutable (the key is the content hash), so 6 h is only an eviction time, not a freshness limit.
 const LONG_PERSISTED_PREFIXES = ["heroes:", "draft-relations", "snap:data:"];
 const LONG_PERSIST_TTL_MS = 6 * 60 * 60 * 1000;

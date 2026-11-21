@@ -1,8 +1,9 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { EyeOff, MoreHorizontal, Trash2 } from "lucide-react";
 import { useIsAdmin } from "@/features/auth/useIsAdmin";
 import { useToast } from "@/components/ui/toast";
 import { ContentReportButton } from "@/features/community/ContentReportButton";
+import { handleMenuKeyDown } from "@/features/community/menuKeyboard";
 import { confirmDialog } from "@/features/community/confirm";
 import { deleteCommunityContent, setCommunityHidden } from "@/services/adminModeration";
 import { deleteBuild, setBuildHidden } from "@/services/userBuilds";
@@ -23,12 +24,39 @@ export function CommunityContentMenu({
   const toast = useToast();
   const menuRef = useRef<HTMLDetailsElement>(null);
   const [busy, setBusy] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (!menuRef.current?.contains(event.target as Node)) {
+        if (menuRef.current) menuRef.current.open = false;
+        setMenuOpen(false);
+      }
+    };
+    menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        if (menuRef.current) menuRef.current.open = false;
+        setMenuOpen(false);
+        menuRef.current?.querySelector<HTMLElement>("summary")?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
 
   function closeMenu() {
     if (menuRef.current) menuRef.current.open = false;
+    setMenuOpen(false);
   }
 
   async function hideContent() {
+    closeMenu();
     const confirmed = await confirmDialog({
       title: "ซ่อนเนื้อหานี้จาก Community?",
       message: "ผู้ใช้ทั่วไปจะไม่เห็นเนื้อหานี้อีก แต่ข้อมูลต้นฉบับจะยังคงอยู่",
@@ -53,6 +81,7 @@ export function CommunityContentMenu({
   }
 
   async function deleteContent() {
+    closeMenu();
     const confirmed = await confirmDialog({
       title: "ลบเนื้อหานี้ถาวร?",
       message: "การลบไม่สามารถกู้คืนได้ กรุณาตรวจสอบก่อนยืนยัน",
@@ -78,16 +107,18 @@ export function CommunityContentMenu({
   }
 
   return (
-    <details ref={menuRef} className="relative">
+    <details ref={menuRef} className="relative" onToggle={(event) => setMenuOpen(event.currentTarget.open)}>
       <summary
         aria-label="ตัวเลือกเนื้อหา"
         title="ตัวเลือกเนื้อหา"
+        aria-haspopup="menu"
+        aria-expanded={menuOpen}
         className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-lg text-text-faint transition-colors hover:bg-bg-raised hover:text-text [&::-webkit-details-marker]:hidden"
       >
         <MoreHorizontal className="h-5 w-5" />
       </summary>
-      <div role="menu" className="absolute right-0 z-40 mt-1 min-w-44 overflow-hidden rounded-xl border border-border bg-bg-surface p-1.5 shadow-xl">
-        <ContentReportButton kind={kind} contentId={contentId} menuItem onSubmitted={closeMenu} />
+      <div role="menu" onKeyDown={(event) => handleMenuKeyDown(event.nativeEvent, event.currentTarget)} className="absolute right-0 z-40 mt-1 min-w-44 overflow-hidden rounded-xl border border-border bg-bg-surface p-1.5 shadow-xl">
+        <ContentReportButton kind={kind} contentId={contentId} menuItem onOpen={closeMenu} onSubmitted={closeMenu} />
         {isAdmin && (
           <>
             <div className="my-1 border-t border-border" />

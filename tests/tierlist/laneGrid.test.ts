@@ -84,3 +84,12 @@ test("share tiers carry exactly the web grid placements", () => {
   g.lanes.forEach((l, i) => assert.deepEqual(ids(t[0].cells[i]), ids(g.rows[0].cells[l]), l));
   assert.deepEqual(ids(t[0].unassigned), ["b"]);
 });
+
+test("share tier metadata keeps difficulty and the latest balance marker", () => {
+  const h = { ...hero("a", "mid"), difficulty: "hard" as const };
+  const g = build([{ id: "s", label: "S", heroes: [h] }]);
+  const shared = toShareTiers(g, new Map([["a", "nerf" as const]]));
+  const row = shared[0].cells.flat().find((item) => item.id === "a");
+  assert.equal(row?.difficulty, "hard");
+  assert.equal(row?.balanceKind, "nerf");
+});

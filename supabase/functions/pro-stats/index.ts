@@ -4,7 +4,7 @@ import { parseProTable } from "./parse.ts";
 
 // ดึง Hero Statistics จาก Liquipedia: รองรับทุกทัวร์นาเมนต์/ฤดูกาล/Stage ใต้ honorofkings
 // ไม่ผูกกับชื่อรายการ เพื่อรองรับ RPL, AIC, AIC Wildcard, TPL และรายการใหม่ในอนาคต
-// ไม่เขียน DB เอง — หน้า Admin เรียก RPC admin_import_pro_stats ต่อ
+// ไม่เขียน DB เอง — หน้า Admin เรียก RPC admin_import_pro_stats_v2 ต่อ
 // เฉพาะแอดมิน · จำกัด host + path เพื่อป้องกัน SSRF/ยิงหน้าอื่น
 // Liquipedia กำหนด User-Agent และ action=parse ไม่เกิน 1 ครั้ง/30 วินาที
 // ข้อมูลเป็น CC-BY-SA 3.0 ต้องให้เครดิต Liquipedia ในหน้าที่แสดงผล
@@ -32,13 +32,17 @@ Deno.serve(withCors(async (req) => {
 
   let page: string;
   try {
-    const { url } = await req.json();
+    const { url, version } = await req.json();
     const u = new URL(String(url));
     const m = u.protocol === "https:" && u.hostname === "liquipedia.net" && !u.username && !u.password
       ? PAGE.exec(u.pathname)
       : null;
     if (!m) throw new Error();
     page = m[1];
+    // Old clients do not send version=2 and can only safely import the legacy RPL bucket.
+    if (version !== 2 && page !== "RoV_Pro_League/2026/Winter/Statistics") {
+      return json({ error: "กรุณาอัปเดต RoV LAB ก่อนนำเข้ารายการแข่งขันอื่น เพื่อป้องกันข้อมูลทับกัน" }, 409);
+    }
   } catch {
     return json({ error: "กรุณาใส่ URL หน้า Statistics บน https://liquipedia.net/honorofkings/ ของรายการ RoV" }, 400);
   }

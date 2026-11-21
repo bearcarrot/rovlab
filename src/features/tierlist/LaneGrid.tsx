@@ -2,7 +2,8 @@ import { Fragment, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { HeroIcon } from "@/components/HeroIcon";
 import { LaneIcon } from "@/components/LaneIcon";
-import { HeroBalanceBadge } from "@/features/balance/HeroBalanceBadge";
+import { BalanceBadge } from "@/features/balance/HeroBalanceBadge";
+import { useRecentBalance } from "@/features/balance/useRecentBalance";
 import { LANE_OPTIONS, useFilterIcons } from "@/features/heroes/HeroFilters";
 import { heroLanes } from "@/lib/heroPositions";
 import { cn } from "@/lib/utils";
@@ -93,6 +94,7 @@ export function LaneGrid({
   showDifficulty?: boolean;
 }) {
   const [picked, setPicked] = useState<string | null>(null);
+  const recentBalance = useRecentBalance();
   const meta = new Map(columns.map((c) => [c.code, c]));
   const all: LaneColumn[] = grid.lanes.map((code) => meta.get(code) ?? { code, label: code });
   if (grid.hasUnassigned) all.push({ code: OTHER_LANE, label: "อื่นๆ" });
@@ -176,7 +178,7 @@ export function LaneGrid({
                           )}
                         >
                           <HeroIcon icon={h.icon} name={h.nameTh} fallback={h.name.slice(0, 2).toUpperCase()} className="h-full w-full rounded-lg text-xs sm:text-base" />
-                          {balanceBadge && <HeroBalanceBadge heroId={h.id} size="xs" inside />}
+                          {balanceBadge && <BalanceBadge kind={recentBalance?.get(h.id)} size="xs" inside />}
                         </Link>
                       );
                     })}
