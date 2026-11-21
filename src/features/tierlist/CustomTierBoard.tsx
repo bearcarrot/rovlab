@@ -235,6 +235,7 @@ export function CustomTierBoard({
 
   return (
     <div className="space-y-4">
+      {lanes === null && <OfficialTierListPiP grid={pipGrid} columns={laneCols} patch={patchLabel} rankLabel="ของฉัน" title={list.name.trim() || DEFAULT_CUSTOM_NAME} />}
       {lanes}
       <div hidden={lanes !== null} className="space-y-4">
         <div className="flex flex-wrap items-end gap-2">
@@ -427,7 +428,6 @@ export function CustomTierBoard({
             onDownload={share.download}
             extra={shareExtra}
           />
-          {lanes === null && <OfficialTierListPiP grid={pipGrid} columns={laneCols} patch={patchLabel} rankLabel="ของฉัน" title={list.name.trim() || DEFAULT_CUSTOM_NAME} />}
         </div>
         {totalPlaced === 0 && <p className="-mt-2 text-xs text-text-faint">เลือกฮีโร่เข้า Tier อย่างน้อย 1 ตัวก่อนแชร์</p>}
 
@@ -438,7 +438,7 @@ export function CustomTierBoard({
           {pool.length === 0 ? (
             <p className="text-sm text-text-faint">ไม่พบฮีโร่ที่ตรงกับตัวกรอง</p>
           ) : (
-            <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-8 lg:grid-cols-10">
+            <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-8 lg:grid-cols-10">
               {pool.map((h) => {
                 const isSel = selected?.id === h.id && (!allow || selected.rowId === null);
                 return (
