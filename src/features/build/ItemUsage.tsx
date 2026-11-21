@@ -19,13 +19,13 @@ const SCOPES: { id: Scope; label: string; unit: string; note: string }[] = [
     id: "itemLevel",
     label: "ทุกไอเทมที่ยืนยัน",
     unit: "แมตช์ที่ยืนยันไอเทมอย่างน้อย 1 ช่อง",
-    note: "% = สัดส่วนแมตช์ที่ยืนยันแล้วว่ามีไอเทมนี้ ช่องที่ว่าง อ่านไม่ได้ หรือยังไม่ยืนยันไม่ถูกนับ จึงเป็นค่าขั้นต่ำ ไม่ใช่ตัวบอกว่าไอเทมทำให้ชนะ",
+    note: "% = สัดส่วนผู้เล่นไม่ซ้ำที่เคยใช้ไอเทมนี้อย่างน้อยหนึ่งครั้ง ช่องที่ว่าง อ่านไม่ได้ หรือยังไม่ยืนยันไม่ถูกนับ จึงเป็นค่าขั้นต่ำ ไม่ใช่ตัวบอกว่าไอเทมทำให้ชนะ",
   },
   {
     id: "complete",
     label: "เฉพาะชุดครบ 6 ช่อง",
     unit: "แมตช์ที่ยืนยันไอเทมครบ 6 ช่อง",
-    note: "% = สัดส่วนแมตช์ที่มีไอเทมนี้ จากแมตช์ที่ยืนยันไอเทมครบทั้ง 6 ช่อง ไม่ใช่ตัวบอกว่าไอเทมทำให้ชนะ",
+    note: "% = สัดส่วนผู้เล่นไม่ซ้ำที่เคยใช้ไอเทมนี้ จากผู้เล่นที่มีแมตช์ยืนยันครบทั้ง 6 ช่อง ไม่ใช่ตัวบอกว่าไอเทมทำให้ชนะ",
   },
 ];
 
@@ -96,8 +96,8 @@ export function ItemUsage({ hero, items }: { hero: HeroSummary; items: ItemSumma
       {head}
       {toggle}
       <p className="text-xs text-text-muted">
-        จาก {u.eligible} {meta.unit} ({u.users} ผู้เล่น)
-        {u.eligible < SMALL_SAMPLE && <span className="text-accent"> · ตัวอย่างยังน้อย ใช้ดูแนวโน้มเท่านั้น</span>}
+        จากผู้เล่นไม่ซ้ำ {u.users} คน · {u.eligible} {meta.unit}
+        {u.users < SMALL_SAMPLE && <span className="text-accent"> · ตัวอย่างยังน้อย ใช้ดูแนวโน้มเท่านั้น</span>}
       </p>
       <ul className="space-y-1.5">
         {u.items.slice(0, SHOWN).map((row) => {
@@ -113,7 +113,7 @@ export function ItemUsage({ hero, items }: { hero: HeroSummary; items: ItemSumma
                 <div className="flex items-baseline justify-between gap-2 text-xs">
                   <span className="truncate text-text">{it?.nameTh ?? row.slug}</span>
                   <span className="shrink-0 tabular-nums text-text-muted">
-                    <span className="font-semibold text-accent">{row.pickRate}%</span> · {row.matches}/{u.eligible}
+                    <span className="font-semibold text-accent">{row.pickRate}%</span> · {row.players} จาก {u.users} คน
                   </span>
                 </div>
                 <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-bg-raised">

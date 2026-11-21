@@ -4,13 +4,15 @@ import { setMyAvatar } from "@/lib/myAvatarStore";
 import { getContactApp, parseContactLinks, validateContactUrl } from "@/features/profile/contactApps";
 import { PROFILE_LIMITS } from "@/types/profile";
 import type { ContactLink, Profile, PublicProfile } from "@/types/profile";
+import { legacyRolesToLanes } from "@/features/profile/legacyLaneMapping";
 
 type ProfileRow = {
   id: string;
   handle?: string | null;
   display_name: string | null;
   avatar_url: string | null;
-  preferred_roles: string[] | null;
+  preferred_roles: string[] | null; // compatibility only; new clients read/write preferred_lanes
+  preferred_lanes?: string[] | null;
   preferred_heroes: string[] | null;
   bio: string | null;
   game_name: string | null;
@@ -29,7 +31,7 @@ function toProfile(row: ProfileRow): Profile {
     handle: row.handle ?? null,
     displayName: row.display_name,
     avatarUrl: row.avatar_url,
-    preferredRoles: row.preferred_roles ?? [],
+    preferredLanes: row.preferred_lanes ?? legacyRolesToLanes(row.preferred_roles),
     preferredHeroes: row.preferred_heroes ?? [],
     bio: row.bio,
     gameName: row.game_name,
@@ -55,17 +57,12 @@ export async function updateDisplayName(userId: string, displayName: string) {
   if (error) throw error;
 }
 
-export async function updatePreferredRoles(userId: string, roles: string[]) {
-  const { error } = await supabase.from("profiles").update({ preferred_roles: roles }).eq("id", userId);
-  if (error) throw error;
-}
-
 export interface ProfileEdit {
   displayName: string;
   bio: string;
   gameName: string;
   contactLinks: ContactLink[];
-  preferredRoles: string[];
+  preferredLanes: string[];
   preferredHeroes: string[]; // hero ids
 }
 
@@ -80,6 +77,9 @@ export async function updateProfile(userId: string, edit: ProfileEdit): Promise<
   if (edit.gameName.trim().length > PROFILE_LIMITS.gameName) throw new Error(`ชื่อในเกมได้ไม่เกิน ${PROFILE_LIMITS.gameName} ตัวอักษร`);
   const heroes = Array.from(new Set(edit.preferredHeroes));
   if (heroes.length > PROFILE_LIMITS.favoriteHeroes) throw new Error(`เลือกฮีโร่ที่ถนัดได้สูงสุด ${PROFILE_LIMITS.favoriteHeroes} ตัว`);
+  const lanes = Array.from(new Set(edit.preferredLanes));
+  const allowedLanes = new Set(["slayer", "jungle", "mid", "abyssal", "roaming"]);
+  if (lanes.length > 5 || lanes.some((lane) => !allowedLanes.has(lane))) throw new Error("พบ Lane ที่ไม่ถูกต้อง");
 
   // Official-URL check again before saving (the database CHECK is the final gate).
   const seen = new Set<string>();
@@ -99,7 +99,7 @@ export async function updateProfile(userId: string, edit: ProfileEdit): Promise<
       bio: edit.bio.trim() || null,
       game_name: edit.gameName.trim() || null,
       contact_links: links,
-      preferred_roles: edit.preferredRoles,
+      preferred_lanes: lanes,
       preferred_heroes: heroes,
     })
     .eq("id", userId);
@@ -125,7 +125,7 @@ export async function removeAvatar(): Promise<void> {
 // gameName / contactLinks come back empty unless the caller is signed in.
 export async function getPublicProfile(id: string): Promise<PublicProfile | null> {
   if (!isSupabaseConfigured) return null;
-  const { data, error } = await supabase.rpc("get_public_profile", { p_id: id });
+  const { data, error } = await supabase.rpc("get_public_profile_v2", { p_id: id });
   if (error) throw new Error(error.message);
   const row = ((data ?? []) as ProfileRow[])[0];
   if (!row) return null;

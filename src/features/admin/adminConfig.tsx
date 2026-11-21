@@ -342,6 +342,7 @@ export const CFG: Record<string, Cfg> = {
     cols: [
       { k: "hero_id", label: "ฮีโร่", type: "hero" },
       { k: "rank_tier" },
+      { k: "source_key", label: "รายการแข่งขัน" },
       { k: "win_rate", type: "num" },
       { k: "pick_rate", type: "num" },
       { k: "ban_rate", type: "num" },

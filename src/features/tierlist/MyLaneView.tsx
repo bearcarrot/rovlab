@@ -1,6 +1,9 @@
 import { useCallback, useMemo, useState, type DragEvent, type ReactNode } from "react";
 import { Plus, X } from "lucide-react";
 import { HeroIcon } from "@/components/HeroIcon";
+import { BalanceBadge } from "@/features/balance/HeroBalanceBadge";
+import { useRecentBalance } from "@/features/balance/useRecentBalance";
+import type { BalanceKind } from "@/services/balance";
 import { LaneIcon } from "@/components/LaneIcon";
 import { Modal } from "@/features/community/Modal";
 import { HeroFilterBar, useHeroFilters } from "@/features/heroes/HeroFilterBar";
@@ -17,6 +20,7 @@ import { moveLaneHero, removeLaneHero } from "./laneEdit";
 import { toShareTiers } from "./laneGrid";
 import { useTierLaneGrid } from "./LaneGrid";
 import { TierLabel } from "./TierRows";
+import { OfficialTierListPiP } from "./OfficialTierListPiP";
 
 const DRAG_TYPE = "text/rovlab-lane-hero";
 const NEUTRAL = "#64748B";
@@ -47,6 +51,7 @@ export function MyLaneView({
 }) {
   const byId = useMemo(() => new Map(heroes.map((h) => [h.id, h])), [heroes]);
   const { grid, columns, placed } = useTierLaneGrid(list.tiers, byId, list.lanes);
+  const recentBalance = useRecentBalance();
   const [only, setOnly] = useState<string | null>(null);
   const [sel, setSel] = useState<Sel | null>(null);
   const [adding, setAdding] = useState<{ lane: string; rowId: string } | null>(null);
@@ -55,7 +60,7 @@ export function MyLaneView({
   const rowIds = useMemo(() => list.tiers.map((r) => r.id), [list.tiers]);
   const laneName = (code: string) => columns.find((c) => c.code === code)?.label ?? code;
   const tierName = (rowId: string) => list.tiers.find((r) => r.id === rowId)?.label ?? "";
-  const seed = useCallback(() => seedLanes(list.tiers, byId, heroLanes, columns.map((c) => c.code)), [list.tiers, byId, columns]);
+  const seed = useCallback(() => seedLanes<HeroSummary>(list.tiers, byId, heroLanes, columns.map((c) => c.code)), [list.tiers, byId, columns]);
 
   // a no-op never seeds or changes list.lanes
   const apply = (fn: (cur: LaneAssign) => LaneAssign) =>
@@ -93,11 +98,11 @@ export function MyLaneView({
       patch: patch || list.patch || "—",
       filterLabel: "จัดเอง · ตามเลน",
       lanes: columns,
-      tiers: toShareTiers(grid),
+      tiers: toShareTiers(grid, recentBalance ?? undefined),
       generatedDate: formatGeneratedDate(),
     };
     return { data, filename: makeFilename("rovlab-my-tier-list-lanes"), title: name };
-  }, [grid, columns, name, patch, list.patch]);
+  }, [grid, columns, name, patch, list.patch, recentBalance]);
   const share = useShareImage(tierLaneGridTemplate, buildShare);
 
   return (
@@ -184,7 +189,10 @@ export function MyLaneView({
                             on ? "ring-2 ring-accent" : "hover:ring-2 hover:ring-accent/40"
                           )}
                         >
-                          <HeroIcon icon={h.icon} name={h.nameTh} fallback={h.name.slice(0, 2).toUpperCase()} decorative className="h-full w-full rounded-lg text-base" />
+                          <span className={cn("relative block h-full w-full rounded-lg border", h.difficulty === "easy" ? "border-win" : h.difficulty === "medium" ? "border-[#eab308]" : "border-loss")}>
+                            <HeroIcon icon={h.icon} name={h.nameTh} fallback={h.name.slice(0, 2).toUpperCase()} decorative className="h-full w-full rounded-lg text-base" />
+                            <BalanceBadge kind={recentBalance?.get(h.id)} size="xs" inside />
+                          </span>
                         </button>
                       );
                     })}
@@ -244,7 +252,10 @@ export function MyLaneView({
         </div>
       )}
 
-      <ShareImageButtons busy={share.busy} pending={share.pending} disabled={placed === 0 && !list.lanes} onShare={share.share} onDownload={share.download} extra={shareExtra} />
+      <div className="flex flex-wrap items-center gap-2">
+        <ShareImageButtons busy={share.busy} pending={share.pending} disabled={placed === 0 && !list.lanes} onShare={share.share} onDownload={share.download} extra={shareExtra} />
+        <OfficialTierListPiP grid={grid} columns={columns} patch={patch || list.patch || "—"} rankLabel="ของฉัน · ตามเลน" title={name} />
+      </div>
 
       {adding && (
         <AddHeroModal
@@ -254,6 +265,7 @@ export function MyLaneView({
           laneCode={adding.lane}
           laneLabel={laneName(adding.lane)}
           startRow={adding.rowId}
+          recentBalance={recentBalance}
           onPick={(id, rowId) => move(id, null, adding.lane, rowId)}
           onClose={() => setAdding(null)}
         />
@@ -269,6 +281,7 @@ function AddHeroModal({
   laneCode,
   laneLabel,
   startRow,
+  recentBalance,
   onPick,
   onClose,
 }: {
@@ -278,6 +291,7 @@ function AddHeroModal({
   laneCode: string;
   laneLabel: string;
   startRow: string;
+  recentBalance: Map<string, BalanceKind> | null;
   onPick: (heroId: string, rowId: string) => void;
   onClose: () => void;
 }) {
@@ -317,7 +331,10 @@ function AddHeroModal({
                 aria-label={cur ? `${h.nameTh} (อยู่ ${cur} ในเลนนี้) ย้ายไป ${labelOf(rowId)}` : `${h.nameTh} ใส่ ${labelOf(rowId)}`}
                 className="relative flex min-h-12 flex-col items-center gap-0.5 rounded-lg p-1 hover:bg-bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
-                <HeroIcon icon={h.icon} name={h.nameTh} fallback={h.name.slice(0, 2).toUpperCase()} decorative className="h-10 w-10 rounded-lg text-base" />
+                <span className={cn("relative block h-10 w-10 rounded-lg border", h.difficulty === "easy" ? "border-win" : h.difficulty === "medium" ? "border-[#eab308]" : "border-loss")}>
+                  <HeroIcon icon={h.icon} name={h.nameTh} fallback={h.name.slice(0, 2).toUpperCase()} decorative className="h-full w-full rounded-lg text-base" />
+                  <BalanceBadge kind={recentBalance?.get(h.id)} size="xs" inside />
+                </span>
                 <span className="max-w-full truncate text-[10px] text-text-muted">{h.nameTh}</span>
                 {cur && <span className="absolute right-0 top-0 rounded bg-accent px-1 text-[10px] font-semibold text-accent-fg">{cur}</span>}
               </button>

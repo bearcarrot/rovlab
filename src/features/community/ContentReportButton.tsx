@@ -18,12 +18,15 @@ export function ContentReportButton({
   contentId,
   menuItem = false,
   onSubmitted,
+  onOpen,
 }: {
   kind: ContentReportKind;
   contentId: string;
   /** Render as a text action inside the community three-dot menu. */
   menuItem?: boolean;
   onSubmitted?: () => void;
+  /** Close the parent popup before the report dialog opens. */
+  onOpen?: () => void;
 }) {
   const { user } = useAuth();
   const toast = useToast();
@@ -57,7 +60,8 @@ export function ContentReportButton({
         type="button"
         aria-label="รายงานเนื้อหา"
         title="รายงานเนื้อหา"
-        onClick={() => setOpen(true)}
+        role={menuItem ? "menuitem" : undefined}
+        onClick={() => { setOpen(true); onOpen?.(); }}
         className={menuItem
           ? "flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-text-muted transition-colors hover:bg-bg-raised hover:text-text"
           : "inline-flex h-8 w-8 items-center justify-center rounded-lg text-text-faint hover:bg-bg-raised hover:text-text"}
@@ -87,7 +91,7 @@ export function ContentReportButton({
             <p className="text-xs text-text-faint">รายงานได้หนึ่งครั้งต่อเนื้อหา ทีมงานจะตรวจสอบตามความเหมาะสม</p>
             <label className="block text-xs text-text-muted">
               เหตุผล
-              <select value={reason} onChange={(event) => setReason(event.target.value as ContentReportReason)} className="mt-1 w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm">
+              <select autoFocus value={reason} onChange={(event) => setReason(event.target.value as ContentReportReason)} className="mt-1 w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm">
                 {REASONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
               </select>
             </label>

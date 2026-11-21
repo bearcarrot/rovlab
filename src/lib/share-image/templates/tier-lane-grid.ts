@@ -42,7 +42,7 @@ export const tierLaneGridTemplate: ImageTemplate<TierLaneGridImageData> = {
     ]),
   ].filter(Boolean),
   draw({ ctx, images, height }, d) {
-    drawBackground(ctx, W, height);
+    drawBackground(ctx, W, height, true);
     drawTierHeader(ctx, images, d);
     const { other, plan: p } = planOf(d);
     const cols: { label: string; icon?: string; plain?: boolean }[] = d.lanes.map((l) => ({ label: l.label, icon: l.icon }));

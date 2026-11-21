@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { cn } from "@/lib/utils";
-import { RANK_LABEL, useRank } from "@/lib/rank";
+import { getRankLabel, useRank } from "@/lib/rank";
 import { useCoachQuickChats } from "@/features/coach/CoachChatContext";
 import type { HeroLane, HeroRole } from "@/types/hero";
 
@@ -88,7 +88,7 @@ export function Stats() {
           id: "stats-overview", label: "วิเคราะห์สถิติ",
           prompt: "วิเคราะห์สถิติฮีโร่ตามตัวชี้วัดและตัวกรองที่กำลังแสดง เปรียบเทียบอันดับและอธิบายความหมายของตัวเลข ห้ามคาดเดาหรือสร้างตัวเลขที่ไม่มีในข้อมูล",
           context: {
-            view: "hero-statistics", metric, metricLabel: METRIC_LABEL[metric], rank: RANK_LABEL[rank], patch: patchLabel,
+            view: "hero-statistics", metric, metricLabel: METRIC_LABEL[metric], rank: getRankLabel(rank), patch: patchLabel,
             updatedAt: activeStat?.gameUpdatedAt ?? null, filters: { search: query.trim() || null, role, lane },
             totalMatches: sorted.length, snapshotLimit: 40,
             heroes: sorted.slice(0, 40).map((h) => ({ name: h.nameTh, roles: heroRoles(h), lanes: heroLanes(h),
@@ -107,7 +107,7 @@ export function Stats() {
       <header className="space-y-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="font-display text-2xl font-semibold">สถิติ</h1>
-        <span className="text-xs text-text-faint">Patch {patchLabel} · {RANK_LABEL[rank]}</span>
+        <span className="text-xs text-text-faint">Patch {patchLabel} · {getRankLabel(rank)}</span>
         </div>
         {gameUpdatedAtLabel && (
         <p className="flex items-center gap-1.5 text-[11px] text-text-faint">

@@ -4,8 +4,9 @@ import { useAuth } from "@/features/auth/AuthContext";
 import { useAsync } from "@/hooks/useAsync";
 import { getHeroes } from "@/services/heroes";
 import { getItems } from "@/services/items";
+import { peekDraftRelations } from "@/services/draft";
 import { trackActivity } from "@/services/activity";
-import { MAX_SCAN_IMAGES, DuplicateMatchError, deleteMatch, findSameSlot, listMyMatches, saveMatch, scanScoreboards } from "@/services/matches";
+import { MAX_SCAN_IMAGES, DuplicateMatchError, deleteMatch, findSameSlot, listMyMatches, listOlderMatches, saveMatch, scanScoreboards } from "@/services/matches";
 import { fileToScoreboardBase64 } from "@/lib/image";
 import { checkDraft, draftToRow, fingerprint, scanToDraft, type ScanDraft } from "@/features/matches/scan";
 import { checkDuplicate, type DupCheck } from "@/features/matches/duplicate";
@@ -16,6 +17,7 @@ import { ScanReview } from "@/features/matches/ScanReview";
 import { MyItemsEditor, type ItemSlots } from "@/features/matches/MyItemsEditor";
 import { MatchCard } from "@/features/matches/MatchCard";
 import { MatchPager } from "@/features/matches/MatchPager";
+import { filterMatchHistory, matchHistoryHeroOptions } from "@/features/matches/historyFilters";
 import { clampPage, pageSlice } from "@/features/matches/paginate";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { ErrorState } from "@/components/layout/ErrorState";
@@ -33,7 +35,7 @@ const NO_ITEMS: ItemSummary[] = [];
 const NO_MATCHES: MatchRecord[] = [];
 const NO_SLOTS: ItemSlots = [null, null, null, null, null, null];
 const NO_TOUCHED: boolean[] = [false, false, false, false, false, false];
-const MATCH_LOAD_LIMIT = 100; // how many of the newest matches are loaded; the analytics say so when this is reached
+const MATCH_LOAD_LIMIT = 100; // first page only; older pages are fetched on explicit Load More
 
 // One analysed screenshot waiting for the user's review (up to MAX_SCAN_IMAGES per upload, reviewed one after another).
 // rows = the icon matcher's guesses for the 5 blue-team rows (null: could not read); edits = what the user changed, by blue row;
@@ -82,6 +84,13 @@ export function Matches() {
   const [deleting, setDeleting] = useState(false);
   // The saved-matches list is shown 20 at a time; the analytics above it still use every loaded match.
   const [page, setPage] = useState(1);
+  const [olderMatches, setOlderMatches] = useState<MatchRecord[]>([]);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [resultFilter, setResultFilter] = useState<"all" | "victory" | "defeat">("all");
+  const [heroFilter, setHeroFilter] = useState("all");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
   const listRef = useRef<HTMLElement>(null);
   // Sharing verified items is preselected for each match; users can opt out before saving.
   const [shareItems, setShareItems] = useState(true);
@@ -92,9 +101,19 @@ export function Matches() {
   const heroes = heroesQ.status === "success" ? heroesQ.data : NO_HEROES;
   const itemList = itemsQ.status === "success" ? itemsQ.data : NO_ITEMS;
   const matches = matchesQ.status === "success" ? matchesQ.data : NO_MATCHES;
-  const safePage = clampPage(page, matches.length); // a deletion or refetch can leave the stored page past the end
-  const pageMatches = pageSlice(matches, safePage);
+  useEffect(() => {
+    setOlderMatches([]);
+    setHasMore(matches.length >= MATCH_LOAD_LIMIT);
+  }, [matchesQ.status, matches]);
+  const allMatches = useMemo(() => [...matches, ...olderMatches], [matches, olderMatches]);
+  const filteredMatches = useMemo(() => filterMatchHistory(allMatches, { result: resultFilter, heroId: heroFilter, fromDate, toDate }), [allMatches, resultFilter, heroFilter, fromDate, toDate]);
+  const heroOptions = useMemo(() => matchHistoryHeroOptions(allMatches), [allMatches]);
+  const safePage = clampPage(page, filteredMatches.length); // a filter or deletion can leave the page past the end
+  const pageMatches = pageSlice(filteredMatches, safePage);
   const iconById = useMemo(() => new Map(heroes.map((h) => [h.id, h.icon])), [heroes]);
+  const heroById = useMemo(() => new Map(heroes.map((h) => [h.id, h])), [heroes]);
+  // Use curated relations only when already cached elsewhere; never add a Match Analysis request.
+  const draftRelations = useMemo(() => peekDraftRelations(), []);
   const itemBySlug = useMemo(() => new Map(itemList.map((it) => [it.slug, it])), [itemList]);
   const current = phase.kind === "review" ? phase.items[phase.index] : null;
   const issues = useMemo(() => (current ? checkDraft(current.draft, heroes) : []), [current, heroes]);
@@ -183,6 +202,7 @@ export function Matches() {
       if (historyStale.current) {
         historyStale.current = false;
         setPage(1); // the newest saved match is at the top of page 1
+        setOlderMatches([]);
         matchesQ.refetch();
       }
     }
@@ -248,7 +268,7 @@ export function Matches() {
   }
 
   function requestDelete(id: string) {
-    setPendingDelete(matches.find((m) => m.id === id) ?? (dup?.existing?.id === id ? dup.existing : null));
+    setPendingDelete(allMatches.find((m) => m.id === id) ?? (dup?.existing?.id === id ? dup.existing : null));
   }
 
   async function confirmDelete() {
@@ -258,6 +278,8 @@ export function Matches() {
       await deleteMatch(pendingDelete.id);
       toast.success("ลบแมตช์แล้ว");
       setDup(null); // the blocking match is gone; the user can save again
+      setPage(1);
+      setOlderMatches([]);
       matchesQ.refetch();
     } catch (err) {
       toast.error(messageOf(err, "ลบแมตช์ไม่สำเร็จ"));
@@ -272,6 +294,32 @@ export function Matches() {
     setPage(p);
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     listRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  }
+
+  async function loadOlderMatches() {
+    if (loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    try {
+      const cursorMatch = allMatches[allMatches.length - 1];
+      if (!cursorMatch) return;
+      const next = await listOlderMatches(MATCH_LOAD_LIMIT, { playedAt: cursorMatch.playedAt, id: cursorMatch.id });
+      const knownIds = new Set(allMatches.map((match) => match.id));
+      const added = next.filter((match) => !knownIds.has(match.id));
+      setOlderMatches((current) => [...current, ...added]);
+      setHasMore(next.length === MATCH_LOAD_LIMIT && added.length > 0);
+    } catch (error) {
+      toast.error(messageOf(error, "โหลดแมตช์เก่าไม่สำเร็จ"));
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  function resetHistoryFilters() {
+    setResultFilter("all");
+    setHeroFilter("all");
+    setFromDate("");
+    setToDate("");
+    setPage(1);
   }
 
   const scanning = phase.kind === "scanning";
@@ -397,6 +445,8 @@ export function Matches() {
                       <MatchCard
                         match={dup.existing}
                         iconById={iconById}
+                        heroById={heroById}
+                        draftRelations={draftRelations}
                         itemBySlug={itemBySlug}
                         onDelete={requestDelete}
                         deleting={deleting}
@@ -466,28 +516,58 @@ export function Matches() {
         />
       )}
 
-      {matches.length > 0 && <MatchAnalytics matches={matches} iconById={iconById} loadLimit={MATCH_LOAD_LIMIT} />}
+      {allMatches.length > 0 && <MatchAnalytics matches={allMatches} iconById={iconById} loadLimit={MATCH_LOAD_LIMIT} hasMore={hasMore} />}
 
-      {matches.length > 0 && (
+      {allMatches.length > 0 && (
         <section ref={listRef} aria-labelledby="list-heading" className="scroll-mt-20 space-y-3">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="list-heading" className="font-display text-base font-semibold">แมตช์ที่บันทึก</h2>
-            <span className="text-xs text-text-faint">{matches.length} แมตช์</span>
+            <span className="text-xs text-text-faint">{filteredMatches.length} จาก {allMatches.length} แมตช์</span>
           </div>
-          <ul className="space-y-2">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <select aria-label="กรองผลแมตช์" value={resultFilter} onChange={(event) => { setResultFilter(event.target.value as typeof resultFilter); setPage(1); }} className="h-10 min-w-0 rounded-lg border border-border bg-bg-surface px-2 text-xs text-text">
+              <option value="all">ทุกผลการแข่งขัน</option>
+              <option value="victory">ชนะ</option>
+              <option value="defeat">แพ้</option>
+            </select>
+            <select aria-label="กรองฮีโร่" value={heroFilter} onChange={(event) => { setHeroFilter(event.target.value); setPage(1); }} className="h-10 min-w-0 rounded-lg border border-border bg-bg-surface px-2 text-xs text-text">
+              <option value="all">ทุกฮีโร่</option>
+              {heroOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select>
+            <label className="min-w-0">
+              <span className="sr-only">ตั้งแต่วันที่</span>
+              <input type="date" aria-label="ตั้งแต่วันที่" value={fromDate} max={toDate || undefined} onChange={(event) => { setFromDate(event.target.value); setPage(1); }} className="h-10 w-full min-w-0 rounded-lg border border-border bg-bg-surface px-2 text-xs text-text" />
+            </label>
+            <label className="min-w-0">
+              <span className="sr-only">ถึงวันที่</span>
+              <input type="date" aria-label="ถึงวันที่" value={toDate} min={fromDate || undefined} onChange={(event) => { setToDate(event.target.value); setPage(1); }} className="h-10 w-full min-w-0 rounded-lg border border-border bg-bg-surface px-2 text-xs text-text" />
+            </label>
+          </div>
+          {(resultFilter !== "all" || heroFilter !== "all" || fromDate || toDate) && <button type="button" onClick={resetHistoryFilters} className="text-xs text-accent hover:underline">ล้างตัวกรอง</button>}
+          {filteredMatches.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-border p-5 text-center text-sm text-text-muted">ไม่พบแมตช์ที่ตรงกับตัวกรอง</p>
+          ) : <ul className="space-y-2">
             {pageMatches.map((m, idx) => (
               <MatchCard
                 key={m.id}
                 match={m}
                 iconById={iconById}
+                heroById={heroById}
+                draftRelations={draftRelations}
                 itemBySlug={itemBySlug}
                 onDelete={requestDelete}
                 deleting={deleting && pendingDelete?.id === m.id}
                 defaultOpen={safePage === 1 && idx === 0}
               />
             ))}
-          </ul>
-          <MatchPager page={safePage} total={matches.length} onPage={goToPage} />
+          </ul>}
+          {filteredMatches.length > 0 && <MatchPager page={safePage} total={filteredMatches.length} onPage={goToPage} />}
+          {hasMore && (
+            <button type="button" onClick={() => void loadOlderMatches()} disabled={loadingMore} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-border bg-bg-surface px-3 text-sm text-text-muted hover:border-accent/50 hover:text-text disabled:opacity-50">
+              {loadingMore && <Loader2 className="h-4 w-4 animate-spin" />}
+              {loadingMore ? "กำลังโหลดแมตช์เก่า..." : `โหลดแมตช์เก่าอีก ${MATCH_LOAD_LIMIT} เกม`}
+            </button>
+          )}
         </section>
       )}
 

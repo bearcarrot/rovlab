@@ -30,7 +30,7 @@ import { FollowButton } from "@/features/community/FollowButton";
 import { ContactLinksView } from "@/features/profile/ContactLinksView";
 import { ProfileHeroHeader } from "@/features/profile/ProfileHeroHeader";
 import { uuidToShortId } from "@/features/share/shareId";
-import { RoleBadges } from "@/features/profile/RoleChips";
+import { LaneBadges } from "@/features/profile/LaneChips";
 import {
   listPublicProfileBuilds,
   listPublicProfileCombos,
@@ -182,7 +182,7 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
     since && !Number.isNaN(since.getTime())
       ? since.toLocaleDateString("th-TH", { year: "numeric", month: "short" })
       : "";
-  const hasPlayStyle = p.preferredRoles.length > 0 || favHeroes.length > 0;
+  const hasPlayStyle = p.preferredLanes.length > 0 || favHeroes.length > 0;
 
   async function copyHandle() {
     if (!p.handle) return;
@@ -399,14 +399,14 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
           <SectionHeading eyebrow="PLAYER STYLE" title="สไตล์การเล่น" icon={Swords} />
           {!hasPlayStyle && heroesQ.status !== "loading" ? (
             <p className="rounded-xl border border-dashed border-border px-4 py-5 text-center text-sm text-text-faint">
-              ผู้เล่นยังไม่ได้ระบุ Role หรือฮีโร่ที่ถนัด
+              ผู้เล่นยังไม่ได้ระบุ Lane หรือฮีโร่ที่ถนัด
             </p>
           ) : (
             <div className="space-y-5">
-              {p.preferredRoles.length > 0 && (
+              {p.preferredLanes.length > 0 && (
                 <div>
-                  <p className="mb-2.5 text-xs font-medium text-text-faint">ROLE ที่ถนัด</p>
-                  <RoleBadges roles={p.preferredRoles} />
+                  <p className="mb-2.5 text-xs font-medium text-text-faint">LANE ที่ถนัด</p>
+                  <LaneBadges lanes={p.preferredLanes} />
                 </div>
               )}
               <div>

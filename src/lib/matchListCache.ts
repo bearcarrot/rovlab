@@ -15,7 +15,7 @@ interface Entry {
   rows: MatchRecord[];
 }
 
-const newestFirst = (a: MatchRecord, b: MatchRecord) => b.playedAt.localeCompare(a.playedAt);
+const newestFirst = (a: MatchRecord, b: MatchRecord) => b.playedAt.localeCompare(a.playedAt) || b.id.localeCompare(a.id);
 
 export function createMatchListCache(ttlMs = MATCH_LIST_TTL_MS, now: () => number = Date.now) {
   let entry: Entry | null = null;

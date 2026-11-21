@@ -1,4 +1,5 @@
 const SETTINGS_EVENT = "rovlab:settings-change";
+export const THEME_CHANGE_EVENT = "rovlab:theme-change";
 const SEASONAL_EVENTS_KEY = "rovlab:settings:seasonal-events";
 const REDUCED_MOTION_KEY = "rovlab:settings:reduced-motion";
 const SOUND_ENABLED_KEY = "rovlab:settings:sound-enabled";
@@ -66,14 +67,34 @@ export function setReducedMotionEnabled(enabled: boolean): void {
 export type ThemePreference = "dark" | "light" | "system";
 
 export function readThemePreference(): ThemePreference {
-  // Light and system themes remain unavailable until the app has complete theme tokens.
-  return "dark";
+  try {
+    const value = window.localStorage.getItem(THEME_KEY);
+    return value === "light" || value === "system" || value === "dark" ? value : "dark";
+  } catch {
+    return "dark";
+  }
+}
+
+function applyThemePreference(theme: ThemePreference): void {
+  if (typeof document === "undefined") return;
+  const light = theme === "light" || (theme === "system" && typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: light)").matches);
+  const resolved = light ? "light" : "dark";
+  document.documentElement.dataset.theme = resolved;
+  document.documentElement.classList.toggle("dark", !light);
+  document.documentElement.style.colorScheme = resolved;
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (meta) meta.content = light ? "#F6F8FB" : "#0A0B0E";
+}
+
+export function syncThemePreference(): void {
+  applyThemePreference(readThemePreference());
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
 }
 
 export function setThemePreference(theme: ThemePreference): void {
-  // Only dark is currently supported by the app's global design tokens.
-  if (theme !== "dark") return;
   writePreference(THEME_KEY, theme);
+  applyThemePreference(theme);
+  window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
 }
 
 export function resetSettings(): void {
@@ -87,5 +108,6 @@ export function resetSettings(): void {
     // Defaults are also applied to the current session below.
   }
   syncReducedMotionPreference();
+  syncThemePreference();
   window.dispatchEvent(new Event(SETTINGS_EVENT));
 }

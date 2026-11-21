@@ -19,7 +19,7 @@ import { getCuratedTiers } from "@/services/tierlist";
 import { useAsync } from "@/hooks/useAsync";
 import { HeroHelmetIcon } from "@/components/HeroHelmetIcon";
 import { HeroIcon } from "@/components/HeroIcon";
-import { RANK_LABEL, useRank } from "@/lib/rank";
+import { getRankLabel, useRank } from "@/lib/rank";
 import { StatBarRow, type StatTone } from "@/features/stats/StatBarRow";
 import { HeroBalanceBadge } from "@/features/balance/HeroBalanceBadge";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -138,7 +138,7 @@ export function Home() {
   }, [data, curatedTiers, curatedLoading]);
 
   const topTierCount = topTiers ? topTiers.reduce((n, g) => n + g.heroes.length, 0) : null;
-  const metaLabel = [meta.patch ? `Patch ${meta.patch}` : null, RANK_LABEL[rank]].filter(Boolean).join(" · ");
+  const metaLabel = [meta.patch ? `Patch ${meta.patch}` : null, getRankLabel(rank)].filter(Boolean).join(" · ");
 
   return (
     <div className="space-y-12 pb-4">
@@ -149,7 +149,7 @@ export function Home() {
           heroCount={data ? data.length : null}
           topTierCount={topTierCount}
           patch={meta.patch}
-          rankLabel={RANK_LABEL[rank]}
+          rankLabel={getRankLabel(rank)}
         />
         <AccountCountLine />
       </div>

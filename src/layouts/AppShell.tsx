@@ -11,7 +11,7 @@ import { AnnouncementPopup } from "@/features/announcements/AnnouncementPopup";
 import { CoachChatProvider } from "@/features/coach/CoachChatContext";
 import { CoachFabLoader } from "@/features/coach/CoachFabLoader";
 import { SeasonalEffects } from "@/features/seasonal/SeasonalEffects";
-import { useRank } from "@/lib/rank";
+import { useRank, useProSource, useProSourceLabel } from "@/lib/rank";
 import { PageLoadingState } from "@/components/layout/PageLoadingState";
 
 // App shell: persistent sidebar on desktop, header + bottom nav + slide-out
@@ -20,6 +20,8 @@ import { PageLoadingState } from "@/components/layout/PageLoadingState";
 export function AppShell() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const rank = useRank();
+  const proSource = useProSource();
+  const proSourceLabel = useProSourceLabel();
   const { pathname } = useLocation();
 
   return (
@@ -37,7 +39,7 @@ export function AppShell() {
                 max-w-6xl: ไม่ให้เนื้อหายืดเต็มจอในหน้าจอกว้างมาก
                 ErrorBoundary: หน้าไหนพังตอน render จะขึ้นข้อความ error แทนจอดำ และล้างเมื่อเปลี่ยน route
                 Suspense: หน้าอื่นโหลดแบบ lazy ระหว่างโหลดให้ shell (เมนู/หัว/ท้าย) ยังอยู่คงที่ */}
-            <div key={rank} className="mx-auto w-full max-w-6xl">
+            <div key={`${rank}:${rank === "pro" ? `${proSource}:${proSourceLabel}` : ""}`} className="mx-auto w-full max-w-6xl">
               <ErrorBoundary resetKey={pathname}>
                 <Suspense fallback={<PageLoadingState />}>
                   <Outlet />

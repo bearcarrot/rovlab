@@ -93,7 +93,7 @@ export function wrapLines(ctx: Ctx, value: string, maxWidth: number, maxLines: n
 export function drawHeroIcon(
   ctx: Ctx,
   images: ImageStore,
-  hero: { name: string; icon: string },
+  hero: { name: string; icon: string; difficulty?: "easy" | "medium" | "hard"; balanceKind?: "buff" | "nerf" | "adjust" | "rework" },
   x: number,
   y: number,
   size: number,
@@ -121,9 +121,34 @@ export function drawHeroIcon(
   }
   ctx.restore();
   roundRectPath(ctx, x, y, size, size, radius);
-  ctx.lineWidth = 1.5;
-  ctx.strokeStyle = "rgba(255,255,255,0.12)";
+  ctx.lineWidth = hero.difficulty ? Math.max(2, size * 0.035) : 1.5;
+  ctx.strokeStyle = hero.difficulty === "easy" ? "#16A34A" : hero.difficulty === "medium" ? "#EAB308" : hero.difficulty === "hard" ? "#EF4444" : "rgba(255,255,255,0.12)";
   ctx.stroke();
+
+  if (hero.balanceKind) {
+    const badge = Math.max(11, Math.round(size * 0.34));
+    const bx = x + size - badge;
+    const by = y + size - badge;
+    ctx.save();
+    ctx.fillStyle = COLORS.surface;
+    ctx.beginPath();
+    ctx.arc(bx + badge / 2, by + badge / 2, badge / 2 + 1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = hero.balanceKind === "buff" ? "#3DD68C" : hero.balanceKind === "nerf" ? "#E5484D" : hero.balanceKind === "adjust" ? "#4C8DFF" : "#F97316";
+    if (hero.balanceKind === "buff" || hero.balanceKind === "nerf") {
+      ctx.beginPath();
+      const up = hero.balanceKind === "buff";
+      ctx.moveTo(bx + badge / 2, by + (up ? 2 : badge - 2));
+      ctx.lineTo(bx + badge - 2, by + (up ? badge - 2 : 2));
+      ctx.lineTo(bx + 2, by + (up ? badge - 2 : 2));
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.fillRect(bx + badge * 0.43, by + badge * 0.2, badge * 0.14, badge * 0.6);
+      ctx.fillRect(bx + badge * 0.2, by + badge * 0.43, badge * 0.6, badge * 0.14);
+    }
+    ctx.restore();
+  }
 }
 
 export function drawEmptySlot(ctx: Ctx, x: number, y: number, size: number) {
@@ -165,9 +190,10 @@ export function drawStars(ctx: Ctx, x: number, y: number, filled: number, total 
   }
 }
 
-export function drawBackground(ctx: Ctx, w: number, h: number) {
+export function drawBackground(ctx: Ctx, w: number, h: number, flat = false) {
   ctx.fillStyle = COLORS.bg;
   ctx.fillRect(0, 0, w, h);
+  if (flat) return;
   const g = ctx.createRadialGradient(w * 0.85, 0, 0, w * 0.85, 0, w * 0.9);
   g.addColorStop(0, "rgba(232,163,61,0.16)");
   g.addColorStop(1, "rgba(232,163,61,0)");

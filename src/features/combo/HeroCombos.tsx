@@ -52,7 +52,7 @@ function HeroCombosCard({ heroId, heroName, onData }: { heroId: string; heroName
             </div>
           )
         )}
-        <Link to="/combo" className="inline-block text-sm text-accent">ดู Combo ทั้งหมดและสร้างของคุณ →</Link>
+        <Link to="/combo" className="inline-block text-sm text-accent">ดู Combo ทั้งหมด →</Link>
       </CardContent>
     </Card>
   );

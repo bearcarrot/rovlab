@@ -138,7 +138,7 @@ export async function listMyBuilds(userId: string): Promise<UserBuild[]> {
   return cached(`user-builds:${userId}`, Math.min(CACHE_TTL_MS, 30_000), async () => {
     const { data, error } = await db.from("user_builds").select(SELECT).eq("owner_id", userId).order("updated_at", { ascending: false });
     if (error) throw new Error(error.message);
-    return withStats((data ?? []).map(map));
+    return withStats(await withAuthors((data ?? []).map(map)));
   });
 }
 

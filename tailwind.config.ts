@@ -5,27 +5,27 @@ export default {
     extend: {
       colors: {
         bg: {
-          DEFAULT: "#0A0B0E",
-          surface: "#14161B",
-          raised: "#1C1F26",
+          DEFAULT: "rgb(var(--bg) / <alpha-value>)",
+          surface: "rgb(var(--bg-surface) / <alpha-value>)",
+          raised: "rgb(var(--bg-raised) / <alpha-value>)",
         },
         border: {
-          DEFAULT: "#262A33",
+          DEFAULT: "rgb(var(--border) / <alpha-value>)",
         },
         text: {
-          DEFAULT: "#F2F3F5",
-          muted: "#8B909B",
-          faint: "#7D838F",
+          DEFAULT: "rgb(var(--text) / <alpha-value>)",
+          muted: "rgb(var(--text-muted) / <alpha-value>)",
+          faint: "rgb(var(--text-faint) / <alpha-value>)",
         },
         accent: {
-          DEFAULT: "#E8A33D",
-          fg: "#0A0B0E",
+          DEFAULT: "rgb(var(--accent) / <alpha-value>)",
+          fg: "rgb(var(--accent-fg) / <alpha-value>)",
         },
         rift: {
-          DEFAULT: "#4C8DFF",
+          DEFAULT: "rgb(var(--rift) / <alpha-value>)",
         },
-        win: "#3DD68C",
-        loss: { DEFAULT: "#E5484D", fg: "#FF8589" },
+        win: "rgb(var(--win) / <alpha-value>)",
+        loss: { DEFAULT: "rgb(var(--loss) / <alpha-value>)", fg: "rgb(var(--loss-fg) / <alpha-value>)" },
         tier: {
           sp: "#DC2626",
           s: "#F97316",

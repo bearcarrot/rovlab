@@ -28,7 +28,7 @@ export function BuildCard({ b, showHero }: { b: UserBuild; showHero: boolean }) 
               className="mt-1"
             />
           ) : <p className="mt-1 text-xs text-text-faint">ผู้เล่นนิรนาม</p>}
-          <p className="mt-1 truncate text-xs text-text-faint">{showHero ? `${b.hero.nameTh} · ` : ""}{dateTh(b.isPublic ? b.publishedAt : b.updatedAt)}</p>
+          <p className="mt-1 truncate text-xs text-text-faint">{showHero ? `${b.hero.name} · ` : ""}{dateTh(b.isPublic ? b.publishedAt : b.updatedAt)}</p>
         </div>
         <div className="flex shrink-0 items-center gap-1.5">
           {showHero && (

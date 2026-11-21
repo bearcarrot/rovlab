@@ -9,7 +9,9 @@ export interface ItemUsageRow {
   itemId: string;
   slug: string;
   matches: number;
-  /** percent, 1 decimal, recomputed from matches/eligible so the UI never shows a number that disagrees with the counts */
+  /** Number of distinct players who used this item at least once. */
+  players: number;
+  /** percent, 1 decimal, recomputed from players/users so repeated matches never inflate the rate */
   pickRate: number;
   /** slot position (1-6) -> observations with the item in that slot (slot share, a different measure from pick rate) */
   slots: Record<number, number>;
@@ -29,7 +31,7 @@ export interface HeroItemUsageSet {
   complete: HeroItemUsage;
 }
 
-/** Below this many eligible observations the list is shown with a "small sample" warning. */
+/** Below this many distinct eligible users the list is shown with a "small sample" warning. */
 export const SMALL_SAMPLE = 20;
 
 const EMPTY: HeroItemUsage = { eligible: 0, users: 0, suppressed: true, items: [] };
@@ -39,14 +41,14 @@ const isCount = (v: unknown): v is number => typeof v === "number" && Number.isF
 export function parseHeroItemStats(raw: unknown): HeroItemUsage {
   const r = raw as { eligible?: unknown; users?: unknown; suppressed?: unknown; items?: unknown } | null;
   if (!r || typeof r !== "object" || !isCount(r.eligible) || !isCount(r.users)) return EMPTY;
-  if (r.suppressed !== false || r.eligible === 0 || !Array.isArray(r.items)) {
+  if (r.suppressed !== false || r.eligible === 0 || r.users === 0 || !Array.isArray(r.items)) {
     return { eligible: r.eligible, users: r.users, suppressed: true, items: [] };
   }
   const eligible = r.eligible;
   const items: ItemUsageRow[] = [];
   for (const it of r.items as Record<string, unknown>[]) {
-    if (typeof it?.item_id !== "string" || typeof it.slug !== "string" || !isCount(it.matches)) continue;
-    if (it.matches > eligible) continue; // impossible: an item cannot appear in more observations than exist
+    if (typeof it?.item_id !== "string" || typeof it.slug !== "string" || !isCount(it.matches) || !isCount(it.players)) continue;
+    if (it.matches > eligible || it.players > r.users) continue; // impossible counts are never rendered
     const slots: Record<number, number> = {};
     for (const [k, v] of Object.entries((it.slots ?? {}) as Record<string, unknown>)) {
       if (isCount(v) && Number(k) >= 1 && Number(k) <= 6) slots[Number(k)] = v;
@@ -55,11 +57,12 @@ export function parseHeroItemStats(raw: unknown): HeroItemUsage {
       itemId: it.item_id,
       slug: it.slug,
       matches: it.matches,
-      pickRate: Math.round((it.matches * 1000) / eligible) / 10,
+      players: it.players,
+      pickRate: Math.round((it.players * 1000) / r.users) / 10,
       slots,
     });
   }
-  items.sort((a, b) => b.matches - a.matches);
+  items.sort((a, b) => b.players - a.players || b.matches - a.matches);
   return { eligible, users: r.users, suppressed: false, items };
 }
 

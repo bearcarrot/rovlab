@@ -9,6 +9,7 @@ import {
   kdaOf,
   sortHeroes,
   summarize,
+  summarizeMatchTeams,
   trends,
 } from "../../src/features/matches/stats.ts";
 
@@ -136,4 +137,20 @@ test("insights use only the matches given and state the sample size", () => {
 test("insights skip kill participation when K+A exceeds the team score", () => {
   const bad = series(5, () => ({ kills: 20, assists: 10, scoreBlue: 20, players: [mate()] }));
   assert.equal(buildInsights(bad).find((i) => i.id.startsWith("kp")), undefined);
+});
+
+test("team summary aggregates both scoreboard sides without changing source rows", () => {
+  const match = mk({ players: [
+    mate({ team: "blue", kills: 4, deaths: 2, assists: 6, gold: 12000, rating: 10 }),
+    mate({ team: "blue", kills: 2, deaths: 3, assists: 4, gold: 9000, rating: 8 }),
+    mate({ team: "red", kills: 3, deaths: 4, assists: 2, gold: 10000, rating: 7 }),
+  ] });
+  const before = JSON.stringify(match.players);
+  const [blue, red] = summarizeMatchTeams(match);
+  assert.deepEqual({ players: blue.players, kills: blue.kills, deaths: blue.deaths, assists: blue.assists, gold: blue.gold, averageRating: blue.averageRating },
+    { players: 2, kills: 6, deaths: 5, assists: 10, gold: 21000, averageRating: 9 });
+  assert.equal(blue.kda, 3.2);
+  assert.equal(red.players, 1);
+  assert.equal(red.kda, 1.25);
+  assert.equal(JSON.stringify(match.players), before);
 });

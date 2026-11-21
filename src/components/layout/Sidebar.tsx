@@ -75,7 +75,7 @@ export function Sidebar() {
   const patchUnread = usePatchUnread();
 
   const groups = isAdmin
-    ? [...NAV_GROUPS, { label: "จัดการระบบ", items: [ADMIN_ITEM] }, { label: "ระบบ", items: [SETTINGS_ITEM] }]
+    ? [...NAV_GROUPS, { label: "ระบบ", items: [SETTINGS_ITEM] }, { label: "จัดการระบบ", items: [ADMIN_ITEM] }]
     : [...NAV_GROUPS, { label: "ระบบ", items: [SETTINGS_ITEM] }];
 
   return (
@@ -88,7 +88,9 @@ export function Sidebar() {
       <nav aria-label="เมนูหลัก" className="min-h-0 flex-1 space-y-6 overflow-y-auto px-3 py-5 pb-6">
         {groups.map((group) => (
           <section key={group.label}>
-            <p className="px-3 pb-2 text-[10px] font-semibold tracking-[0.14em] text-text-faint">{group.label}</p>
+            {!(group.label === "หน้าหลัก" || group.label === "ของฉัน" || group.label === "ระบบ") && (
+              <p className="px-3 pb-2 text-[10px] font-semibold tracking-[0.14em] text-text-faint">{group.label}</p>
+            )}
             <ul className="space-y-1">
               {group.items.map(({ to, label, icon: Icon, end }) => (
                 <li key={to}>

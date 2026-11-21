@@ -4,6 +4,9 @@ import type { HeroSummary } from "@/types/hero";
 import { loadImage, loadImages } from "@/lib/share-image/assets";
 import type { ImageSource } from "@/lib/share-image/types";
 import type { LaneColumn } from "./LaneGrid";
+import { useRecentBalance } from "@/features/balance/useRecentBalance";
+import type { BalanceKind } from "@/services/balance";
+import { THEME_CHANGE_EVENT } from "@/features/settings/preferences";
 import type { LaneGrid as LaneGridData } from "./laneGrid";
 
 const WIDTH = 1280;
@@ -20,6 +23,28 @@ const DIFFICULTY: Record<string, { color: string; label: string }> = {
   medium: { color: "#EAB308", label: "ปานกลาง" },
   hard: { color: "#EF4444", label: "ยาก" },
 };
+
+function drawBalanceMark(ctx: CanvasRenderingContext2D, kind: BalanceKind, x: number, y: number, size: number, surface: string, colors: { buff: string; nerf: string; adjust: string; other: string }) {
+  ctx.save();
+  ctx.fillStyle = surface;
+  ctx.beginPath();
+  ctx.arc(x + size / 2, y + size / 2, size / 2 + 1, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = kind === "buff" ? colors.buff : kind === "nerf" ? colors.nerf : kind === "adjust" ? colors.adjust : colors.other;
+  if (kind === "buff" || kind === "nerf") {
+    ctx.beginPath();
+    const up = kind === "buff";
+    ctx.moveTo(x + size / 2, y + (up ? 1 : size - 1));
+    ctx.lineTo(x + size - 1, y + (up ? size - 1 : 1));
+    ctx.lineTo(x + 1, y + (up ? size - 1 : 1));
+    ctx.closePath();
+    ctx.fill();
+  } else {
+    ctx.fillRect(x + size * 0.43, y + size * 0.18, size * 0.14, size * 0.64);
+    ctx.fillRect(x + size * 0.18, y + size * 0.43, size * 0.64, size * 0.14);
+  }
+  ctx.restore();
+}
 
 // iOS WebKit refuses Picture-in-Picture for a <video> backed by a MediaStream
 // (canvas.captureStream() included), so on WebKit we record a short in-memory clip
@@ -95,12 +120,15 @@ export function OfficialTierListPiP({
   columns,
   patch,
   rankLabel,
+  title = "Tier List",
 }: {
   grid: LaneGridData<HeroSummary>;
   columns: LaneColumn[];
   patch: string;
   rankLabel: string;
+  title?: string;
 }) {
+  const recentBalance = useRecentBalance();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   // Icons go through the same loader as the share-image feature (CORS <img>, then CORS fetch,
@@ -137,23 +165,33 @@ export function OfficialTierListPiP({
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
 
+    const light = document.documentElement.dataset.theme === "light";
+    const palette = light ? {
+      background: "#F6F8FB", surface: "#FFFFFF", raised: "#EEF2F7", border: "#D8DFE8",
+      text: "#191F2A", muted: "#535E6F", faint: "#707A8B", accent: "#A66539",
+      balance: { buff: "#168456", nerf: "#BE2D35", adjust: "#2A69D2", other: "#B45309" },
+    } : {
+      background: "#0A0B0E", surface: "#14161B", raised: "#1C1F26", border: "#303641",
+      text: "#F4F5F7", muted: "#9AA3B2", faint: "#747D8C", accent: "#E8A33D",
+      balance: { buff: "#3DD68C", nerf: "#E5484D", adjust: "#4C8DFF", other: "#F97316" },
+    };
     ctx.clearRect(0, 0, WIDTH, HEIGHT);
-    ctx.fillStyle = "#0A0B0E";
+    ctx.fillStyle = palette.background;
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
-    ctx.fillStyle = "#14161B";
+    ctx.fillStyle = palette.surface;
     ctx.beginPath();
     ctx.roundRect(18, 18, WIDTH - 36, HEIGHT - 36, 18);
     ctx.fill();
 
     // Page heading and metadata follow the real Official Tier List page.
-    ctx.fillStyle = "#E8A33D";
+    ctx.fillStyle = palette.accent;
     ctx.font = '700 20px "Kanit", sans-serif';
     ctx.textAlign = "left";
     ctx.fillText("RoV LAB", 42, 57);
-    ctx.fillStyle = "#F4F5F7";
+    ctx.fillStyle = palette.text;
     ctx.font = '600 30px "Kanit", sans-serif';
-    ctx.fillText("Tier List", 42, 94);
-    ctx.fillStyle = "#9AA3B2";
+    ctx.fillText(title.length > 22 ? `${title.slice(0, 21)}…` : title, 42, 94);
+    ctx.fillStyle = palette.muted;
     ctx.font = '14px "IBM Sans Thai", sans-serif';
     ctx.textAlign = "right";
     ctx.fillText(`Patch ${patch}  ·  ${rankLabel}`, WIDTH - 44, 88);
@@ -161,7 +199,7 @@ export function OfficialTierListPiP({
 
     // Same difficulty legend shown above LaneGrid on the page.
     let legendX = 42;
-    ctx.fillStyle = "#747D8C";
+    ctx.fillStyle = palette.faint;
     ctx.font = '12px "IBM Sans Thai", sans-serif';
     ctx.fillText("กรอบสี:", legendX, 128);
     legendX += 52;
@@ -171,7 +209,7 @@ export function OfficialTierListPiP({
       ctx.beginPath();
       ctx.roundRect(legendX, 117, 11, 11, 2);
       ctx.fill();
-      ctx.fillStyle = "#9AA3B2";
+      ctx.fillStyle = palette.muted;
       ctx.fillText(item.label, legendX + 17, 128);
       legendX += key === "medium" ? 91 : 65;
     });
@@ -219,19 +257,19 @@ export function OfficialTierListPiP({
     let y = top;
 
     // Lane headers use the same compact bordered surface and icon + label treatment as LaneGrid.
-    ctx.fillStyle = "#20242C";
+    ctx.fillStyle = palette.raised;
     ctx.beginPath();
     ctx.roundRect(gridLeft, y, scaledLabelWidth, scaledHeaderHeight, 8);
     ctx.fill();
-    ctx.fillStyle = "#8D96A5";
+    ctx.fillStyle = palette.muted;
     ctx.font = `600 ${Math.max(10, 12 * scale)}px "IBM Sans Thai", sans-serif`;
     ctx.textAlign = "center";
     ctx.fillText("TIER", gridLeft + scaledLabelWidth / 2, y + scaledHeaderHeight / 2 + 4 * scale);
 
     laneEntries.forEach((lane, index) => {
       const x = gridLeft + scaledLabelWidth + 6 * scale + index * (scaledColumnWidth + 6 * scale);
-      ctx.fillStyle = "#1C1F26";
-      ctx.strokeStyle = "#303641";
+      ctx.fillStyle = palette.raised;
+      ctx.strokeStyle = palette.border;
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.roundRect(x, y, scaledColumnWidth, scaledHeaderHeight, 8);
@@ -248,7 +286,7 @@ export function OfficialTierListPiP({
         ctx.drawImage(laneIcon, itemX, y + (scaledHeaderHeight - iconDrawSize) / 2, iconDrawSize, iconDrawSize);
         itemX += iconDrawSize + 6 * scale;
       }
-      ctx.fillStyle = "#E5E7EB";
+      ctx.fillStyle = palette.text;
       ctx.font = `600 ${Math.max(10, 12 * scale)}px "IBM Sans Thai", sans-serif`;
       ctx.textAlign = "left";
       ctx.fillText(text, itemX, y + scaledHeaderHeight / 2 + 4 * scale, scaledColumnWidth - 10 * scale);
@@ -258,7 +296,7 @@ export function OfficialTierListPiP({
     grid.rows.forEach((row, rowIndex) => {
       const rowHeight = rowHeights[rowIndex] * scale;
       const tierColor = row.color ?? TIER_COLORS[row.label] ?? "#64748B";
-      ctx.fillStyle = "#1C1F26";
+      ctx.fillStyle = palette.raised;
       ctx.beginPath();
       ctx.roundRect(gridLeft, y, scaledLabelWidth, rowHeight, 7);
       ctx.fill();
@@ -274,7 +312,7 @@ export function OfficialTierListPiP({
       laneEntries.forEach((lane, laneIndex) => {
         const x = gridLeft + scaledLabelWidth + 6 * scale + laneIndex * (scaledColumnWidth + 6 * scale);
         const cellWidth = scaledColumnWidth;
-        ctx.fillStyle = "#1C1F26";
+        ctx.fillStyle = palette.raised;
         ctx.beginPath();
         ctx.roundRect(x, y, cellWidth, rowHeight, 7);
         ctx.fill();
@@ -289,7 +327,7 @@ export function OfficialTierListPiP({
           const iconX = startX + col * (scaledIcon + scaledGap);
           const iconY = y + scaledPadding + line * (scaledIcon + scaledGap);
           const img = getImage(hero.icon);
-          ctx.fillStyle = "#303744";
+          ctx.fillStyle = palette.raised;
           ctx.beginPath();
           ctx.roundRect(iconX, iconY, scaledIcon, scaledIcon, 7 * scale);
           ctx.fill();
@@ -301,7 +339,7 @@ export function OfficialTierListPiP({
             ctx.drawImage(img, iconX, iconY, scaledIcon, scaledIcon);
             ctx.restore();
           } else {
-            ctx.fillStyle = "#E8EAF0";
+            ctx.fillStyle = palette.text;
             ctx.font = `700 ${Math.max(9, 12 * scale)}px "IBM Sans Thai", sans-serif`;
             ctx.textAlign = "center";
             ctx.fillText(hero.name.slice(0, 2).toUpperCase(), iconX + scaledIcon / 2, iconY + scaledIcon / 2 + 4 * scale);
@@ -314,16 +352,24 @@ export function OfficialTierListPiP({
             ctx.roundRect(iconX + 0.5, iconY + 0.5, scaledIcon - 1, scaledIcon - 1, 7 * scale);
             ctx.stroke();
           }
+          const balanceKind = recentBalance?.get(hero.id);
+          if (balanceKind) drawBalanceMark(ctx, balanceKind, iconX + scaledIcon - 10 * scale, iconY + scaledIcon - 10 * scale, 9 * scale, palette.surface, palette.balance);
         });
       });
       y += rowHeight + scaledRowGap;
     });
     ctx.textAlign = "left";
-    ctx.fillStyle = "#747D8C";
+    ctx.fillStyle = palette.faint;
     ctx.font = '12px "IBM Sans Thai", sans-serif';
-    ctx.fillText("RoV LAB — Better Tools, Better Wins", 42, HEIGHT - 31);
-  }, [grid, columns, patch, rankLabel, getImage]);
+    ctx.fillText("RoV LAB", 42, HEIGHT - 31);
+  }, [grid, columns, patch, rankLabel, title, getImage, recentBalance]);
   drawRef.current = draw;
+
+  useEffect(() => {
+    const onThemeChange = () => drawRef.current();
+    window.addEventListener(THEME_CHANGE_EVENT, onThemeChange);
+    return () => window.removeEventListener(THEME_CHANGE_EVENT, onThemeChange);
+  }, []);
 
   // Load every icon the grid needs *before* recording, retrying icons that failed earlier.
   // Returns how many icons are still missing (those are drawn as initials).

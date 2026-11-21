@@ -142,11 +142,13 @@ export interface ShareCellHero {
   id: string;
   name: string;
   icon: string;
+  difficulty?: "easy" | "medium" | "hard";
+  balanceKind?: "buff" | "nerf" | "adjust" | "rework";
 }
 
 /** The grid in the shape the share-image template draws (cells follow `grid.lanes` order). */
-export function toShareTiers<H extends ShareCellHero>(grid: LaneGrid<H>) {
-  const pick = (h: H): ShareCellHero => ({ id: h.id, name: h.name, icon: h.icon });
+export function toShareTiers<H extends ShareCellHero>(grid: LaneGrid<H>, balance?: ReadonlyMap<string, "buff" | "nerf" | "adjust" | "rework">) {
+  const pick = (h: H): ShareCellHero => ({ id: h.id, name: h.name, icon: h.icon, difficulty: h.difficulty, balanceKind: balance?.get(h.id) });
   return grid.rows.map((r) => ({
     tier: r.label,
     color: r.color,

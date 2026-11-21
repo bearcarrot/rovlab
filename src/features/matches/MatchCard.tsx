@@ -6,6 +6,14 @@ import { formatDuration } from "@/features/matches/scan";
 import { STAT_GRID, StatHeader } from "@/features/matches/ScoreIcons";
 import type { ItemSummary } from "@/types/item";
 import type { MatchRecord, StoredPlayer, TeamSide } from "@/types/match";
+import type { HeroSummary } from "@/types/hero";
+import type { DraftRelations } from "@/services/draft";
+import { TeamAnalysisPanel } from "@/features/draft/TeamAnalysisPanel";
+import { analyzeTeam } from "@/features/draft/analyzeTeam";
+import { findTeamGaps } from "@/features/draft/teamGaps";
+import { buildMatchTeams } from "./teamComposition";
+import { buildMatchHeroRelations } from "./heroRelations";
+import { summarizeMatchTeams } from "./stats";
 
 const NO_ITEMS = new Map<string, ItemSummary>();
 
@@ -105,9 +113,106 @@ function TeamBlock({ team, match, iconById }: { team: TeamSide; match: MatchReco
   );
 }
 
+function TeamComposition({ match, heroById }: { match: MatchRecord; heroById: Map<string, HeroSummary> }) {
+  const teams = buildMatchTeams(match, heroById);
+  if (!teams) return null;
+  const analysis = analyzeTeam(teams.mine);
+  const enemyAnalysis = analyzeTeam(teams.enemy);
+  const gaps = findTeamGaps(analysis, teams.mine);
+  return (
+    <section aria-label="วิเคราะห์องค์ประกอบทีม" className="rounded-xl border border-border bg-bg-surface p-3">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold text-text">องค์ประกอบทีม</h3>
+        <span className="text-[10px] text-text-faint">วิเคราะห์จากฮีโร่ที่จับคู่ Game Data ได้</span>
+      </div>
+      <TeamAnalysisPanel analysis={analysis} enemy={enemyAnalysis} gaps={gaps} />
+    </section>
+  );
+}
+
+function HeroRelations({ match, heroById, relations }: { match: MatchRecord; heroById: Map<string, HeroSummary>; relations?: DraftRelations }) {
+  if (!relations) return null;
+  const { counters, synergies } = buildMatchHeroRelations(match, heroById, relations);
+  if (counters.length === 0 && synergies.length === 0) return null;
+  const strengthLabel = { best: "เด่น", good: "ได้เปรียบ", situational: "บางจังหวะ" } as const;
+  return (
+    <section aria-label="ข้อมูล Counter และ Synergy ของฮีโร่ในแมตช์" className="rounded-xl border border-border bg-bg-surface p-3">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold text-text">Counter / Synergy</h3>
+        <span className="text-[10px] text-text-faint">ข้อมูลที่ทีมงานดูแล · ไม่ใช่สถิติจากแมตช์นี้</span>
+      </div>
+      {counters.length > 0 && (
+        <div className="space-y-1.5">
+          <h4 className="text-xs font-medium text-text-muted">Matchup ข้ามทีม</h4>
+          {counters.slice(0, 8).map((row, index) => (
+            <div key={`${row.ally}-${row.enemy}-${row.direction}-${index}`} className="flex flex-wrap items-baseline gap-x-1.5 text-xs">
+              <span className={row.direction === "advantage" ? "text-win" : "text-loss"}>{row.direction === "advantage" ? "ได้เปรียบ" : "เสียเปรียบ"}</span>
+              <span className="font-medium text-text">{row.ally}</span>
+              <span className="text-text-faint">เทียบกับ</span>
+              <span className="font-medium text-text">{row.enemy}</span>
+              <span className="text-text-faint">· {strengthLabel[row.strength]}</span>
+              {row.reason && <span className="w-full pl-1 text-[11px] text-text-faint">{row.reason}</span>}
+            </div>
+          ))}
+          {counters.length > 8 && <p className="text-[10px] text-text-faint">แสดง 8 จาก {counters.length} คู่</p>}
+        </div>
+      )}
+      {synergies.length > 0 && (
+        <div className={cn("space-y-1.5", counters.length > 0 && "mt-3 border-t border-border pt-3")}>
+          <h4 className="text-xs font-medium text-text-muted">Synergy ในทีมคุณ</h4>
+          {synergies.slice(0, 8).map((row, index) => (
+            <div key={`${row.first}-${row.second}-${index}`} className="text-xs">
+              <span className="font-medium text-text">{row.first} + {row.second}</span>
+              {row.reason && <span className="ml-1 text-text-faint">· {row.reason}</span>}
+            </div>
+          ))}
+          {synergies.length > 8 && <p className="text-[10px] text-text-faint">แสดง 8 จาก {synergies.length} คู่</p>}
+        </div>
+      )}
+      <p className="mt-2 text-[10px] text-text-faint">เป็นความสัมพันธ์ที่ทีมงานจัดทำ ไม่ได้ระบุเลนจริงของผู้เล่น และไม่ใช่หลักฐานว่าเป็นสาเหตุของผลแพ้ชนะ</p>
+    </section>
+  );
+}
+
+function TeamAnalytics({ match }: { match: MatchRecord }) {
+  const teams = summarizeMatchTeams(match);
+  const [blue, red] = teams;
+  const complete = blue.players === 5 && red.players === 5;
+  const rows = [
+    { label: "คะแนนทีม", blue: String(match.scoreBlue), red: String(match.scoreRed) },
+    { label: "K / D / A", blue: `${blue.kills} / ${blue.deaths} / ${blue.assists}`, red: `${red.kills} / ${red.deaths} / ${red.assists}` },
+    { label: "KDA ทีม", blue: blue.kda.toFixed(2), red: red.kda.toFixed(2) },
+    { label: "ทองรวม", blue: blue.gold.toLocaleString(), red: red.gold.toLocaleString() },
+    { label: "คะแนนเฉลี่ย", blue: blue.averageRating.toFixed(1), red: red.averageRating.toFixed(1) },
+  ];
+  return (
+    <section aria-label="วิเคราะห์ภาพรวมสองทีม" className="rounded-xl border border-border bg-bg-surface p-3">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold text-text">ภาพรวมสองทีม</h3>
+        <span className="text-[10px] text-text-faint">จากข้อมูล Scoreboard</span>
+      </div>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-x-3 gap-y-2 text-xs tabular-nums">
+        <span className="font-medium text-sky-400">ทีมฟ้า · {blue.players}/5</span>
+        <span />
+        <span className="text-right font-medium text-rose-400">ทีมแดง · {red.players}/5</span>
+        {rows.map((row) => (
+          <div key={row.label} className="col-span-3 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3 border-t border-border/60 pt-2">
+            <span>{row.blue}</span>
+            <span className="text-center text-text-faint">{row.label}</span>
+            <span className="text-right">{row.red}</span>
+          </div>
+        ))}
+      </div>
+      {!complete && <p className="mt-2 text-[11px] text-text-faint">ข้อมูลผู้เล่นไม่ครบ 5 คนในทุกทีม ตัวเลขเป็นผลรวมจากแถวที่มีอยู่เท่านั้น</p>}
+    </section>
+  );
+}
+
 export function MatchCard({
   match,
   iconById,
+  heroById,
+  draftRelations,
   itemBySlug = NO_ITEMS,
   onDelete,
   deleting,
@@ -115,6 +220,8 @@ export function MatchCard({
 }: {
   match: MatchRecord;
   iconById: Map<string, string>;
+  heroById: Map<string, HeroSummary>;
+  draftRelations?: DraftRelations;
   /** Catalogue lookup for the item icons; without it the items show as two-letter placeholders. */
   itemBySlug?: Map<string, ItemSummary>;
   onDelete: (id: string) => void;
@@ -165,9 +272,14 @@ export function MatchCard({
       <details className="mt-2" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
         <summary className="cursor-pointer text-xs text-text-muted">ผู้เล่นทั้ง 10 คน</summary>
         {open && (
-          <div className="mt-2 grid gap-3 lg:grid-cols-2">
+          <div className="mt-2 space-y-3">
+            <TeamAnalytics match={match} />
+            <TeamComposition match={match} heroById={heroById} />
+            <HeroRelations match={match} heroById={heroById} relations={draftRelations} />
+            <div className="grid gap-3 lg:grid-cols-2">
             <TeamBlock team="blue" match={match} iconById={iconById} />
             <TeamBlock team="red" match={match} iconById={iconById} />
+            </div>
           </div>
         )}
       </details>

@@ -5,6 +5,35 @@
 @layer base {
   :root {
     color-scheme: dark;
+    --bg: 10 11 14;
+    --bg-surface: 20 22 27;
+    --bg-raised: 28 31 38;
+    --border: 38 42 51;
+    --text: 242 243 245;
+    --text-muted: 139 144 155;
+    --text-faint: 125 131 143;
+    --accent: 232 163 61;
+    --accent-fg: 10 11 14;
+    --rift: 76 141 255;
+    --win: 61 214 140;
+    --loss: 229 72 77;
+    --loss-fg: 255 133 137;
+  }
+  html[data-theme="light"] {
+    color-scheme: light;
+    --bg: 246 248 251;
+    --bg-surface: 255 255 255;
+    --bg-raised: 238 242 247;
+    --border: 216 223 232;
+    --text: 25 31 42;
+    --text-muted: 83 94 111;
+    --text-faint: 112 122 139;
+    --accent: 166 101 57;
+    --accent-fg: 255 255 255;
+    --rift: 42 105 210;
+    --win: 22 132 86;
+    --loss: 190 45 53;
+    --loss-fg: 164 33 42;
   }
   html, body, #root {
     height: 100%;
@@ -20,7 +49,7 @@
   /* กันคลิกขวา/กดค้าง/ลากรูปเพื่อบันทึกไอคอน (คลิกทะลุไปที่ลิงก์หรือปุ่มที่ครอบอยู่ตามปกติ) */
   /* Keep keyboard focus visible and consistent across every route. */
   :where(a, button, input, select, textarea, [role="button"], [tabindex]):focus-visible {
-    outline: 2px solid #E8A33D;
+    outline: 2px solid rgb(var(--accent));
     outline-offset: 2px;
   }
   :where(button, input, select, textarea) {
@@ -34,13 +63,21 @@
     user-select: none;
   }
   ::-webkit-scrollbar { width: 8px; height: 8px; }
-  ::-webkit-scrollbar-thumb { background: #262A33; border-radius: 8px; }
+  ::-webkit-scrollbar-thumb { background: rgb(var(--border)); border-radius: 8px; }
 }
 
 @layer utilities {
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 }
+
+@keyframes favorite-heart-burst {
+  0% { opacity: 0; transform: translateY(2px) scale(0.35); }
+  22% { opacity: 1; transform: translateY(-3px) scale(1.3); }
+  58% { opacity: 0.95; transform: translateY(-15px) scale(1); }
+  100% { opacity: 0; transform: translateY(-29px) scale(0.82); }
+}
+.favorite-heart-burst { animation: favorite-heart-burst 680ms cubic-bezier(0.2, 0.75, 0.25, 1) both; }
 
 /* Home redesign: decorative effects only; no additional dependencies. */
 @keyframes home-gradient-pan { to { background-position: 200% center; } }
@@ -113,6 +150,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .favorite-heart-burst { animation: none !important; opacity: 0 !important; }
   .animate-pulse { animation: none !important; }
   .home-float, .home-ping, .home-marquee-track, .home-cta:hover::after {
     animation: none !important;

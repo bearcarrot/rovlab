@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import * as Dialog from "@radix-ui/react-dialog";
-import { Send, X } from "lucide-react";
+import { Copy, Pencil, RefreshCw, Send, X } from "lucide-react";
 import { askCoach } from "@/services/ai";
 import { buildFreeformCoachContext } from "@/features/coach/freeformContext";
 import { ensureCoachContext } from "@/features/coach/core";
@@ -9,12 +9,14 @@ import { useAuth } from "@/features/auth/AuthContext";
 import { withNext } from "@/features/auth/nav";
 import { useCoachChatState, type QuickChat } from "@/features/coach/CoachChatContext";
 import { CoachFeedback } from "@/components/CoachFeedback";
+import { useToast } from "@/components/ui/toast";
 import { CoachText } from "@/components/CoachText";
 import { EllipsisJump } from "@/components/EllipsisJump";
 import { cn } from "@/lib/utils";
 
 // q = Quick Chat ที่ทำให้เกิดคำตอบนี้ (มีเฉพาะคำตอบจริงของ Coach AI) ใช้ส่งรีวิว Like/Dislike พร้อมคำถามและข้อมูลที่ส่งให้ AI
-type Msg = { id: number; role: "user" | "coach" | "error"; text: string; q?: QuickChat };
+type CoachRequest = { prompt: string; context: unknown; actionId: string; onAnswer?: (text: string) => void };
+type Msg = { id: number; role: "user" | "coach" | "error"; text: string; q?: QuickChat; request?: CoachRequest };
 
 function Mascot({ className }: { className?: string }) {
   return (
@@ -36,12 +38,15 @@ export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = fal
   const { chats, resetKey, ensureContext } = useCoachChatState();
   const { user, loading } = useAuth();
   const { pathname, search } = useLocation();
+  const toast = useToast();
   const [internalOpen, setInternalOpen] = useState(false);
   const open = controlledOpen ?? internalOpen;
   const updateOpen = onOpenChange ?? setInternalOpen;
   const [messages, setMessages] = useState<Msg[]>([]);
   const [busy, setBusy] = useState(false);
   const [question, setQuestion] = useState("");
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editValue, setEditValue] = useState("");
   const reqId = useRef(0);
   const msgId = useRef(0);
   const endRef = useRef<HTMLDivElement>(null);
@@ -53,6 +58,8 @@ export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = fal
     reqId.current++;
     setMessages([]);
     setQuestion("");
+    setEditingId(null);
+    setEditValue("");
     setBusy(false);
   }, [resetKey]);
 
@@ -70,9 +77,47 @@ export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = fal
     endRef.current?.scrollIntoView({ block: "end" });
   }, [messages, busy, open]);
 
-  function push(role: Msg["role"], text: string, q?: QuickChat) {
+  function push(role: Msg["role"], text: string, q?: QuickChat, request?: CoachRequest) {
     const id = ++msgId.current;
-    setMessages((m) => [...m, { id, role, text, q }]);
+    setMessages((m) => [...m, { id, role, text, q, request }]);
+    return id;
+  }
+
+  async function retryRequest(request: CoachRequest) {
+    if (busy) return;
+    const id = ++reqId.current;
+    setBusy(true);
+    try {
+      const answer = await askCoach(request.prompt, request.context, request.actionId);
+      if (id === reqId.current) {
+        const feedback: QuickChat = { id: request.actionId, label: request.prompt, prompt: request.prompt, context: request.context };
+        push("coach", answer || "ยังไม่ได้คำตอบ ลองใหม่อีกครั้ง", answer ? feedback : undefined, request);
+        if (answer) request.onAnswer?.(answer);
+      }
+    } catch (error) {
+      if (id === reqId.current) push("error", error instanceof Error ? error.message : "ถาม Coach AI ไม่สำเร็จ", undefined, request);
+    } finally {
+      if (id === reqId.current) setBusy(false);
+    }
+  }
+
+  async function copyAnswer(text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success("คัดลอกคำตอบแล้ว");
+    } catch {
+      toast.error("คัดลอกไม่สำเร็จ");
+    }
+  }
+
+  function saveEditedQuestion(message: Msg) {
+    const prompt = editValue.trim();
+    if (!prompt || !message.request) return;
+    const request = { ...message.request, prompt };
+    setMessages((current) => current.map((item) => item.id === message.id ? { ...item, text: prompt, request } : item));
+    setEditingId(null);
+    setEditValue("");
+    void retryRequest(request);
   }
 
   async function askFreeform() {
@@ -85,7 +130,7 @@ export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = fal
       .filter((message) => message.role === "user" || message.role === "coach")
       .map((message) => ({ role: message.role as "user" | "coach", text: message.text }));
     setQuestion("");
-    push("user", value);
+    const userMessageId = push("user", value);
     setBusy(true);
     let activeChats = chats;
     try {
@@ -96,17 +141,23 @@ export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = fal
       if (pageContext) activeChats = pageContext;
       else if (globalContext) activeChats = globalContext;
     } catch (e) {
-      if (id === reqId.current) push("error", e instanceof Error ? e.message : "โหลดข้อมูลประกอบคำถามไม่สำเร็จ ลองใหม่อีกครั้ง");
+      const request = { prompt: value, context: "", actionId: "coach-chat" };
+      if (id === reqId.current) {
+        setMessages((current) => current.map((message) => message.id === userMessageId ? { ...message, request } : message));
+        push("error", e instanceof Error ? e.message : "โหลดข้อมูลประกอบคำถามไม่สำเร็จ ลองใหม่อีกครั้ง", undefined, request);
+      }
       if (id === reqId.current) setBusy(false);
       return;
     }
     const context = buildFreeformCoachContext(activeChats, value, history);
+    const request = { prompt: value, context, actionId: "coach-chat" };
     const feedback: QuickChat = { id: "coach-chat", label: value, prompt: value, context };
+    setMessages((current) => current.map((message) => message.id === userMessageId ? { ...message, request } : message));
     try {
       const text = await askCoach(value, context, "coach-chat");
-      if (id === reqId.current) push("coach", text || "ยังไม่ได้คำตอบ ลองถามใหม่อีกครั้ง", text ? feedback : undefined);
+      if (id === reqId.current) push("coach", text || "ยังไม่ได้คำตอบ ลองถามใหม่อีกครั้ง", text ? feedback : undefined, request);
     } catch (e) {
-      if (id === reqId.current) push("error", e instanceof Error ? e.message : "ถาม Coach AI ไม่สำเร็จ");
+      if (id === reqId.current) push("error", e instanceof Error ? e.message : "ถาม Coach AI ไม่สำเร็จ", undefined, request);
     } finally {
       if (id === reqId.current) setBusy(false);
     }
@@ -115,24 +166,23 @@ export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = fal
   async function ask(q: QuickChat) {
     if (busy) return;
     const id = ++reqId.current;
-    push("user", q.label);
+    const request = { prompt: q.prompt, context: q.context, actionId: q.id, onAnswer: q.onAnswer };
+    push("user", q.label, undefined, request);
     setBusy(true);
     try {
       // q.id = action id ให้ server เลือกโมเดล (supabase/functions/ai-coach/router.ts)
       const text = await askCoach(q.prompt, q.context, q.id);
       if (id === reqId.current) {
-        push("coach", text || "ยังไม่ได้คำตอบ ลองกดถามใหม่อีกครั้ง", text ? q : undefined);
+        push("coach", text || "ยังไม่ได้คำตอบ ลองกดถามใหม่อีกครั้ง", text ? q : undefined, request);
         // ให้หน้าที่ลงทะเบียนรับคำตอบไปใช้ต่อ (เช่น ใส่ในรูปแชร์ของ Draft)
         if (text) q.onAnswer?.(text);
       }
     } catch (e) {
-      if (id === reqId.current) push("error", e instanceof Error ? e.message : "ถาม Coach AI ไม่สำเร็จ");
+      if (id === reqId.current) push("error", e instanceof Error ? e.message : "ถาม Coach AI ไม่สำเร็จ", undefined, request);
     } finally {
       if (id === reqId.current) setBusy(false);
     }
   }
-
-
 
   return (
     <Dialog.Root open={open} onOpenChange={updateOpen}>
@@ -174,10 +224,21 @@ export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = fal
             )}
             {messages.map((m) =>
               m.role === "user" ? (
-                <div key={m.id} className="flex justify-end">
-                  <p className="max-w-[85%] rounded-2xl rounded-br-md bg-accent px-3 py-2 text-sm font-medium text-accent-fg">
-                    {m.text}
-                  </p>
+                <div key={m.id} className="flex flex-col items-end gap-1">
+                  {editingId === m.id ? (
+                    <div className="w-full max-w-[90%] space-y-1.5">
+                      <textarea value={editValue} onChange={(event) => setEditValue(event.target.value)} maxLength={2000} rows={2} aria-label="แก้ไขข้อความที่ส่ง" className="w-full resize-y rounded-xl border border-border bg-bg px-3 py-2 text-sm text-text" />
+                      <div className="flex justify-end gap-1">
+                        <button type="button" onClick={() => { setEditingId(null); setEditValue(""); }} className="rounded-md px-2 py-1 text-xs text-text-muted">ยกเลิก</button>
+                        <button type="button" disabled={!editValue.trim() || busy || !m.request} onClick={() => saveEditedQuestion(m)} className="rounded-md bg-accent px-2.5 py-1 text-xs font-medium text-accent-fg disabled:opacity-40">ส่งใหม่</button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <p className="max-w-[85%] rounded-2xl rounded-br-md bg-accent px-3 py-2 text-sm font-medium text-accent-fg">{m.text}</p>
+                      {m.request && <button type="button" disabled={busy} onClick={() => { setEditingId(m.id); setEditValue(m.text); }} aria-label="แก้ไขข้อความ" title="แก้ไขข้อความ" className="rounded-md p-1.5 text-text-faint hover:bg-bg-raised hover:text-text disabled:opacity-40"><Pencil className="h-3.5 w-3.5" /></button>}
+                    </>
+                  )}
                 </div>
               ) : (
                 <div key={m.id} className="flex items-start gap-2">
@@ -200,6 +261,13 @@ export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = fal
                         className="mt-0.5 -ml-1"
                       />
                     )}
+                    {m.role === "coach" && (
+                      <div className="mt-1 flex items-center gap-1">
+                        <button type="button" onClick={() => void copyAnswer(m.text)} aria-label="คัดลอกคำตอบ" title="คัดลอกคำตอบ" className="rounded-md p-1.5 text-text-faint hover:bg-bg-raised hover:text-text"><Copy className="h-3.5 w-3.5" /></button>
+                        {m.request && <button type="button" disabled={busy} onClick={() => void retryRequest(m.request!)} aria-label="สร้างคำตอบใหม่" title="สร้างคำตอบใหม่" className="rounded-md p-1.5 text-text-faint hover:bg-bg-raised hover:text-text disabled:opacity-40"><RefreshCw className="h-3.5 w-3.5" /></button>}
+                      </div>
+                    )}
+                    {m.role === "error" && m.request && <button type="button" disabled={busy} onClick={() => void retryRequest(m.request!)} aria-label="ลองส่งคำถามอีกครั้ง" title="ลองอีกครั้ง" className="mt-1 rounded-md p-1.5 text-text-faint hover:bg-bg-raised hover:text-text disabled:opacity-40"><RefreshCw className="h-3.5 w-3.5" /></button>}
                   </div>
                 </div>
               )

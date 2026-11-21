@@ -12,6 +12,39 @@ export const MIN_HERO_GAMES = 5;
 export const SMALL_SAMPLE = 10;
 const WINDOW = 20; // default insight window (latest 20 matches); pass another limit to override
 
+export interface TeamMatchSummary {
+  team: "blue" | "red";
+  players: number;
+  kills: number;
+  deaths: number;
+  assists: number;
+  gold: number;
+  averageRating: number;
+  kda: number;
+}
+
+/** Aggregate only scoreboard values already stored in the selected match. */
+export function summarizeMatchTeams(match: MatchRecord): TeamMatchSummary[] {
+  return (["blue", "red"] as const).map((team) => {
+    const players = match.players.filter((player) => player.team === team);
+    const kills = players.reduce((sum, player) => sum + (Number.isFinite(player.kills) ? player.kills : 0), 0);
+    const deaths = players.reduce((sum, player) => sum + (Number.isFinite(player.deaths) ? player.deaths : 0), 0);
+    const assists = players.reduce((sum, player) => sum + (Number.isFinite(player.assists) ? player.assists : 0), 0);
+    const gold = players.reduce((sum, player) => sum + (Number.isFinite(player.gold) ? player.gold : 0), 0);
+    const ratings = players.map((player) => player.rating).filter(Number.isFinite);
+    return {
+      team,
+      players: players.length,
+      kills,
+      deaths,
+      assists,
+      gold,
+      averageRating: mean(ratings),
+      kda: kdaOf(kills, deaths, assists),
+    };
+  });
+}
+
 export interface Summary {
   games: number;
   wins: number;

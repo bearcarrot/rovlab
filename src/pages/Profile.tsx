@@ -15,7 +15,7 @@ import { HandleCard } from "@/features/community/HandleCard";
 import { VerifiedRankRequestCard } from "@/features/profile/VerifiedRankRequestCard";
 import { FavoriteHeroesPicker } from "@/features/profile/FavoriteHeroesPicker";
 import { ContactLinksEditor } from "@/features/profile/ContactLinksEditor";
-import { RoleMultiSelect } from "@/features/profile/RoleChips";
+import { LaneMultiSelect } from "@/features/profile/LaneChips";
 import { ProfileHeroHeader } from "@/features/profile/ProfileHeroHeader";
 import { fileToAvatarBase64 } from "@/lib/image";
 import { cn } from "@/lib/utils";
@@ -73,7 +73,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
   const [savedBio, setSavedBio] = useState(profile.bio ?? "");
   const [gameName, setGameName] = useState(profile.gameName ?? "");
   const [contactLinks, setContactLinks] = useState<ContactLink[]>(profile.contactLinks);
-  const [roles, setRoles] = useState<string[]>(profile.preferredRoles);
+  const [lanes, setLanes] = useState<string[]>(profile.preferredLanes);
   const [heroIds, setHeroIds] = useState<string[]>(
     profile.preferredHeroes.filter((id) => heroes.some((h) => h.id === id))
   );
@@ -119,8 +119,8 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
     }
   }
 
-  function toggleRole(role: string) {
-    setRoles((cur) => (cur.includes(role) ? cur.filter((r) => r !== role) : [...cur, role]));
+  function toggleLane(lane: string) {
+    setLanes((current) => current.includes(lane) ? current.filter((item) => item !== lane) : [...current, lane]);
   }
 
   async function save() {
@@ -131,7 +131,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
         bio,
         gameName,
         contactLinks,
-        preferredRoles: roles,
+        preferredLanes: lanes,
         preferredHeroes: heroIds,
       });
       setSavedName(displayName.trim());
@@ -267,8 +267,8 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
           </Field>
           <VerifiedRankRequestCard onRankChange={setRankCode} />
           <div>
-            <p className="mb-2 text-sm font-medium">Role ที่ถนัด</p>
-            <RoleMultiSelect value={roles} onToggle={toggleRole} />
+            <p className="mb-2 text-sm font-medium">Lane ที่ถนัด</p>
+            <LaneMultiSelect value={lanes} onToggle={toggleLane} />
           </div>
           <div>
             <p className="mb-2 text-sm font-medium">
