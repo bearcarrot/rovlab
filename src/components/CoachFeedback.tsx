@@ -108,7 +108,7 @@ export function CoachFeedback({ question, answer, context, className, children }
               onChange={(e) => setComment(e.target.value)}
               maxLength={MAX_COMMENT}
               rows={4}
-              placeholder="เช่น บอกว่าสกิล 2 ทำสตัน แต่จริงๆ เป็นแค่ชะลอ")
+              placeholder="เช่น บอกว่าสกิล 2 ทำสตัน แต่จริงๆ เป็นแค่ชะลอ"
               className="w-full resize-none rounded-lg border border-border bg-bg-raised px-3 py-2 text-base outline-none placeholder:text-text-faint focus:border-accent sm:text-sm"
             />
             <div className="flex items-center justify-between gap-2 text-[11px] text-text-faint">
@@ -146,7 +146,7 @@ export function CoachFeedback({ question, answer, context, className, children }
 
       {sent && (
         <span role="status" className="ml-1.5 text-xs text-text-faint">
-          {sent === "like" ? "ขอบคุณสำหรับรีวิว" : "ส่งให้ทีมงานตรวจสอบแล้ว") }
+          {sent === "like" ? "ขอบคุณสำหรับรีวิว" : "ส่งให้ทีมงานตรวจสอบแล้ว"}
         </span>
       )}
       {!formOpen && error && (
