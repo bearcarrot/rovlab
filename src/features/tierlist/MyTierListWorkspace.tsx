@@ -190,13 +190,6 @@ export function MyTierListWorkspace({
           <FolderOpen className="h-4 w-4" />
           รายการของฉัน
         </button>
-        {/* ON/OFF switch: ON = editable lane grid, OFF = the traditional board. Pure view state; no data is touched. */}
-        <Switch
-          checked={showLanes}
-          onChange={setShowLanes}
-          label={<span className="text-sm">ตามเลน</span>}
-          className="min-h-10 rounded-lg border border-border px-3 py-1.5 text-text-muted hover:text-text focus-visible:ring-2 focus-visible:ring-accent"
-        />
         <button type="button" onClick={() => void startNew()} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm text-text-muted hover:text-text">
           <FilePlus2 className="h-4 w-4" />
           ใหม่
@@ -217,6 +210,16 @@ export function MyTierListWorkspace({
           />
         </section>
       )}
+
+      <div className="flex justify-end">
+        {/* View-only switch: place lane mode immediately before the board's duplicate-tier setting. */}
+        <Switch
+          checked={showLanes}
+          onChange={setShowLanes}
+          label={<span className="text-sm">ตามเลน</span>}
+          className="min-h-10 rounded-lg border border-border px-3 py-1.5 text-text-muted hover:text-text focus-visible:ring-2 focus-visible:ring-accent"
+        />
+      </div>
 
       <CustomTierBoard
         key={boardKey}
