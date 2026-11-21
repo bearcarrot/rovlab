@@ -148,7 +148,7 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
             </section>
           ))}
 
-          <section>
+          <section className="space-y-1">
             <NavLink
               to={SETTINGS_ITEM.to}
               onClick={onClose}
@@ -162,9 +162,7 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
               <SETTINGS_ITEM.icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.9} />
               {SETTINGS_ITEM.label}
             </NavLink>
-          </section>
-          {isAdmin && (
-            <section>
+            {isAdmin && (
               <NavLink
                 to={ADMIN_ITEM.to}
                 onClick={onClose}
@@ -186,8 +184,8 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
                   </>
                 )}
               </NavLink>
-            </section>
-          )}
+            )}
+          </section>
         </nav>
         {/* ติดตั้งเป็นแอป: แยกจากเมนูนำทางด้วยเส้นคั่น; ซ่อนเองเมื่อติดตั้งแล้ว (standalone) */}
         <InstallAppButton onClose={onClose} />
