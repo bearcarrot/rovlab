@@ -46,7 +46,7 @@ export function CoachFeedback({ question, answer, context, className }: Props) {
     "disabled:pointer-events-none disabled:opacity-60";
 
   return (
-    <div className={cn("flex items-center gap-0.5", className)}>
+    <div className={cn("flex shrink-0 items-center gap-0.5 whitespace-nowrap", className)}>
       <button
         type="button"
         onClick={() => void send("like")}
