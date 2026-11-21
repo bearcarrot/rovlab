@@ -15,7 +15,7 @@ import { EllipsisJump } from "@/components/EllipsisJump";
 import { cn } from "@/lib/utils";
 
 // q = Quick Chat ที่ทำให้เกิดคำตอบนี้ (มีเฉพาะคำตอบจริงของ Coach AI) ใช้ส่งรีวิว Like/Dislike พร้อมคำถามและข้อมูลที่ส่งให้ AI
-type CoachRequest = { prompt: string; context: unknown; actionId: string; onAnswer?: (text: string) => void };
+type CoachRequest = { prompt: string; context: string; actionId: string; onAnswer?: (text: string) => void };
 type Msg = { id: number; role: "user" | "coach" | "error"; text: string; q?: QuickChat; request?: CoachRequest };
 
 function Mascot({ className }: { className?: string }) {
@@ -252,21 +252,23 @@ export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = fal
                     >
                       {m.role === "error" ? m.text : <CoachText text={m.text} className="text-text" />}
                     </div>
-                    {/* รีวิวอยู่ใต้กล่องข้อความ (นอกกล่อง) */}
-                    {m.q && (
-                      <CoachFeedback
-                        question={m.q.label}
-                        answer={m.text}
-                        context={m.q.context}
-                        className="mt-0.5 -ml-1"
-                      />
-                    )}
-                    {m.role === "coach" && (
-                      <div className="mt-1 flex items-center gap-1">
-                        <button type="button" onClick={() => void copyAnswer(m.text)} aria-label="คัดลอกคำตอบ" title="คัดลอกคำตอบ" className="rounded-md p-1.5 text-text-faint hover:bg-bg-raised hover:text-text"><Copy className="h-3.5 w-3.5" /></button>
-                        {m.request && <button type="button" disabled={busy} onClick={() => void retryRequest(m.request!)} aria-label="สร้างคำตอบใหม่" title="สร้างคำตอบใหม่" className="rounded-md p-1.5 text-text-faint hover:bg-bg-raised hover:text-text disabled:opacity-40"><RefreshCw className="h-3.5 w-3.5" /></button>}
-                      </div>
-                    )}
+                    {/* รีวิว + คัดลอก + สร้างใหม่ อยู่แถวเดียวกันใต้กล่องข้อความ (นอกกล่อง) */}
+                    {(() => {
+                      const actions = m.role === "coach" ? (
+                        <>
+                          <button type="button" onClick={() => void copyAnswer(m.text)} aria-label="คัดลอกคำตอบ" title="คัดลอกคำตอบ" className="rounded-md p-1.5 text-text-faint hover:bg-bg-raised hover:text-text"><Copy className="h-3.5 w-3.5" /></button>
+                          {m.request && <button type="button" disabled={busy} onClick={() => void retryRequest(m.request!)} aria-label="สร้างคำตอบใหม่" title="สร้างคำตอบใหม่" className="rounded-md p-1.5 text-text-faint hover:bg-bg-raised hover:text-text disabled:opacity-40"><RefreshCw className="h-3.5 w-3.5" /></button>}
+                        </>
+                      ) : null;
+                      if (m.q) {
+                        return (
+                          <CoachFeedback question={m.q.label} answer={m.text} context={m.q.context} className="mt-0.5 -ml-1">
+                            {actions}
+                          </CoachFeedback>
+                        );
+                      }
+                      return actions ? <div className="mt-1 flex items-center gap-1">{actions}</div> : null;
+                    })()}
                     {m.role === "error" && m.request && <button type="button" disabled={busy} onClick={() => void retryRequest(m.request!)} aria-label="ลองส่งคำถามอีกครั้ง" title="ลองอีกครั้ง" className="mt-1 rounded-md p-1.5 text-text-faint hover:bg-bg-raised hover:text-text disabled:opacity-40"><RefreshCw className="h-3.5 w-3.5" /></button>}
                   </div>
                 </div>
