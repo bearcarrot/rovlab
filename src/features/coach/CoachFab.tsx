@@ -15,7 +15,7 @@ import { EllipsisJump } from "@/components/EllipsisJump";
 import { cn } from "@/lib/utils";
 
 // q = Quick Chat ที่ทำให้เกิดคำตอบนี้ (มีเฉพาะคำตอบจริงของ Coach AI) ใช้ส่งรีวิว Like/Dislike พร้อมคำถามและข้อมูลที่ส่งให้ AI
-type CoachRequest = { prompt: string; context: string; actionId: string; onAnswer?: (text: string) => void };
+type CoachRequest = { prompt: string; context: unknown; actionId: string; onAnswer?: (text: string) => void };
 type Msg = { id: number; role: "user" | "coach" | "error"; text: string; q?: QuickChat; request?: CoachRequest };
 
 function Mascot({ className }: { className?: string }) {
