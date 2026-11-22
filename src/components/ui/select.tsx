@@ -71,8 +71,9 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
           ref={ref}
           type="button"
           className={cn(
-            "flex h-11 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-border bg-bg-surface px-3 py-2 text-left text-sm text-text outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:min-w-0 [&>span]:truncate",
-            className
+            "flex h-11 w-full min-w-0 flex-row flex-nowrap items-center justify-between gap-2 rounded-lg border border-border bg-bg-surface px-3 py-2 text-left text-sm text-text outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:min-w-0 [&>span]:truncate",
+            className,
+            "!flex !flex-row !flex-nowrap !items-center !justify-between"
           )}
           {...triggerProps}
         >
