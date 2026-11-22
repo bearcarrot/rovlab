@@ -434,7 +434,6 @@ export function CustomTierBoard({
             onDownload={share.download}
             extra={shareExtra}
           />
-          {lanes === null && <OfficialTierListPiP grid={pipGrid} columns={laneCols} patch={patchLabel} rankLabel="ของฉัน" title={list.name.trim() || DEFAULT_CUSTOM_NAME} />}
         </div>
         {totalPlaced === 0 && <p className="-mt-2 text-xs text-text-faint">เลือกฮีโร่เข้า Tier อย่างน้อย 1 ตัวก่อนแชร์</p>}
 
