@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { Select } from "@/components/ui/select";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useAsync } from "@/hooks/useAsync";
 import { usePersistedState } from "@/hooks/usePersistedState";
@@ -67,10 +68,10 @@ export function CustomTierPicker({ source }: { source: DraftTierSource }) {
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <label className="flex items-center gap-2 text-sm">
         <span className="text-text-muted">เทียร์ที่แสดง</span>
-        <select
+        <Select
           value={source.selected?.id ?? ""}
           onChange={(e) => source.select(e.target.value || null)}
-          className="min-h-10 rounded-lg border border-border bg-bg px-3 py-2 text-base sm:text-sm"
+          className="h-10 min-w-0 max-w-full bg-bg px-3 text-sm"
         >
           <option value="">สถิติ (ค่าเริ่มต้น)</option>
           {source.options.map((o) => (
@@ -78,7 +79,7 @@ export function CustomTierPicker({ source }: { source: DraftTierSource }) {
               {o.name}
             </option>
           ))}
-        </select>
+        </Select>
       </label>
       {source.selected && (
         <span className="text-xs text-text-faint">
