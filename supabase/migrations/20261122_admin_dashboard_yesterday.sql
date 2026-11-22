@@ -1,0 +1,39 @@
+-- Admin Dashboard: yesterday's new users + Coach AI usage (Issue #502 item 5). READ-ONLY, additive.
+-- NOT APPLIED. Review, dry-run inside a rolled-back transaction, then apply.
+--
+-- Definition: "yesterday" = the previous calendar day in Asia/Bangkok, [00:00:00, 24:00:00) i.e. 00:00:00-23:59:59.
+-- (Thailand has no DST, so subtracting one day from the Bangkok midnight is exact.)
+-- Sources (existing data only, no new table, no new tracking events, no policy changes):
+--   new_users      = profiles created in that window (same source as admin_activity_summary.new_users)
+--   ai_coach       = user_activity_events rows with event_type = 'ai_coach_used'. The client only writes this event after a
+--                    successful ai-coach response (src/services/ai.ts), so it counts successful answers, not attempts.
+--   ai_coach_users = distinct users behind those events
+-- Known limit: the event is written fire-and-forget from the browser, so a closed tab / failed insert can undercount slightly.
+-- Separate function on purpose: admin_dashboard_extras() is left untouched. Cost: two indexed range counts, tiny JSON.
+create or replace function public.admin_dashboard_yesterday()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  t0 timestamptz := date_trunc('day', now() at time zone 'Asia/Bangkok') at time zone 'Asia/Bangkok';
+  t1 timestamptz;
+begin
+  if not public.is_admin() then
+    raise exception using message = 'คุณไม่มีสิทธิ์ทำรายการนี้', detail = 'FORBIDDEN', errcode = 'P0001';
+  end if;
+  t1 := t0 - interval '1 day';
+  return jsonb_build_object(
+    'day', to_char((t1 at time zone 'Asia/Bangkok')::date, 'YYYY-MM-DD'),
+    'new_users', (select count(*) from public.profiles p where p.created_at >= t1 and p.created_at < t0),
+    'ai_coach', (select count(*) from public.user_activity_events e
+                  where e.event_type = 'ai_coach_used' and e.created_at >= t1 and e.created_at < t0),
+    'ai_coach_users', (select count(distinct e.user_id) from public.user_activity_events e
+                        where e.event_type = 'ai_coach_used' and e.created_at >= t1 and e.created_at < t0)
+  );
+end;
+$$;
+revoke execute on function public.admin_dashboard_yesterday() from public, anon;
+grant execute on function public.admin_dashboard_yesterday() to authenticated;
