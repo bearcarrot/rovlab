@@ -173,8 +173,8 @@ export function MatchAnalytics({
               <Stat label="คะแนนเฉลี่ย" value={summary.avgRating.toFixed(1)} sub={`MVP ${summary.mvpCount} ครั้ง · ${summary.games} เกม`} />
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <Stat label="ทีมไฟต์" value={teamKp ? pct(teamKp.value) : "—"} />
-              <Stat label="ตาย / 10 นาที" value={deathRate ? deathRate.me.toFixed(1) : "—"} sub={deathRate ? `${deathRate.games} เกม · เพื่อนร่วมทีม ${deathRate.mates.toFixed(1)}` : `ต้องมี ${MIN_GAMES_FOR_INSIGHTS} เกมที่ทราบเวลาและมีข้อมูลเพื่อนร่วมทีม`} />
+              <Stat label="ทีมไฟต์" value={teamKp ? pct(teamKp.value) : "—"} sub={teamKp ? `${teamKp.games} เกม` : `ต้องมีอย่างน้อย ${MIN_GAMES_FOR_INSIGHTS} เกมที่ข้อมูลสอดคล้องกัน`} />
+              <Stat label="ตายช่วงต้นเกม" value={deathRate ? deathRate.me.toFixed(1) : "—"} sub={deathRate ? `${deathRate.games} เกม · เพื่อนร่วมทีม ${deathRate.mates.toFixed(1)}` : `ต้องมี ${MIN_GAMES_FOR_INSIGHTS} เกมที่ทราบเวลาและมีข้อมูลเพื่อนร่วมทีม`} />
             </div>
             {summary.games < SMALL_SAMPLE && (
               <p className="text-xs text-text-faint">มีเพียง {summary.games} แมตช์ ตัวเลขนี้ยังบอกฝีมือในระยะยาวไม่ได้</p>
