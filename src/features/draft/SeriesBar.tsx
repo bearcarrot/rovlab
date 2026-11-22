@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Redo2, RotateCcw, Trash2, Undo2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Select } from "@/components/ui/select";
 import { confirmDialog } from "@/features/community/confirm";
 import { Switch } from "@/features/community/Switch";
 import type { DraftSessionApi } from "./useDraftSession";
@@ -47,30 +48,20 @@ export function SeriesBar({ ds, heroName, rank = false }: { ds: DraftSessionApi;
     <section className="space-y-2" aria-label="ตั้งค่าซีรีส์">
       <div className="flex flex-wrap items-center gap-2">
         {!rank && (
-          <div className="min-w-0 flex-1">
+          <div className="w-full min-w-0 sm:w-56">
             <span className="sr-only" id="draft-format-label">รูปแบบการแข่งขัน</span>
-            <div
-              role="group"
+            <Select
+              value={series.format}
+              onChange={(event) => void onFormat(event.target.value as SeriesFormat)}
               aria-labelledby="draft-format-label"
-              className="grid grid-cols-4 gap-1 rounded-xl border border-border bg-bg-surface p-1"
+              className="h-10"
             >
-              {(Object.keys(FORMAT_LABEL) as SeriesFormat[]).map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  aria-pressed={series.format === f}
-                  onClick={() => void onFormat(f)}
-                  className={cn(
-                    "min-h-10 min-w-0 rounded-lg px-1.5 text-xs font-medium transition-colors sm:px-3 sm:text-sm",
-                    series.format === f
-                      ? "bg-accent text-accent-fg shadow-sm"
-                      : "text-text-muted hover:bg-bg-raised hover:text-text"
-                  )}
-                >
-                  {FORMAT_LABEL[f]}
-                </button>
+              {(Object.keys(FORMAT_LABEL) as SeriesFormat[]).map((format) => (
+                <option key={format} value={format}>
+                  {FORMAT_LABEL[format]}
+                </option>
               ))}
-            </div>
+            </Select>
           </div>
         )}
 
@@ -79,7 +70,6 @@ export function SeriesBar({ ds, heroName, rank = false }: { ds: DraftSessionApi;
             <Switch checked={series.globalBanPick} onChange={(on) => ds.setGlobal(on)} label="Global BP" />
           </span>
         )}
-
 
         <div className="ml-auto flex items-center gap-1.5">
           <button type="button" className={iconBtn} disabled={!ds.canUndo} onClick={ds.undo} aria-label="เลิกทำ">
