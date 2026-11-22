@@ -7,6 +7,7 @@ import {
   byHero,
   compare,
   deathRatePer10,
+  teamKillParticipation,
   kdaOf,
   sortHeroes,
   summarize,
@@ -189,4 +190,21 @@ test("team summary aggregates both scoreboard sides without changing source rows
   assert.equal(red.players, 1);
   assert.equal(red.kda, 1.25);
   assert.equal(JSON.stringify(match.players), before);
+});
+
+
+test("team KP card helper averages only valid readable team kill rows", () => {
+  const kp = teamKillParticipation(series(4, () => ({ kills: 2, assists: 2, scoreBlue: 20, players: [mate()] })))!;
+  assert.equal(kp.games, 4);
+  assert.equal(kp.value, 0.2);
+  assert.equal(teamKillParticipation(series(2)), null);
+  assert.equal(teamKillParticipation(series(4, () => ({ scoreBlue: 0 }))), null);
+});
+
+test("role-aware thresholds apply only when all selected matches share one known hero role", () => {
+  const matches = series(5, () => ({ kills: 4, assists: 4, scoreBlue: 20, players: [mate()] }));
+  const general = buildInsights(matches, Infinity);
+  const fighter = buildInsights(matches, Infinity, new Map([["h1", "fighter"]]));
+  assert.ok(general.some((insight) => insight.id === "kp-low"));
+  assert.equal(fighter.some((insight) => insight.id === "kp-low"), false);
 });

@@ -6,6 +6,7 @@ import type { MatchRecord, StoredPlayer } from "@/types/match";
 // tests/ cannot resolve extension-less relative imports.)
 
 export const MIN_GAMES_FOR_INSIGHTS = 3;
+export type MatchHeroRole = "assassin" | "fighter" | "mage" | "carry" | "support" | "tank";
 /** A hero needs this many games before its win rate is called out as good/bad (or ranked in the hero table). */
 export const MIN_HERO_GAMES = 5;
 /** Below this many games every observation carries a "small sample" note. */
@@ -150,16 +151,33 @@ export function deathRatePer10(ms: MatchRecord[]): { games: number; me: number; 
   };
 }
 
+/** Team KP from readable team kill totals; invalid OCR rows are skipped, never clamped. */
+export function teamKillParticipation(ms: MatchRecord[]): { games: number; value: number } | null {
+  const values = ms
+    .map((m) => ({ teamKills: m.myTeam === "blue" ? m.scoreBlue : m.scoreRed, participation: m.kills + m.assists }))
+    .filter((x) => Number.isFinite(x.teamKills) && Number.isFinite(x.participation) && x.teamKills > 0 && x.participation >= 0 && x.participation <= x.teamKills)
+    .map((x) => x.participation / x.teamKills);
+  if (values.length < MIN_GAMES_FOR_INSIGHTS) return null;
+  return { games: values.length, value: mean(values) };
+}
+
 /**
  * `all` must be newest first and ALREADY filtered by the caller (time range / hero); `limit` caps how many of the newest
  * matches are looked at. Gold and rating are compared with teammates in the same screenshot: context, not a skill score.
  */
-export function buildInsights(all: MatchRecord[], limit: number = WINDOW): Insight[] {
+export function buildInsights(all: MatchRecord[], limit: number = WINDOW, roleByHeroId?: ReadonlyMap<string, MatchHeroRole>): Insight[] {
   if (all.length < MIN_GAMES_FOR_INSIGHTS) return [];
   const ms = all.slice(0, limit).filter((m) => mates(m).length > 0);
   if (ms.length < MIN_GAMES_FOR_INSIGHTS) return [];
   const n = ms.length;
   const small = n < SMALL_SAMPLE ? " (ตัวอย่างยังน้อย ผลอาจเปลี่ยนได้เมื่อมีแมตช์เพิ่ม)" : "";
+  const roles = ms.map((m) => (m.myHeroId ? roleByHeroId?.get(m.myHeroId) : undefined));
+  const heroRole = roles.length > 0 && roles.every((role) => role !== undefined && role === roles[0]) ? roles[0] : undefined;
+  // Hero role is a classification, not proof of the lane/position actually played. Ambiguous/missing roles use general thresholds.
+  const goldLowThreshold = heroRole === "support" ? 0.8 : heroRole === "tank" ? 0.85 : 0.9;
+  const kpLowThreshold = heroRole === "fighter" ? 0.4 : 0.45;
+  const kpHighThreshold = heroRole === "support" ? 0.7 : 0.65;
+  const roleNote = heroRole ? ` (เกณฑ์อ้างอิงประเภทฮีโร่ ${heroRole}; ไม่ใช่ตำแหน่งที่เล่นจริง)` : "";
   const out: Insight[] = [];
 
   // 1) Deaths vs teammates (per game, plus per 10 minutes when the duration is known)
@@ -189,12 +207,12 @@ export function buildInsights(all: MatchRecord[], limit: number = WINDOW): Insig
   const mateGold = mean(ms.map((m) => mean(mates(m).map((p) => p.gold))));
   if (mateGold > 0) {
     const ratio = myGold / mateGold;
-    if (ratio < 0.9) {
+    if (ratio < goldLowThreshold) {
       out.push({
         id: "gold-low",
         tone: "warn",
         title: "ทองต่ำกว่าเพื่อนร่วมทีม",
-        detail: `ได้ทองเฉลี่ย ${Math.round(ratio * 100)}% ของเพื่อนร่วมทีม (${n} แมตช์) ขึ้นกับบทบาท เช่น Roaming มักได้ทองน้อยกว่าอยู่แล้ว${small}`,
+        detail: `ได้ทองเฉลี่ย ${Math.round(ratio * 100)}% ของเพื่อนร่วมทีม (${n} แมตช์) ขึ้นกับบทบาท เช่น Roaming มักได้ทองน้อยกว่าอยู่แล้ว${roleNote}${small}`,
         suggestion: "ถ้าเล่นบทบาทที่ควรฟาร์ม ลองเก็บมินเนียนและมอนสเตอร์ให้ครบขึ้น",
       });
     } else if (ratio >= 1.1) {
@@ -217,15 +235,15 @@ export function buildInsights(all: MatchRecord[], limit: number = WINDOW): Insig
   if (kps.length >= MIN_GAMES_FOR_INSIGHTS) {
     const kp = mean(kps);
     const kpSmall = kps.length < SMALL_SAMPLE ? " (ตัวอย่างยังน้อย)" : "";
-    if (kp < 0.45) {
+    if (kp < kpLowThreshold) {
       out.push({
         id: "kp-low",
         tone: "warn",
         title: "Team KP ต่ำ",
-        detail: `Team KP เฉลี่ย ${Math.round(kp * 100)}% = (Kill+Assist) ÷ Kill ทีม (${kps.length} แมตช์ที่ข้อมูลสอดคล้องกัน) บางตำแหน่ง เช่น Offlane มักมี KP ต่ำกว่าตามหน้าที่ จึงสรุปว่าเล่นไม่ดีจากค่านี้อย่างเดียวไม่ได้${kpSmall}`,
+        detail: `Team KP เฉลี่ย ${Math.round(kp * 100)}% = (Kill+Assist) ÷ Kill ทีม (${kps.length} แมตช์ที่ข้อมูลสอดคล้องกัน) บางตำแหน่ง เช่น Offlane มักมี KP ต่ำกว่าตามหน้าที่ จึงสรุปว่าเล่นไม่ดีจากค่านี้อย่างเดียวไม่ได้${roleNote}${kpSmall}`,
         suggestion: "ถ้าบทบาทของคุณควรเข้าร่วมการสู้ ลองเข้าร่วมให้บ่อยขึ้น",
       });
-    } else if (kp >= 0.65) {
+    } else if (kp >= kpHighThreshold) {
       out.push({
         id: "kp-high",
         tone: "good",

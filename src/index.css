@@ -19,22 +19,6 @@
     --loss: 229 72 77;
     --loss-fg: 255 133 137;
   }
-  html[data-theme="light"] {
-    color-scheme: light;
-    --bg: 246 248 251;
-    --bg-surface: 255 255 255;
-    --bg-raised: 238 242 247;
-    --border: 216 223 232;
-    --text: 25 31 42;
-    --text-muted: 71 82 99;
-    --text-faint: 96 106 122;
-    --accent: 166 101 57;
-    --accent-fg: 255 255 255;
-    --rift: 42 105 210;
-    --win: 22 132 86;
-    --loss: 190 45 53;
-    --loss-fg: 164 33 42;
-  }
   html, body, #root {
     height: 100%;
   }
@@ -95,10 +79,6 @@
     background-clip: text;
     -webkit-text-fill-color: transparent;
     color: transparent;
-  }
-  /* ธีมสว่าง: ไล่สีทองอ่อนซีดบนพื้นขาว อ่านยาก -> ใช้ทองเข้มขึ้น */
-  html[data-theme="light"] .home-gold-text {
-    background-image: linear-gradient(90deg, #b9741f, #a66539 40%, #b8620f 65%, #c98a2b 85%, #b9741f);
   }
   .home-float { animation: home-float 6s ease-in-out infinite; will-change: transform; }
   .home-fade-up { animation: home-fade-up 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }

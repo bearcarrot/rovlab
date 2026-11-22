@@ -26,7 +26,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
-import type { HeroSummary } from "@/types/hero";
+import type { HeroRole, HeroSummary } from "@/types/hero";
+import type { MatchHeroRole } from "@/features/matches/stats";
 import type { ItemSummary } from "@/types/item";
 import type { MatchRecord, MeSource } from "@/types/match";
 
@@ -112,6 +113,11 @@ export function Matches() {
   const pageMatches = pageSlice(filteredMatches, safePage);
   const iconById = useMemo(() => new Map(heroes.map((h) => [h.id, h.icon])), [heroes]);
   const heroById = useMemo(() => new Map(heroes.map((h) => [h.id, h])), [heroes]);
+  // Only unambiguous hero classifications are used for contextual thresholds. Reuses heroesQ; no additional request.
+  const roleByHeroId = useMemo(() => new Map<string, MatchHeroRole>(heroes.flatMap((h) => {
+    const roles: HeroRole[] = h.roles && h.roles.length > 0 ? h.roles : [h.role];
+    return roles.length === 1 ? [[h.id, roles[0] as MatchHeroRole]] : [];
+  })), [heroes]);
   // Use curated relations only when already cached elsewhere; never add a Match Analysis request.
   const draftRelations = useMemo(() => peekDraftRelations(), []);
   const itemBySlug = useMemo(() => new Map(itemList.map((it) => [it.slug, it])), [itemList]);
@@ -516,7 +522,7 @@ export function Matches() {
         />
       )}
 
-      {allMatches.length > 0 && <MatchAnalytics matches={allMatches} iconById={iconById} loadLimit={MATCH_LOAD_LIMIT} hasMore={hasMore} />}
+      {allMatches.length > 0 && <MatchAnalytics matches={allMatches} iconById={iconById} roleByHeroId={roleByHeroId} loadLimit={MATCH_LOAD_LIMIT} hasMore={hasMore} />}
 
       {allMatches.length > 0 && (
         <section ref={listRef} aria-labelledby="list-heading" className="scroll-mt-20 space-y-3">

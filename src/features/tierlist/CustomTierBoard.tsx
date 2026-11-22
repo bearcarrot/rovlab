@@ -370,7 +370,7 @@ export function CustomTierBoard({
         {selectedHero && (
           <div className="sticky bottom-20 z-10 space-y-2 rounded-card border border-accent/50 bg-bg-surface p-3 shadow-card md:bottom-4">
             <div className="flex items-center justify-between gap-2">
-              <p className="truncate text-sm font-medium">{selectedHero.nameTh}</p>
+              <p className="truncate text-sm font-medium">{selectedHero.name}</p>
               <button type="button" aria-label="ยกเลิกการเลือก" onClick={() => setSelected(null)} className="text-text-faint hover:text-text">
                 <X className="h-4 w-4" />
               </button>
@@ -501,8 +501,8 @@ function HeroTile({
       }}
       onClick={onSelect}
       aria-pressed={active}
-      aria-label={hero.nameTh}
-      title={hero.nameTh}
+      aria-label={hero.name}
+      title={hero.name}
       className={cn("group rounded-lg", block ? "flex w-full min-w-0 flex-col items-center gap-0.5" : "h-11 w-11")}
     >
       <span
@@ -513,10 +513,10 @@ function HeroTile({
           active ? "ring-2 ring-accent" : "group-hover:ring-2 group-hover:ring-accent/40"
         )}
       >
-        <HeroIcon icon={hero.icon} name={hero.nameTh} fallback={hero.name.slice(0, 2).toUpperCase()} decorative className="h-full w-full rounded-lg" />
+        <HeroIcon icon={hero.icon} name={hero.name} fallback={hero.name.slice(0, 2).toUpperCase()} decorative className="h-full w-full rounded-lg" />
         <BalanceBadge kind={balanceKind} size="xs" inside />
       </span>
-      {block && <span className="w-full truncate text-center text-[10px] leading-tight text-text-muted sm:text-[11px]">{hero.nameTh}</span>}
+      {block && <span className="w-full truncate text-center text-[10px] leading-tight text-text-muted sm:text-[11px]">{hero.name}</span>}
     </button>
   );
 }
