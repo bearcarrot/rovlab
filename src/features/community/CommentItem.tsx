@@ -19,6 +19,7 @@ import {
   UserCog,
   ShieldCheck,
   Crown,
+  X,
 } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { Skeleton } from "@/components/layout/Skeleton";

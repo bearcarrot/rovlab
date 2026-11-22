@@ -259,6 +259,7 @@ export function MyLaneView({
 
       <div className="flex flex-wrap items-center gap-2">
         <ShareImageButtons busy={share.busy} pending={share.pending} disabled={placed === 0 && !list.lanes} onShare={share.share} onDownload={share.download} extra={shareExtra} />
+        <OfficialTierListPiP grid={grid} columns={columns} patch={patch || list.patch || "—"} rankLabel="ของฉัน · ตามเลน" title={name} />
       </div>
 
       {adding && (
