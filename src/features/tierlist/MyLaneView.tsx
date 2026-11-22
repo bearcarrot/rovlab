@@ -20,6 +20,7 @@ import { moveLaneHero, removeLaneHero } from "./laneEdit";
 import { toShareTiers } from "./laneGrid";
 import { useTierLaneGrid } from "./LaneGrid";
 import { TierLabel } from "./TierRows";
+import { OfficialTierListPiP } from "./OfficialTierListPiP";
 
 const DRAG_TYPE = "text/rovlab-lane-hero";
 const NEUTRAL = "#64748B";
@@ -109,8 +110,10 @@ export function MyLaneView({
   const share = useShareImage(tierLaneGridTemplate, buildShare);
 
   return (
-    <section aria-label="จัดอันดับตามเลน" className="min-w-0 space-y-3 rounded-card border border-border bg-bg-surface p-3">
-      {laneSwitch}
+    <>
+      <OfficialTierListPiP grid={grid} columns={columns} patch={patch} rankLabel="ของฉัน" title={name.trim() || "Tier List ของฉัน"} />
+      <section aria-label="จัดอันดับตามเลน" className="min-w-0 space-y-3 rounded-card border border-border bg-bg-surface p-3">
+        {laneSwitch}
       <h2 className="font-display text-sm font-semibold">จัดอันดับตามเลน</h2>
       <p className="text-xs text-text-faint">
         ฮีโร่ตัวไหนก็ใส่เลนไหนก็ได้ และแต่ละเลนมี Tier ของตัวเอง · บนคอมลากฮีโร่ไปวางในช่อง · บนมือถือแตะฮีโร่ แล้วแตะ “วางที่นี่” ในช่องปลายทาง · การย้ายไม่กระทบเลนอื่นและไม่กระทบ Tier ในตัวจัดอันดับปกติ
@@ -273,7 +276,8 @@ export function MyLaneView({
           onClose={() => setAdding(null)}
         />
       )}
-    </section>
+      </section>
+    </>
   );
 }
 
