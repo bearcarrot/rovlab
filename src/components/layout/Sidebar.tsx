@@ -74,9 +74,12 @@ export function Sidebar() {
   const contactNew = useAdminContactCount();
   const patchUnread = usePatchUnread();
 
-  const groups = isAdmin
-    ? [...NAV_GROUPS, { label: "ระบบ", items: [SETTINGS_ITEM] }, { label: "จัดการระบบ", items: [ADMIN_ITEM] }]
-    : [...NAV_GROUPS, { label: "ระบบ", items: [SETTINGS_ITEM] }];
+  // รายการโปรด / ตั้งค่า / แอดมิน อยู่กลุ่มเดียวกัน (ติดกัน ไม่มีช่องว่างคั่น)
+  const groups = NAV_GROUPS.map((group) =>
+    group.label === "ของฉัน"
+      ? { ...group, items: [...group.items, SETTINGS_ITEM, ...(isAdmin ? [ADMIN_ITEM] : [])] }
+      : group
+  );
 
   return (
     <aside className="sticky top-0 hidden h-dvh w-[17rem] shrink-0 border-r border-border/80 bg-bg-surface/95 shadow-[8px_0_28px_rgba(0,0,0,0.08)] backdrop-blur-xl lg:flex lg:flex-col">
@@ -88,7 +91,7 @@ export function Sidebar() {
       <nav aria-label="เมนูหลัก" className="min-h-0 flex-1 space-y-6 overflow-y-auto px-3 py-5 pb-6">
         {groups.map((group) => (
           <section key={group.label}>
-            {!(group.label === "หน้าหลัก" || group.label === "ของฉัน" || group.label === "ระบบ") && (
+            {!(group.label === "หน้าหลัก" || group.label === "ของฉัน") && (
               <p className="px-3 pb-2 text-[10px] font-semibold tracking-[0.14em] text-text-faint">{group.label}</p>
             )}
             <ul className="space-y-1">

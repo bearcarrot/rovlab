@@ -25,13 +25,13 @@ export function ShareImageButtons({
   const common =
     "flex items-center justify-center gap-1.5 rounded-lg border py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-60";
   return (
-    <div className={cn("flex gap-2", className)}>
+    <div className={cn("flex w-full min-w-0 gap-2", className)}>
       <button
         type="button"
         onClick={onShare}
         disabled={busy || disabled}
         aria-busy={busy}
-        className={cn(common, "flex-1 border-accent bg-accent text-accent-fg hover:opacity-90 sm:flex-none sm:px-4")}
+        className={cn(common, "min-w-0 flex-1 basis-0 border-accent bg-accent text-accent-fg hover:opacity-90 sm:flex-none sm:basis-auto sm:px-4")}
       >
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Share2 className="h-4 w-4" />}
         {busy ? "กำลังสร้างรูป..." : pending ? "แตะเพื่อแชร์" : "แชร์เป็นรูป"}

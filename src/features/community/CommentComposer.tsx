@@ -105,7 +105,7 @@ export function CommentComposer({ placeholder, initialValue = "", submitLabel = 
               void submit();
             }
           }}
-          className="max-h-40 min-h-11 w-full resize-none rounded-xl border border-border bg-bg py-2.5 pl-3 pr-12 text-sm outline-none placeholder:text-text-faint focus:border-accent/60"
+          className="block max-h-40 min-h-11 w-full resize-none rounded-xl border border-border bg-bg py-2.5 pl-3 pr-12 text-base outline-none placeholder:text-text-faint focus:border-accent/60 sm:text-sm"
           style={{ overflowY: "hidden" }}
         />
         <button
@@ -114,12 +114,12 @@ export function CommentComposer({ placeholder, initialValue = "", submitLabel = 
           disabled={busy || value.trim() === ""}
           aria-label={busy ? "กำลังส่ง..." : submitLabel}
           title={submitLabel}
-          className="absolute bottom-1.5 right-1.5 flex h-8 w-8 items-center justify-center rounded-lg bg-accent text-accent-fg transition-colors hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+          className="absolute right-1.5 top-0 bottom-0 my-auto flex h-8 w-8 items-center justify-center rounded-full bg-accent text-accent-fg transition-opacity hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Send className="h-4 w-4" />
         </button>
         {suggestions.length > 0 && (
-          <ul className="absolute left-0 right-0 z-20 mt-1 overflow-hidden rounded-lg border border-border bg-bg-surface shadow-card">
+          <ul className="absolute left-0 right-0 top-full z-20 mt-1 overflow-hidden rounded-lg border border-border bg-bg-surface shadow-card">
             {suggestions.map((p) => (
               <li key={p.id}>
                 <button

@@ -41,6 +41,7 @@ export function MyLaneView({
   name,
   patch,
   shareExtra,
+  laneSwitch,
 }: {
   list: CustomTierList;
   setLanes: (fn: (cur: LaneAssign | null) => LaneAssign | null) => void;
@@ -48,6 +49,8 @@ export function MyLaneView({
   name: string;
   patch: string;
   shareExtra?: ReactNode;
+  /** สวิตช์ "ตามเลน" (ตัวเดียวกับในบอร์ดปกติ) วางบนสุดเพื่อสลับกลับได้ */
+  laneSwitch?: ReactNode;
 }) {
   const byId = useMemo(() => new Map(heroes.map((h) => [h.id, h])), [heroes]);
   const { grid, columns, placed } = useTierLaneGrid(list.tiers, byId, list.lanes);
@@ -89,7 +92,8 @@ export function MyLaneView({
   }
 
   const shown = only ? columns.filter((c) => c.code === only) : columns;
-  const style = { gridTemplateColumns: `3.5rem repeat(${shown.length}, minmax(7.5rem, 1fr))`, minWidth: `${3.5 + shown.length * 7.875}rem` };
+  // Each lane cell is wide enough for four 40px hero tiles on mobile.
+  const style = { gridTemplateColumns: `3.5rem repeat(${shown.length}, minmax(13rem, 1fr))`, minWidth: `${3.5 + shown.length * 13.25}rem` };
   const selHero = sel ? byId.get(sel.id) : undefined;
 
   const buildShare = useCallback(() => {
@@ -106,7 +110,10 @@ export function MyLaneView({
   const share = useShareImage(tierLaneGridTemplate, buildShare);
 
   return (
-    <section aria-label="จัดอันดับตามเลน" className="min-w-0 space-y-3 rounded-card border border-border bg-bg-surface p-3">
+    <>
+      <OfficialTierListPiP grid={grid} columns={columns} patch={patch} rankLabel="ของฉัน" title={name.trim() || "Tier List ของฉัน"} />
+      <section aria-label="จัดอันดับตามเลน" className="min-w-0 space-y-3 rounded-card border border-border bg-bg-surface p-3">
+        {laneSwitch}
       <h2 className="font-display text-sm font-semibold">จัดอันดับตามเลน</h2>
       <p className="text-xs text-text-faint">
         ฮีโร่ตัวไหนก็ใส่เลนไหนก็ได้ และแต่ละเลนมี Tier ของตัวเอง · บนคอมลากฮีโร่ไปวางในช่อง · บนมือถือแตะฮีโร่ แล้วแตะ “วางที่นี่” ในช่องปลายทาง · การย้ายไม่กระทบเลนอื่นและไม่กระทบ Tier ในตัวจัดอันดับปกติ
@@ -144,7 +151,7 @@ export function MyLaneView({
           ))}
           {grid.rows.map((r) => (
             <div key={r.id} className="contents">
-              <div className="sticky left-0 z-10 flex bg-bg-surface">
+              <div className="sticky left-0 z-20 flex bg-bg-surface">
                 <TierLabel row={{ label: r.label, color: r.color ?? NEUTRAL }} className="min-h-[2.5rem] w-full" />
               </div>
               {shown.map((c) => {
@@ -185,7 +192,7 @@ export function MyLaneView({
                           aria-label={`${h.nameTh} · ${c.label} · ${r.label}`}
                           title={h.nameTh}
                           className={cn(
-                            "h-11 w-11 shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                            "relative z-0 h-10 w-10 shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                             on ? "ring-2 ring-accent" : "hover:ring-2 hover:ring-accent/40"
                           )}
                         >
@@ -202,7 +209,7 @@ export function MyLaneView({
                         type="button"
                         onClick={() => move(sel.id, sel.lane, c.code, r.id)}
                         aria-label={`วาง ${selHero.nameTh} ที่ ${c.label} · ${r.label}`}
-                        className="flex h-11 min-w-11 items-center justify-center rounded-lg border border-dashed border-accent px-2 text-xs text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                        className="flex h-10 min-w-10 items-center justify-center rounded-lg border border-dashed border-accent px-2 text-xs text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                       >
                         วางที่นี่
                       </button>
@@ -212,7 +219,7 @@ export function MyLaneView({
                           type="button"
                           onClick={() => setAdding({ lane: c.code, rowId: r.id })}
                           aria-label={`เพิ่มฮีโร่ใน ${c.label} · ${r.label}`}
-                          className="flex h-11 w-11 items-center justify-center rounded-lg border border-dashed border-border text-text-faint hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                          className="flex h-10 w-10 items-center justify-center rounded-lg border border-dashed border-border text-text-faint hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                         >
                           <Plus className="h-4 w-4" aria-hidden="true" />
                         </button>
@@ -254,7 +261,6 @@ export function MyLaneView({
 
       <div className="flex flex-wrap items-center gap-2">
         <ShareImageButtons busy={share.busy} pending={share.pending} disabled={placed === 0 && !list.lanes} onShare={share.share} onDownload={share.download} extra={shareExtra} />
-        <OfficialTierListPiP grid={grid} columns={columns} patch={patch || list.patch || "—"} rankLabel="ของฉัน · ตามเลน" title={name} />
       </div>
 
       {adding && (
@@ -270,7 +276,8 @@ export function MyLaneView({
           onClose={() => setAdding(null)}
         />
       )}
-    </section>
+      </section>
+    </>
   );
 }
 

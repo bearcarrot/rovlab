@@ -1,8 +1,7 @@
 import { useEffect } from "react";
-import { setRank, useRank, RANK_LABEL, type RankBucket, useProSource, useProSourceLabel, setProSource, getRankLabel } from "@/lib/rank";
+import { setRank, useRank, RANK_LABEL, type RankBucket, setProSource, getRankLabel } from "@/lib/rank";
 import { getProSources } from "@/services/proSources";
 import { useProSourcesVersion } from "@/lib/proSourcesStore";
-import { DEFAULT_PRO_SOURCE_KEY } from "@/features/proStats/sourceKey";
 import { useAsync } from "@/hooks/useAsync";
 import { cn } from "@/lib/utils";
 
@@ -14,18 +13,16 @@ const OPTIONS: { value: RankBucket; label: string }[] = [
 
 export function RankToggle({ className }: { className?: string }) {
   const rank = useRank();
-  const proSource = useProSource();
-  const proSourceLabel = useProSourceLabel();
   const sourceRevision = useProSourcesVersion();
   const sourcesQ = useAsync(() => rank === "pro" ? getProSources() : Promise.resolve([]), [rank, sourceRevision]);
   const sources = sourcesQ.status === "success" ? sourcesQ.data : [];
 
+  // สถิติ Pro ใช้รายการแข่งขันล่าสุดเสมอ (getProSources เรียงใหม่สุดก่อน) ไม่มี dropdown ให้เลือกแล้ว
   useEffect(() => {
     if (rank !== "pro" || sources.length === 0) return;
-    const selected = sources.find((source) => source.sourceKey === proSource);
-    const fallback = selected ?? sources.find((source) => source.sourceKey === DEFAULT_PRO_SOURCE_KEY) ?? sources[0];
-    if (fallback) setProSource(fallback.sourceKey, fallback.displayName);
-  }, [rank, sources, proSource, proSourceLabel]);
+    const latest = sources[0];
+    setProSource(latest.sourceKey, latest.displayName);
+  }, [rank, sources]);
 
   return (
     <div className={cn("flex shrink-0 flex-wrap items-center gap-1.5", className)}>
@@ -43,22 +40,6 @@ export function RankToggle({ className }: { className?: string }) {
           </button>
         ))}
       </div>
-      {rank === "pro" && (
-        <select
-          aria-label="รายการแข่งขันของสถิติ Pro"
-          value={sources.some((source) => source.sourceKey === proSource) ? proSource : ""}
-          onChange={(event) => {
-            const source = sources.find((item) => item.sourceKey === event.target.value);
-            if (source) setProSource(source.sourceKey, source.displayName);
-          }}
-          disabled={sourcesQ.status !== "success" || sources.length === 0}
-          className="h-8 max-w-32 truncate rounded-lg sm:max-w-48 border border-border bg-bg-surface px-2 text-xs text-text disabled:opacity-60"
-        >
-          {sourcesQ.status === "loading" && <option value="">กำลังโหลดรายการ...</option>}
-          {sourcesQ.status === "error" && <option value="">โหลดรายการไม่สำเร็จ</option>}
-          {sources.map((source) => <option key={source.sourceKey} value={source.sourceKey}>{source.displayName}</option>)}
-        </select>
-      )}
     </div>
   );
 }

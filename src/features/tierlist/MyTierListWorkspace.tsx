@@ -167,6 +167,17 @@ export function MyTierListWorkspace({
     }
   }
 
+  // ON/OFF switch: ON = editable lane grid, OFF = the traditional board. Pure view state; no data is touched.
+  // แสดงเหนือสวิตช์ "อนุญาตให้ฮีโร่อยู่ได้หลาย Tier" (วางโดย CustomTierBoard)
+  const laneSwitch = (
+    <Switch
+      checked={showLanes}
+      onChange={setShowLanes}
+      label={<span className="text-sm">ตามเลน</span>}
+      className="w-full min-h-10 justify-start rounded-lg border border-border px-3 py-1.5 text-text-muted hover:text-text focus-visible:ring-2 focus-visible:ring-accent"
+    />
+  );
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -190,13 +201,6 @@ export function MyTierListWorkspace({
           <FolderOpen className="h-4 w-4" />
           รายการของฉัน
         </button>
-        {/* ON/OFF switch: ON = editable lane grid, OFF = the traditional board. Pure view state; no data is touched. */}
-        <Switch
-          checked={showLanes}
-          onChange={setShowLanes}
-          label={<span className="text-sm">ตามเลน</span>}
-          className="min-h-10 rounded-lg border border-border px-3 py-1.5 text-text-muted hover:text-text focus-visible:ring-2 focus-visible:ring-accent"
-        />
         <button type="button" onClick={() => void startNew()} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm text-text-muted hover:text-text">
           <FilePlus2 className="h-4 w-4" />
           ใหม่
@@ -224,8 +228,9 @@ export function MyTierListWorkspace({
         patch={patch}
         initial={initial}
         onChange={setCurrent}
-        laneView={({ list, setLanes, shareExtra }) =>
-          showLanes ? <MyLaneView list={list} setLanes={setLanes} heroes={heroes} name={name} patch={patch} shareExtra={shareExtra} /> : null
+        laneSwitch={laneSwitch}
+        laneView={({ list, setLanes, shareExtra, laneSwitch: sw }) =>
+          showLanes ? <MyLaneView list={list} setLanes={setLanes} heroes={heroes} name={name} patch={patch} shareExtra={shareExtra} laneSwitch={sw} /> : null
         }
         onReset={() => setCloud({ ...EMPTY_CLOUD })}
         shareExtra={

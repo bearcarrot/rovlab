@@ -70,7 +70,7 @@ export function ShareLinkButton({
       disabled={busy || disabled}
       aria-busy={busy}
       className={cn(
-        "flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-border bg-bg-surface py-2 text-sm font-medium text-text hover:bg-bg-raised disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none sm:px-4",
+        "flex min-w-0 flex-1 basis-0 items-center justify-center gap-1.5 rounded-lg border border-border bg-bg-surface py-2 text-sm font-medium text-text hover:bg-bg-raised disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none sm:basis-auto sm:px-4",
         className
       )}
     >

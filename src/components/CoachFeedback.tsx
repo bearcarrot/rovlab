@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ThumbsDown, ThumbsUp, X } from "lucide-react";
 import { MAX_COMMENT, MIN_COMMENT, submitCoachFeedback, type FeedbackRating } from "@/services/coachFeedback";
@@ -11,12 +11,14 @@ type Props = {
   /** ข้อมูลที่ส่งให้ AI ตอนถาม: ส่งไปเก็บเฉพาะตอนกดไม่ถูก เพื่อให้แอดมินตรวจย้อนหลังได้ */
   context?: unknown;
   className?: string;
+  /** ปุ่มเพิ่มเติม (เช่น คัดลอก/สร้างใหม่) ให้อยู่แถวเดียวกับ ถูก/ไม่ถูก */
+  children?: ReactNode;
 };
 
 // รีวิวคำตอบของ Coach Ai แบบเดียวกับ Claude: ไอคอน 👍 👎 เล็กๆ สีกลาง วางใต้กล่องข้อความ
 // 👍 ส่งทันที / 👎 เปิด modal ให้บอกว่าผิดตรงไหนแล้วส่งให้แอดมินตรวจ
 // ส่งได้ครั้งเดียวต่อคำตอบ (ถามใหม่ = คำตอบใหม่ = รีวิวใหม่) ใช้ได้ทั้งในแชทลอยและปุ่มถามบนการ์ด
-export function CoachFeedback({ question, answer, context, className }: Props) {
+export function CoachFeedback({ question, answer, context, className, children }: Props) {
   const [sent, setSent] = useState<FeedbackRating | null>(null);
   const [pending, setPending] = useState<FeedbackRating | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -139,6 +141,8 @@ export function CoachFeedback({ question, answer, context, className }: Props) {
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
+
+      {children}
 
       {sent && (
         <span role="status" className="ml-1.5 text-xs text-text-faint">

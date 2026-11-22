@@ -16,6 +16,8 @@ export function getProSources(): Promise<ProSource[]> {
     const { data, error } = await supabase
       .from("pro_sources")
       .select("source_key, display_name, liquipedia_page")
+      // ใหม่สุดก่อน: ตัวแรก = รายการแข่งขันล่าสุดที่ใช้เป็นค่าเริ่มต้นของสถิติ Pro
+      .order("created_at", { ascending: false })
       .order("display_name", { ascending: true });
     if (error) throw new Error(error.message);
     return (data ?? []).map((row) => ({
