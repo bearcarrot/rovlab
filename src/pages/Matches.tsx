@@ -26,7 +26,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
-import type { HeroRole, HeroSummary } from "@/types/hero";
+import type { HeroSummary } from "@/types/hero";
+import { heroRoles } from "@/lib/heroPositions";
 import type { MatchHeroRole } from "@/features/matches/stats";
 import type { ItemSummary } from "@/types/item";
 import type { MatchRecord, MeSource } from "@/types/match";
@@ -117,7 +118,7 @@ export function Matches() {
   const roleByHeroId = useMemo(() => {
     const map = new Map<string, MatchHeroRole>();
     for (const h of heroes) {
-      const roles: HeroRole[] = h.roles && h.roles.length > 0 ? h.roles : [h.role];
+      const roles = heroRoles(h);
       if (roles.length === 1) map.set(h.id, roles[0] as MatchHeroRole);
     }
     return map;
