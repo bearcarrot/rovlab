@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Users } from "lucide-react";
 import { SearchField } from "@/components/ui/search-field";
+import { Select } from "@/components/ui/select";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useToast } from "@/components/ui/toast";
 import { useAsync } from "@/hooks/useAsync";
@@ -142,11 +143,11 @@ export function CommunityTierLists({
           ariaLabel="ค้นหา Community Tier List"
           className="min-w-0 flex-1"
         />
-        <select value={sort} onChange={(e) => setSort(e.target.value as CommunitySort)} aria-label="เรียงตาม" className="rounded-lg border border-border bg-bg px-2.5 py-2 text-sm">
+        <Select value={sort} onChange={(e) => setSort(e.target.value as CommunitySort)} aria-label="เรียงตาม" className="rounded-lg border border-border bg-bg px-2.5 py-2 text-sm">
           {SORTS.map((s) => (
             <option key={s.value} value={s.value}>{s.label}</option>
           ))}
-        </select>
+        </Select>
       </div>
 
       {list.status === "loading" && <div className="space-y-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-24" />)}</div>}
