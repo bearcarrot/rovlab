@@ -1,9 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { EyeOff, MoreHorizontal, Trash2 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useIsAdmin } from "@/features/auth/useIsAdmin";
 import { useToast } from "@/components/ui/toast";
 import { ContentReportButton } from "@/features/community/ContentReportButton";
-import { handleMenuKeyDown } from "@/features/community/menuKeyboard";
 import { confirmDialog } from "@/features/community/confirm";
 import { deleteCommunityContent, setCommunityHidden } from "@/services/adminModeration";
 import { deleteBuild, setBuildHidden } from "@/services/userBuilds";
@@ -22,41 +28,11 @@ export function CommunityContentMenu({
 }) {
   const { isAdmin } = useIsAdmin();
   const toast = useToast();
-  const menuRef = useRef<HTMLDetailsElement>(null);
   const [busy, setBusy] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!menuRef.current?.contains(event.target as Node)) {
-        if (menuRef.current) menuRef.current.open = false;
-        setMenuOpen(false);
-      }
-    };
-    menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        if (menuRef.current) menuRef.current.open = false;
-        setMenuOpen(false);
-        menuRef.current?.querySelector<HTMLElement>("summary")?.focus();
-      }
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [menuOpen]);
-
-  function closeMenu() {
-    if (menuRef.current) menuRef.current.open = false;
-    setMenuOpen(false);
-  }
-
   async function hideContent() {
-    closeMenu();
+    setMenuOpen(false);
     const confirmed = await confirmDialog({
       title: "ซ่อนเนื้อหานี้จาก Community?",
       message: "ผู้ใช้ทั่วไปจะไม่เห็นเนื้อหานี้อีก แต่ข้อมูลต้นฉบับจะยังคงอยู่",
@@ -70,9 +46,7 @@ export function CommunityContentMenu({
       else if (kind === "build") await setBuildHidden(contentId, true);
       else await setComboFlags(contentId, { hidden: true });
       toast.success("ซ่อนเนื้อหาจาก Community แล้ว");
-      closeMenu();
-      if (onModerated) onModerated();
-      else window.location.reload();
+      onModerated ? onModerated() : window.location.reload();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "ซ่อนเนื้อหาไม่สำเร็จ");
     } finally {
@@ -81,7 +55,7 @@ export function CommunityContentMenu({
   }
 
   async function deleteContent() {
-    closeMenu();
+    setMenuOpen(false);
     const confirmed = await confirmDialog({
       title: "ลบเนื้อหานี้ถาวร?",
       message: "การลบไม่สามารถกู้คืนได้ กรุณาตรวจสอบก่อนยืนยัน",
@@ -96,9 +70,7 @@ export function CommunityContentMenu({
       else if (kind === "build") await deleteBuild(contentId);
       else await deleteCombo(contentId);
       toast.success("ลบเนื้อหาแล้ว");
-      closeMenu();
-      if (onModerated) onModerated();
-      else window.location.reload();
+      onModerated ? onModerated() : window.location.reload();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "ลบเนื้อหาไม่สำเร็จ");
     } finally {
@@ -107,30 +79,39 @@ export function CommunityContentMenu({
   }
 
   return (
-    <details ref={menuRef} className="relative" onToggle={(event) => setMenuOpen(event.currentTarget.open)}>
-      <summary
-        aria-label="ตัวเลือกเนื้อหา"
-        title="ตัวเลือกเนื้อหา"
-        aria-haspopup="menu"
-        aria-expanded={menuOpen}
-        className="flex h-9 w-9 cursor-pointer list-none items-center justify-center rounded-lg text-text-faint transition-colors hover:bg-bg-raised hover:text-text [&::-webkit-details-marker]:hidden"
-      >
-        <MoreHorizontal className="h-5 w-5" />
-      </summary>
-      <div role="menu" onKeyDown={(event) => handleMenuKeyDown(event.nativeEvent, event.currentTarget)} className="absolute right-0 z-40 mt-1 min-w-44 overflow-hidden rounded-xl border border-border bg-bg-surface p-1.5 shadow-xl">
-        <ContentReportButton kind={kind} contentId={contentId} menuItem onOpen={closeMenu} onSubmitted={closeMenu} />
+    <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          aria-label="ตัวเลือกเนื้อหา"
+          title="ตัวเลือกเนื้อหา"
+          className="flex h-9 w-9 items-center justify-center rounded-lg text-text-faint transition-colors hover:bg-bg-raised hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <MoreHorizontal className="h-5 w-5" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-44">
+        <DropdownMenuItem asChild>
+          <ContentReportButton
+            kind={kind}
+            contentId={contentId}
+            menuItem
+            onOpen={() => setMenuOpen(false)}
+            onSubmitted={() => setMenuOpen(false)}
+          />
+        </DropdownMenuItem>
         {isAdmin && (
           <>
-            <div className="my-1 border-t border-border" />
-            <button type="button" role="menuitem" disabled={busy} onClick={() => void hideContent()} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-text-muted transition-colors hover:bg-bg-raised hover:text-text disabled:opacity-50">
+            <DropdownMenuSeparator />
+            <DropdownMenuItem disabled={busy} onSelect={() => void hideContent()} className="text-text-muted">
               <EyeOff className="h-4 w-4" /> ซ่อนจาก Community
-            </button>
-            <button type="button" role="menuitem" disabled={busy} onClick={() => void deleteContent()} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-loss transition-colors hover:bg-loss/10 disabled:opacity-50">
+            </DropdownMenuItem>
+            <DropdownMenuItem disabled={busy} onSelect={() => void deleteContent()} className="text-loss focus:bg-loss/10 focus:text-loss">
               <Trash2 className="h-4 w-4" /> ลบถาวร
-            </button>
+            </DropdownMenuItem>
           </>
         )}
-      </div>
-    </details>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
