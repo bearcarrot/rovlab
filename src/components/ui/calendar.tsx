@@ -46,6 +46,8 @@ export function Calendar({
   const max = maxDate ? startOfDay(maxDate).getTime() : Number.POSITIVE_INFINITY;
   const start = rangeStart ? startOfDay(rangeStart).getTime() : null;
   const end = rangeEnd ? startOfDay(rangeEnd).getTime() : null;
+  const rangeLow = start !== null && end !== null ? Math.min(start, end) : null;
+  const rangeHigh = start !== null && end !== null ? Math.max(start, end) : null;
 
   return (
     <div className={cn("w-[min(19rem,calc(100vw-2.5rem))] select-none rounded-xl bg-bg-surface p-3 text-text", className)}>
@@ -58,33 +60,47 @@ export function Calendar({
           <ChevronRight className="h-4 w-4" />
         </button>
       </div>
-      <div className="grid grid-cols-7 gap-1">
+      <div className="grid grid-cols-7 gap-x-0 gap-y-1">
         {weekdayLabels.map((label) => <div key={label} className="flex h-8 items-center justify-center text-[11px] font-medium text-text-faint">{label}</div>)}
         {days.map((date) => {
           const time = startOfDay(date).getTime();
           const inMonth = date.getMonth() === visibleMonth.getMonth();
           const disabled = time < min || time > max;
           const isSelected = selected ? sameDay(date, selected) : false;
-          const inRange = start !== null && end !== null && time >= Math.min(start, end) && time <= Math.max(start, end);
+          const inRange = rangeLow !== null && rangeHigh !== null && time >= rangeLow && time <= rangeHigh;
+          const isRangeStart = inRange && time === rangeLow;
+          const isRangeEnd = inRange && time === rangeHigh;
+          const isRangeEdge = isRangeStart || isRangeEnd;
           return (
-            <button
-              key={time}
-              type="button"
-              aria-label={new Intl.DateTimeFormat("th-TH", { dateStyle: "full" }).format(date)}
-              aria-pressed={isSelected}
-              disabled={disabled}
-              onClick={() => onSelect(date)}
-              className={cn(
-                "flex h-9 min-w-0 items-center justify-center rounded-lg text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
-                !inMonth && "text-text-faint/50",
-                inMonth && "text-text-muted hover:bg-bg-raised hover:text-text",
-                inRange && "bg-accent/10 text-text",
-                isSelected && "bg-accent font-semibold text-accent-fg hover:bg-accent",
-                disabled && "pointer-events-none opacity-25"
+            <div key={time} className="relative flex h-9 min-w-0 items-center justify-center">
+              {inRange && !isRangeEdge && (
+                <span aria-hidden="true" className="pointer-events-none absolute inset-y-1 left-0 right-0 bg-accent/12" />
               )}
-            >
-              {date.getDate()}
-            </button>
+              {isRangeStart && (
+                <span aria-hidden="true" className="pointer-events-none absolute inset-y-1 left-1/2 right-0 bg-accent/12" />
+              )}
+              {isRangeEnd && (
+                <span aria-hidden="true" className="pointer-events-none absolute inset-y-1 left-0 right-1/2 bg-accent/12" />
+              )}
+              <button
+                type="button"
+                aria-label={new Intl.DateTimeFormat("th-TH", { dateStyle: "full" }).format(date)}
+                aria-pressed={isSelected}
+                disabled={disabled}
+                onClick={() => onSelect(date)}
+                className={cn(
+                  "relative z-[1] flex h-9 w-9 min-w-0 items-center justify-center rounded-full text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                  !inMonth && "text-text-faint/50",
+                  inMonth && "text-text-muted hover:bg-bg-raised hover:text-text",
+                  inRange && !isRangeEdge && "text-text",
+                  isRangeEdge && "bg-accent font-semibold text-accent-fg hover:bg-accent",
+                  isSelected && !isRangeEdge && "bg-accent font-semibold text-accent-fg hover:bg-accent",
+                  disabled && "pointer-events-none opacity-25"
+                )}
+              >
+                {date.getDate()}
+              </button>
+            </div>
           );
         })}
       </div>
