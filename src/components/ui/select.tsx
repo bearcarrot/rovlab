@@ -16,8 +16,8 @@ type SelectProps = Omit<
   ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger>,
   "value" | "defaultValue" | "onChange"
 > & {
-  value?: string;
-  defaultValue?: string;
+  value?: string | number;
+  defaultValue?: string | number;
   onChange?: ChangeEventHandler<HTMLSelectElement>;
   name?: string;
   required?: boolean;
@@ -57,8 +57,8 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
     const options = getOptions(children);
     const emptyOption = options.find((option) => option.value === "");
     const displayPlaceholder = placeholder ?? (emptyOption ? String(emptyOption.label ?? "") : "เลือก...");
-    const controlledValue = encode(typeof value === "string" ? value : undefined);
-    const initialValue = encode(typeof defaultValue === "string" ? defaultValue : undefined);
+    const controlledValue = encode(typeof value === "string" || typeof value === "number" ? String(value) : undefined);
+    const initialValue = encode(typeof defaultValue === "string" || typeof defaultValue === "number" ? String(defaultValue) : undefined);
 
     function handleValueChange(nextValue: string) {
       if (!onChange) return;
