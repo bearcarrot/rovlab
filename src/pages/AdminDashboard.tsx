@@ -430,13 +430,21 @@ export function AdminDashboard({ onOpen, onOpenUser }: { onOpen?: (target: Dashb
               value={summaryQ.data.today.activeUsers}
               hint={extras ? `เมื่อวาน ${extras.yesterday.activeUsers.toLocaleString()}` : undefined}
             />
-            <StatCard label="ผู้ใช้ใหม่" value={summaryQ.data.today.newUsers} />
+            <StatCard
+              label="ผู้ใช้ใหม่"
+              value={summaryQ.data.today.newUsers}
+              hint={yesterdayQ.status === "success" ? `เมื่อวาน ${yesterdayQ.data.newUsers.toLocaleString()}` : undefined}
+            />
             <StatCard
               label="กิจกรรม"
               value={summaryQ.data.today.activities}
               hint={extras ? `เมื่อวาน ${extras.yesterday.activities.toLocaleString()}` : undefined}
             />
-            <StatCard label="Coach Ai" value={summaryQ.data.today.aiCoach} />
+            <StatCard
+              label="Coach Ai"
+              value={summaryQ.data.today.aiCoach}
+              hint={yesterdayQ.status === "success" ? `เมื่อวาน ${yesterdayQ.data.aiCoach.toLocaleString()}` : undefined}
+            />
           </div>
         </section>
       )}
