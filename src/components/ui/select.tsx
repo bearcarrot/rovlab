@@ -92,10 +92,10 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
               <ChevronUp className="h-4 w-4" />
             </SelectPrimitive.ScrollUpButton>
             <SelectPrimitive.Viewport>
-              {options.filter((option) => option.value !== "").map((option, index) => (
+              {options.map((option, index) => (
                 <SelectPrimitive.Item
                   key={`${option.value}-${index}`}
-                  value={option.value}
+                  value={option.value === "" ? EMPTY_VALUE : option.value}
                   disabled={option.disabled}
                   className="relative flex min-h-10 cursor-default select-none items-center rounded-lg py-2 pl-3 pr-9 text-sm outline-none transition-colors focus:bg-bg-raised data-[disabled]:pointer-events-none data-[disabled]:opacity-40"
                 >
@@ -105,18 +105,6 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
                   </SelectPrimitive.ItemIndicator>
                 </SelectPrimitive.Item>
               ))}
-              {emptyOption && (
-                <SelectPrimitive.Item
-                  value={EMPTY_VALUE}
-                  disabled={emptyOption.disabled}
-                  className="relative flex min-h-10 cursor-default select-none items-center rounded-lg py-2 pl-3 pr-9 text-sm outline-none transition-colors focus:bg-bg-raised data-[disabled]:pointer-events-none data-[disabled]:opacity-40"
-                >
-                  <SelectPrimitive.ItemText>{emptyOption.label}</SelectPrimitive.ItemText>
-                  <SelectPrimitive.ItemIndicator className="absolute right-3 inline-flex items-center">
-                    <Check className="h-4 w-4 text-accent" />
-                  </SelectPrimitive.ItemIndicator>
-                </SelectPrimitive.Item>
-              )}
             </SelectPrimitive.Viewport>
             <SelectPrimitive.ScrollDownButton className="flex cursor-default items-center justify-center py-1 text-text-muted">
               <ChevronDown className="h-4 w-4" />
