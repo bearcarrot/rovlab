@@ -24,6 +24,7 @@ import { ErrorState } from "@/components/layout/ErrorState";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { DatePicker } from "@/components/ui/date-picker";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import type { HeroSummary } from "@/types/hero";
@@ -545,14 +546,8 @@ export function Matches() {
               <option value="all">ทุกฮีโร่</option>
               {heroOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
             </select>
-            <label className="min-w-0">
-              <span className="sr-only">ตั้งแต่วันที่</span>
-              <input type="date" aria-label="ตั้งแต่วันที่" value={fromDate} max={toDate || undefined} onChange={(event) => { setFromDate(event.target.value); setPage(1); }} className="h-10 w-full min-w-0 rounded-lg border border-border bg-bg-surface px-2 text-xs text-text" />
-            </label>
-            <label className="min-w-0">
-              <span className="sr-only">ถึงวันที่</span>
-              <input type="date" aria-label="ถึงวันที่" value={toDate} min={fromDate || undefined} onChange={(event) => { setToDate(event.target.value); setPage(1); }} className="h-10 w-full min-w-0 rounded-lg border border-border bg-bg-surface px-2 text-xs text-text" />
-            </label>
+            <DatePicker label="ตั้งแต่วันที่" value={fromDate} max={toDate || undefined} onChange={(value) => { setFromDate(value); setPage(1); }} />
+            <DatePicker label="ถึงวันที่" value={toDate} min={fromDate || undefined} onChange={(value) => { setToDate(value); setPage(1); }} />
           </div>
           {(resultFilter !== "all" || heroFilter !== "all" || fromDate || toDate) && <button type="button" onClick={resetHistoryFilters} className="text-xs text-accent hover:underline">ล้างตัวกรอง</button>}
           {filteredMatches.length === 0 ? (
