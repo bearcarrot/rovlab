@@ -514,7 +514,7 @@ function HeroTile({
         )}
       >
         <HeroIcon icon={hero.icon} name={hero.name} fallback={hero.name.slice(0, 2).toUpperCase()} decorative className="h-full w-full rounded-lg" />
-        <BalanceBadge kind={balanceKind} size="xs" inside />
+        <BalanceBadge kind={balanceKind} size={block ? "md" : "xs"} inside />
       </span>
       {block && <span className="w-full truncate text-center text-[10px] leading-tight text-text-muted sm:text-[11px]">{hero.name}</span>}
     </button>
