@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   MIN_HERO_GAMES,
+  type MatchHeroRole,
   applyFilters,
   buildInsights,
   byHero,
@@ -204,7 +205,7 @@ test("team KP card helper averages only valid readable team kill rows", () => {
 test("role-aware thresholds apply only when all selected matches share one known hero role", () => {
   const matches = series(5, () => ({ kills: 4, assists: 4, scoreBlue: 20, players: [mate()] }));
   const general = buildInsights(matches, Infinity);
-  const fighter = buildInsights(matches, Infinity, new Map([["h1", "fighter"]]));
+  const fighter = buildInsights(matches, Infinity, new Map<string, MatchHeroRole>([["h1", "fighter"]]));
   assert.ok(general.some((insight) => insight.id === "kp-low"));
   assert.equal(fighter.some((insight) => insight.id === "kp-low"), false);
 });
