@@ -140,7 +140,7 @@ export function HeroCombobox({
             // keep focus in the input so clicking an option does not blur (and close) the list first
             onMouseDown={(e) => e.preventDefault()}
             style={{ position: "fixed", left: pos.left, width: pos.width, top: pos.top, bottom: pos.bottom }}
-            className="z-[60] max-h-64 overflow-y-auto rounded-lg border border-border bg-bg-surface p-1 shadow-card"
+            className="z-[60] max-h-64 overflow-y-auto rounded-xl border border-border bg-bg-surface p-1.5 shadow-xl"
           >
             {results.length === 0 && <li className="px-2 py-3 text-center text-xs text-text-muted">ไม่พบฮีโร่ที่ตรงกับคำค้น</li>}
             {results.map((h, i) => (
@@ -151,7 +151,7 @@ export function HeroCombobox({
                 aria-selected={i === active}
                 onMouseEnter={() => setActive(i)}
                 onClick={() => choose(h)}
-                className={cn("flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5", i === active && "bg-bg-raised")}
+                className={cn("flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2", i === active && "bg-bg-raised")}
               >
                 {h.icon ? (
                   <img
