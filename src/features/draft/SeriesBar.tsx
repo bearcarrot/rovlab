@@ -8,7 +8,6 @@ import { droppedGameCount, findRestrictionConflicts, isGameEmpty, type SeriesFor
 
 export const FORMAT_LABEL: Record<SeriesFormat, string> = { single: "Single Game", bo3: "BO3", bo5: "BO5", bo7: "BO7" };
 
-const selectCls = "rounded-lg border border-border bg-bg px-2.5 py-1.5 text-sm outline-none focus:border-accent/60";
 const iconBtn =
   "flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs text-text-muted hover:text-text disabled:opacity-40";
 
@@ -48,14 +47,31 @@ export function SeriesBar({ ds, heroName, rank = false }: { ds: DraftSessionApi;
     <section className="space-y-2" aria-label="ตั้งค่าซีรีส์">
       <div className="flex flex-wrap items-center gap-2">
         {!rank && (
-          <>
-            <label className="sr-only" htmlFor="draft-format">รูปแบบ Draft</label>
-            <select id="draft-format" value={series.format} onChange={(e) => void onFormat(e.target.value as SeriesFormat)} className={selectCls}>
+          <div className="min-w-0 flex-1">
+            <span className="sr-only" id="draft-format-label">รูปแบบการแข่งขัน</span>
+            <div
+              role="group"
+              aria-labelledby="draft-format-label"
+              className="grid grid-cols-4 gap-1 rounded-xl border border-border bg-bg-surface p-1"
+            >
               {(Object.keys(FORMAT_LABEL) as SeriesFormat[]).map((f) => (
-                <option key={f} value={f}>{FORMAT_LABEL[f]}</option>
+                <button
+                  key={f}
+                  type="button"
+                  aria-pressed={series.format === f}
+                  onClick={() => void onFormat(f)}
+                  className={cn(
+                    "min-h-10 min-w-0 rounded-lg px-1.5 text-xs font-medium transition-colors sm:px-3 sm:text-sm",
+                    series.format === f
+                      ? "bg-accent text-accent-fg shadow-sm"
+                      : "text-text-muted hover:bg-bg-raised hover:text-text"
+                  )}
+                >
+                  {FORMAT_LABEL[f]}
+                </button>
               ))}
-            </select>
-          </>
+            </div>
+          </div>
         )}
 
         {isSeries && (
