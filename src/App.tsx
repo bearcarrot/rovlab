@@ -1,5 +1,5 @@
 import { lazy, useEffect, type ComponentType, type ReactNode } from "react";
-import { readThemePreference, syncReducedMotionPreference, syncThemePreference } from "@/features/settings/preferences";
+import { syncReducedMotionPreference, syncThemePreference } from "@/features/settings/preferences";
 import { Routes, Route } from "react-router-dom";
 import { AppShell } from "@/layouts/AppShell";
 import { PageNav, type Crumb } from "@/components/layout/PageNav";
@@ -75,13 +75,6 @@ export default function App() {
   useEffect(() => {
     syncReducedMotionPreference();
     syncThemePreference();
-    const media = window.matchMedia?.("(prefers-color-scheme: light)");
-    if (!media) return;
-    const onSystemThemeChange = () => {
-      if (readThemePreference() === "system") syncThemePreference();
-    };
-    media.addEventListener?.("change", onSystemThemeChange);
-    return () => media.removeEventListener?.("change", onSystemThemeChange);
   }, []);
 
   return (

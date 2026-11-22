@@ -114,10 +114,14 @@ export function Matches() {
   const iconById = useMemo(() => new Map(heroes.map((h) => [h.id, h.icon])), [heroes]);
   const heroById = useMemo(() => new Map(heroes.map((h) => [h.id, h])), [heroes]);
   // Only unambiguous hero classifications are used for contextual thresholds. Reuses heroesQ; no additional request.
-  const roleByHeroId = useMemo(() => new Map<string, MatchHeroRole>(heroes.flatMap((h) => {
-    const roles: HeroRole[] = h.roles && h.roles.length > 0 ? h.roles : [h.role];
-    return roles.length === 1 ? [[h.id, roles[0] as MatchHeroRole]] : [];
-  })), [heroes]);
+  const roleByHeroId = useMemo(() => {
+    const map = new Map<string, MatchHeroRole>();
+    for (const h of heroes) {
+      const roles: HeroRole[] = h.roles && h.roles.length > 0 ? h.roles : [h.role];
+      if (roles.length === 1) map.set(h.id, roles[0] as MatchHeroRole);
+    }
+    return map;
+  }, [heroes]);
   // Use curated relations only when already cached elsewhere; never add a Match Analysis request.
   const draftRelations = useMemo(() => peekDraftRelations(), []);
   const itemBySlug = useMemo(() => new Map(itemList.map((it) => [it.slug, it])), [itemList]);

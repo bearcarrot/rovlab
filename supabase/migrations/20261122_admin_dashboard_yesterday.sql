@@ -9,7 +9,8 @@
 --                    successful ai-coach response (src/services/ai.ts), so it counts successful answers, not attempts.
 --   ai_coach_users = distinct users behind those events
 -- Known limit: the event is written fire-and-forget from the browser, so a closed tab / failed insert can undercount slightly.
--- Separate function on purpose: admin_dashboard_extras() is left untouched. Cost: two indexed range counts, tiny JSON.
+-- Separate function on purpose: admin_dashboard_extras() is left untouched. Cost: one indexed range scan on user_activity_events
+-- plus a sequential count over the current small profiles table (3,522 rows at review time); no extra index/write overhead.
 create or replace function public.admin_dashboard_yesterday()
 returns jsonb
 language plpgsql
@@ -21,7 +22,7 @@ declare
   t0 timestamptz := date_trunc('day', now() at time zone 'Asia/Bangkok') at time zone 'Asia/Bangkok';
   t1 timestamptz;
 begin
-  if not public.is_admin() then
+  if auth.uid() is null or not public.is_admin() then
     raise exception using message = 'คุณไม่มีสิทธิ์ทำรายการนี้', detail = 'FORBIDDEN', errcode = 'P0001';
   end if;
   t1 := t0 - interval '1 day';
