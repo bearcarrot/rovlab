@@ -10,7 +10,7 @@
 --   ai_coach_users = distinct users behind those events
 -- Known limit: the event is written fire-and-forget from the browser, so a closed tab / failed insert can undercount slightly.
 -- Separate function on purpose: admin_dashboard_extras() is left untouched. Cost: one indexed range scan on user_activity_events
--- plus a sequential count over the current small profiles table (3,522 rows at review time); no extra index/write overhead.
+-- for both Coach AI totals, plus a sequential count over the current small profiles table (3,522 rows at review time); no extra index/write overhead.
 create or replace function public.admin_dashboard_yesterday()
 returns jsonb
 language plpgsql
@@ -21,18 +21,26 @@ as $$
 declare
   t0 timestamptz := date_trunc('day', now() at time zone 'Asia/Bangkok') at time zone 'Asia/Bangkok';
   t1 timestamptz;
+  coach_count bigint;
+  coach_users bigint;
 begin
   if auth.uid() is null or not public.is_admin() then
     raise exception using message = 'คุณไม่มีสิทธิ์ทำรายการนี้', detail = 'FORBIDDEN', errcode = 'P0001';
   end if;
   t1 := t0 - interval '1 day';
+  -- Count successful events and distinct users in the same indexed range scan.
+  select count(*), count(distinct e.user_id)
+    into coach_count, coach_users
+    from public.user_activity_events e
+   where e.event_type = 'ai_coach_used'
+     and e.created_at >= t1
+     and e.created_at < t0;
+
   return jsonb_build_object(
     'day', to_char((t1 at time zone 'Asia/Bangkok')::date, 'YYYY-MM-DD'),
     'new_users', (select count(*) from public.profiles p where p.created_at >= t1 and p.created_at < t0),
-    'ai_coach', (select count(*) from public.user_activity_events e
-                  where e.event_type = 'ai_coach_used' and e.created_at >= t1 and e.created_at < t0),
-    'ai_coach_users', (select count(distinct e.user_id) from public.user_activity_events e
-                        where e.event_type = 'ai_coach_used' and e.created_at >= t1 and e.created_at < t0)
+    'ai_coach', coach_count,
+    'ai_coach_users', coach_users
   );
 end;
 $$;
