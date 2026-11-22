@@ -174,7 +174,7 @@ export function MyTierListWorkspace({
       checked={showLanes}
       onChange={setShowLanes}
       label={<span className="text-sm">ตามเลน</span>}
-      className="min-h-10 rounded-lg border border-border px-3 py-1.5 text-text-muted hover:text-text focus-visible:ring-2 focus-visible:ring-accent"
+      className="w-full min-h-10 justify-start rounded-lg border border-border px-3 py-1.5 text-text-muted hover:text-text focus-visible:ring-2 focus-visible:ring-accent"
     />
   );
 
