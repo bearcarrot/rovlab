@@ -25,6 +25,7 @@ import { Skeleton } from "@/components/layout/Skeleton";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DatePicker } from "@/components/ui/date-picker";
+import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import type { HeroSummary } from "@/types/hero";
@@ -537,15 +538,15 @@ export function Matches() {
             <span className="text-xs text-text-faint">{filteredMatches.length} จาก {allMatches.length} แมตช์</span>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <select aria-label="กรองผลแมตช์" value={resultFilter} onChange={(event) => { setResultFilter(event.target.value as typeof resultFilter); setPage(1); }} className="h-10 min-w-0 rounded-lg border border-border bg-bg-surface px-2 text-xs text-text">
+            <Select aria-label="กรองผลแมตช์" value={resultFilter} onChange={(event) => { setResultFilter(event.target.value as typeof resultFilter); setPage(1); }} className="h-10 min-w-0 rounded-lg border border-border bg-bg-surface px-2 text-xs text-text">
               <option value="all">ทุกผลการแข่งขัน</option>
               <option value="victory">ชนะ</option>
               <option value="defeat">แพ้</option>
-            </select>
-            <select aria-label="กรองฮีโร่" value={heroFilter} onChange={(event) => { setHeroFilter(event.target.value); setPage(1); }} className="h-10 min-w-0 rounded-lg border border-border bg-bg-surface px-2 text-xs text-text">
+            </Select>
+            <Select aria-label="กรองฮีโร่" value={heroFilter} onChange={(event) => { setHeroFilter(event.target.value); setPage(1); }} className="h-10 min-w-0 rounded-lg border border-border bg-bg-surface px-2 text-xs text-text">
               <option value="all">ทุกฮีโร่</option>
               {heroOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-            </select>
+            </Select>
             <DatePicker label="ตั้งแต่วันที่" value={fromDate} max={toDate || undefined} onChange={(value) => { setFromDate(value); setPage(1); }} />
             <DatePicker label="ถึงวันที่" value={toDate} min={fromDate || undefined} onChange={(value) => { setToDate(value); setPage(1); }} />
           </div>
