@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { Flag, X } from "lucide-react";
+import { Select } from "@/components/ui/select";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useToast } from "@/components/ui/toast";
 import { submitContentReport, type ContentReportKind, type ContentReportReason } from "@/services/contentReports";
@@ -91,9 +92,9 @@ export function ContentReportButton({
             <p className="text-xs text-text-faint">รายงานได้หนึ่งครั้งต่อเนื้อหา ทีมงานจะตรวจสอบตามความเหมาะสม</p>
             <label className="block text-xs text-text-muted">
               เหตุผล
-              <select autoFocus value={reason} onChange={(event) => setReason(event.target.value as ContentReportReason)} className="mt-1 w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm">
+              <Select autoFocus value={reason} onChange={(event) => setReason(event.target.value as ContentReportReason)} className="mt-1 w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm">
                 {REASONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-              </select>
+              </Select>
             </label>
             <label className="block text-xs text-text-muted">
               รายละเอียดเพิ่มเติม (ไม่บังคับ)
