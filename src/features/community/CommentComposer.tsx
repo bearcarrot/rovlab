@@ -105,7 +105,7 @@ export function CommentComposer({ placeholder, initialValue = "", submitLabel = 
               void submit();
             }
           }}
-          className="block max-h-40 min-h-11 w-full resize-none rounded-xl border border-border bg-bg py-2.5 pl-3 pr-12 text-sm outline-none placeholder:text-text-faint focus:border-accent/60"
+          className="block max-h-40 min-h-11 w-full resize-none rounded-xl border border-border bg-bg py-2.5 pl-3 pr-12 text-base outline-none placeholder:text-text-faint focus:border-accent/60 sm:text-sm"
           style={{ overflowY: "hidden" }}
         />
         <button
