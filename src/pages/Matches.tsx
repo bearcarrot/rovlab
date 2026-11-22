@@ -24,7 +24,7 @@ import { ErrorState } from "@/components/layout/ErrorState";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { DatePicker } from "@/components/ui/date-picker";
+import { DateRangePicker } from "@/components/ui/date-range-picker";
 import { Select } from "@/components/ui/select";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
@@ -547,8 +547,13 @@ export function Matches() {
               <option value="all">ทุกฮีโร่</option>
               {heroOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
             </Select>
-            <DatePicker label="ตั้งแต่วันที่" value={fromDate} max={toDate || undefined} onChange={(value) => { setFromDate(value); setPage(1); }} />
-            <DatePicker label="ถึงวันที่" value={toDate} min={fromDate || undefined} onChange={(value) => { setToDate(value); setPage(1); }} />
+            <DateRangePicker
+              from={fromDate}
+              to={toDate}
+              onFromChange={(value) => { setFromDate(value); setPage(1); }}
+              onToChange={(value) => { setToDate(value); setPage(1); }}
+              className="col-span-2"
+            />
           </div>
           {(resultFilter !== "all" || heroFilter !== "all" || fromDate || toDate) && <button type="button" onClick={resetHistoryFilters} className="text-xs text-accent hover:underline">ล้างตัวกรอง</button>}
           {filteredMatches.length === 0 ? (
