@@ -5,14 +5,24 @@ import {
   forwardRef,
   isValidElement,
   type ChangeEvent,
+  type ChangeEventHandler,
+  type ComponentPropsWithoutRef,
   type ReactNode,
-  type SelectHTMLAttributes,
 } from "react";
 import { cn } from "@/lib/utils";
 
 type Option = { value: string; label: ReactNode; disabled?: boolean };
-type SelectProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, "size"> & {
+type SelectProps = Omit<
+  ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger>,
+  "value" | "defaultValue" | "onChange"
+> & {
+  value?: string;
+  defaultValue?: string;
+  onChange?: ChangeEventHandler<HTMLSelectElement>;
+  name?: string;
+  required?: boolean;
   placeholder?: string;
+  children?: ReactNode;
 };
 
 const EMPTY_VALUE = "__ROVLAB_SELECT_EMPTY__";
