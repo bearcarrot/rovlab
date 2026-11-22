@@ -114,7 +114,7 @@ export function CommentComposer({ placeholder, initialValue = "", submitLabel = 
           disabled={busy || value.trim() === ""}
           aria-label={busy ? "กำลังส่ง..." : submitLabel}
           title={submitLabel}
-          className="absolute bottom-1.5 right-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-accent text-accent-fg transition-opacity hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
+          className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-accent text-accent-fg transition-opacity hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Send className="h-4 w-4" />
         </button>
