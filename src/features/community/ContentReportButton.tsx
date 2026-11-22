@@ -1,7 +1,8 @@
-import { useState, type ButtonHTMLAttributes } from "react";
+import { useState, type ButtonHTMLAttributes, type MouseEventHandler } from "react";
 import { createPortal } from "react-dom";
 import { Flag, X } from "lucide-react";
 import { Select } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useToast } from "@/components/ui/toast";
 import { submitContentReport, type ContentReportKind, type ContentReportReason } from "@/services/contentReports";
@@ -32,7 +33,7 @@ export function ContentReportButton({
   /** Close the parent popup before the report dialog opens. */
   onOpen?: () => void;
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "onClick"> & {
-  onClick?: React.MouseEventHandler<HTMLButtonElement>;
+  onClick?: MouseEventHandler<HTMLButtonElement>;
 }) {
   const { user } = useAuth();
   const toast = useToast();
@@ -69,9 +70,12 @@ export function ContentReportButton({
         role={menuItem ? "menuitem" : undefined}
         {...triggerProps}
         onClick={(event) => { triggerOnClick?.(event); setOpen(true); onOpen?.(); }}
-        className={triggerClassName ?? (menuItem
-          ? "flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-text-muted transition-colors hover:bg-bg-raised hover:text-text"
-          : "inline-flex h-8 w-8 items-center justify-center rounded-lg text-text-faint hover:bg-bg-raised hover:text-text")}
+        className={cn(
+          menuItem
+            ? "flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-text-muted transition-colors hover:bg-bg-raised hover:text-text"
+            : "inline-flex h-8 w-8 items-center justify-center rounded-lg text-text-faint hover:bg-bg-raised hover:text-text",
+          triggerClassName
+        )}
       >
         <Flag aria-hidden="true" className="h-4 w-4" />
         {menuItem && <span>รายงานเนื้อหา</span>}
