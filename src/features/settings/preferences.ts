@@ -86,6 +86,7 @@ function applyThemePreference(_theme: ThemePreference): void {
 }
 
 export function syncThemePreference(): void {
+  // Always migrate legacy browser preferences and enforce the single supported Dark theme.
   applyThemePreference(readThemePreference());
   if (typeof window !== "undefined") window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
 }
