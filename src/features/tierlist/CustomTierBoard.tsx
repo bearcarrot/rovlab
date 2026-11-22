@@ -98,6 +98,8 @@ export function CustomTierBoard({
   const byId = useMemo(() => new Map(heroes.map((h) => [h.id, h])), [heroes]);
   const { grid: pipGrid, columns: laneCols } = useTierLaneGrid(list.tiers, byId, list.lanes);
   const allow = list.allowDuplicates;
+  // ฮีโร่ที่ถูกจัดลงแถว Tier แล้ว: ใช้ตัดสินว่าจะแสดงกรอบสถานะ (ความยาก) หรือไม่ — ตัวที่ยังไม่จัดต้องไม่มีกรอบ
+  const placedIds = useMemo(() => new Set(list.tiers.flatMap((r) => r.heroes)), [list.tiers]);
 
   // เก็บร่างลง localStorage ทุกครั้งที่แก้ (การเก็บบนบัญชีทำเมื่อกด "บันทึก" เท่านั้น) — รวมค่า "อนุญาตให้ฮีโร่อยู่ได้หลาย Tier"
   useEffect(() => {
@@ -329,6 +331,7 @@ export function CustomTierBoard({
                           hero={h}
                           balanceKind={recentBalance?.get(h.id)}
                           active={isSel}
+                          framed
                           allowCopy={allow}
                           onSelect={() => setSelected(isSel ? null : { id, rowId: row.id })}
                         />
@@ -367,7 +370,7 @@ export function CustomTierBoard({
         {selectedHero && (
           <div className="sticky bottom-20 z-10 space-y-2 rounded-card border border-accent/50 bg-bg-surface p-3 shadow-card md:bottom-4">
             <div className="flex items-center justify-between gap-2">
-              <p className="truncate text-sm font-medium">{selectedHero.name}</p>
+              <p className="truncate text-sm font-medium">{selectedHero.nameTh}</p>
               <button type="button" aria-label="ยกเลิกการเลือก" onClick={() => setSelected(null)} className="text-text-faint hover:text-text">
                 <X className="h-4 w-4" />
               </button>
@@ -444,7 +447,7 @@ export function CustomTierBoard({
           {pool.length === 0 ? (
             <p className="text-sm text-text-faint">ไม่พบฮีโร่ที่ตรงกับตัวกรอง</p>
           ) : (
-            <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-8 lg:grid-cols-10">
+            <div className="grid grid-cols-5 gap-x-1.5 gap-y-2 sm:grid-cols-8 lg:grid-cols-10">
               {pool.map((h) => {
                 const isSel = selected?.id === h.id && (!allow || selected.rowId === null);
                 return (
@@ -453,6 +456,7 @@ export function CustomTierBoard({
                     hero={h}
                     balanceKind={recentBalance?.get(h.id)}
                     active={isSel}
+                    framed={placedIds.has(h.id)}
                     allowCopy={allow}
                     onSelect={() => setSelected(isSel ? null : { id: h.id, rowId: null })}
                     block
@@ -470,6 +474,7 @@ export function CustomTierBoard({
 function HeroTile({
   hero,
   active,
+  framed,
   balanceKind,
   onSelect,
   block,
@@ -477,8 +482,11 @@ function HeroTile({
 }: {
   hero: HeroSummary;
   active: boolean;
+  /** true = ฮีโร่ถูกจัดลง Tier แล้ว จึงแสดงกรอบสถานะ (ความยาก) · false = ยังไม่จัด ไม่แสดงกรอบ */
+  framed: boolean;
   balanceKind?: BalanceKind;
   onSelect: () => void;
+  /** ช่องในตารางฮีโร่ด้านล่าง: แสดงชื่อ (แบบเดียวกับตัวเลือกใน Draft Assistant) */
   block?: boolean;
   /** โหมดหลาย Tier: การลากคือ "คัดลอกไปเพิ่ม" (เคอร์เซอร์ copy) ไม่ใช่ย้าย */
   allowCopy?: boolean;
@@ -493,14 +501,22 @@ function HeroTile({
       }}
       onClick={onSelect}
       aria-pressed={active}
-      aria-label={hero.name}
-      title={hero.name}
-      className={cn("rounded-lg", block ? "aspect-square w-full" : "h-11 w-11", active ? "ring-2 ring-accent" : "hover:ring-2 hover:ring-accent/40")}
+      aria-label={hero.nameTh}
+      title={hero.nameTh}
+      className={cn("group rounded-lg", block ? "flex w-full min-w-0 flex-col items-center gap-0.5" : "h-11 w-11")}
     >
-      <span className={cn("relative block h-full w-full rounded-lg border", hero.difficulty === "easy" ? "border-win" : hero.difficulty === "medium" ? "border-[#eab308]" : "border-loss")}>
-        <HeroIcon icon={hero.icon} name={hero.name} className="h-full w-full rounded-lg" />
+      <span
+        className={cn(
+          "relative block rounded-lg border",
+          block ? "aspect-square w-full" : "h-full w-full",
+          framed ? (hero.difficulty === "easy" ? "border-win" : hero.difficulty === "medium" ? "border-[#eab308]" : "border-loss") : "border-transparent",
+          active ? "ring-2 ring-accent" : "group-hover:ring-2 group-hover:ring-accent/40"
+        )}
+      >
+        <HeroIcon icon={hero.icon} name={hero.nameTh} fallback={hero.name.slice(0, 2).toUpperCase()} decorative className="h-full w-full rounded-lg" />
         <BalanceBadge kind={balanceKind} size="xs" inside />
       </span>
+      {block && <span className="w-full truncate text-center text-[10px] leading-tight text-text-muted sm:text-[11px]">{hero.nameTh}</span>}
     </button>
   );
 }
