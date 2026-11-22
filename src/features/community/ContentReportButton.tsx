@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useState, type ButtonHTMLAttributes, type MouseEventHandler } from "react";
 import { createPortal } from "react-dom";
 import { Flag, X } from "lucide-react";
+import { Select } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useToast } from "@/components/ui/toast";
 import { submitContentReport, type ContentReportKind, type ContentReportReason } from "@/services/contentReports";
@@ -19,6 +21,9 @@ export function ContentReportButton({
   menuItem = false,
   onSubmitted,
   onOpen,
+  onClick: triggerOnClick,
+  className: triggerClassName,
+  ...triggerProps
 }: {
   kind: ContentReportKind;
   contentId: string;
@@ -27,6 +32,8 @@ export function ContentReportButton({
   onSubmitted?: () => void;
   /** Close the parent popup before the report dialog opens. */
   onOpen?: () => void;
+} & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "onClick"> & {
+  onClick?: MouseEventHandler<HTMLButtonElement>;
 }) {
   const { user } = useAuth();
   const toast = useToast();
@@ -61,10 +68,14 @@ export function ContentReportButton({
         aria-label="รายงานเนื้อหา"
         title="รายงานเนื้อหา"
         role={menuItem ? "menuitem" : undefined}
-        onClick={() => { setOpen(true); onOpen?.(); }}
-        className={menuItem
-          ? "flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-text-muted transition-colors hover:bg-bg-raised hover:text-text"
-          : "inline-flex h-8 w-8 items-center justify-center rounded-lg text-text-faint hover:bg-bg-raised hover:text-text"}
+        {...triggerProps}
+        onClick={(event) => { triggerOnClick?.(event); setOpen(true); onOpen?.(); }}
+        className={cn(
+          menuItem
+            ? "flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-text-muted transition-colors hover:bg-bg-raised hover:text-text"
+            : "inline-flex h-8 w-8 items-center justify-center rounded-lg text-text-faint hover:bg-bg-raised hover:text-text",
+          triggerClassName
+        )}
       >
         <Flag aria-hidden="true" className="h-4 w-4" />
         {menuItem && <span>รายงานเนื้อหา</span>}
@@ -91,9 +102,9 @@ export function ContentReportButton({
             <p className="text-xs text-text-faint">รายงานได้หนึ่งครั้งต่อเนื้อหา ทีมงานจะตรวจสอบตามความเหมาะสม</p>
             <label className="block text-xs text-text-muted">
               เหตุผล
-              <select autoFocus value={reason} onChange={(event) => setReason(event.target.value as ContentReportReason)} className="mt-1 w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm">
+              <Select autoFocus value={reason} onChange={(event) => setReason(event.target.value as ContentReportReason)} className="mt-1 w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm">
                 {REASONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
-              </select>
+              </Select>
             </label>
             <label className="block text-xs text-text-muted">
               รายละเอียดเพิ่มเติม (ไม่บังคับ)

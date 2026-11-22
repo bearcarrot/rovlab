@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Activity, RefreshCw, ShieldAlert } from "lucide-react";
 import { useAsync } from "@/hooks/useAsync";
 import { getActivitySummary, getDashboardExtras, getRecentActivity } from "@/services/adminActivity";
+import { getYesterdayStats } from "@/services/adminYesterday";
 import type {
   ActivitySummary,
   ActivityWindow,
@@ -14,6 +15,8 @@ import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { cn } from "@/lib/utils";
+import { Card, CardContent } from "@/components/ui/card";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 // event_type -> feature group (for the usage summary) + readable text (for Recent Activity)
 const EVENT_META: Record<string, { feature: string; text: string }> = {
@@ -152,42 +155,53 @@ function TrendChart({ daily }: { daily: DailyPoint[] }) {
           ))}
         </div>
       </div>
-      <div className="rounded-card border border-border bg-bg-surface p-4">
-        <div
-          role="img"
-          aria-label={`${label} 14 วันล่าสุด เฉลี่ย ${avg} ต่อวัน สูงสุด ${peak[metric]} เมื่อ ${fmtDay(peak.day)}`}
-          className="flex h-28 items-end gap-1"
-        >
-          {daily.map((p) => (
-            <button
-              key={p.day}
-              type="button"
-              aria-label={`${fmtDay(p.day)}: ${label} ${p[metric].toLocaleString()}`}
-              aria-pressed={selectedDay === p.day}
-              onClick={() => setSelectedDay((current) => current === p.day ? null : p.day)}
-              className="flex h-full min-w-0 flex-1 flex-col justify-end rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              title={`${fmtDay(p.day)} · Active ${p.users} · กิจกรรม ${p.activities}`}
+      <Card>
+        <CardContent className="pt-4">
+          <TooltipProvider delayDuration={120}>
+            <div
+              role="group"
+              aria-label={`${label} 14 วันล่าสุด เฉลี่ย ${avg} ต่อวัน สูงสุด ${peak[metric]} เมื่อ ${fmtDay(peak.day)}`}
+              className="flex h-28 items-end gap-1"
             >
-              <span
-                className={cn("w-full rounded-t transition-colors", selectedDay === p.day ? "bg-accent" : "bg-accent/70 hover:bg-accent")}
-                style={{ height: `${(p[metric] / max) * 100}%`, minHeight: p[metric] > 0 ? 2 : 0 }}
-              />
-            </button>
-          ))}
-        </div>
-        <div className="mt-1 flex justify-between text-[10px] text-text-faint">
-          <span>{fmtDay(daily[0].day)}</span>
-          <span>{fmtDay(daily[daily.length - 1].day)}</span>
-        </div>
-        {selected ? (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent/30 bg-accent/5 px-3 py-2 text-xs" aria-live="polite">
-            <span className="font-medium">{fmtDay(selected.day)}</span>
-            <span className="text-text-muted">กิจกรรม {selected.activities.toLocaleString()} ครั้ง · Active Users {selected.users.toLocaleString()} คน</span>
+              {daily.map((p) => (
+                <Tooltip key={p.day}>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label={`${fmtDay(p.day)}: ${label} ${p[metric].toLocaleString()}`}
+                      aria-pressed={selectedDay === p.day}
+                      onClick={() => setSelectedDay((current) => current === p.day ? null : p.day)}
+                      className="flex h-full min-w-0 flex-1 flex-col justify-end rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    >
+                      <span
+                        className={cn("w-full rounded-t transition-colors", selectedDay === p.day ? "bg-accent" : "bg-accent/70 hover:bg-accent")}
+                        style={{ height: `${(p[metric] / max) * 100}%`, minHeight: p[metric] > 0 ? 2 : 0 }}
+                      />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="space-y-1">
+                    <p className="font-semibold">{fmtDay(p.day)}</p>
+                    <p>กิจกรรม: {p.activities.toLocaleString()} ครั้ง</p>
+                    <p>Active Users: {p.users.toLocaleString()} คน</p>
+                  </TooltipContent>
+                </Tooltip>
+              ))}
+            </div>
+          </TooltipProvider>
+          <div className="mt-1 flex justify-between text-[10px] text-text-faint">
+            <span>{fmtDay(daily[0].day)}</span>
+            <span>{fmtDay(daily[daily.length - 1].day)}</span>
           </div>
-        ) : (
-          <p className="mt-2 text-[11px] text-text-faint">แตะแท่งกราฟเพื่อดูจำนวนของวันนั้น · เฉลี่ย {avg.toLocaleString()} ต่อวัน · สูงสุด {peak[metric].toLocaleString()} ({fmtDay(peak.day)})</p>
-        )}
-      </div>
+          {selected ? (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent/30 bg-accent/5 px-3 py-2 text-xs" aria-live="polite">
+              <span className="font-medium">{fmtDay(selected.day)}</span>
+              <span className="text-text-muted">กิจกรรม {selected.activities.toLocaleString()} ครั้ง · Active Users {selected.users.toLocaleString()} คน</span>
+            </div>
+          ) : (
+            <p className="mt-2 text-[11px] text-text-faint">แตะแท่งกราฟเพื่อดูรายละเอียด · เฉลี่ย {avg.toLocaleString()} ต่อวัน · สูงสุด {peak[metric].toLocaleString()} ({fmtDay(peak.day)})</p>
+          )}
+        </CardContent>
+      </Card>
     </section>
   );
 }
@@ -336,21 +350,33 @@ function FeatureUsage({ summary, extras }: { summary: ActivitySummary; extras: D
           ยังไม่มีกิจกรรมในช่วงนี้
         </p>
       ) : (
-        <div className="space-y-2 rounded-card border border-border bg-bg-surface p-4">
-          {shown.map((r) => (
-            <div key={r.name}>
-              <div className="mb-1 flex justify-between gap-2 text-sm">
-                <span>{r.name}</span>
-                <span className="text-text-muted">
-                  {r.n.toLocaleString()} ครั้ง{r.users != null ? ` · ${r.users.toLocaleString()} คน` : ""}
-                </span>
-              </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-bg-raised">
-                <div className="h-full rounded-full bg-accent" style={{ width: `${max > 0 ? (r.n / max) * 100 : 0}%` }} />
-              </div>
-            </div>
-          ))}
-        </div>
+        <Card>
+          <CardContent className="space-y-3 pt-4">
+            <TooltipProvider delayDuration={120}>
+              {shown.map((r) => (
+                <Tooltip key={r.name}>
+                  <TooltipTrigger asChild>
+                    <div tabIndex={0} className="cursor-help rounded-md outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                      <div className="mb-1 flex justify-between gap-2 text-sm">
+                        <span>{r.name}</span>
+                        <span className="text-text-muted">
+                          {r.n.toLocaleString()} ครั้ง{r.users != null ? ` · ${r.users.toLocaleString()} คน` : ""}
+                        </span>
+                      </div>
+                      <div className="h-2 w-full overflow-hidden rounded-full bg-bg-raised">
+                        <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${max > 0 ? (r.n / max) * 100 : 0}%` }} />
+                      </div>
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent side="top">
+                    <span className="font-semibold">{r.name}</span>: {r.n.toLocaleString()} ครั้ง
+                    {r.users != null ? ` · ${r.users.toLocaleString()} คน` : ""}
+                  </TooltipContent>
+                </Tooltip>
+              ))}
+            </TooltipProvider>
+          </CardContent>
+        </Card>
       )}
     </section>
   );
@@ -362,11 +388,14 @@ export function AdminDashboard({ onOpen, onOpenUser }: { onOpen?: (target: Dashb
   // ข้อมูลเสริมโหลดครั้งเดียวตอนเปิดแท็บ (RPC เดียว ไม่ polling) ถ้าล้มเหลวส่วนหลักของ Dashboard ยังใช้ได้
   const extrasQ = useAsync(() => getDashboardExtras(), []);
   const extras = extrasQ.status === "success" ? extrasQ.data : null;
+  // เมื่อวาน (เวลาไทย): RPC เล็กๆ ตัวเดียว โหลดครั้งเดียวตอนเปิดแท็บ ไม่ polling · ล้มเหลวไม่กระทบส่วนอื่น
+  const yesterdayQ = useAsync(() => getYesterdayStats(), []);
 
   function refresh() {
     summaryQ.refetch();
     recentQ.refetch();
     extrasQ.refetch();
+    yesterdayQ.refetch();
   }
 
   return (
@@ -411,6 +440,37 @@ export function AdminDashboard({ onOpen, onOpenUser }: { onOpen?: (target: Dashb
           </div>
         </section>
       )}
+
+      <section className="space-y-2">
+        <h2 className="font-display text-base font-semibold">
+          เมื่อวาน{yesterdayQ.status === "success" && yesterdayQ.data.day ? ` (${fmtDay(yesterdayQ.data.day)})` : ""}
+        </h2>
+        {yesterdayQ.status === "loading" && (
+          <div className="grid grid-cols-2 gap-3">
+            <Skeleton className="h-20" />
+            <Skeleton className="h-20" />
+          </div>
+        )}
+        {yesterdayQ.status === "error" && (
+          <p className="rounded-card border border-dashed border-border px-3 py-4 text-center text-sm text-text-faint">
+            โหลดสถิติเมื่อวานไม่สำเร็จ{" "}
+            <button type="button" onClick={yesterdayQ.refetch} className="font-medium text-accent underline underline-offset-2">
+              ลองอีกครั้ง
+            </button>
+          </p>
+        )}
+        {yesterdayQ.status === "success" && (
+          <div className="grid grid-cols-2 gap-3">
+            <StatCard label="ผู้ใช้ใหม่เมื่อวาน" value={yesterdayQ.data.newUsers} hint="บัญชีที่สร้างในวันนั้น" />
+            <StatCard
+              label="Coach Ai เมื่อวาน"
+              value={yesterdayQ.data.aiCoach}
+              hint={`${yesterdayQ.data.aiCoachUsers.toLocaleString()} คน · เฉพาะคำตอบที่สำเร็จ`}
+            />
+          </div>
+        )}
+        <p className="text-[11px] text-text-faint">เมื่อวาน = 00:00:00–23:59:59 น. ตามเวลาไทย (Asia/Bangkok)</p>
+      </section>
 
       {extrasQ.status === "loading" && <Skeleton className="h-32" />}
       {extrasQ.status === "error" && <ErrorState message={extrasQ.message} onRetry={extrasQ.refetch} />}

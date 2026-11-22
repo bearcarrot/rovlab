@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { Select } from "@/components/ui/select";
 import { useAuth } from "@/features/auth/AuthContext";
 import { withNext } from "@/features/auth/nav";
 import { useAsync } from "@/hooks/useAsync";
@@ -63,17 +64,17 @@ function SourceSelect({ label, value, onChange }: { label: string; value: DraftS
   return (
     <label className="flex min-w-0 items-center gap-2 text-sm">
       <span className="text-text-muted">{label}</span>
-      <select
+      <Select
         value={value}
         onChange={(e) => onChange(parseSource(e.target.value))}
-        className="min-h-10 rounded-lg border border-border bg-bg px-3 py-2 text-base sm:text-sm"
+        className="h-10 min-w-0 max-w-full bg-bg px-3 text-sm"
       >
         {SOURCE_OPTIONS.map((o) => (
           <option key={o.value} value={o.value}>
             {o.label}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   );
 }

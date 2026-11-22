@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Download, FileUp, Square } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/components/ui/toast";
+import { Select } from "@/components/ui/select";
 import { epAge, epExpired, epTail, parseEpText, type StoredEp } from "@/lib/epList";
 import { functionErrorMessage } from "@/lib/functionError";
 
@@ -363,14 +364,14 @@ export function GameFetchCard({
 
       {kind === "skills" ? (
         <div className="space-y-2">
-          <select className={`${ctl} h-11 py-0 font-sans`} value={heroSel} onChange={(e) => setHeroSel(e.target.value)} aria-label="ฮีโร่" disabled={busy}>
+          <Select className={`${ctl} h-11 py-0 font-sans`} value={heroSel} onChange={(e) => setHeroSel(e.target.value)} aria-label="ฮีโร่" disabled={busy}>
             <option value="">— เลือกฮีโร่ —</option>
             {heroes.map((h) => (
               <option key={h.id} value={h.id}>
                 {h.name} · {h.id}
               </option>
             ))}
-          </select>
+          </Select>
           <div className="flex flex-col gap-2 sm:flex-row">
             <button type="button" disabled={busy || !heroSel} onClick={() => void runSkills(false)} className={`${btn} w-full border border-border bg-bg-raised hover:border-text-faint sm:w-auto`}>
               <Download className="h-4 w-4" /> ดึงฮีโร่ที่เลือก

@@ -13,6 +13,7 @@ import { EFFECT_COLOR_PRESETS, safeHex, tagColor, tagNames } from "@/lib/effectT
 import { clearFilterIconsCache, sortByOrder } from "@/services/filterIcons";
 import { clearEffectTagStylesCache } from "@/services/effectTagStyles";
 import { useToast } from "@/components/ui/toast";
+import { Select } from "@/components/ui/select";
 import type { HeroLane, HeroRole } from "@/types/hero";
 import { db, Row, RefOpt, Col, Labels, Cfg, REF_TYPES, TAG_STYLES_TABLE, MAX_SLOTS, SLOT_COLORS, DIFFICULTY_TH, ITEM_TIER_FILTERS, ITEM_TYPE_LABEL } from "@/features/admin/adminConfig";
 
@@ -330,13 +331,13 @@ export function Cell({
   if (c.ro) return <p className="flex h-11 items-center px-1 text-sm text-text-muted">{String(v ?? "")}</p>;
   if (c.type === "sel")
     return (
-      <select className={inp} value={v ?? c.opts?.[0] ?? ""} onChange={(e) => change(e.target.value)}>
+      <Select className={inp} value={v ?? c.opts?.[0] ?? ""} onChange={(e) => change(e.target.value)}>
         {c.opts?.map((o) => (
           <option key={o} value={o}>
             {o || "— ไม่ระบุ —"}
           </option>
         ))}
-      </select>
+      </Select>
     );
   if (c.type === "strength")
     return (
@@ -875,7 +876,7 @@ export function Editor({
                   </button>
                 ))}
               </div>
-              <select
+              <Select
                 aria-label="แพตช์"
                 className={`${inp} sm:w-auto sm:min-w-[10rem]`}
                 value={patchV}
@@ -887,7 +888,7 @@ export function Editor({
                     แพตช์ {p.code}
                   </option>
                 ))}
-              </select>
+              </Select>
             </>
           ) : (
             <>

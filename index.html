@@ -12,13 +12,15 @@
     <meta name="theme-color" content="#0A0B0E" />
     <script>
       (function () {
-        var preference = "dark";
-        try { preference = localStorage.getItem("rovlab:settings:theme") || "dark"; } catch (e) {}
-        var light = preference === "light" || (preference === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches);
-        document.documentElement.dataset.theme = light ? "light" : "dark";
-        document.documentElement.classList.toggle("dark", !light);
+        try {
+          if (localStorage.getItem("rovlab:settings:theme") !== "dark") {
+            localStorage.setItem("rovlab:settings:theme", "dark");
+          }
+        } catch (e) {}
+        document.documentElement.dataset.theme = "dark";
+        document.documentElement.classList.add("dark");
         var themeMeta = document.querySelector('meta[name="theme-color"]');
-        if (themeMeta) themeMeta.content = light ? "#F6F8FB" : "#0A0B0E";
+        if (themeMeta) themeMeta.content = "#0A0B0E";
       })();
     </script>
     <link rel="icon" href="/v1/favicon.ico" sizes="any" />

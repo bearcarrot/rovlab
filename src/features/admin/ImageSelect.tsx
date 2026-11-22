@@ -105,7 +105,7 @@ export function ImageSelect({
       </button>
 
       {open && (
-        <div className="mt-1 overflow-hidden rounded-lg border border-border bg-bg-surface">
+        <div className="mt-1 overflow-hidden rounded-xl border border-border bg-bg-surface shadow-xl">
           {options.length > 8 && (
             <div className="border-b border-border">
               <SearchField
@@ -137,7 +137,7 @@ export function ImageSelect({
                   role="option"
                   aria-selected={o.id === value}
                   onClick={() => pick(o.id)}
-                  className={`flex min-h-[44px] w-full items-center gap-2 px-3 py-1.5 text-left text-sm hover:bg-bg-raised ${
+                  className={`flex min-h-[44px] w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left text-sm hover:bg-bg-raised ${
                     o.id === value ? "bg-accent/10 text-accent" : ""
                   }`}
                 >

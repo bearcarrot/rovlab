@@ -2,10 +2,13 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   MIN_HERO_GAMES,
+  type MatchHeroRole,
   applyFilters,
   buildInsights,
   byHero,
   compare,
+  deathRatePer10,
+  teamKillParticipation,
   kdaOf,
   sortHeroes,
   summarize,
@@ -139,6 +142,41 @@ test("insights skip kill participation when K+A exceeds the team score", () => {
   assert.equal(buildInsights(bad).find((i) => i.id.startsWith("kp")), undefined);
 });
 
+test("deaths per 10 minutes: computed from game duration against teammates in the same matches", () => {
+  const r = deathRatePer10(series(3, () => ({ deaths: 6, durationSec: 600, players: [mate({ deaths: 3 })] })))!;
+  assert.equal(r.games, 3);
+  assert.equal(r.me, 6);
+  assert.equal(r.mates, 3);
+  const half = deathRatePer10(series(3, () => ({ deaths: 6, durationSec: 1200, players: [mate({ deaths: 3 })] })))!;
+  assert.equal(half.me, 3); // 6 deaths in 20 minutes = 3 per 10 minutes
+});
+
+test("deaths per 10 minutes: matches without a duration or teammates are skipped, never guessed", () => {
+  // only 2 of 5 matches have a readable duration -> below the minimum, so no rate at all
+  assert.equal(deathRatePer10(series(5, (i) => ({ durationSec: i < 2 ? 900 : 0, players: [mate()] }))), null);
+  // no teammate rows -> nothing to compare against
+  assert.equal(deathRatePer10(series(5)), null);
+});
+
+test("deaths insight shows the per-10-minute numbers only when the duration is known", () => {
+  const withTime = series(6, () => ({ deaths: 8, durationSec: 600, players: [mate({ deaths: 2 }), mate({ deaths: 2 })] }));
+  const high = buildInsights(withTime, Infinity).find((i) => i.id === "deaths-high")!;
+  assert.ok(high.detail.includes("ต่อ 10 นาที"));
+  const noTime = series(6, () => ({ deaths: 8, durationSec: 0, players: [mate({ deaths: 2 }), mate({ deaths: 2 })] }));
+  const high2 = buildInsights(noTime, Infinity).find((i) => i.id === "deaths-high")!;
+  assert.ok(!high2.detail.includes("ต่อ 10 นาที"));
+});
+
+test("Team KP insight states the formula and does not blame a low KP on its own", () => {
+  // K+A = 4 of 20 team kills = 20%
+  const low = series(5, () => ({ kills: 2, assists: 2, scoreBlue: 20, players: [mate()] }));
+  const kp = buildInsights(low, Infinity).find((i) => i.id === "kp-low")!;
+  assert.ok(kp);
+  assert.ok(kp.detail.includes("20%"));
+  assert.ok(kp.detail.includes("(Kill+Assist) ÷ Kill ทีม"));
+  assert.ok(kp.detail.includes("Offlane"));
+});
+
 test("team summary aggregates both scoreboard sides without changing source rows", () => {
   const match = mk({ players: [
     mate({ team: "blue", kills: 4, deaths: 2, assists: 6, gold: 12000, rating: 10 }),
@@ -153,4 +191,21 @@ test("team summary aggregates both scoreboard sides without changing source rows
   assert.equal(red.players, 1);
   assert.equal(red.kda, 1.25);
   assert.equal(JSON.stringify(match.players), before);
+});
+
+
+test("team KP card helper averages only valid readable team kill rows", () => {
+  const kp = teamKillParticipation(series(4, () => ({ kills: 2, assists: 2, scoreBlue: 20, players: [mate()] })))!;
+  assert.equal(kp.games, 4);
+  assert.equal(kp.value, 0.2);
+  assert.equal(teamKillParticipation(series(2)), null);
+  assert.equal(teamKillParticipation(series(4, () => ({ scoreBlue: 0 }))), null);
+});
+
+test("role-aware thresholds apply only when all selected matches share one known hero role", () => {
+  const matches = series(5, () => ({ kills: 4, assists: 4, scoreBlue: 20, players: [mate()] }));
+  const general = buildInsights(matches, Infinity);
+  const fighter = buildInsights(matches, Infinity, new Map<string, MatchHeroRole>([["h1", "fighter"]]));
+  assert.ok(general.some((insight) => insight.id === "kp-low"));
+  assert.equal(fighter.some((insight) => insight.id === "kp-low"), false);
 });

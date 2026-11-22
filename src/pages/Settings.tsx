@@ -8,14 +8,11 @@ import {
   readReducedMotionEnabled,
   readSoundEnabled,
   readSeasonalEventsEnabled,
-  readThemePreference,
   resetSettings,
   setActivitySoundsEnabled,
   setReducedMotionEnabled,
   setSoundEnabled,
   setSeasonalEventsEnabled,
-  setThemePreference,
-  type ThemePreference,
 } from "@/features/settings/preferences";
 
 function Toggle({
@@ -91,7 +88,6 @@ export function Settings() {
   const [reducedMotionEnabled, setReducedMotionEnabledState] = useState(readReducedMotionEnabled);
   const [soundEnabled, setSoundEnabledState] = useState(readSoundEnabled);
   const [activitySoundsEnabled, setActivitySoundsEnabledState] = useState(readActivitySoundsEnabled);
-  const [theme, setThemeState] = useState<ThemePreference>(readThemePreference);
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
 
   const handleSeasonalEventsChange = (enabled: boolean) => {
@@ -114,11 +110,6 @@ export function Settings() {
     setReducedMotionEnabled(enabled);
   };
 
-  const handleThemeChange = (next: ThemePreference) => {
-    setThemeState(next);
-    setThemePreference(next);
-  };
-
   const handleReset = () => {
     try {
       resetSettings();
@@ -126,7 +117,6 @@ export function Settings() {
       setReducedMotionEnabledState(false);
       setSoundEnabledState(true);
       setActivitySoundsEnabledState(true);
-      setThemeState(readThemePreference());
       setResetDialogOpen(false);
       toast.success("คืนค่าการตั้งค่าเริ่มต้นแล้ว");
     } catch {
@@ -169,30 +159,6 @@ export function Settings() {
           description="ลดแอนิเมชันและเอฟเฟกต์ที่ไม่จำเป็นทั่วทั้งแอป"
         >
           <Toggle label="ลดการเคลื่อนไหว" enabled={reducedMotionEnabled} onChange={handleReducedMotionChange} />
-        </SettingRow>
-      </Section>
-
-      <Section title="การแสดงผล">
-        <SettingRow title="ธีม" description="เลือกธีมมืด ธีมสว่าง หรือให้เปลี่ยนตามการตั้งค่าของอุปกรณ์">
-          <div className="flex shrink-0 items-center gap-1 rounded-lg bg-bg-raised p-1">
-            {(["dark", "light", "system"] as const).map((option) => {
-              const selected = theme === option;
-              const disabled = false;
-              const labels = { dark: "มืด", light: "สว่าง", system: "ตามระบบ" };
-              return (
-                <button
-                  key={option}
-                  type="button"
-                  aria-pressed={selected}
-                  disabled={disabled}
-                  onClick={() => handleThemeChange(option)}
-                  className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${selected ? "bg-accent text-black" : "text-text-muted hover:text-text"}`}
-                >
-                  {labels[option]}
-                </button>
-              );
-            })}
-          </div>
         </SettingRow>
       </Section>
 

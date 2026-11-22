@@ -27,6 +27,7 @@ import { CreatorIdentity } from "@/components/CreatorIdentity";
 import { useToast } from "@/components/ui/toast";
 import { CommentComposer } from "./CommentComposer";
 import { MentionText } from "./MentionText";
+import { confirmDialog } from "./confirm";
 import {
   adminSetFlags,
   blockUser,
@@ -84,6 +85,7 @@ export function CommentItem({
   const [showReplies, setShowReplies] = useState(defaultOpenReplies);
   const [loadingReplies, setLoadingReplies] = useState(false);
   const [gone, setGone] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const [reason, setReason] = useState<ReportReason>("abuse");
   const [detail, setDetail] = useState("");
   const ref = useRef<HTMLDivElement>(null);
@@ -224,15 +226,27 @@ export function CommentItem({
     toast.success("บันทึกการแก้ไขแล้ว");
   }
 
+  // ลบความคิดเห็น: ต้องผ่าน Confirm Modal กลางของระบบก่อนเสมอ (ยกเลิก/Esc/คลิกพื้นหลัง = ไม่ลบ)
+  // ระหว่างลบ: กันกดซ้ำและแสดงสถานะกำลังลบ · ลบไม่สำเร็จ: แจ้ง error และคืนสถานะให้กดใหม่ได้
   async function remove() {
-    const warn = !isReply && c.replyCount > 0 ? "ลบความคิดเห็นนี้? การตอบกลับทั้งหมดจะถูกลบไปด้วย" : "ลบความคิดเห็นนี้?";
-    if (!window.confirm(warn)) return;
+    if (removing) return;
+    const hasReplies = !isReply && c.replyCount > 0;
+    const ok = await confirmDialog({
+      title: "ลบความคิดเห็นนี้?",
+      message: hasReplies ? "การตอบกลับทั้งหมดจะถูกลบไปด้วย และกู้คืนไม่ได้" : "เมื่อลบแล้วจะกู้คืนไม่ได้",
+      confirmLabel: "ลบ",
+      cancelLabel: "ยกเลิก",
+      danger: true,
+    });
+    if (!ok) return;
+    setRemoving(true);
     try {
       await deleteComment(c.id);
       setGone(true);
       onGone?.(c.id);
       toast.success("ลบความคิดเห็นแล้ว");
     } catch (e) {
+      setRemoving(false);
       toast.error(communityError(e, "ลบไม่สำเร็จ"));
     }
   }
@@ -302,7 +316,12 @@ export function CommentItem({
   const actionBtn = "flex items-center gap-1 rounded-md px-1.5 py-1 text-xs text-text-muted hover:text-text";
 
   return (
-    <div ref={ref} id={`comment-${c.id}`} className={cn("flex gap-2.5", highlightId === c.id && "-m-2 rounded-lg bg-accent/10 p-2")}>
+    <div
+      ref={ref}
+      id={`comment-${c.id}`}
+      aria-busy={removing || undefined}
+      className={cn("flex gap-2.5", highlightId === c.id && "-m-2 rounded-lg bg-accent/10 p-2", removing && "pointer-events-none opacity-50")}
+    >
       <div className="min-w-0 flex-1 space-y-1.5">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
           <CreatorIdentity

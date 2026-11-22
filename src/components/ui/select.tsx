@@ -1,23 +1,129 @@
-import { forwardRef, type SelectHTMLAttributes } from "react";
-import { ChevronDown } from "lucide-react";
+import * as SelectPrimitive from "@radix-ui/react-select";
+import { Check, ChevronDown, ChevronUp } from "lucide-react";
+import {
+  Children,
+  forwardRef,
+  isValidElement,
+  type ChangeEvent,
+  type ChangeEventHandler,
+  type ComponentPropsWithoutRef,
+  type ReactNode,
+} from "react";
 import { cn } from "@/lib/utils";
 
-export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(
-  ({ className, children, ...props }, ref) => (
-    <div className="relative min-w-0">
-      <select
-        ref={ref}
-        className={cn(
-          "h-11 w-full min-w-0 appearance-none rounded-lg border border-border bg-bg-surface py-2 pl-3 text-sm text-text outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:cursor-not-allowed disabled:opacity-50",
-          className,
-          "pr-9"
-        )}
-        {...props}
+type Option = { value: string; label: ReactNode; disabled?: boolean };
+type SelectProps = Omit<
+  ComponentPropsWithoutRef<typeof SelectPrimitive.Trigger>,
+  "value" | "defaultValue" | "onChange"
+> & {
+  value?: string | number;
+  defaultValue?: string | number;
+  onChange?: ChangeEventHandler<HTMLSelectElement>;
+  name?: string;
+  required?: boolean;
+  placeholder?: string;
+  children?: ReactNode;
+};
+
+const EMPTY_VALUE = "__ROVLAB_SELECT_EMPTY__";
+
+function getOptions(children: ReactNode): Option[] {
+  return Children.toArray(children).flatMap((child) => {
+    if (!isValidElement(child) || child.type !== "option") return [];
+    const props = child.props as { value?: string | number; children?: ReactNode; disabled?: boolean };
+    return [{
+      value: String(props.value ?? (typeof props.children === "string" ? props.children : "")),
+      label: props.children,
+      disabled: props.disabled,
+    }];
+  });
+}
+
+function encode(value: string | undefined): string | undefined {
+  if (value === undefined) return undefined;
+  return value === "" ? EMPTY_VALUE : value;
+}
+
+function decode(value: string): string {
+  return value === EMPTY_VALUE ? "" : value;
+}
+
+/**
+ * shadcn-style Select backed by Radix. It intentionally keeps the native
+ * select/option API so existing forms retain their value and onChange logic.
+ */
+export const Select = forwardRef<HTMLButtonElement, SelectProps>(
+  ({ className, children, value, defaultValue, onChange, disabled, name, required, placeholder, ...triggerProps }, ref) => {
+    const options = getOptions(children);
+    const emptyOption = options.find((option) => option.value === "");
+    const displayPlaceholder = placeholder ?? (emptyOption ? String(emptyOption.label ?? "") : "เลือก...");
+    const controlledValue = encode(typeof value === "string" || typeof value === "number" ? String(value) : undefined);
+    const initialValue = encode(typeof defaultValue === "string" || typeof defaultValue === "number" ? String(defaultValue) : undefined);
+
+    function handleValueChange(nextValue: string) {
+      if (!onChange) return;
+      const next = decode(nextValue);
+      const target = { value: next, name: name ?? "" };
+      const event = { target, currentTarget: target } as unknown as ChangeEvent<HTMLSelectElement>;
+      onChange(event);
+    }
+
+    return (
+      <SelectPrimitive.Root
+        value={controlledValue}
+        defaultValue={initialValue}
+        onValueChange={handleValueChange}
+        disabled={disabled}
+        name={name}
+        required={required}
       >
-        {children}
-      </select>
-      <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-faint" />
-    </div>
-  )
+        <SelectPrimitive.Trigger
+          ref={ref}
+          type="button"
+          className={cn(
+            "flex h-11 w-full min-w-0 flex-row flex-nowrap items-center justify-between gap-2 rounded-lg border border-border bg-bg-surface px-3 py-2 text-left text-sm text-text outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:min-w-0 [&>span]:truncate",
+            className,
+            "!flex !flex-row !flex-nowrap !items-center !justify-between"
+          )}
+          {...triggerProps}
+        >
+          <SelectPrimitive.Value placeholder={displayPlaceholder} />
+          <SelectPrimitive.Icon asChild>
+            <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-text-faint" />
+          </SelectPrimitive.Icon>
+        </SelectPrimitive.Trigger>
+        <SelectPrimitive.Portal>
+          <SelectPrimitive.Content
+            position="popper"
+            sideOffset={4}
+            align="start"
+            className="z-[100] max-h-[min(20rem,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-xl border border-border bg-bg-surface p-1.5 text-text shadow-xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
+          >
+            <SelectPrimitive.ScrollUpButton className="flex cursor-default items-center justify-center py-1 text-text-muted">
+              <ChevronUp className="h-4 w-4" />
+            </SelectPrimitive.ScrollUpButton>
+            <SelectPrimitive.Viewport>
+              {options.map((option, index) => (
+                <SelectPrimitive.Item
+                  key={`${option.value}-${index}`}
+                  value={option.value === "" ? EMPTY_VALUE : option.value}
+                  disabled={option.disabled}
+                  className="relative flex min-h-10 cursor-default select-none items-center rounded-lg py-2 pl-3 pr-9 text-sm outline-none transition-colors focus:bg-bg-raised data-[disabled]:pointer-events-none data-[disabled]:opacity-40"
+                >
+                  <SelectPrimitive.ItemText>{option.label}</SelectPrimitive.ItemText>
+                  <SelectPrimitive.ItemIndicator className="absolute right-3 inline-flex items-center">
+                    <Check className="h-4 w-4 text-accent" />
+                  </SelectPrimitive.ItemIndicator>
+                </SelectPrimitive.Item>
+              ))}
+            </SelectPrimitive.Viewport>
+            <SelectPrimitive.ScrollDownButton className="flex cursor-default items-center justify-center py-1 text-text-muted">
+              <ChevronDown className="h-4 w-4" />
+            </SelectPrimitive.ScrollDownButton>
+          </SelectPrimitive.Content>
+        </SelectPrimitive.Portal>
+      </SelectPrimitive.Root>
+    );
+  }
 );
 Select.displayName = "Select";

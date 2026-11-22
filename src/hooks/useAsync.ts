@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type AsyncState<T> =
   | { status: "loading" }
@@ -16,6 +16,11 @@ export function useAsync<T>(
   const [tick, setTick] = useState(0);
   const previousDeps = useRef<unknown[] | null>(null);
   const previousTick = useRef(tick);
+  // refetch must keep the SAME identity across renders: callers put it in useCallback/useEffect dependency lists
+  // (e.g. HeroCombos' retry -> onData -> parent setState). A new function every render made that effect re-run on every
+  // render, which re-rendered the parent, which re-ran the effect: an endless render loop that froze Hero Detail
+  // once the Combo section mounted after scrolling down.
+  const refetch = useCallback(() => setTick((t) => t + 1), []);
 
   useEffect(() => {
     const depsChanged =
@@ -39,5 +44,5 @@ export function useAsync<T>(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, tick]);
 
-  return { ...state, refetch: () => setTick((t) => t + 1) } as AsyncState<T> & { refetch: () => void };
+  return { ...state, refetch } as AsyncState<T> & { refetch: () => void };
 }

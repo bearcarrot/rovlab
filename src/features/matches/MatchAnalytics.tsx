@@ -11,6 +11,9 @@ import {
   WIN_WINDOW,
   applyFilters,
   buildInsights,
+  deathRatePer10,
+  teamKillParticipation,
+  type MatchHeroRole,
   byHero,
   compare,
   heroOptions,
@@ -61,9 +64,11 @@ export function MatchAnalytics({
   iconById,
   loadLimit,
   hasMore = false,
+  roleByHeroId,
 }: {
   matches: MatchRecord[]; // newest first, as loaded
   iconById: Map<string, string>;
+  roleByHeroId: ReadonlyMap<string, MatchHeroRole>;
   loadLimit: number;
   hasMore?: boolean;
 }) {
@@ -92,7 +97,9 @@ export function MatchAnalytics({
   const summary = useMemo(() => summarize(filtered), [filtered]);
   const tr = useMemo(() => trends(filtered), [filtered]);
   const cmp = useMemo(() => compare(filtered), [filtered]);
-  const insights = useMemo(() => buildInsights(filtered, Number.POSITIVE_INFINITY), [filtered]);
+  const insights = useMemo(() => buildInsights(filtered, Number.POSITIVE_INFINITY, roleByHeroId), [filtered, roleByHeroId]);
+  const teamKp = useMemo(() => teamKillParticipation(filtered), [filtered]);
+  const deathRate = useMemo(() => deathRatePer10(filtered), [filtered]);
   // Hero table ignores the hero filter (it is the hero breakdown) but follows the time range.
   const heroLines = useMemo(
     () => sortHeroes(byHero(applyFilters(matches, { ...activeFilters, heroKey: null })), heroSort),
@@ -164,6 +171,10 @@ export function MatchAnalytics({
               <Stat label="KDA เฉลี่ย" value={summary.kda.toFixed(2)} sub={`${summary.avgKills.toFixed(1)} / ${summary.avgDeaths.toFixed(1)} / ${summary.avgAssists.toFixed(1)}`} />
               <Stat label="ทองเฉลี่ย" value={Math.round(summary.avgGold).toLocaleString()} sub={`${summary.games} เกม`} />
               <Stat label="คะแนนเฉลี่ย" value={summary.avgRating.toFixed(1)} sub={`MVP ${summary.mvpCount} ครั้ง · ${summary.games} เกม`} />
+            </div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <Stat label="Team KP" value={teamKp ? pct(teamKp.value) : "—"} sub={teamKp ? `${teamKp.games} เกม · (Kill + Assist) ÷ Kill ทีม` : `ต้องมีอย่างน้อย ${MIN_GAMES_FOR_INSIGHTS} เกมที่ข้อมูลสอดคล้องกัน`} />
+              <Stat label="ตาย / 10 นาที" value={deathRate ? deathRate.me.toFixed(1) : "—"} sub={deathRate ? `${deathRate.games} เกม · เพื่อนร่วมทีม ${deathRate.mates.toFixed(1)}` : `ต้องมี ${MIN_GAMES_FOR_INSIGHTS} เกมที่ทราบเวลาและมีข้อมูลเพื่อนร่วมทีม`} />
             </div>
             {summary.games < SMALL_SAMPLE && (
               <p className="text-xs text-text-faint">มีเพียง {summary.games} แมตช์ ตัวเลขนี้ยังบอกฝีมือในระยะยาวไม่ได้</p>

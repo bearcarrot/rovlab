@@ -64,36 +64,36 @@ export function setReducedMotionEnabled(enabled: boolean): void {
   }
 }
 
-export type ThemePreference = "dark" | "light" | "system";
+export type ThemePreference = "dark";
 
 export function readThemePreference(): ThemePreference {
+  // Migrate legacy "light" and "system" values to the supported dark-only theme.
   try {
-    const value = window.localStorage.getItem(THEME_KEY);
-    return value === "light" || value === "system" || value === "dark" ? value : "dark";
+    if (window.localStorage.getItem(THEME_KEY) !== "dark") window.localStorage.setItem(THEME_KEY, "dark");
   } catch {
-    return "dark";
+    // Storage may be unavailable; the app still renders in dark mode.
   }
+  return "dark";
 }
 
-function applyThemePreference(theme: ThemePreference): void {
+function applyThemePreference(_theme: ThemePreference): void {
   if (typeof document === "undefined") return;
-  const light = theme === "light" || (theme === "system" && typeof window !== "undefined" && window.matchMedia?.("(prefers-color-scheme: light)").matches);
-  const resolved = light ? "light" : "dark";
-  document.documentElement.dataset.theme = resolved;
-  document.documentElement.classList.toggle("dark", !light);
-  document.documentElement.style.colorScheme = resolved;
+  document.documentElement.dataset.theme = "dark";
+  document.documentElement.classList.add("dark");
+  document.documentElement.style.colorScheme = "dark";
   const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-  if (meta) meta.content = light ? "#F6F8FB" : "#0A0B0E";
+  if (meta) meta.content = "#0A0B0E";
 }
 
 export function syncThemePreference(): void {
+  // Always migrate legacy browser preferences and enforce the single supported Dark theme.
   applyThemePreference(readThemePreference());
   if (typeof window !== "undefined") window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
 }
 
-export function setThemePreference(theme: ThemePreference): void {
-  writePreference(THEME_KEY, theme);
-  applyThemePreference(theme);
+export function setThemePreference(_theme: ThemePreference): void {
+  writePreference(THEME_KEY, "dark");
+  applyThemePreference("dark");
   window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
 }
 

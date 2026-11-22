@@ -203,7 +203,7 @@ export function ItemPicker({
           <div
             ref={panelRef}
             style={{ position: "fixed", left: pos.left, width: pos.width, top: pos.top, bottom: pos.bottom, maxHeight: pos.maxHeight }}
-            className="z-[60] flex flex-col overflow-hidden rounded-lg border border-border bg-bg-surface shadow-card"
+            className="z-[60] flex flex-col overflow-hidden rounded-xl border border-border bg-bg-surface shadow-xl"
           >
             <div className="shrink-0 border-b border-border p-1.5">
               <div className="relative">
