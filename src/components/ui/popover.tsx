@@ -1,4 +1,5 @@
-import { cloneElement, isValidElement, useEffect, useRef, type ReactElement, type ReactNode } from "react";
+import { cloneElement, isValidElement, useEffect, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 type PopoverProps = {
   open: boolean;
@@ -8,13 +9,58 @@ type PopoverProps = {
   align?: "start" | "center" | "end";
 };
 
+type Position = { top: number; left: number };
+
 export function Popover({ open, onOpenChange, trigger, children, align = "start" }: PopoverProps) {
   const rootRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState<Position | null>(null);
+
+  useLayoutEffect(() => {
+    if (!open) {
+      setPosition(null);
+      return;
+    }
+    const updatePosition = () => {
+      const triggerRect = triggerRef.current?.getBoundingClientRect();
+      const contentRect = contentRef.current?.getBoundingClientRect();
+      if (!triggerRect) return;
+      const width = contentRect?.width ?? 304;
+      const viewportPadding = 12;
+      let left = align === "end"
+        ? triggerRect.right - width
+        : align === "center"
+          ? triggerRect.left + (triggerRect.width - width) / 2
+          : triggerRect.left;
+      left = Math.max(viewportPadding, Math.min(left, window.innerWidth - width - viewportPadding));
+
+      const estimatedHeight = contentRect?.height ?? 360;
+      const spaceBelow = window.innerHeight - triggerRect.bottom;
+      const top = spaceBelow >= estimatedHeight + 12 || spaceBelow >= triggerRect.top
+        ? triggerRect.bottom + 8
+        : Math.max(viewportPadding, triggerRect.top - estimatedHeight - 8);
+      setPosition({ top, left });
+    };
+
+    updatePosition();
+    const frame = window.requestAnimationFrame(updatePosition);
+    window.addEventListener("resize", updatePosition);
+    window.addEventListener("scroll", updatePosition, true);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("resize", updatePosition);
+      window.removeEventListener("scroll", updatePosition, true);
+    };
+  }, [open, align]);
 
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: PointerEvent) => {
-      if (event.target instanceof Node && !rootRef.current?.contains(event.target)) onOpenChange(false);
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (rootRef.current?.contains(target) || contentRef.current?.contains(target)) return;
+      onOpenChange(false);
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onOpenChange(false);
@@ -39,11 +85,17 @@ export function Popover({ open, onOpenChange, trigger, children, align = "start"
 
   return (
     <div ref={rootRef} className="relative min-w-0">
-      {triggerElement}
-      {open && (
-        <div className={`absolute top-full z-[120] mt-2 rounded-xl border border-border bg-bg-surface shadow-2xl ${align === "end" ? "right-0" : align === "center" ? "left-1/2 -translate-x-1/2" : "left-0"}`} role="dialog">
+      <div ref={triggerRef}>{triggerElement}</div>
+      {open && typeof document !== "undefined" && createPortal(
+        <div
+          ref={contentRef}
+          className="fixed z-[9999] max-h-[min(24rem,calc(100dvh-1.5rem))] overflow-y-auto rounded-xl border border-border bg-bg-surface shadow-2xl"
+          style={{ top: position?.top ?? -10000, left: position?.left ?? -10000, visibility: position ? "visible" : "hidden" }}
+          role="dialog"
+        >
           {children}
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
