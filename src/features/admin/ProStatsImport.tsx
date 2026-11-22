@@ -7,6 +7,7 @@ import { getProSources, refreshProSources, type ProSource } from "@/services/pro
 import { DEFAULT_PRO_SOURCE_KEY } from "@/features/proStats/sourceKey";
 import { useAsync } from "@/hooks/useAsync";
 import { useToast } from "@/components/ui/toast";
+import { Select } from "@/components/ui/select";
 
 const db: any = supabase;
 const URL_PREFIX = "https://liquipedia.net/honorofkings/";
@@ -138,10 +139,10 @@ export function ProStatsImport() {
         · ข้อมูลจาก Liquipedia (CC-BY-SA 3.0) · Liquipedia จำกัดการดึง 1 ครั้งต่อ 30 วินาที
       </p>
       <div className="space-y-2">
-        <select aria-label="เลือกรายการแข่งขัน" value={newSource ? "__new__" : selectedKey} onChange={(event) => chooseSource(event.target.value)} disabled={busy || sourcesQ.status !== "success"} className={ctl}>
+        <Select aria-label="เลือกรายการแข่งขัน" value={newSource ? "__new__" : selectedKey} onChange={(event) => chooseSource(event.target.value)} disabled={busy || sourcesQ.status !== "success"} className={ctl}>
           {sources.map((source) => <option key={source.sourceKey} value={source.sourceKey}>{source.displayName}</option>)}
           <option value="__new__">+ เพิ่มรายการแข่งขันใหม่</option>
-        </select>
+        </Select>
         {newSource && <input value={newLabel} onChange={(event) => setNewLabel(event.target.value)} maxLength={80} placeholder="ชื่อรายการ เช่น AIC 2026" aria-label="ชื่อรายการแข่งขันใหม่" className={ctl} />}
         <div className="flex flex-col gap-2 sm:flex-row">
           <input className={ctl} value={url} onChange={(event) => setUrl(event.target.value)} inputMode="url" aria-label="URL หน้า Statistics" readOnly={!newSource} placeholder={`${URL_PREFIX}.../Statistics`} />
