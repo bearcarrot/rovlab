@@ -92,7 +92,8 @@ export function MyLaneView({
   }
 
   const shown = only ? columns.filter((c) => c.code === only) : columns;
-  const style = { gridTemplateColumns: `3.5rem repeat(${shown.length}, minmax(11.5rem, 1fr))`, minWidth: `${3.5 + shown.length * 11.875}rem` };
+  // Each lane cell is wide enough for four 40px hero tiles on mobile.
+  const style = { gridTemplateColumns: `3.5rem repeat(${shown.length}, minmax(13rem, 1fr))`, minWidth: `${3.5 + shown.length * 13.25}rem` };
   const selHero = sel ? byId.get(sel.id) : undefined;
 
   const buildShare = useCallback(() => {
@@ -149,7 +150,7 @@ export function MyLaneView({
           ))}
           {grid.rows.map((r) => (
             <div key={r.id} className="contents">
-              <div className="sticky left-0 z-10 flex bg-bg-surface">
+              <div className="sticky left-0 z-20 flex bg-bg-surface">
                 <TierLabel row={{ label: r.label, color: r.color ?? NEUTRAL }} className="min-h-[2.5rem] w-full" />
               </div>
               {shown.map((c) => {
@@ -190,7 +191,7 @@ export function MyLaneView({
                           aria-label={`${h.nameTh} · ${c.label} · ${r.label}`}
                           title={h.nameTh}
                           className={cn(
-                            "h-10 w-10 shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
+                            "relative z-0 h-10 w-10 shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent",
                             on ? "ring-2 ring-accent" : "hover:ring-2 hover:ring-accent/40"
                           )}
                         >
