@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Activity, RefreshCw, ShieldAlert } from "lucide-react";
 import { useAsync } from "@/hooks/useAsync";
 import { getActivitySummary, getDashboardExtras, getRecentActivity } from "@/services/adminActivity";
+import { getYesterdayStats } from "@/services/adminYesterday";
 import type {
   ActivitySummary,
   ActivityWindow,
@@ -362,11 +363,14 @@ export function AdminDashboard({ onOpen, onOpenUser }: { onOpen?: (target: Dashb
   // ข้อมูลเสริมโหลดครั้งเดียวตอนเปิดแท็บ (RPC เดียว ไม่ polling) ถ้าล้มเหลวส่วนหลักของ Dashboard ยังใช้ได้
   const extrasQ = useAsync(() => getDashboardExtras(), []);
   const extras = extrasQ.status === "success" ? extrasQ.data : null;
+  // เมื่อวาน (เวลาไทย): RPC เล็กๆ ตัวเดียว โหลดครั้งเดียวตอนเปิดแท็บ ไม่ polling · ล้มเหลวไม่กระทบส่วนอื่น
+  const yesterdayQ = useAsync(() => getYesterdayStats(), []);
 
   function refresh() {
     summaryQ.refetch();
     recentQ.refetch();
     extrasQ.refetch();
+    yesterdayQ.refetch();
   }
 
   return (
@@ -411,6 +415,37 @@ export function AdminDashboard({ onOpen, onOpenUser }: { onOpen?: (target: Dashb
           </div>
         </section>
       )}
+
+      <section className="space-y-2">
+        <h2 className="font-display text-base font-semibold">
+          เมื่อวาน{yesterdayQ.status === "success" && yesterdayQ.data.day ? ` (${fmtDay(yesterdayQ.data.day)})` : ""}
+        </h2>
+        {yesterdayQ.status === "loading" && (
+          <div className="grid grid-cols-2 gap-3">
+            <Skeleton className="h-20" />
+            <Skeleton className="h-20" />
+          </div>
+        )}
+        {yesterdayQ.status === "error" && (
+          <p className="rounded-card border border-dashed border-border px-3 py-4 text-center text-sm text-text-faint">
+            โหลดสถิติเมื่อวานไม่สำเร็จ{" "}
+            <button type="button" onClick={yesterdayQ.refetch} className="font-medium text-accent underline underline-offset-2">
+              ลองอีกครั้ง
+            </button>
+          </p>
+        )}
+        {yesterdayQ.status === "success" && (
+          <div className="grid grid-cols-2 gap-3">
+            <StatCard label="ผู้ใช้ใหม่เมื่อวาน" value={yesterdayQ.data.newUsers} hint="บัญชีที่สร้างในวันนั้น" />
+            <StatCard
+              label="Coach Ai เมื่อวาน"
+              value={yesterdayQ.data.aiCoach}
+              hint={`${yesterdayQ.data.aiCoachUsers.toLocaleString()} คน · เฉพาะคำตอบที่สำเร็จ`}
+            />
+          </div>
+        )}
+        <p className="text-[11px] text-text-faint">เมื่อวาน = 00:00:00–23:59:59 น. ตามเวลาไทย (Asia/Bangkok)</p>
+      </section>
 
       {extrasQ.status === "loading" && <Skeleton className="h-32" />}
       {extrasQ.status === "error" && <ErrorState message={extrasQ.message} onRetry={extrasQ.refetch} />}
