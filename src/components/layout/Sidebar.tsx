@@ -82,7 +82,7 @@ export function Sidebar() {
   );
 
   return (
-    <aside className="sticky top-0 hidden h-dvh w-[17rem] shrink-0 border-r border-border/80 bg-bg-surface/95 shadow-[8px_0_28px_rgba(0,0,0,0.08)] backdrop-blur-xl lg:flex lg:flex-col">
+    <aside className="sticky top-0 hidden h-dvh w-[17rem] shrink-0 border-r border-border/80 bg-bg-surface/95 shadow-[8px_0_28px_rgba(0,0,0,0.08)] backdrop-blur-xl lg:flex lg:flex-[0_0_17rem] lg:min-w-[17rem] lg:flex-col">
       <div className="flex h-16 items-center gap-3 border-b border-border/70 px-5">
         {/* ไอคอน 64px (v1/logo-64.webp บน R2 ดู LOGO_64_URL) ไม่ใหญ่เกินกว่าที่แสดง (PSI) — ชื่อแบรนด์อยู่ในข้อความข้างเคียง */}
         <img src={LOGO_64_URL} alt="RoV LAB" width={36} height={36} className="h-9 w-9 shrink-0" />
@@ -107,8 +107,8 @@ export function Sidebar() {
                       )
                     }
                   >
-                    <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.9} />
-                    {label}
+                    <Icon className="h-[18px] w-[18px] flex-none" strokeWidth={1.9} />
+                    <span className="min-w-0 whitespace-nowrap">{label}</span>
                     {to === "/patch-notes" && patchUnread && (
                       <>
                         <span aria-hidden="true" className="ml-auto h-2 w-2 shrink-0 rounded-full bg-loss shadow-[0_0_0_3px_rgba(239,68,68,0.12)]" />
