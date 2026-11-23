@@ -76,6 +76,12 @@ test("Verified Rank decisions remain Admin-only, pending-only, and require an ex
   assert.doesNotMatch(submit, /status: "approved"/);
 });
 
+test("Verified Rank CORS explicitly allows the stable 1.1.3 Vercel Preview origin", () => {
+  const cors = read("../../supabase/functions/_shared/cors.ts");
+  assert.match(cors, /https:\\/\\/rovlab-git-113-bearcarrot\\.vercel\\.app/);
+  assert.match(cors, /if \(origin && allowed\.has\(origin\)\) headers\["Access-Control-Allow-Origin"\] = origin/);
+});
+
 test("Verified Rank confidence score is versioned advisory metadata, never an approval threshold", () => {
   const submit = read("../../supabase/functions/rank-verification-submit/index.ts");
   const adminPage = read("../../src/pages/AdminVerifiedRank.tsx");
