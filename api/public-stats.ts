@@ -1,8 +1,8 @@
 // Public aggregate stats for the Home page: GET /api/public-stats -> { "accounts": <number> }.
 //
 // The number comes from the get_public_account_count() RPC (rounded down to the nearest 100, nothing else is returned), called
-// with the public anon key only. Vercel's CDN keeps a good answer for 24h (s-maxage), so Supabase is asked about once a day
-// instead of once per visitor.
+// with the public anon key only. The CDN cache expires at the next 00:00 Asia/Bangkok boundary, so the first request
+// after midnight refreshes the count without adding a scheduled job or per-visitor Supabase calls.
 //
 // Failure behaviour: an error is never cached by the CDN. Per edge instance, after a failure we stop calling Supabase for
 // FAIL_COOLDOWN_MS and answer from the last good value if this instance has one (short cache), otherwise 503. The client then
@@ -10,8 +10,15 @@
 
 export const config = { runtime: "edge" };
 
-const TTL = 86400; // 24h on the CDN
-const SWR = 604800; // may serve a stale value for up to 7 days while it refreshes
+const BANGKOK_OFFSET_SECONDS = 7 * 60 * 60;
+const DAY_SECONDS = 24 * 60 * 60;
+
+/** Seconds until the next midnight in Thailand (UTC+7; no daylight-saving transitions). */
+export function secondsUntilBangkokMidnight(nowMs = Date.now()): number {
+  const localSeconds = Math.floor(nowMs / 1000) + BANGKOK_OFFSET_SECONDS;
+  const secondsIntoDay = ((localSeconds % DAY_SECONDS) + DAY_SECONDS) % DAY_SECONDS;
+  return Math.max(1, DAY_SECONDS - secondsIntoDay);
+}
 const FAIL_COOLDOWN_MS = 5 * 60 * 1000;
 
 type Env = Record<string, string | undefined>;
@@ -41,7 +48,7 @@ const reply = (status: number, body: unknown, cacheControl: string, extra: Recor
 
 function failure(): Response {
   if (lastGood !== null) {
-    return reply(200, { accounts: lastGood }, "public, max-age=0, s-maxage=300, stale-while-revalidate=3600");
+    return reply(200, { accounts: lastGood }, `public, max-age=0, s-maxage=${Math.min(300, secondsUntilBangkokMidnight())}`);
   }
   return reply(503, { accounts: null }, "no-store");
 }
@@ -76,7 +83,7 @@ export default async function handler(request: Request): Promise<Response> {
     if (accounts === null) throw new Error("unexpected payload");
     lastGood = accounts;
     failedUntil = 0;
-    return reply(200, { accounts }, `public, max-age=0, s-maxage=${TTL}, stale-while-revalidate=${SWR}`);
+    return reply(200, { accounts }, `public, max-age=0, s-maxage=${secondsUntilBangkokMidnight()}`);
   } catch {
     failedUntil = Date.now() + FAIL_COOLDOWN_MS;
     return failure();
