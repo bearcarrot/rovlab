@@ -1,6 +1,5 @@
 import { LogOut, Menu, User, UserRound } from "lucide-react";
-import { useNavigate } from "react-router-dom";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useMyAvatar } from "@/features/profile/useMyAvatar";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
