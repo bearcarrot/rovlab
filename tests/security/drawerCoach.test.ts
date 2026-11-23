@@ -16,9 +16,9 @@ test("Coach AI trigger is non-interactive and hidden while the mobile Drawer is 
   assert.match(fab, /aria-hidden=\{blocked \|\| undefined\}/);
   assert.match(fab, /pointer-events-none invisible/);
   assert.match(drawer, /z-50 isolate/);
-  assert.match(sidebar, /w-\\[17rem\\] shrink-0/);
-  assert.match(sidebar, /lg:flex-\\[0_0_17rem\\] lg:min-w-\\[17rem\\]/);
-  assert.match(sidebar, /h-\\[18px\\] w-\\[18px\\] flex-none/);
+  assert.match(sidebar, /w-\[17rem\] shrink-0/);
+  assert.match(sidebar, /lg:flex-\[0_0_17rem\] lg:min-w-\[17rem\]/);
+  assert.match(sidebar, /h-\[18px\] w-\[18px\] flex-none/);
   assert.match(sidebar, /whitespace-nowrap/);
   assert.match(sidebar, /shrink-0 whitespace-nowrap px-3 pb-2 text-xs leading-4/);
   assert.match(sidebar, /font-size:12px!important/);
