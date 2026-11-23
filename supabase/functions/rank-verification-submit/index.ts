@@ -14,7 +14,7 @@ const json = (body: unknown, status = 200) =>
   });
 
 const MAX_BYTES = 1_500_000;
-const PROMPT_VERSION = "rank-uid-shadow-v2";
+const PROMPT_VERSION = "rank-uid-shadow-v3";
 type Rank = string;
 
 function sniffImage(bytes: Uint8Array): { mime: string; ext: string } | null {
