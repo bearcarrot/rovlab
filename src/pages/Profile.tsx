@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import type { ChangeEvent, ReactNode } from "react";
-import { ImagePlus, LogIn, LogOut, MoreHorizontal, Share2, Trash2, UserRound } from "lucide-react";
+import { Eye, ImagePlus, LogIn, LogOut, MoreHorizontal, Share2, Trash2, UserRound } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useAsync } from "@/hooks/useAsync";
@@ -174,7 +174,8 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
     }
   }
 
-  const nameTooShort = displayName.trim().length < PROFILE_LIMITS.displayNameMin;
+  const generatedDefaultName = displayName.trim() === "ผู้เล่น" || /^ผู้เล่น[0-9a-f]{4}$/i.test(displayName.trim());
+  const nameIncomplete = displayName.trim().length < PROFILE_LIMITS.displayNameMin || generatedDefaultName;
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-5 sm:space-y-6">
@@ -206,6 +207,13 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
                 <button type="button" onClick={() => { avatarMenuRef.current?.removeAttribute("open"); void shareProfile(); }} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm transition-colors hover:bg-bg-raised">
                   <Share2 className="h-4 w-4 text-text-muted" /> แชร์โปรไฟล์
                 </button>
+                <Link
+                  to={profilePathForHandle(profile.handle) ?? `/players/${profile.id}`}
+                  onClick={() => avatarMenuRef.current?.removeAttribute("open")}
+                  className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm transition-colors hover:bg-bg-raised"
+                >
+                  <Eye className="h-4 w-4 text-text-muted" /> ดูโปรไฟล์สาธารณะ
+                </Link>
                 <button type="button" onClick={() => { avatarMenuRef.current?.removeAttribute("open"); fileRef.current?.click(); }} disabled={avatarBusy !== null} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm transition-colors hover:bg-bg-raised disabled:opacity-50">
                   <ImagePlus className="h-4 w-4 text-text-muted" /> {avatarBusy === "upload" ? "กำลังอัปโหลด..." : "เปลี่ยนรูป"}
                 </button>
@@ -222,10 +230,6 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
       <p className="text-[11px] text-text-faint">
         รูปจะถูกตรวจสอบอัตโนมัติก่อนแสดง ไม่รับรูปโป๊ รุนแรง หรือไม่เหมาะสม (ระบบตรวจด้วย AI อาจผิดพลาดได้)
       </p>
-
-      <Link to={profilePathForHandle(profile.handle) ?? `/players/${profile.id}`} className="flex min-h-10 items-center text-sm text-accent">
-        ดูโปรไฟล์สาธารณะของฉัน →
-      </Link>
 
       <section className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
         <header className="space-y-1"><h2 className="font-display text-base font-semibold">ข้อมูลพื้นฐาน</h2><p className="text-xs text-text-faint">ชื่อที่แสดงและคำแนะนำตัวบนโปรไฟล์สาธารณะ</p></header>
@@ -293,13 +297,17 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
           <button
             type="button"
             onClick={save}
-            disabled={saving || nameTooShort}
+            disabled={saving || nameIncomplete}
             className="w-full rounded-lg bg-accent py-2.5 text-sm font-medium text-accent-fg disabled:opacity-50"
           >
             {saving ? "กำลังบันทึก..." : "บันทึกโปรไฟล์"}
           </button>
-          {nameTooShort && (
-            <p className="text-xs text-text-faint">ชื่อที่แสดงต้องยาวอย่างน้อย {PROFILE_LIMITS.displayNameMin} ตัวอักษร</p>
+          {nameIncomplete && (
+            <p className="text-xs text-text-faint">
+              {generatedDefaultName
+                ? "กรุณาเปลี่ยนชื่อเริ่มต้นที่ระบบสร้างให้อัตโนมัติเป็นชื่อที่คุณต้องการใช้"
+                : `ชื่อที่แสดงต้องยาวอย่างน้อย ${PROFILE_LIMITS.displayNameMin} ตัวอักษร`}
+            </p>
           )}
         </div>
         </section>

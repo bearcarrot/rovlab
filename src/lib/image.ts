@@ -105,26 +105,40 @@ export async function fileToRankProfileBase64(file: File): Promise<string> {
     throw new Error("อ่านไฟล์รูปไม่ได้ ลองใช้ไฟล์ JPEG หรือ PNG");
   }
 
-  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
-  const width = Math.max(1, Math.round(bitmap.width * scale));
-  const height = Math.max(1, Math.round(bitmap.height * scale));
+  // Keep the entire screenshot (including the UID at the bottom), but progressively
+  // reduce dimensions and JPEG quality until it fits the Edge Function's 1.5 MB limit.
+  // The 1.4 MB target leaves room for base64 + JSON request overhead under the 2.1 MB body cap.
+  const maxBytes = 1_400_000;
+  const maxSides = [1600, 1400, 1200, 1000, 900, 800, 700];
+  const qualities = [0.86, 0.78, 0.7];
   const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
   const ctx = canvas.getContext("2d");
   if (!ctx) {
     bitmap.close();
     throw new Error("เบราว์เซอร์ไม่รองรับการประมวลผลรูป");
   }
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, 0, width, height);
-  ctx.drawImage(bitmap, 0, 0, width, height);
-  bitmap.close();
 
-  for (const quality of [0.9, 0.86, 0.82]) {
-    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
-    if (!blob) throw new Error("แปลงรูปไม่สำเร็จ");
-    if (blob.size <= 1_500_000) return blobToBase64(blob);
+  try {
+    const longestSide = Math.max(bitmap.width, bitmap.height);
+    for (const maxSide of maxSides) {
+      const scale = Math.min(1, maxSide / longestSide);
+      const width = Math.max(1, Math.round(bitmap.width * scale));
+      const height = Math.max(1, Math.round(bitmap.height * scale));
+      canvas.width = width;
+      canvas.height = height;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, width, height);
+      ctx.drawImage(bitmap, 0, 0, width, height);
+
+      for (const quality of qualities) {
+        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+        if (!blob) throw new Error("แปลงรูปไม่สำเร็จ");
+        if (blob.size <= maxBytes) return await blobToBase64(blob);
+      }
+    }
+  } finally {
+    bitmap.close();
   }
-  throw new Error("รูปยังมีขนาดใหญ่เกินไป กรุณาใช้ภาพที่มีความละเอียดต่ำลง");
+
+  throw new Error("ย่อรูปให้อยู่ในขนาดที่ระบบรับไม่ได้ กรุณาเลือกภาพที่มีรายละเอียดน้อยลง");
 }

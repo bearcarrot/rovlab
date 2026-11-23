@@ -6,14 +6,17 @@ import { useAuth } from "@/features/auth/AuthContext";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { GOOGLE_CLIENT_ID, GoogleIdTokenButton } from "@/components/GoogleIdTokenButton";
 import { useToast } from "@/components/ui/toast";
-import { safeNext, withNext } from "@/features/auth/nav";
+import { hasCompletedProfile, safeNext, withNext } from "@/features/auth/nav";
+import { getProfile } from "@/services/profile";
+import { PROFILE_LIMITS } from "@/types/profile";
+import { Skeleton } from "@/components/layout/Skeleton";
 import { authErrorMessage } from "@/features/auth/errors";
 import { validateEmail } from "@/features/auth/email";
 import { useCooldown } from "@/features/auth/useCooldown";
 import { inputCls, linkBtnCls, outlineBtnCls, primaryBtnCls } from "@/features/auth/styles";
 
 export function Login() {
-  const { user, signInWithEmail, resendVerification, isConfigured } = useAuth();
+  const { user, loading: authLoading, signInWithEmail, resendVerification, isConfigured } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
   const [params] = useSearchParams();
@@ -23,12 +26,43 @@ export function Login() {
   const [error, setError] = useState<string | null>(null);
   const [unverified, setUnverified] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [checkingProfile, setCheckingProfile] = useState(false);
   const cooldown = useCooldown("resend-verification", 60);
 
-  // ล็อกอินอยู่แล้ว (รวมถึงกลับมาจากลิงก์ยืนยันอีเมล / Google) → ไปหน้าที่ตั้งใจจะเข้า หรือโปรไฟล์
+  // Resolve every successful auth path (email, OAuth callback, Google ID token, restored session)
+  // through the same profile check. Only the existing required display-name rule is used;
+  // optional profile fields must never block navigation.
   useEffect(() => {
-    if (user) navigate(next ?? "/profile", { replace: true });
-  }, [user, next, navigate]);
+    if (!user) {
+      setCheckingProfile(false);
+      return;
+    }
+    let cancelled = false;
+    setCheckingProfile(true);
+    void getProfile(user.id)
+      .then((profile) => {
+        if (cancelled) return;
+        const destination = hasCompletedProfile(profile, PROFILE_LIMITS.displayNameMin)
+          ? (next ?? "/profile")
+          : "/profile";
+        navigate(destination, { replace: true });
+      })
+      .catch((cause: unknown) => {
+        if (cancelled) return;
+        const code = typeof cause === "object" && cause !== null && "code" in cause
+          ? String((cause as { code?: unknown }).code ?? "")
+          : "";
+        if (code === "PGRST116") {
+          navigate("/profile", { replace: true });
+          return;
+        }
+        setError("ตรวจสอบโปรไฟล์ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+      })
+      .finally(() => {
+        if (!cancelled) setCheckingProfile(false);
+      });
+    return () => { cancelled = true; };
+  }, [user?.id, next, navigate]);
 
   if (!isConfigured) {
     return (
@@ -39,6 +73,15 @@ export function Login() {
           title="ยังไม่ได้เชื่อม Supabase"
           description="ใส่ VITE_SUPABASE_URL และ VITE_SUPABASE_ANON_KEY ใน .env เพื่อเปิดใช้งานระบบสมาชิก ระหว่างนี้ใช้งานแบบ Guest ได้ตามปกติ"
         />
+      </div>
+    );
+  }
+
+  if (authLoading || (user && checkingProfile)) {
+    return (
+      <div className="mx-auto w-full max-w-md space-y-3" aria-busy="true">
+        <Skeleton className="h-40" />
+        <p className="text-center text-sm text-text-muted">กำลังตรวจสอบข้อมูลโปรไฟล์...</p>
       </div>
     );
   }

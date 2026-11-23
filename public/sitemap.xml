@@ -145,4 +145,7 @@
   <url><loc>https://rovlab.app/heroes/zill</loc><priority>0.6</priority></url>
   <url><loc>https://rovlab.app/heroes/zip</loc><priority>0.6</priority></url>
   <url><loc>https://rovlab.app/heroes/zuka</loc><priority>0.6</priority></url>
+  <url><loc>https://rovlab.app/build</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://rovlab.app/game-data</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://rovlab.app/contact</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
 </urlset>

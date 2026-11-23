@@ -1,0 +1,25 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const read = (path: string) => readFile(new URL(path, import.meta.url), "utf8");
+
+test("Pro source mutations are admin-only, locked, transactional, and audited", async () => {
+  const sql = await read("../../supabase/migrations/20261123115352_admin_manage_pro_sources.sql");
+  assert.match(sql, /public\.is_admin\(\)/);
+  assert.match(sql, /for update/i);
+  assert.match(sql, /update public\.hero_stats[\s\S]*source_key = v_new_key[\s\S]*rank_tier = v_new_rank_tier/i);
+  assert.match(sql, /delete from public\.hero_stats[\s\S]*where source_key = p_source_key/i);
+  assert.match(sql, /insert into public\.admin_audit_log[\s\S]*'manage_pro_source'/i);
+  assert.match(sql, /revoke all on function public\.admin_manage_pro_source_v1[^;]*from public, anon/i);
+  assert.match(sql, /grant execute on function public\.admin_manage_pro_source_v1[^;]*to authenticated/i);
+});
+
+test("Pro source management requires an explicit delete confirmation in the Admin UI", async () => {
+  const ui = await read("../../src/features/admin/ProStatsImport.tsx");
+  assert.match(ui, /window\.confirm/);
+  assert.match(ui, /admin_manage_pro_source_v1/);
+  assert.match(ui, /p_action: "update"/);
+  assert.match(ui, /p_action: "delete"/);
+  assert.match(ui, /refreshProSources\(\)/);
+});

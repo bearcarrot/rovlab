@@ -240,7 +240,7 @@ export function buildInsights(all: MatchRecord[], limit: number = WINDOW, roleBy
         id: "kp-low",
         tone: "warn",
         title: "ทีมไฟต์ต่ำ",
-        detail: `ทีมไฟต์เฉลี่ย ${Math.round(kp * 100)}% (${kps.length} แมตช์ที่ข้อมูลสอดคล้องกัน) บางตำแหน่ง เช่น Offlane มักมีส่วนร่วมกับทีมไฟต์น้อยกว่าตามหน้าที่ จึงสรุปว่าเล่นไม่ดีจากค่านี้อย่างเดียวไม่ได้${roleNote}${kpSmall}`,
+        detail: `ทีมไฟต์เฉลี่ย ${Math.round(kp * 100)}% · สูตร (Kill+Assist) ÷ Kill ทีม (${kps.length} แมตช์ที่ข้อมูลสอดคล้องกัน) บางตำแหน่ง เช่น Offlane มักมีส่วนร่วมกับทีมไฟต์น้อยกว่าตามหน้าที่ จึงสรุปว่าเล่นไม่ดีจากค่านี้อย่างเดียวไม่ได้${roleNote}${kpSmall}`,
         suggestion: "ถ้าบทบาทของคุณควรเข้าร่วมการสู้ ลองเข้าร่วมให้บ่อยขึ้น",
       });
     } else if (kp >= kpHighThreshold) {

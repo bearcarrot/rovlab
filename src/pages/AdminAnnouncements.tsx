@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { useId, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { Megaphone, Plus, RefreshCw, Upload } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { DateTimePicker } from "@/components/ui/date-time-picker";
 import { SearchField } from "@/components/ui/search-field";
 import { Textarea } from "@/components/ui/textarea";
 import { useAsync } from "@/hooks/useAsync";
@@ -411,13 +412,7 @@ function AnnouncementForm({
             hint="เว้นว่าง = แสดงทันทีเมื่อเผยแพร่"
             error={err("startsLocal")}
           >
-            <Input
-              id={`${uid}-starts`}
-              type="datetime-local"
-              value={v.startsLocal}
-              onChange={(e) => set("startsLocal", e.target.value)}
-              className={INPUT}
-            />
+            <DateTimePicker label="เริ่มแสดง · เวลาไทย (UTC+7)" value={v.startsLocal} onChange={(value) => set("startsLocal", value)} />
           </Field>
           <Field
             id={`${uid}-ends`}
@@ -425,13 +420,7 @@ function AnnouncementForm({
             hint="เว้นว่าง = ไม่มีวันหมดอายุ"
             error={err("endsLocal")}
           >
-            <Input
-              id={`${uid}-ends`}
-              type="datetime-local"
-              value={v.endsLocal}
-              onChange={(e) => set("endsLocal", e.target.value)}
-              className={INPUT}
-            />
+            <DateTimePicker label="หยุดแสดง · เวลาไทย (UTC+7)" value={v.endsLocal} onChange={(value) => set("endsLocal", value)} />
           </Field>
         </div>
       </div>

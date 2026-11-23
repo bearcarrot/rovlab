@@ -83,20 +83,91 @@ const PAGES: Record<string, PageMeta> = {
     title: "Community Guidelines — แนวทางชุมชน | RoV LAB",
     description: "แนวทางการใช้งานพื้นที่ชุมชน RoV LAB สำหรับการโพสต์ แบ่งปัน และโต้ตอบกับผู้เล่นคนอื่น",
   },
+  "/matches": {
+    title: "วิเคราะห์เกม RoV — แมตช์ของฉัน | RoV LAB",
+    description: "ดูประวัติและวิเคราะห์ผลการแข่งขัน RoV ที่บันทึกไว้ในบัญชีของคุณ",
+  },
+  "/settings": {
+    title: "ตั้งค่า RoV LAB — การแสดงผลและบัญชีผู้ใช้",
+    description: "จัดการธีม การเคลื่อนไหว และการตั้งค่าการใช้งาน RoV LAB",
+  },
+  "/favorites": {
+    title: "รายการโปรด — ฮีโร่และข้อมูลที่บันทึกไว้ | RoV LAB",
+    description: "รวมฮีโร่และเนื้อหาที่คุณบันทึกไว้เพื่อกลับมาดูได้สะดวก",
+  },
+  "/notifications": {
+    title: "การแจ้งเตือน — RoV LAB",
+    description: "ติดตามการแจ้งเตือนและกิจกรรมที่เกี่ยวข้องกับบัญชี RoV LAB ของคุณ",
+  },
+  "/feed": {
+    title: "ฟีดผู้เล่นที่ติดตาม — RoV LAB",
+    description: "ดูผลงานและกิจกรรมล่าสุดจากผู้เล่นที่คุณติดตามบน RoV LAB",
+  },
+  "/profile": {
+    title: "แก้ไขโปรไฟล์ — RoV LAB",
+    description: "จัดการชื่อ รูปโปรไฟล์ ข้อมูลเกม และช่องทางติดต่อของคุณ",
+  },
+  "/admin": {
+    title: "ศูนย์จัดการ — RoV LAB",
+    description: "เครื่องมือจัดการข้อมูล เนื้อหา และการตรวจสอบภายใน RoV LAB",
+  },
+  "/login": {
+    title: "เข้าสู่ระบบ — RoV LAB",
+    description: "เข้าสู่ระบบ RoV LAB เพื่อจัดการโปรไฟล์ บันทึกผลงาน และใช้เครื่องมือชุมชน",
+  },
+  "/register": {
+    title: "สมัครสมาชิก — RoV LAB",
+    description: "สร้างบัญชี RoV LAB เพื่อบันทึกแมตช์ จัดการโปรไฟล์ และแบ่งปันผลงาน",
+  },
+  "/forgot-password": {
+    title: "ลืมรหัสผ่าน — RoV LAB",
+    description: "ขอลิงก์สำหรับตั้งรหัสผ่านบัญชี RoV LAB ใหม่",
+  },
+  "/reset-password": {
+    title: "ตั้งรหัสผ่านใหม่ — RoV LAB",
+    description: "กำหนดรหัสผ่านใหม่สำหรับบัญชี RoV LAB ของคุณ",
+  },
+  "/discord/link": {
+    title: "เชื่อมบัญชี Discord — RoV LAB",
+    description: "เชื่อมบัญชี RoV LAB กับ Discord เพื่อใช้งานระบบชุมชน",
+  },
+  "/learn/create": {
+    title: "เขียนคู่มือ RoV — RoV LAB",
+    description: "สร้างและเผยแพร่คู่มือการเล่น RoV ให้กับชุมชน",
+  },
+  "/learn/my": {
+    title: "คู่มือของฉัน — RoV LAB",
+    description: "จัดการคู่มือ RoV ที่คุณเขียนและเผยแพร่",
+  },
 };
 
 export function RouteMeta() {
   const { pathname } = useLocation();
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
-  const isDynamicDetail = /^\/(heroes|learn)\/[^/]+$/.test(path);
+  const isDynamicDetail =
+    /^\/heroes\/[^/]+$/.test(path) ||
+    /^\/learn\/(?!create$|my$)[^/]+$/.test(path) ||
+    /^\/build\/view\/[^/]+$/.test(path) ||
+    /^\/game-data\/[^/]+\/[^/]+$/.test(path) ||
+    /^\/players\/[^/]+$/.test(path) ||
+    /^\/@[^/]+$/.test(path);
   const isShareDetail = /^\/(draft|tier-list)\/[^/]+$/.test(path);
+  const isEditorDetail = /^\/(build|learn)\/edit\/[^/]+$/.test(path);
 
   useEffect(() => {
-    if (isDynamicDetail) return; // HeroDetail / GuideDetail ตั้ง meta เองหลังโหลดข้อมูล
+    if (isDynamicDetail) return; // detail pages set their own title after loading content
+    if (isEditorDetail) {
+      applyDocumentMeta({
+        title: path.startsWith("/build/") ? "แก้ไข Item Build — RoV LAB" : "แก้ไขคู่มือ RoV — RoV LAB",
+        description: "แก้ไขเนื้อหาที่คุณสร้างไว้บน RoV LAB",
+        path,
+      });
+      return;
+    }
     // /draft/<id>: api/share-meta ใส่ meta ของรายการที่แชร์ลง HTML แล้ว (และใส่ marker ไว้) จึงไม่ทับด้วยค่า default
     if (isShareDetail && document.head.querySelector('meta[name="share-meta"]')?.getAttribute("content") === path) return;
     applyDocumentMeta({ ...(PAGES[path] ?? DEFAULT), path });
-  }, [path, isDynamicDetail, isShareDetail]);
+  }, [path, isDynamicDetail, isShareDetail, isEditorDetail]);
 
   return null;
 }

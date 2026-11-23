@@ -80,8 +80,8 @@ const DRAFT_POINTS = [
 
 const PLACEHOLDER_PATCHES = new Set(["", "current", "N/A"]);
 
-// สแนปช็อตหน้าสถิติ: โชว์แค่ 6 อันดับแรกของแต่ละตัวชี้วัด
-const SNAPSHOT_SIZE = 6;
+// สแนปช็อตหน้าสถิติ: โชว์แค่ 5 อันดับแรกของแต่ละตัวชี้วัด
+const SNAPSHOT_SIZE = 5;
 // แถว Tier: โชว์เฉพาะ S+ สูงสุด 9 ตัว + ปุ่ม "+N" ไปหน้า Tier List รวมเป็น 10 ช่อง (มือถือ 5 คอลัมน์ = 2 แถว, แท็บเล็ต/PC 10 คอลัมน์ = 1 แถว)
 const TOP_TIER_MAX = 9;
 const TOP_TIERS: Tier[] = ["S+"];
@@ -247,7 +247,7 @@ export function Home() {
         </div>
       </section>
 
-      {/* 4. Current meta: snapshot of Tier List (S+) and the Stats page (top 6 each) */}
+      {/* 4. Current meta: snapshot of Tier List (S+) and the Stats page (top 5 each) */}
       <section aria-labelledby="meta-heading" className="space-y-6">
         <SectionHeading
           id="meta-heading"
@@ -646,7 +646,7 @@ function StatSnapshot({
   tone?: StatTone;
   hasRankBaseline: boolean;
 }) {
-  // Calculate movement against the complete ranked set; only the visible rows are Top 6.
+  // Calculate movement against the complete ranked set; only the visible rows are Top 5.
   // The source list is name-ordered, so stable sorting keeps the database tie-break.
   const currentRankByHeroId = useMemo(
     () =>

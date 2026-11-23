@@ -27,6 +27,8 @@ export interface AdminRankRequest extends MyRankRequest {
     uid_match?: boolean;
     rank_match?: boolean;
     recommendation?: "likely_match" | "mismatch" | "manual_review";
+    confidence_score?: number;
+    confidence_type?: "evidence_consistency_v1";
   } | null;
   aiModel: string | null;
   expiresAt: string | null;

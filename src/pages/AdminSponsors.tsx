@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { useId, useEffect, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { Megaphone, Plus, RefreshCw, Upload } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { DateTimePicker } from "@/components/ui/date-time-picker";
 import { useAsync } from "@/hooks/useAsync";
 import { FilterChip } from "@/components/ui/filter-chip";
 import { Skeleton } from "@/components/layout/Skeleton";
@@ -298,13 +299,7 @@ function SponsorForm({ initial, onClose, onSaved }: { initial: Sponsor | null; o
             hint="เว้นว่าง = แสดงทันทีเมื่อเผยแพร่"
             error={err("startsLocal")}
           >
-            <Input
-              id={`${uid}-starts`}
-              type="datetime-local"
-              value={startsLocal}
-              onChange={(e) => setStartsLocal(e.target.value)}
-              className={INPUT}
-            />
+            <DateTimePicker label="เริ่มแสดง · เวลาไทย (UTC+7)" value={startsLocal} onChange={setStartsLocal} />
           </Field>
           <Field
             id={`${uid}-ends`}
@@ -312,13 +307,7 @@ function SponsorForm({ initial, onClose, onSaved }: { initial: Sponsor | null; o
             hint="เว้นว่าง = ไม่มีวันหมดอายุ (แนะนำให้ใส่ตามสัญญา)"
             error={err("endsLocal")}
           >
-            <Input
-              id={`${uid}-ends`}
-              type="datetime-local"
-              value={endsLocal}
-              onChange={(e) => setEndsLocal(e.target.value)}
-              className={INPUT}
-            />
+            <DateTimePicker label="หยุดแสดง · เวลาไทย (UTC+7)" value={endsLocal} onChange={setEndsLocal} />
           </Field>
         </div>
       </div>

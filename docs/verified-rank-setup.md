@@ -68,3 +68,30 @@ Gemini is OCR assistance only. It does not establish screenshot authenticity and
 ## Evidence retention
 
 A retention period has not been selected yet. Do not add a bucket-wide expiry rule until the policy is decided, because approved evidence may need to remain available while a badge is active. Decide how long to retain rejected evidence and how long to retain approved evidence after expiry/revocation before enabling lifecycle cleanup.
+
+
+## Verified Rank calibration gate (23 Nov 2026)
+
+### Production verification snapshot
+- Database migrations are present: `20261108092801` (`verified_rank_db`), `20261108092809` (`verified_rank_quota`), and `20261108092817` (`verified_rank_community_badges`).
+- `rank-verification-submit` and `rank-verification-evidence` are ACTIVE with JWT verification enabled.
+- The four request/event/quota tables have RLS enabled. Request and event data remain private; client roles have no direct table grants.
+- Admin RPCs check `public.is_admin()`; quota RPCs are executable only by `service_role`.
+- Production currently has 5 historical requests (3 approved, 1 rejected, 1 revoked). None contains `confidence_score` or `evidence_consistency_v1`; these records cannot calibrate the current score.
+- No pending request was present at the time of this read-only check.
+
+### Auto-approval remains disabled
+The current score is a deterministic consistency heuristic (UID match 50 + rank match 35 + image-quality signal up to 15). It is not a probability, does not establish screenshot authenticity, and cannot detect a convincing edited screenshot. Keep every request in `pending` until an Admin reviews the private evidence.
+
+Do not set a numeric threshold from the current five historical records: they predate the current score version and contain no score to compare with the Admin decision. Collect a labeled evaluation set from current-version requests, including genuine, edited, mismatched, cropped, and unreadable examples. Measure false acceptance separately from false rejection, then document the chosen threshold and its validation results before considering any automated decision.
+
+The current Admin workflow remains the source of truth: inspect the private screenshot, verify the submitted OpenID and rank, set an expiry on approval, provide a reason on rejection, and retain the append-only event record. The submit Edge Function must never set request status to `approved`.
+
+### Remaining operational policy
+Evidence retention has not been configured. Do not enable a bucket-wide lifecycle rule until the retention period for rejected evidence and approved evidence after expiry/revocation is agreed. Keep the bucket private and continue using the Admin-only evidence streaming function.
+
+
+### Deployment parity check
+The Production `rank-verification-submit` Edge Function is currently ACTIVE at version 7 with JWT verification enabled, but its deployed source still uses prompt version `rank-uid-shadow-v2` and does not calculate or persist `confidence_score` / `confidence_type`. The Branch `1.1.3` source has the newer `rank-uid-shadow-v3` analysis and `evidence_consistency_v1` score. Preview shares the Production Supabase project, so its submissions currently call the Production v2 function rather than the Branch v3 source.
+
+Do not treat a Preview submission as a v3 benchmark until the matching Edge Function is deliberately deployed to an isolated Supabase project or the Production deployment is explicitly authorized. No Edge Function deployment was performed as part of this Branch work.

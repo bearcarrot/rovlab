@@ -29,7 +29,7 @@ function withEnv<T>(fn: () => Promise<T>): Promise<T> {
 
 const ok = (n: unknown) => new Response(JSON.stringify(n), { status: 200, headers: { "content-type": "application/json" } });
 
-test("handler: returns only the aggregate, cached 24h on the CDN, anon key only", () =>
+test("handler: returns only the aggregate, cached until Bangkok midnight, anon key only", () =>
   withEnv(async () => {
     let seen: { url: string; method?: string; headers: Record<string, string> } | undefined;
     globalThis.fetch = (async (u: string, init?: RequestInit) => {
@@ -39,7 +39,9 @@ test("handler: returns only the aggregate, cached 24h on the CDN, anon key only"
     const res = await handler(new Request(URL_OK));
     assert.equal(res.status, 200);
     assert.deepEqual(await res.json(), { accounts: 1200 });
-    assert.match(res.headers.get("cache-control") ?? "", /s-maxage=86400/);
+    const cacheControl = res.headers.get("cache-control") ?? "";
+    const maxAge = Number(/s-maxage=(\d+)/.exec(cacheControl)?.[1] ?? 0);
+    assert.ok(maxAge > 0 && maxAge <= 86400, `unexpected CDN max-age: ${cacheControl}`);
     assert.match(res.headers.get("cache-control") ?? "", /^public/);
     assert.equal(seen?.url, "https://abc.supabase.co/rest/v1/rpc/get_public_account_count");
     assert.equal(seen?.method, "POST");

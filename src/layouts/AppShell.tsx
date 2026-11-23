@@ -52,7 +52,7 @@ export function AppShell() {
         <BottomNav onOpenDrawer={() => setDrawerOpen(true)} />
         <MobileDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
         {/* ปุ่มลอย Coach AI: โผล่เฉพาะหน้าที่ลงทะเบียน Quick Chat (ตอนนี้: รายละเอียดฮีโร่) — โหลดแบบ lazy เฉพาะตอนมี chats */}
-        <CoachFabLoader />
+        <CoachFabLoader blocked={drawerOpen} />
         {/* ประกาศจากแอดมิน: popup ตอนเปิดเว็บ (เปิดครั้งเดียวต่อการเปิดหน้าเว็บ ไม่เด้งซ้ำตอนเปลี่ยนหน้า/สลับ all/high)
             ไม่มีประกาศ/กำลังโหลด/โหลดพลาด = ไม่แสดงอะไรเลย และ error ใน popup ไม่ล้มทั้งหน้า (มี boundary เงียบในตัว) */}
         <AnnouncementPopup />

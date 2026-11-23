@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Mail, UserPlus, UserRound } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { EmptyState } from "@/components/layout/EmptyState";
+import { Skeleton } from "@/components/layout/Skeleton";
 import { GOOGLE_CLIENT_ID, GoogleIdTokenButton } from "@/components/GoogleIdTokenButton";
 import { useToast } from "@/components/ui/toast";
 import { safeNext, withNext } from "@/features/auth/nav";
@@ -14,7 +15,7 @@ import { useCooldown } from "@/features/auth/useCooldown";
 import { inputCls, linkBtnCls, outlineBtnCls, primaryBtnCls } from "@/features/auth/styles";
 
 export function Register() {
-  const { user, signUpWithEmail, resendVerification, isConfigured } = useAuth();
+  const { user, loading: authLoading, signUpWithEmail, resendVerification, isConfigured } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
   const [params] = useSearchParams();
@@ -29,10 +30,10 @@ export function Register() {
   const submitted = useRef(false);
   const cooldown = useCooldown("resend-verification", 60);
 
-  // ล็อกอินอยู่แล้ว → ออกจากหน้า Register (ยกเว้นกำลังแสดงผลสมัครสำเร็จ)
+  // Reuse Login's single post-auth profile resolver for restored sessions and Google ID-token sign-in.
   useEffect(() => {
-    if (user && !submitted.current) navigate(next ?? "/profile", { replace: true });
-  }, [user, next, navigate]);
+    if (user && !submitted.current) navigate(withNext("/login", next), { replace: true });
+  }, [user?.id, next, navigate]);
 
   if (!isConfigured) {
     return (
@@ -43,6 +44,15 @@ export function Register() {
           title="ยังไม่ได้เชื่อม Supabase"
           description="ใส่ VITE_SUPABASE_URL และ VITE_SUPABASE_ANON_KEY ใน .env เพื่อเปิดใช้งานระบบสมัครสมาชิก"
         />
+      </div>
+    );
+  }
+
+  if (authLoading || (user && !done)) {
+    return (
+      <div className="mx-auto w-full max-w-md space-y-3" aria-busy="true">
+        <Skeleton className="h-40" />
+        <p className="text-center text-sm text-text-muted">กำลังตรวจสอบสถานะบัญชี...</p>
       </div>
     );
   }
@@ -76,7 +86,9 @@ export function Register() {
       cooldown.start();
       setDone(true);
     } else {
-      navigate(next ?? "/profile", { replace: true });
+      // The Login route handles profile readiness consistently for all authentication methods.
+      submitted.current = false;
+      navigate(withNext("/login", next), { replace: true });
     }
   }
 

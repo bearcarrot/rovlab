@@ -14,7 +14,7 @@ const json = (body: unknown, status = 200) =>
   });
 
 const MAX_BYTES = 1_500_000;
-const PROMPT_VERSION = "rank-uid-shadow-v2";
+const PROMPT_VERSION = "rank-uid-shadow-v3";
 type Rank = string;
 
 function sniffImage(bytes: Uint8Array): { mime: string; ext: string } | null {
@@ -70,17 +70,26 @@ async function analyzeEvidence(bytes: Uint8Array, mime: string, openid: string, 
     },
     required: ["uid_readable", "detected_uid", "rank_readable", "detected_rank", "image_quality"],
   };
-  const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: prompt }, { inlineData: { mimeType: mime, data: b64 } }] }],
-        generationConfig: { temperature: 0, maxOutputTokens: 512, responseMimeType: "application/json", responseSchema: schema },
-      }),
-    },
-  );
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const requestBody = JSON.stringify({
+    contents: [{ role: "user", parts: [{ text: prompt }, { inlineData: { mimeType: mime, data: b64 } }] }],
+    generationConfig: { temperature: 0, maxOutputTokens: 512, responseMimeType: "application/json", responseSchema: schema },
+  });
+  const requestInit: RequestInit = {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+    body: requestBody,
+  };
+
+  // Retry transient Gemini capacity/rate-limit/server failures once only.
+  // Do not retry authentication, permission, validation, or other client errors.
+  let response = await fetch(endpoint, requestInit);
+  if ([429, 500, 502, 503, 504].includes(response.status)) {
+    const retryAfter = Number(response.headers.get("retry-after") ?? 0);
+    const delayMs = Math.min(1500, Math.max(350, retryAfter * 1000 || 0) + Math.floor(Math.random() * 250));
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+    response = await fetch(endpoint, requestInit);
+  }
   if (!response.ok) {
     const code = await response.json().then((v) => v?.error?.status, () => undefined);
     console.error("rank-verification gemini failed", response.status, typeof code === "string" ? code.slice(0, 40) : "");
@@ -103,14 +112,21 @@ async function analyzeEvidence(bytes: Uint8Array, mime: string, openid: string, 
       : uidMatch && rankMatch
         ? "likely_match"
         : "manual_review";
+    const imageQuality = ["clear", "blurry", "cropped"].includes(raw.image_quality) ? raw.image_quality : "unknown";
+    // Deterministic evidence-consistency score, NOT a calibrated probability or authenticity check.
+    // Exact UID and rank matches are weighted; image quality only affects review prioritization.
+    const confidenceScore = (uidMatch ? 50 : 0) + (rankMatch ? 35 : 0) +
+      (imageQuality === "clear" ? 15 : imageQuality === "blurry" ? 5 : 0);
     const analysis = {
       uid_readable: uidReadable,
       detected_uid: detectedUid,
       rank_readable: rankReadable,
       detected_rank: detectedRank,
-      image_quality: ["clear", "blurry", "cropped"].includes(raw.image_quality) ? raw.image_quality : "unknown",
+      image_quality: imageQuality,
       uid_match: uidMatch,
       rank_match: rankMatch,
+      confidence_score: confidenceScore,
+      confidence_type: "evidence_consistency_v1",
       recommendation,
     };
     return { analysis, ms: Date.now() - started, status: 200 };
