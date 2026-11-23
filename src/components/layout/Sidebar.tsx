@@ -92,7 +92,7 @@ export function Sidebar() {
         {groups.map((group) => (
           <section key={group.label}>
             {!(group.label === "หน้าหลัก" || group.label === "ของฉัน") && (
-              <p className="block shrink-0 whitespace-nowrap px-3 pb-2 text-[10px] leading-3 font-semibold tracking-[0.14em] text-text-faint [font-size:10px!important] [line-height:12px!important] [text-size-adjust:none]">{group.label}</p>
+              <p className="block shrink-0 whitespace-nowrap px-3 pb-2 text-xs leading-4 font-semibold tracking-[0.1em] text-text-faint [font-size:12px!important] [line-height:16px!important] [text-size-adjust:none]">{group.label}</p>
             )}
             <ul className="space-y-1">
               {group.items.map(({ to, label, icon: Icon, end }) => (
