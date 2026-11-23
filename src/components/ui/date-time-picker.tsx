@@ -12,7 +12,7 @@ type DateTimePickerProps = {
 };
 
 function parseLocalDateTime(value: string): Date | undefined {
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$/.exec(value);
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
   if (!match) return undefined;
   const [, y, m, d, h, min] = match;
   const date = new Date(Number(y), Number(m) - 1, Number(d), Number(h), Number(min));
@@ -27,7 +27,7 @@ function toLocalDateTime(date: Date): string {
 }
 
 function withDate(date: Date, time: string): Date {
-  const [hours, minutes] = /^\\d{2}:\\d{2}$/.test(time) ? time.split(":").map(Number) : [9, 0];
+  const [hours, minutes] = /^\d{2}:\d{2}$/.test(time) ? time.split(":").map(Number) : [9, 0];
   return new Date(date.getFullYear(), date.getMonth(), date.getDate(), hours, minutes);
 }
 
