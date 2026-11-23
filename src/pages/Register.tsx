@@ -4,6 +4,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Mail, UserPlus, UserRound } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { EmptyState } from "@/components/layout/EmptyState";
+import { Skeleton } from "@/components/layout/Skeleton";
 import { GOOGLE_CLIENT_ID, GoogleIdTokenButton } from "@/components/GoogleIdTokenButton";
 import { useToast } from "@/components/ui/toast";
 import { safeNext, withNext } from "@/features/auth/nav";
@@ -14,7 +15,7 @@ import { useCooldown } from "@/features/auth/useCooldown";
 import { inputCls, linkBtnCls, outlineBtnCls, primaryBtnCls } from "@/features/auth/styles";
 
 export function Register() {
-  const { user, signUpWithEmail, resendVerification, isConfigured } = useAuth();
+  const { user, loading: authLoading, signUpWithEmail, resendVerification, isConfigured } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
   const [params] = useSearchParams();
@@ -43,6 +44,15 @@ export function Register() {
           title="ยังไม่ได้เชื่อม Supabase"
           description="ใส่ VITE_SUPABASE_URL และ VITE_SUPABASE_ANON_KEY ใน .env เพื่อเปิดใช้งานระบบสมัครสมาชิก"
         />
+      </div>
+    );
+  }
+
+  if (authLoading || (user && !done)) {
+    return (
+      <div className="mx-auto w-full max-w-md space-y-3" aria-busy="true">
+        <Skeleton className="h-40" />
+        <p className="text-center text-sm text-text-muted">กำลังตรวจสอบสถานะบัญชี...</p>
       </div>
     );
   }
