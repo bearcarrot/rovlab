@@ -54,3 +54,31 @@ test("Public Community RPCs expose only active rank and preserve Verified Creato
   assert.equal((migration.match(/verified_rank_expires_at > now\(\)/g) ?? []).length, 4);
   assert.match(migration, /author_verified_rank text/);
 });
+
+
+test("Verified Rank decisions remain Admin-only, pending-only, and require an explicit expiry", () => {
+  const migration = read("../../supabase/migrations/20261108_verified_rank_db.sql");
+  const adminPage = read("../../src/pages/AdminVerifiedRank.tsx");
+  const submit = read("../../supabase/functions/rank-verification-submit/index.ts");
+
+  assert.match(migration, /if not public\\.is_admin\\(\\) then/);
+  assert.match(migration, /where q\\.id = p_id for update/);
+  assert.match(migration, /if r\\.status <> 'pending' then/);
+  assert.match(migration, /p_expires_at is null or p_expires_at <= now\\(\\)/);
+  assert.match(migration, /insert into public\\.rank_verification_events/);
+  assert.match(adminPage, /if \\(decision === "approve" && !expiry\\)/);
+  assert.match(adminPage, /reviewRankRequest\\(\\{ id: row\\.id, decision, reason, expiresAt \\}\\)/);
+  assert.match(adminPage, /ทุกคำขอยังต้องให้แอดมินอนุมัติ/);
+  assert.match(submit, /status: "pending"/);
+  assert.doesNotMatch(submit, /status: "approved"/);
+});
+
+test("Verified Rank confidence score is versioned advisory metadata, never an approval threshold", () => {
+  const submit = read("../../supabase/functions/rank-verification-submit/index.ts");
+  const adminPage = read("../../src/pages/AdminVerifiedRank.tsx");
+  assert.match(submit, /confidence_type: "evidence_consistency_v1"/);
+  assert.match(submit, /NOT a calibrated probability or authenticity check/);
+  assert.match(adminPage, /ไม่ใช่ความน่าจะเป็นที่ภาพเป็นของจริง/);
+  assert.match(adminPage, /ใช้จัดลำดับการตรวจเท่านั้น/);
+  assert.doesNotMatch(submit, /confidenceScore\\s*>=|confidence_score\\s*>=/);
+});
