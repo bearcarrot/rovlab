@@ -88,7 +88,7 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
     // transition-[visibility] ทำให้ visibility เปลี่ยนเป็น hidden หลังแอนิเมชันปิด (200ms) จบ ส่วนตอนเปิดจะเป็น visible ทันที
     <div
       className={cn(
-        "fixed inset-0 z-40 transition-[visibility] duration-200 lg:hidden",
+        "fixed inset-0 z-50 isolate transition-[visibility] duration-200 lg:hidden",
         open ? "pointer-events-auto visible" : "pointer-events-none invisible"
       )}
     >
