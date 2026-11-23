@@ -15,3 +15,9 @@ export function authCallbackUrl(next?: string | null): string {
 export function withNext(path: string, next: string | null): string {
   return next ? `${path}?next=${encodeURIComponent(next)}` : path;
 }
+
+
+/** A profile is ready for normal navigation only after its display name passes the existing form rule. */
+export function hasCompletedProfile(profile: { displayName?: string | null } | null, minLength = 2): boolean {
+  return typeof profile?.displayName === "string" && profile.displayName.trim().length >= minLength;
+}
