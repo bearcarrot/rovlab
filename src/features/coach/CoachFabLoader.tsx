@@ -24,6 +24,10 @@ export function CoachFabLoader({ blocked = false }: { blocked?: boolean }) {
   const dragRef = useRef<DragState | null>(null);
   const suppressClickRef = useRef(false);
 
+  useEffect(() => {
+    if (blocked) setOpen(false);
+  }, [blocked]);
+
   // จำตำแหน่งล่าสุดไว้ในเครื่องเท่านั้น ไม่เพิ่ม request หรือภาระให้ Supabase
   useEffect(() => {
     try {
