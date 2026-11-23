@@ -17,8 +17,8 @@ const DAY_MILLISECONDS = 24 * 60 * 60 * 1000;
 export function secondsUntilBangkokMidnight(nowMs = Date.now()): number {
   const localMilliseconds = nowMs + BANGKOK_OFFSET_SECONDS * 1000;
   const millisecondsIntoDay = ((localMilliseconds % DAY_MILLISECONDS) + DAY_MILLISECONDS) % DAY_MILLISECONDS;
-  // Floor (rather than round up) so the CDN never serves yesterday's value beyond midnight.
-  return Math.max(0, Math.floor((DAY_MILLISECONDS - millisecondsIntoDay) / 1000));
+  // Cache-Control uses whole seconds; floor avoids rounding the remaining window up.
+  return Math.max(1, Math.floor((DAY_MILLISECONDS - millisecondsIntoDay) / 1000));
 }
 const FAIL_COOLDOWN_MS = 5 * 60 * 1000;
 
