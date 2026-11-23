@@ -40,7 +40,7 @@ test("handler: returns only the aggregate, cached until Bangkok midnight, anon k
     assert.equal(res.status, 200);
     assert.deepEqual(await res.json(), { accounts: 1200 });
     const cacheControl = res.headers.get("cache-control") ?? "";
-    const maxAge = Number(/s-maxage=(\\d+)/.exec(cacheControl)?.[1] ?? 0);
+    const maxAge = Number(/s-maxage=(\d+)/.exec(cacheControl)?.[1] ?? 0);
     assert.ok(maxAge > 0 && maxAge <= 86400, `unexpected CDN max-age: ${cacheControl}`);
     assert.match(res.headers.get("cache-control") ?? "", /^public/);
     assert.equal(seen?.url, "https://abc.supabase.co/rest/v1/rpc/get_public_account_count");
