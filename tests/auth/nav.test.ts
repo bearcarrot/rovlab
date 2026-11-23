@@ -7,6 +7,8 @@ test("first-login profile readiness uses the required display-name minimum only"
   assert.equal(hasCompletedProfile({ displayName: "  XY  " }), true);
   assert.equal(hasCompletedProfile({ displayName: " " }), false);
   assert.equal(hasCompletedProfile({ displayName: "A" }), false);
+  assert.equal(hasCompletedProfile({ displayName: "ผู้เล่นa1b2" }), false);
+  assert.equal(hasCompletedProfile({ displayName: "ผู้เล่น" }), false);
   assert.equal(hasCompletedProfile(null), false);
 });
 
