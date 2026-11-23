@@ -149,9 +149,10 @@ function RequestCard({ row, onChanged, rankLabels }: { row: AdminRankRequest; on
             <div><span className="text-text-faint">แรงค์จากภาพ</span><p>{rankLabels[ai.detected_rank ?? ""] ?? ai.detected_rank ?? "อ่านไม่ได้"}</p></div>
             <div><span className="text-text-faint">แรงค์ตรงกัน</span><p>{ai.rank_match ? "ตรง" : ai.rank_readable ? "ไม่ตรง" : "ยืนยันไม่ได้"}</p></div>
             <div><span className="text-text-faint">คุณภาพภาพ</span><p>{ai.image_quality ?? "ไม่ทราบ"}</p></div>
+            <div><span className="text-text-faint">คะแนนความสอดคล้อง</span><p className="font-semibold tabular-nums">{Number.isFinite(ai.confidence_score) ? `${ai.confidence_score}/100` : "ไม่มีคะแนน"}</p></div>
           </div>
         ) : <p className="mt-2 text-xs text-text-muted">AI วิเคราะห์ไม่สำเร็จหรือไม่ได้ใช้งาน — โปรดตรวจสอบหลักฐานด้วยตนเอง</p>}
-        <p className="mt-2 text-[10px] text-text-faint">AI ช่วยอ่านข้อความจากภาพ (OCR) เท่านั้น ไม่สามารถตรวจสอบความแท้หรือการตัดต่อของภาพ และไม่มีสิทธิ์อนุมัติ</p>
+        <p className="mt-2 text-[10px] text-text-faint">คะแนนนี้เป็นคะแนนความสอดคล้องจาก UID 50 + แรงค์ 35 + คุณภาพภาพ 15 ไม่ใช่ความน่าจะเป็นที่ภาพเป็นของจริง และไม่สามารถตรวจจับภาพตัดต่อได้ ใช้จัดลำดับการตรวจเท่านั้น — ทุกคำขอยังต้องให้แอดมินอนุมัติ</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
