@@ -1,13 +1,16 @@
-import { Menu, User } from "lucide-react";
+import { LogOut, Menu, User, UserRound } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useMyAvatar } from "@/features/profile/useMyAvatar";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
 import { RankToggle } from "@/components/layout/RankToggle";
 import { UserAvatar } from "@/components/UserAvatar";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 export function Header({ onOpenDrawer }: { onOpenDrawer: () => void }) {
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
+  const navigate = useNavigate();
   const avatarUrl = useMyAvatar();
 
   return (
@@ -30,14 +33,39 @@ export function Header({ onOpenDrawer }: { onOpenDrawer: () => void }) {
       {/* bell sits to the left of the profile button (renders only when signed in) */}
       <NotificationBell />
 
-      <Link
-        to={user ? "/profile" : "/login"}
-        className="shrink-0 rounded-full transition hover:ring-2 hover:ring-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-        aria-label="โปรไฟล์"
-      >
-        {/* photo when the user has one; otherwise the original user icon */}
-        <UserAvatar name="โปรไฟล์" url={avatarUrl} fallback={<User className="h-4 w-4" />} className="h-9 w-9 text-text-muted" />
-      </Link>
+      {user ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              className="shrink-0 rounded-full transition hover:ring-2 hover:ring-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              aria-label="เมนูบัญชีผู้ใช้"
+            >
+              <UserAvatar name="โปรไฟล์" url={avatarUrl} fallback={<User className="h-4 w-4" />} className="h-9 w-9 text-text-muted" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" sideOffset={8}>
+            <DropdownMenuItem asChild>
+              <Link to="/profile"><UserRound />แก้ไขโปรไฟล์</Link>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              className="text-loss focus:text-loss"
+              onSelect={() => { void signOut().then(() => navigate("/")); }}
+            >
+              <LogOut />ออกจากระบบ
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : (
+        <Link
+          to="/login"
+          className="shrink-0 rounded-full transition hover:ring-2 hover:ring-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          aria-label="เข้าสู่ระบบ"
+        >
+          <UserAvatar name="เข้าสู่ระบบ" url={null} fallback={<User className="h-4 w-4" />} className="h-9 w-9 text-text-muted" />
+        </Link>
+      )}
     </header>
   );
 }
