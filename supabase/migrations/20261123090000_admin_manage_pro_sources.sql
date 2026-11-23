@@ -1,6 +1,23 @@
 -- Admin-managed edit/delete for imported Pro tournament sources.
 -- Source rows and their hero_stats bucket are changed in one transaction; no cascading FK is assumed.
 
+-- Extend the existing Admin audit action allowlist for source management.
+alter table public.admin_audit_log
+  drop constraint if exists admin_audit_log_action_check;
+
+alter table public.admin_audit_log
+  add constraint admin_audit_log_action_check check (
+    action = any (array[
+      'grant_admin', 'revoke_admin', 'remove_avatar', 'clear_bio', 'clear_game_name',
+      'clear_contacts', 'hide_comments', 'unhide_comments', 'set_role',
+      'grant_verification', 'update_verification', 'revoke_verification',
+      'suspend_account', 'reinstate_account', 'pin_comment', 'unpin_comment',
+      'hide_comment', 'unhide_comment', 'hide_community_draft', 'unhide_community_draft',
+      'delete_community_draft', 'hide_tier_list', 'unhide_tier_list', 'delete_tier_list',
+      'manage_pro_source'
+    ]::text[])
+  );
+
 create or replace function public.admin_manage_pro_source_v1(
   p_action text,
   p_source_key text,
@@ -42,6 +59,14 @@ begin
 
     delete from public.pro_sources
     where source_key = p_source_key;
+
+    insert into public.admin_audit_log (admin_id, action, target_user_id, meta)
+    values (
+      auth.uid(),
+      'manage_pro_source',
+      null,
+      jsonb_build_object('operation', 'delete', 'source_key', p_source_key, 'deleted_stats', v_stats)
+    );
 
     return jsonb_build_object(
       'action', 'delete',
@@ -87,6 +112,20 @@ begin
       liquipedia_page = v_new_key,
       updated_at = now()
   where source_key = p_source_key;
+
+  insert into public.admin_audit_log (admin_id, action, target_user_id, meta)
+  values (
+    auth.uid(),
+    'manage_pro_source',
+    null,
+    jsonb_build_object(
+      'operation', 'update',
+      'old_source_key', p_source_key,
+      'source_key', v_new_key,
+      'display_name', btrim(p_display_name),
+      'updated_stats', v_stats
+    )
+  );
 
   return jsonb_build_object(
     'action', 'update',
