@@ -118,12 +118,12 @@ export function ProStatsImport() {
   async function updateSource() {
     if (!selectedSource || busy) return;
     const label = editLabel.trim();
-    const page = editPage.trim().replace(/^\\/+|\\/+$/g, "");
+    const page = editPage.trim().replace(/^\/+|\/+$/g, "");
     if (!label || label.length > 80) {
       toast.error("ชื่อรายการแข่งขันต้องมี 1–80 ตัวอักษร");
       return;
     }
-    if (!/^[A-Za-z0-9_-]+(?:\\/[A-Za-z0-9_-]+)*\\/Statistics$/.test(page)) {
+    if (!/^[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*\/Statistics$/.test(page)) {
       toast.error("URL ต้องเป็นเส้นทาง Liquipedia ที่ลงท้ายด้วย /Statistics");
       return;
     }
