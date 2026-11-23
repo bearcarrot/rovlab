@@ -3,6 +3,7 @@ import { FilterChip } from "@/components/ui/filter-chip";
 import { useEffect, useState } from "react";
 import { ExternalLink, RefreshCw, ShieldCheck } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/components/ui/toast";
 import { EmptyState } from "@/components/layout/EmptyState";
@@ -172,7 +173,7 @@ function RequestCard({ row, onChanged, rankLabels }: { row: AdminRankRequest; on
           <label className="block text-xs text-text-muted" htmlFor={`rank-reason-${row.id}`}>เหตุผล (จำเป็นเมื่อปฏิเสธ)</label>
           <Textarea id={`rank-reason-${row.id}`} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} rows={2} className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm" />
           <label className="block text-xs text-text-muted" htmlFor={`rank-expiry-${row.id}`}>วันหมดอายุ (จำเป็นเมื่ออนุมัติ)</label>
-          <Input id={`rank-expiry-${row.id}`} type="date" value={expiry} onChange={(e) => setExpiry(e.target.value)} min={new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" })} className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm" />
+          <DatePicker label="วันหมดอายุ" value={expiry} onChange={setExpiry} min={new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" })} />
           <div className="flex flex-wrap gap-2">
             <Button type="button" disabled={busy || !expiry} onClick={() => void decide("approve")} className="min-h-10 rounded-lg bg-accent px-3 text-xs font-semibold text-accent-fg disabled:opacity-50">อนุมัติ</Button>
             <Button type="button" disabled={busy || !reason.trim()} onClick={() => void decide("reject")} className="min-h-10 rounded-lg border border-loss/40 px-3 text-xs text-loss disabled:opacity-50">ปฏิเสธ</Button>
@@ -183,7 +184,7 @@ function RequestCard({ row, onChanged, rankLabels }: { row: AdminRankRequest; on
       {row.status === "approved" && (
         <div className="space-y-2 border-t border-border pt-3">
           <label className="block text-xs text-text-muted" htmlFor={`rank-new-expiry-${row.id}`}>ปรับวันหมดอายุ</label>
-          <Input id={`rank-new-expiry-${row.id}`} type="date" value={newExpiry} onChange={(e) => setNewExpiry(e.target.value)} min={new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" })} className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm" />
+          <DatePicker label="ปรับวันหมดอายุ" value={newExpiry} onChange={setNewExpiry} min={new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" })} />
           <Input value={expiryReason} onChange={(e) => setExpiryReason(e.target.value)} maxLength={500} placeholder="เหตุผลที่ปรับวันหมดอายุ" className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm" />
           <label className="block text-xs text-text-muted" htmlFor={`rank-revoke-reason-${row.id}`}>เหตุผลถอดป้าย</label>
           <Textarea id={`rank-revoke-reason-${row.id}`} value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} rows={2} className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm" />
