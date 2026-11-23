@@ -42,8 +42,11 @@ test("Profile screenshot resizing preserves the bottom UID and strips EXIF throu
   const start = image.indexOf("export async function fileToRankProfileBase64");
   const end = image.indexOf("\n}", start);
   const helper = image.slice(start, end);
-  assert.match(helper, /1600/);
+  assert.match(helper, /maxBytes = 1_400_000/);
+  assert.match(helper, /maxSides = \[1600, 1400, 1200, 1000, 900, 800, 700\]/);
+  assert.match(helper, /qualities = \[0\.86, 0\.78, 0\.7\]/);
   assert.match(helper, /canvas\.toBlob/);
+  assert.match(helper, /finally \{\s*bitmap\.close\(\)/);
   assert.doesNotMatch(helper, /crop|SCOREBOARD_CROP_BOTTOM/i);
 });
 
