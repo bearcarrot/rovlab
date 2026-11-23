@@ -10,6 +10,9 @@ test("Verified Rank submission is advisory-only and compares OpenID as an exact 
   assert.doesNotMatch(src, /Number\s*\(\s*openid/);
   assert.match(src, /status:\s*"pending"/);
   assert.doesNotMatch(src, /status:\s*"approved"/);
+  assert.match(src, /confidence_score:\s*confidenceScore/);
+  assert.match(src, /confidence_type:\s*"evidence_consistency_v1"/);
+  assert.match(src, /NOT a calibrated probability or authenticity check/);
   const prompt = src.slice(src.indexOf("const prompt"), src.indexOf("const schema"));
   assert.doesNotMatch(prompt, /openid/i); // never send the claimed OpenID to Gemini
 });
