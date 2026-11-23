@@ -15,7 +15,6 @@ as $function$
 declare
   v_source public.pro_sources%rowtype;
   v_new_key text;
-  v_old_rank_tier text;
   v_new_rank_tier text;
   v_stats integer := 0;
 begin
@@ -23,7 +22,7 @@ begin
     raise exception using message = 'ต้องเป็นแอดมินเท่านั้น', errcode = '42501';
   end if;
 
-  if p_action not in ('update', 'delete') or p_source_key is null or btrim(p_source_key) = '' then
+  if p_action is null or p_action not in ('update', 'delete') or p_source_key is null or btrim(p_source_key) = '' then
     raise exception 'คำสั่งหรือ source key ไม่ถูกต้อง';
   end if;
 
@@ -69,10 +68,6 @@ begin
     raise exception 'มีรายการแข่งขันหรือ URL นี้อยู่แล้ว';
   end if;
 
-  v_old_rank_tier := case
-    when p_source_key = 'RoV_Pro_League/2026/Winter/Statistics' then 'pro'
-    else 'pro:' || p_source_key
-  end;
   v_new_rank_tier := case
     when v_new_key = 'RoV_Pro_League/2026/Winter/Statistics' then 'pro'
     else 'pro:' || v_new_key
