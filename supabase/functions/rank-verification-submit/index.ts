@@ -70,17 +70,26 @@ async function analyzeEvidence(bytes: Uint8Array, mime: string, openid: string, 
     },
     required: ["uid_readable", "detected_uid", "rank_readable", "detected_rank", "image_quality"],
   };
-  const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: prompt }, { inlineData: { mimeType: mime, data: b64 } }] }],
-        generationConfig: { temperature: 0, maxOutputTokens: 512, responseMimeType: "application/json", responseSchema: schema },
-      }),
-    },
-  );
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const requestBody = JSON.stringify({
+    contents: [{ role: "user", parts: [{ text: prompt }, { inlineData: { mimeType: mime, data: b64 } }] }],
+    generationConfig: { temperature: 0, maxOutputTokens: 512, responseMimeType: "application/json", responseSchema: schema },
+  });
+  const requestInit: RequestInit = {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+    body: requestBody,
+  };
+
+  // Retry transient Gemini capacity/rate-limit/server failures once only.
+  // Do not retry authentication, permission, validation, or other client errors.
+  let response = await fetch(endpoint, requestInit);
+  if ([429, 500, 502, 503, 504].includes(response.status)) {
+    const retryAfter = Number(response.headers.get("retry-after") ?? 0);
+    const delayMs = Math.min(1500, Math.max(350, retryAfter * 1000 || 0) + Math.floor(Math.random() * 250));
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+    response = await fetch(endpoint, requestInit);
+  }
   if (!response.ok) {
     const code = await response.json().then((v) => v?.error?.status, () => undefined);
     console.error("rank-verification gemini failed", response.status, typeof code === "string" ? code.slice(0, 40) : "");
