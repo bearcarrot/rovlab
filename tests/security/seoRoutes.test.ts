@@ -6,7 +6,7 @@ const read = (path: string) => readFile(new URL(path, import.meta.url), "utf8");
 
 test("sitemap contains the public tool routes and no private app routes", async () => {
   const xml = await read("../../public/sitemap.xml");
-  const urls = [...xml.matchAll(/<loc>(.*?)<\\/loc>/g)].map((match) => match[1]);
+  const urls = [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((match) => match[1]);
   assert.equal(new Set(urls).size, urls.length, "sitemap URLs must be unique");
   for (const route of ["/", "/heroes", "/build", "/game-data", "/contact", "/tier-list", "/stats"]) {
     assert.ok(urls.includes(`https://rovlab.app${route}`), `missing public route ${route}`);
