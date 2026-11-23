@@ -127,7 +127,7 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
   const valid = UUID_RE.test(id);
   const profileQ = useAsync(() => (valid ? getPublicProfile(id) : Promise.resolve(null)), [id]);
   const profileReady = profileQ.status === "success" && !!profileQ.data;
-  const publicProfile = profileReady ? profileQ.data : null;
+  const publicProfile = profileQ.status === "success" ? profileQ.data : null;
   const publicName = publicProfile?.displayName?.trim() || "ผู้เล่นนิรนาม";
   useDocumentMeta(publicProfile ? {
     title: `${publicName} — โปรไฟล์ผู้เล่น RoV | RoV LAB`,
