@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useState } from "react";
-import { Check, Download } from "lucide-react";
+import { Check, Download, Pencil, Save, Trash2, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { getLatestPatch } from "@/services/meta";
 import { getProSources, refreshProSources, type ProSource } from "@/services/proSources";
@@ -34,6 +34,9 @@ export function ProStatsImport() {
   const [previewSource, setPreviewSource] = useState<ProSource | null>(null);
   const [rows, setRows] = useState<ProRow[] | null>(null);
   const [busy, setBusy] = useState(false);
+  const [editingSource, setEditingSource] = useState(false);
+  const [editLabel, setEditLabel] = useState("");
+  const [editPage, setEditPage] = useState("");
 
   const selectedSource = sources.find((source) => source.sourceKey === selectedKey) ?? null;
 
@@ -112,6 +115,77 @@ export function ProStatsImport() {
     }
   }
 
+  async function updateSource() {
+    if (!selectedSource || busy) return;
+    const label = editLabel.trim();
+    const page = editPage.trim().replace(/^\\/+|\\/+$/g, "");
+    if (!label || label.length > 80) {
+      toast.error("ชื่อรายการแข่งขันต้องมี 1–80 ตัวอักษร");
+      return;
+    }
+    if (!/^[A-Za-z0-9_-]+(?:\\/[A-Za-z0-9_-]+)*\\/Statistics$/.test(page)) {
+      toast.error("URL ต้องเป็นเส้นทาง Liquipedia ที่ลงท้ายด้วย /Statistics");
+      return;
+    }
+    setBusy(true);
+    try {
+      const { error } = await db.rpc("admin_manage_pro_source_v1", {
+        p_action: "update",
+        p_source_key: selectedSource.sourceKey,
+        p_display_name: label,
+        p_liquipedia_page: page,
+      });
+      if (error) {
+        toast.error(`แก้ไขรายการไม่สำเร็จ: ${error.message}`);
+        return;
+      }
+      await refreshProSources();
+      setSelectedKey(page);
+      setUrl(`${URL_PREFIX}${page}`);
+      setEditingSource(false);
+      toast.success("แก้ไขรายการแข่งขันแล้ว");
+      sourcesQ.refetch();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "แก้ไขรายการไม่สำเร็จ");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteSource() {
+    if (!selectedSource || busy) return;
+    const confirmed = window.confirm(
+      `ลบรายการ “${selectedSource.displayName}” และสถิติฮีโร่ทั้งหมดของรายการนี้ทุกแพตช์หรือไม่? การลบนี้ย้อนกลับไม่ได้`
+    );
+    if (!confirmed) return;
+    setBusy(true);
+    try {
+      const { data, error } = await db.rpc("admin_manage_pro_source_v1", {
+        p_action: "delete",
+        p_source_key: selectedSource.sourceKey,
+        p_display_name: null,
+        p_liquipedia_page: null,
+      });
+      if (error) {
+        toast.error(`ลบรายการไม่สำเร็จ: ${error.message}`);
+        return;
+      }
+      const remaining = await refreshProSources();
+      const fallback = remaining[0] ?? null;
+      setSelectedKey(fallback?.sourceKey ?? "");
+      setUrl(fallback ? `${URL_PREFIX}${fallback.liquipediaPage}` : "");
+      setRows(null);
+      setPreviewSource(null);
+      setEditingSource(false);
+      toast.success(`ลบรายการแล้ว · ลบสถิติ ${Number(data?.deleted_stats) || 0} แถว`);
+      sourcesQ.refetch();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "ลบรายการไม่สำเร็จ");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function chooseSource(value: string) {
     if (value === "__new__") {
       setNewSource(true);
@@ -139,10 +213,40 @@ export function ProStatsImport() {
         · ข้อมูลจาก Liquipedia (CC-BY-SA 3.0) · Liquipedia จำกัดการดึง 1 ครั้งต่อ 30 วินาที
       </p>
       <div className="space-y-2">
-        <Select aria-label="เลือกรายการแข่งขัน" value={newSource ? "__new__" : selectedKey} onChange={(event) => chooseSource(event.target.value)} disabled={busy || sourcesQ.status !== "success"} className={ctl}>
+        <Select aria-label="เลือกรายการแข่งขัน" value={newSource ? "__new__" : selectedKey} onChange={(event) => chooseSource(event.target.value)} disabled={busy || editingSource || sourcesQ.status !== "success"} className={ctl}>
           {sources.map((source) => <option key={source.sourceKey} value={source.sourceKey}>{source.displayName}</option>)}
           <option value="__new__">+ เพิ่มรายการแข่งขันใหม่</option>
         </Select>
+        {selectedSource && !newSource && !editingSource && (
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={busy} onClick={() => { setEditLabel(selectedSource.displayName); setEditPage(selectedSource.liquipediaPage); setEditingSource(true); setRows(null); setPreviewSource(null); }} className={`${btn} border border-border bg-bg-raised hover:border-text-faint`}>
+              <Pencil className="h-4 w-4" /> แก้ไขรายการ
+            </button>
+            <button type="button" disabled={busy} onClick={() => void deleteSource()} className={`${btn} border border-loss/30 text-loss hover:bg-loss/10`}>
+              <Trash2 className="h-4 w-4" /> ลบรายการและสถิติ
+            </button>
+          </div>
+        )}
+        {editingSource && selectedSource && (
+          <div className="space-y-2 rounded-lg border border-border bg-bg-raised/60 p-3">
+            <label className="block space-y-1 text-xs text-text-muted">
+              <span>ชื่อรายการแข่งขัน</span>
+              <input value={editLabel} onChange={(event) => setEditLabel(event.target.value)} maxLength={80} className={ctl} />
+            </label>
+            <label className="block space-y-1 text-xs text-text-muted">
+              <span>Liquipedia path (ไม่ต้องใส่โดเมน)</span>
+              <input value={editPage} onChange={(event) => setEditPage(event.target.value)} maxLength={300} className={ctl} />
+            </label>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" disabled={busy || !editLabel.trim() || !editPage.trim()} onClick={() => void updateSource()} className={`${btn} bg-accent text-accent-fg`}>
+                <Save className="h-4 w-4" /> {busy ? "กำลังบันทึก..." : "บันทึกการแก้ไข"}
+              </button>
+              <button type="button" disabled={busy} onClick={() => setEditingSource(false)} className={`${btn} border border-border bg-bg-surface`}>
+                <X className="h-4 w-4" /> ยกเลิก
+              </button>
+            </div>
+          </div>
+        )}
         {newSource && <input value={newLabel} onChange={(event) => setNewLabel(event.target.value)} maxLength={80} placeholder="ชื่อรายการ เช่น AIC 2026" aria-label="ชื่อรายการแข่งขันใหม่" className={ctl} />}
         <div className="flex flex-col gap-2 sm:flex-row">
           <input className={ctl} value={url} onChange={(event) => setUrl(event.target.value)} inputMode="url" aria-label="URL หน้า Statistics" readOnly={!newSource} placeholder={`${URL_PREFIX}.../Statistics`} />
