@@ -189,6 +189,7 @@ export function ProStatsImport() {
   function chooseSource(value: string) {
     if (value === "__new__") {
       setNewSource(true);
+      setEditingSource(false);
       setNewLabel("");
       setUrl("");
       setRows(null);
@@ -198,6 +199,7 @@ export function ProStatsImport() {
     const source = sources.find((item) => item.sourceKey === value);
     if (!source) return;
     setNewSource(false);
+    setEditingSource(false);
     setSelectedKey(source.sourceKey);
     setUrl(`${URL_PREFIX}${source.liquipediaPage}`);
     setRows(null);
