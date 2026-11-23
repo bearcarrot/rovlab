@@ -8,9 +8,12 @@ test("Coach AI trigger is non-interactive and hidden while the mobile Drawer is 
   const shell = await read("../../src/layouts/AppShell.tsx");
   const fab = await read("../../src/features/coach/CoachFabLoader.tsx");
   const drawer = await read("../../src/components/layout/MobileDrawer.tsx");
+  const sidebar = await read("../../src/components/layout/Sidebar.tsx");
   assert.match(shell, /<CoachFabLoader blocked=\{drawerOpen\}/);
   assert.match(fab, /disabled=\{blocked\}/);
   assert.match(fab, /aria-hidden=\{blocked \|\| undefined\}/);
   assert.match(fab, /pointer-events-none invisible/);
   assert.match(drawer, /z-50 isolate/);
+  assert.match(sidebar, /w-\\[17rem\\] shrink-0/);
+  assert.match(sidebar, /h-\\[18px\\] w-\\[18px\\] shrink-0/);
 });
