@@ -174,7 +174,8 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
     }
   }
 
-  const nameTooShort = displayName.trim().length < PROFILE_LIMITS.displayNameMin;
+  const generatedDefaultName = displayName.trim() === "ผู้เล่น" || /^ผู้เล่น[0-9a-f]{4}$/i.test(displayName.trim());
+  const nameIncomplete = displayName.trim().length < PROFILE_LIMITS.displayNameMin || generatedDefaultName;
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-5 sm:space-y-6">
@@ -296,7 +297,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
           <button
             type="button"
             onClick={save}
-            disabled={saving || nameTooShort}
+            disabled={saving || nameIncomplete}
             className="w-full rounded-lg bg-accent py-2.5 text-sm font-medium text-accent-fg disabled:opacity-50"
           >
             {saving ? "กำลังบันทึก..." : "บันทึกโปรไฟล์"}
