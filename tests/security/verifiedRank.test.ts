@@ -76,6 +76,15 @@ test("Verified Rank decisions remain Admin-only, pending-only, and require an ex
   assert.doesNotMatch(submit, /status: "approved"/);
 });
 
+test("Gemini retries transient 429/5xx responses only once and never retries client errors", () => {
+  const submit = read("../../supabase/functions/rank-verification-submit/index.ts");
+  assert.match(submit, /\[429, 500, 502, 503, 504\]\.includes\(response\.status\)/);
+  assert.match(submit, /response = await fetch\(endpoint, requestInit\)/);
+  assert.match(submit, /Math\.min\(1500/);
+  assert.match(submit, /Math\.random\(\)/);
+  assert.doesNotMatch(submit, /while\s*\(.*response\.status/);
+});
+
 test("Verified Rank CORS explicitly allows the stable 1.1.3 Vercel Preview origin", () => {
   const cors = read("../../supabase/functions/_shared/cors.ts");
   assert.match(cors, /https:\\/\\/rovlab-git-113-bearcarrot\\.vercel\\.app/);
