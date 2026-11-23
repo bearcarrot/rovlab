@@ -89,3 +89,9 @@ The current Admin workflow remains the source of truth: inspect the private scre
 
 ### Remaining operational policy
 Evidence retention has not been configured. Do not enable a bucket-wide lifecycle rule until the retention period for rejected evidence and approved evidence after expiry/revocation is agreed. Keep the bucket private and continue using the Admin-only evidence streaming function.
+
+
+### Deployment parity check
+The Production `rank-verification-submit` Edge Function is currently ACTIVE at version 7 with JWT verification enabled, but its deployed source still uses prompt version `rank-uid-shadow-v2` and does not calculate or persist `confidence_score` / `confidence_type`. The Branch `1.1.3` source has the newer `rank-uid-shadow-v3` analysis and `evidence_consistency_v1` score. Preview shares the Production Supabase project, so its submissions currently call the Production v2 function rather than the Branch v3 source.
+
+Do not treat a Preview submission as a v3 benchmark until the matching Edge Function is deliberately deployed to an isolated Supabase project or the Production deployment is explicitly authorized. No Edge Function deployment was performed as part of this Branch work.
