@@ -29,10 +29,10 @@ export function Register() {
   const submitted = useRef(false);
   const cooldown = useCooldown("resend-verification", 60);
 
-  // ล็อกอินอยู่แล้ว → ออกจากหน้า Register (ยกเว้นกำลังแสดงผลสมัครสำเร็จ)
+  // Reuse Login's single post-auth profile resolver for restored sessions and Google ID-token sign-in.
   useEffect(() => {
-    if (user && !submitted.current) navigate(next ?? "/profile", { replace: true });
-  }, [user, next, navigate]);
+    if (user && !submitted.current) navigate(withNext("/login", next), { replace: true });
+  }, [user?.id, next, navigate]);
 
   if (!isConfigured) {
     return (
@@ -76,7 +76,9 @@ export function Register() {
       cooldown.start();
       setDone(true);
     } else {
-      navigate(next ?? "/profile", { replace: true });
+      // The Login route handles profile readiness consistently for all authentication methods.
+      submitted.current = false;
+      navigate(withNext("/login", next), { replace: true });
     }
   }
 
