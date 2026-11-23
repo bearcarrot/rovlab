@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const read = (path: string) => readFile(new URL(path, import.meta.url), "utf8");
 
 test("Pro source mutations are admin-only, locked, transactional, and audited", async () => {
-  const sql = await read("../../supabase/migrations/20261123090000_admin_manage_pro_sources.sql");
+  const sql = await read("../../supabase/migrations/20261123115352_admin_manage_pro_sources.sql");
   assert.match(sql, /public\.is_admin\(\)/);
   assert.match(sql, /for update/i);
   assert.match(sql, /update public\.hero_stats[\s\S]*source_key = v_new_key[\s\S]*rank_tier = v_new_rank_tier/i);
