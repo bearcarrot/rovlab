@@ -79,12 +79,12 @@ export function InstallAppButton({ onClose = () => {} }: { onClose?: () => void 
   };
 
   return (
-    <div className="border-t border-border px-3 pb-3 pt-2">
+    <div className="border-t border-border px-3 pb-3 pt-2 [text-size-adjust:none]">
       <button
         type="button"
         onClick={handleClick}
         aria-label="ติดตั้ง RoV LAB"
-        className="group flex w-full items-center gap-2 rounded-xl px-1.5 py-1 text-left transition-colors hover:bg-bg-raised/70 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        className="group flex w-full items-center gap-2 rounded-xl px-1.5 py-1 text-left [text-size-adjust:none] transition-colors hover:bg-bg-raised/70 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       >
         <img
           src="/v1/logo-64.webp"
@@ -96,7 +96,7 @@ export function InstallAppButton({ onClose = () => {} }: { onClose?: () => void 
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold leading-5 text-text">RoV LAB</span>
         </span>
-        <span className="shrink-0 rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-accent-fg shadow-sm transition-colors group-hover:bg-accent/90">
+        <span className="flex min-h-8 shrink-0 items-center rounded-full bg-accent px-3 py-1 text-sm font-bold text-accent-fg [font-size:14px!important] [line-height:20px!important] [text-size-adjust:none] shadow-sm transition-colors group-hover:bg-accent/90">
           ติดตั้ง
         </span>
       </button>
