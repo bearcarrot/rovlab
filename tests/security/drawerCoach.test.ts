@@ -1,0 +1,16 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const read = (path: string) => readFile(new URL(path, import.meta.url), "utf8");
+
+test("Coach AI trigger is non-interactive and hidden while the mobile Drawer is open", async () => {
+  const shell = await read("../../src/layouts/AppShell.tsx");
+  const fab = await read("../../src/features/coach/CoachFabLoader.tsx");
+  const drawer = await read("../../src/components/layout/MobileDrawer.tsx");
+  assert.match(shell, /<CoachFabLoader blocked=\{drawerOpen\}/);
+  assert.match(fab, /disabled=\{blocked\}/);
+  assert.match(fab, /aria-hidden=\{blocked \|\| undefined\}/);
+  assert.match(fab, /pointer-events-none invisible/);
+  assert.match(drawer, /z-50 isolate/);
+});
