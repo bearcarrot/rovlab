@@ -11,13 +11,14 @@
 export const config = { runtime: "edge" };
 
 const BANGKOK_OFFSET_SECONDS = 7 * 60 * 60;
-const DAY_SECONDS = 24 * 60 * 60;
+const DAY_MILLISECONDS = 24 * 60 * 60 * 1000;
 
 /** Seconds until the next midnight in Thailand (UTC+7; no daylight-saving transitions). */
 export function secondsUntilBangkokMidnight(nowMs = Date.now()): number {
-  const localSeconds = Math.floor(nowMs / 1000) + BANGKOK_OFFSET_SECONDS;
-  const secondsIntoDay = ((localSeconds % DAY_SECONDS) + DAY_SECONDS) % DAY_SECONDS;
-  return Math.max(1, DAY_SECONDS - secondsIntoDay);
+  const localMilliseconds = nowMs + BANGKOK_OFFSET_SECONDS * 1000;
+  const millisecondsIntoDay = ((localMilliseconds % DAY_MILLISECONDS) + DAY_MILLISECONDS) % DAY_MILLISECONDS;
+  // Floor (rather than round up) so the CDN never serves yesterday's value beyond midnight.
+  return Math.max(0, Math.floor((DAY_MILLISECONDS - millisecondsIntoDay) / 1000));
 }
 const FAIL_COOLDOWN_MS = 5 * 60 * 1000;
 
