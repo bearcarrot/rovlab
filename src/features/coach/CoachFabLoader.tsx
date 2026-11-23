@@ -123,7 +123,7 @@ export function CoachFabLoader({ blocked = false }: { blocked?: boolean }) {
       </button>
       {loaded && (
         <Suspense fallback={null}>
-          <CoachFab open={open} onOpenChange={setOpen} hideTrigger />
+          <CoachFab open={open && !blocked} onOpenChange={setOpen} hideTrigger />
         </Suspense>
       )}
     </>
