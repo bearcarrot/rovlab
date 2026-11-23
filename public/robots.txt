@@ -8,6 +8,13 @@ Disallow: /profile
 Disallow: /favorites
 Disallow: /notifications
 Disallow: /feed
+Disallow: /settings
+Disallow: /matches
+Disallow: /discord/link
+Disallow: /build/edit
+Disallow: /learn/create
+Disallow: /learn/edit
+Disallow: /learn/my
 Disallow: /login
 Disallow: /register
 Disallow: /forgot-password
