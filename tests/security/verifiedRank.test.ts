@@ -87,7 +87,7 @@ test("Gemini retries transient 429/5xx responses only once and never retries cli
 
 test("Verified Rank CORS explicitly allows the stable 1.1.3 Vercel Preview origin", () => {
   const cors = read("../../supabase/functions/_shared/cors.ts");
-  assert.match(cors, /https:\\/\\/rovlab-git-113-bearcarrot\\.vercel\\.app/);
+  assert.ok(cors.includes('"https://rovlab-git-113-bearcarrot.vercel.app"'));
   assert.match(cors, /if \(origin && allowed\.has\(origin\)\) headers\["Access-Control-Allow-Origin"\] = origin/);
 });
 
