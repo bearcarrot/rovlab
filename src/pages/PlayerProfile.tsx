@@ -17,6 +17,8 @@ import {
   UserRound,
 } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
+import { useDocumentMeta } from "@/hooks/useDocumentMeta";
+import { profilePathForHandle } from "@/lib/profileUrl";
 import { useAsync } from "@/hooks/useAsync";
 import { getHeroChipsByIds } from "@/services/heroes";
 import { getPublicProfile } from "@/services/profile";
@@ -125,6 +127,13 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
   const valid = UUID_RE.test(id);
   const profileQ = useAsync(() => (valid ? getPublicProfile(id) : Promise.resolve(null)), [id]);
   const profileReady = profileQ.status === "success" && !!profileQ.data;
+  const publicProfile = profileReady ? profileQ.data : null;
+  const publicName = publicProfile?.displayName?.trim() || "ผู้เล่นนิรนาม";
+  useDocumentMeta(publicProfile ? {
+    title: `${publicName} — โปรไฟล์ผู้เล่น RoV | RoV LAB`,
+    description: `ดูโปรไฟล์ ${publicName} บน RoV LAB ผลงาน คู่มือ และสไตล์การเล่นที่ผู้เล่นเลือกเผยแพร่`,
+    path: profilePathForHandle(publicProfile.handle) ?? `/players/${publicProfile.id}`,
+  } : null);
   // Other people's counts are reported by FollowButton; on my own profile there is no button, so fetch it here.
   useEffect(() => {
     setFollowers(undefined);
