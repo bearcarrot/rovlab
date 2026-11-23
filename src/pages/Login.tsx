@@ -16,7 +16,7 @@ import { useCooldown } from "@/features/auth/useCooldown";
 import { inputCls, linkBtnCls, outlineBtnCls, primaryBtnCls } from "@/features/auth/styles";
 
 export function Login() {
-  const { user, signInWithEmail, resendVerification, isConfigured } = useAuth();
+  const { user, loading: authLoading, signInWithEmail, resendVerification, isConfigured } = useAuth();
   const navigate = useNavigate();
   const toast = useToast();
   const [params] = useSearchParams();
@@ -77,7 +77,7 @@ export function Login() {
     );
   }
 
-  if (user && checkingProfile) {
+  if (authLoading || (user && checkingProfile)) {
     return (
       <div className="mx-auto w-full max-w-md space-y-3" aria-busy="true">
         <Skeleton className="h-40" />
