@@ -17,7 +17,7 @@ type DragState = {
   position?: FabPosition;
 };
 
-export function CoachFabLoader() {
+export function CoachFabLoader({ blocked = false }: { blocked?: boolean }) {
   const [loaded, setLoaded] = useState(false);
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<FabPosition | null>(null);
@@ -87,6 +87,9 @@ export function CoachFabLoader() {
     <>
       <button
         type="button"
+        disabled={blocked}
+        aria-hidden={blocked || undefined}
+        tabIndex={blocked ? -1 : 0}
         aria-label="เปิดแชท Coach AI — กดค้างแล้วลากเพื่อย้ายตำแหน่ง"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
@@ -101,7 +104,7 @@ export function CoachFabLoader() {
           setOpen(true);
         }}
         style={position ? { left: position.x, top: position.y } : undefined}
-        className={`group fixed z-40 flex h-16 w-16 touch-none select-none items-center justify-center rounded-full border-2 border-cyan-400 bg-bg-surface shadow-[0_0_8px_1px_rgba(34,211,238,0.45)] transition-[transform,box-shadow,border-color] duration-200 ease-out hover:scale-110 hover:border-cyan-300 hover:shadow-[0_0_12px_2px_rgba(34,211,238,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-bg active:scale-95 motion-reduce:transition-none motion-reduce:hover:scale-100 ${position ? "cursor-grab active:cursor-grabbing" : "bottom-[calc(5rem_+_env(safe-area-inset-bottom,0px))] right-4 cursor-grab active:cursor-grabbing lg:bottom-6 lg:right-6"}`}
+        className={`group fixed z-40 flex h-16 w-16 touch-none select-none items-center justify-center rounded-full border-2 border-cyan-400 bg-bg-surface shadow-[0_0_8px_1px_rgba(34,211,238,0.45)] transition-[transform,box-shadow,border-color] duration-200 ease-out hover:scale-110 hover:border-cyan-300 hover:shadow-[0_0_12px_2px_rgba(34,211,238,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-bg active:scale-95 motion-reduce:transition-none motion-reduce:hover:scale-100 ${blocked ? "pointer-events-none invisible" : ""} ${position ? "cursor-grab active:cursor-grabbing" : "bottom-[calc(5rem_+_env(safe-area-inset-bottom,0px))] right-4 cursor-grab active:cursor-grabbing lg:bottom-6 lg:right-6"}`}
       >
         <img
           src="/CoachAi.webp"
