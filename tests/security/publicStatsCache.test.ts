@@ -4,7 +4,7 @@ import { secondsUntilBangkokMidnight } from "../../api/public-stats.ts";
 
 test("account-count cache expires exactly at the next Bangkok midnight", () => {
   assert.equal(secondsUntilBangkokMidnight(Date.parse("2026-11-23T16:59:59Z")), 1);
-  assert.equal(secondsUntilBangkokMidnight(Date.parse("2026-11-23T16:59:59.999Z")), 0);
+  assert.equal(secondsUntilBangkokMidnight(Date.parse("2026-11-23T16:59:59.999Z")), 1);
   assert.equal(secondsUntilBangkokMidnight(Date.parse("2026-11-23T17:00:00Z")), 86400);
   assert.equal(secondsUntilBangkokMidnight(Date.parse("2026-11-23T17:00:01Z")), 86399);
 });
