@@ -302,8 +302,12 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
           >
             {saving ? "กำลังบันทึก..." : "บันทึกโปรไฟล์"}
           </button>
-          {nameTooShort && (
-            <p className="text-xs text-text-faint">ชื่อที่แสดงต้องยาวอย่างน้อย {PROFILE_LIMITS.displayNameMin} ตัวอักษร</p>
+          {nameIncomplete && (
+            <p className="text-xs text-text-faint">
+              {generatedDefaultName
+                ? "กรุณาเปลี่ยนชื่อเริ่มต้นที่ระบบสร้างให้อัตโนมัติเป็นชื่อที่คุณต้องการใช้"
+                : `ชื่อที่แสดงต้องยาวอย่างน้อย ${PROFILE_LIMITS.displayNameMin} ตัวอักษร`}
+            </p>
           )}
         </div>
         </section>
