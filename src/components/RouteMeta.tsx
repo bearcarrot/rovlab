@@ -144,8 +144,15 @@ const PAGES: Record<string, PageMeta> = {
 export function RouteMeta() {
   const { pathname } = useLocation();
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
-  const isDynamicDetail = /^\/(heroes|learn)\/[^/]+$/.test(path);
+  const isDynamicDetail =
+    /^\/heroes\/[^/]+$/.test(path) ||
+    /^\/learn\/(?!create$|my$)[^/]+$/.test(path) ||
+    /^\/build\/view\/[^/]+$/.test(path) ||
+    /^\/game-data\/[^/]+\/[^/]+$/.test(path) ||
+    /^\/players\/[^/]+$/.test(path) ||
+    /^\/@[^/]+$/.test(path);
   const isShareDetail = /^\/(draft|tier-list)\/[^/]+$/.test(path);
+  const isEditorDetail = /^\/(build|learn)\/edit\/[^/]+$/.test(path);
 
   useEffect(() => {
     if (isDynamicDetail) return; // detail pages set their own title after loading content
