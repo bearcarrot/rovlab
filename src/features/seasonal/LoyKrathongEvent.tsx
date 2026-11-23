@@ -44,9 +44,22 @@ export function LoyKrathongEvent({ active }: { active: boolean }) {
 
   useEffect(() => {
     if (!active) return;
+
     let mounted = true;
+    let timer: number | undefined;
+    let requestInFlight = false;
+
+    const clearPoll = () => {
+      if (timer !== undefined) {
+        window.clearTimeout(timer);
+        timer = undefined;
+      }
+    };
 
     const syncCommunityKrathongs = async () => {
+      if (!mounted || document.visibilityState !== "visible" || requestInFlight) return;
+      requestInFlight = true;
+
       try {
         const response = await fetch(`${API_BASE}/v1/krathongs`, {
           method: "GET",
@@ -59,9 +72,7 @@ export function LoyKrathongEvent({ active }: { active: boolean }) {
 
         const now = Date.now();
         if (payload.ambient && payload.items.length > 0) {
-          // In a quiet room, replay one existing community prayer at most once
-          // every 30 seconds. Give this rendering a fresh key so the same stored
-          // prayer can reappear later without creating a new database record.
+          // Reuse an existing prayer at most once every 30 seconds.
           if (now - lastAmbientAt.current < 30_000) return;
           const item = payload.items[0];
           lastAmbientAt.current = now;
@@ -102,14 +113,29 @@ export function LoyKrathongEvent({ active }: { active: boolean }) {
         ].slice(-8));
       } catch {
         // A temporary feed failure should not interrupt the rest of the app.
+      } finally {
+        requestInFlight = false;
+        if (mounted && document.visibilityState === "visible") {
+          timer = window.setTimeout(() => void syncCommunityKrathongs(), 60_000);
+        }
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      clearPoll();
+      if (document.visibilityState === "visible") {
+        // Refresh immediately when the visitor returns, then resume the slow poll.
+        void syncCommunityKrathongs();
       }
     };
 
     void syncCommunityKrathongs();
-    const interval = window.setInterval(() => void syncCommunityKrathongs(), 10_000);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
     return () => {
       mounted = false;
-      window.clearInterval(interval);
+      clearPoll();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [active]);
 

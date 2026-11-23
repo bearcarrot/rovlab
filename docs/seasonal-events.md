@@ -14,7 +14,7 @@
 ## Loy Krathong experience
 
 - Two selectable R2 artworks (banana-leaf and lotus), 120-character prayer, randomized vertical launch lanes, and immediate local animation.
-- The shared feed is polled every 10 seconds only while the event is active.
+- The shared feed is polled immediately when the event becomes active, then every 60 seconds while the browser tab is visible. Polling pauses while the tab is hidden and refreshes immediately when the visitor returns.
 - When recent submissions exist, they are shown normally. When the feed is quiet, the Worker selects one existing prayer from the one-day retention window at random; the client replays one ambient prayer at most every 30 seconds.
 - Ambient replay creates no new database records and does not change submission counts. This prevents an empty river when community activity is low.
 - The sender's own krathong launches immediately after the API accepts the prayer.
