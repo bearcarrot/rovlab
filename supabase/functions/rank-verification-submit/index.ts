@@ -103,14 +103,21 @@ async function analyzeEvidence(bytes: Uint8Array, mime: string, openid: string, 
       : uidMatch && rankMatch
         ? "likely_match"
         : "manual_review";
+    const imageQuality = ["clear", "blurry", "cropped"].includes(raw.image_quality) ? raw.image_quality : "unknown";
+    // Deterministic evidence-consistency score, NOT a calibrated probability or authenticity check.
+    // Exact UID and rank matches are weighted; image quality only affects review prioritization.
+    const confidenceScore = (uidMatch ? 50 : 0) + (rankMatch ? 35 : 0) +
+      (imageQuality === "clear" ? 15 : imageQuality === "blurry" ? 5 : 0);
     const analysis = {
       uid_readable: uidReadable,
       detected_uid: detectedUid,
       rank_readable: rankReadable,
       detected_rank: detectedRank,
-      image_quality: ["clear", "blurry", "cropped"].includes(raw.image_quality) ? raw.image_quality : "unknown",
+      image_quality: imageQuality,
       uid_match: uidMatch,
       rank_match: rankMatch,
+      confidence_score: confidenceScore,
+      confidence_type: "evidence_consistency_v1",
       recommendation,
     };
     return { analysis, ms: Date.now() - started, status: 200 };
