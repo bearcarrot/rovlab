@@ -4,6 +4,7 @@ import { getProSources } from "@/services/proSources";
 import { useProSourcesVersion } from "@/lib/proSourcesStore";
 import { useAsync } from "@/hooks/useAsync";
 import { cn } from "@/lib/utils";
+import { Select } from "@/components/ui/select";
 
 const OPTIONS: { value: RankBucket; label: string }[] = [
   { value: "all", label: "ทั้งหมด" },
@@ -25,21 +26,20 @@ export function RankToggle({ className }: { className?: string }) {
   }, [rank, sources]);
 
   return (
-    <div className={cn("flex shrink-0 flex-wrap items-center gap-1.5", className)}>
-      <div role="group" aria-label="ช่วงแรงก์ของสถิติ" className="flex rounded-lg border border-border bg-bg-surface p-0.5 text-xs">
+    <div className={cn("flex min-w-0 shrink-0 items-center", className)}>
+      <Select
+        aria-label="ช่วงแรงก์ของสถิติ"
+        value={rank}
+        onChange={(event) => setRank(event.target.value as RankBucket)}
+        title={rank === "pro" ? getRankLabel("pro") : RANK_LABEL[rank]}
+        className="h-9 w-auto min-w-[7.25rem] max-w-[10rem] px-2.5 text-xs sm:min-w-[8.5rem]"
+      >
         {OPTIONS.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            onClick={() => setRank(option.value)}
-            aria-pressed={rank === option.value}
-            title={option.value === "pro" ? getRankLabel("pro") : RANK_LABEL[option.value]}
-            className={cn("rounded-md px-2.5 py-1 font-medium transition-colors", rank === option.value ? "bg-accent text-accent-fg" : "text-text-muted hover:text-text")}
-          >
+          <option key={option.value} value={option.value}>
             {option.label}
-          </button>
+          </option>
         ))}
-      </div>
+      </Select>
     </div>
   );
 }
