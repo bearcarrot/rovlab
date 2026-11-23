@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { useId, useState, type ReactNode } from "react";
 import { Eye, EyeOff, RefreshCw } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { DateTimePicker } from "@/components/ui/date-time-picker";
 import { Textarea } from "@/components/ui/textarea";
 import { useAsync } from "@/hooks/useAsync";
 import { Skeleton } from "@/components/layout/Skeleton";
@@ -188,10 +189,10 @@ function Panel({ data, onChanged, onRefresh }: { data: FetchResult; onChanged: (
 
         <div className="grid gap-3 sm:grid-cols-2">
           <Field id={`${uid}-start`} label="เริ่ม · เวลาไทย (UTC+7)" hint="เว็บไซต์จะเริ่มปิดตั้งแต่เวลานี้" error={err("startLocal")}>
-            <Input id={`${uid}-start`} type="datetime-local" value={v.startLocal} onChange={(e) => set("startLocal", e.target.value)} className={INPUT} />
+            <DateTimePicker label="เริ่ม · เวลาไทย (UTC+7)" value={v.startLocal} onChange={(value) => set("startLocal", value)} />
           </Field>
           <Field id={`${uid}-end`} label="สิ้นสุด · เวลาไทย (UTC+7)" hint="เว็บไซต์จะกลับมาเปิดตั้งแต่เวลานี้" error={err("endLocal")}>
-            <Input id={`${uid}-end`} type="datetime-local" value={v.endLocal} onChange={(e) => set("endLocal", e.target.value)} className={INPUT} />
+            <DateTimePicker label="สิ้นสุด · เวลาไทย (UTC+7)" value={v.endLocal} onChange={(value) => set("endLocal", value)} />
           </Field>
         </div>
 
