@@ -125,7 +125,9 @@ export interface Insight {
   id: string;
   tone: "good" | "warn";
   title: string;
-  /** What the numbers say (measurable). */
+  /** The headline number(s) for the card, short enough to read at a glance. */
+  metric?: string;
+  /** What the numbers say (measurable), in full. */
   detail: string;
   /** What the player could try (advice, not a measurement). */
   suggestion?: string;
@@ -189,6 +191,7 @@ export function buildInsights(all: MatchRecord[], limit: number = WINDOW, roleBy
     out.push({
       id: "deaths-high",
       tone: "warn",
+      metric: `คุณ ${myDeaths.toFixed(1)} · เพื่อนร่วมทีม ${mateDeaths.toFixed(1)} ครั้ง/เกม`,
       title: "ตายมากกว่าเพื่อนร่วมทีม",
       detail: `เฉลี่ย ${myDeaths.toFixed(1)} ครั้ง/เกม เทียบกับเพื่อนร่วมทีม ${mateDeaths.toFixed(1)} ครั้ง (${n} แมตช์)${rateText}${small}`,
       suggestion: "ลองถอยตั้งหลักเร็วขึ้นเมื่อเสียเปรียบ",
@@ -197,6 +200,7 @@ export function buildInsights(all: MatchRecord[], limit: number = WINDOW, roleBy
     out.push({
       id: "deaths-low",
       tone: "good",
+      metric: `คุณ ${myDeaths.toFixed(1)} · เพื่อนร่วมทีม ${mateDeaths.toFixed(1)} ครั้ง/เกม`,
       title: "ตายน้อยกว่าเพื่อนร่วมทีม",
       detail: `เฉลี่ย ${myDeaths.toFixed(1)} ครั้ง/เกม เทียบกับเพื่อนร่วมทีม ${mateDeaths.toFixed(1)} ครั้ง (${n} แมตช์)${rateText}${small}`,
     });
@@ -211,6 +215,7 @@ export function buildInsights(all: MatchRecord[], limit: number = WINDOW, roleBy
       out.push({
         id: "gold-low",
         tone: "warn",
+        metric: `${Math.round(ratio * 100)}% ของเพื่อนร่วมทีม`,
         title: "ทองต่ำกว่าเพื่อนร่วมทีม",
         detail: `ได้ทองเฉลี่ย ${Math.round(ratio * 100)}% ของเพื่อนร่วมทีม (${n} แมตช์) ขึ้นกับบทบาท เช่น Roaming มักได้ทองน้อยกว่าอยู่แล้ว${roleNote}${small}`,
         suggestion: "ถ้าเล่นบทบาทที่ควรฟาร์ม ลองเก็บมินเนียนและมอนสเตอร์ให้ครบขึ้น",
@@ -219,6 +224,7 @@ export function buildInsights(all: MatchRecord[], limit: number = WINDOW, roleBy
       out.push({
         id: "gold-high",
         tone: "good",
+        metric: `${Math.round(ratio * 100)}% ของเพื่อนร่วมทีม`,
         title: "ฟาร์มทองได้ดีกว่าเพื่อนร่วมทีม",
         detail: `ได้ทองเฉลี่ย ${Math.round(ratio * 100)}% ของเพื่อนร่วมทีม (${n} แมตช์)${small}`,
       });
@@ -239,6 +245,7 @@ export function buildInsights(all: MatchRecord[], limit: number = WINDOW, roleBy
       out.push({
         id: "kp-low",
         tone: "warn",
+        metric: `ทีมไฟต์ ${Math.round(kp * 100)}%`,
         title: "ทีมไฟต์ต่ำ",
         detail: `ทีมไฟต์เฉลี่ย ${Math.round(kp * 100)}% · สูตร (Kill+Assist) ÷ Kill ทีม (${kps.length} แมตช์ที่ข้อมูลสอดคล้องกัน) บางตำแหน่ง เช่น Offlane มักมีส่วนร่วมกับทีมไฟต์น้อยกว่าตามหน้าที่ จึงสรุปว่าเล่นไม่ดีจากค่านี้อย่างเดียวไม่ได้${roleNote}${kpSmall}`,
         suggestion: "ถ้าบทบาทของคุณควรเข้าร่วมการสู้ ลองเข้าร่วมให้บ่อยขึ้น",
@@ -247,6 +254,7 @@ export function buildInsights(all: MatchRecord[], limit: number = WINDOW, roleBy
       out.push({
         id: "kp-high",
         tone: "good",
+        metric: `ทีมไฟต์ ${Math.round(kp * 100)}%`,
         title: "ทีมไฟต์สูง",
         detail: `ทีมไฟต์เฉลี่ย ${Math.round(kp * 100)}% (${kps.length} แมตช์ที่ข้อมูลสอดคล้องกัน)${kpSmall}`,
       });
@@ -260,6 +268,7 @@ export function buildInsights(all: MatchRecord[], limit: number = WINDOW, roleBy
     out.push({
       id: "rating-low",
       tone: "warn",
+      metric: `คุณ ${myRating.toFixed(1)} · เพื่อนร่วมทีม ${mateRating.toFixed(1)}`,
       title: "คะแนนเฉลี่ยต่ำกว่าเพื่อนร่วมทีม",
       detail: `${myRating.toFixed(1)} เทียบกับเพื่อนร่วมทีม ${mateRating.toFixed(1)} (${n} แมตช์) คะแนนในเกมเป็นเพียงตัวชี้วัดประกอบ${small}`,
     });
@@ -267,6 +276,7 @@ export function buildInsights(all: MatchRecord[], limit: number = WINDOW, roleBy
     out.push({
       id: "rating-high",
       tone: "good",
+      metric: `คุณ ${myRating.toFixed(1)} · เพื่อนร่วมทีม ${mateRating.toFixed(1)}`,
       title: "คะแนนเฉลี่ยสูงกว่าเพื่อนร่วมทีม",
       detail: `${myRating.toFixed(1)} เทียบกับเพื่อนร่วมทีม ${mateRating.toFixed(1)} (${n} แมตช์) คะแนนในเกมเป็นเพียงตัวชี้วัดประกอบ${small}`,
     });
@@ -280,6 +290,7 @@ export function buildInsights(all: MatchRecord[], limit: number = WINDOW, roleBy
     out.push({
       id: "hero-worst",
       tone: "warn",
+      metric: `ชนะ ${worst.wins}/${worst.games} เกม`,
       title: `${worst.heroName} ชนะน้อย`,
       detail: `ชนะ ${worst.wins} จาก ${worst.games} เกม`,
       suggestion: "ลองทบทวนการเล่นตัวนี้ หรือเลือกตัวที่ถนัดกว่า",
@@ -289,6 +300,7 @@ export function buildInsights(all: MatchRecord[], limit: number = WINDOW, roleBy
     out.push({
       id: "hero-best",
       tone: "good",
+      metric: `ชนะ ${best.wins}/${best.games} เกม`,
       title: `${best.heroName} คือตัวที่ชนะบ่อย`,
       detail: `ชนะ ${best.wins} จาก ${best.games} เกม`,
     });
@@ -454,3 +466,366 @@ export function sortHeroes(lines: HeroLine[], sort: HeroSort): HeroLine[] {
 
 /** Options for the hero filter, built from ALL loaded matches so choosing a hero never removes the other options. */
 export const heroOptions = (all: MatchRecord[]) => byHero(all);
+
+// ---- Coach view ------------------------------------------------------------------------------------------------------
+// What a coach reads first from a pile of scoreboards: what changes between wins and losses, how much of the team's gold
+// and deaths are the player's, how games of each length go, form across back-to-back games, and the enemy heroes faced.
+// Every number comes from fields already saved on the scoreboard rows (no request, no AI). The scoreboard has no
+// per-minute data, so nothing here says WHEN something happened inside a game.
+
+/** RoV LAB game phases: ต้นเกม 0–10 นาที, กลางเกม 10–20 นาที, เลทเกม 20 นาทีขึ้นไป. */
+export const MID_GAME_SEC = 600;
+export const LATE_GAME_SEC = 1200;
+export type GamePhase = "early" | "mid" | "late";
+/** Even share of a five-player team (gold, deaths). */
+export const EVEN_SHARE = 0.2;
+/** Each side of a coach comparison (e.g. late vs mid games, after a loss vs after a win) needs this many games. */
+export const MIN_COMPARE_GAMES = 5;
+/** Win-rate gap (0-1) between two such groups before it is called out. */
+export const MIN_WIN_RATE_GAP = 0.2;
+/** Back-to-back: the next match starts within this many minutes of the previous one (times as printed on the scoreboard). */
+export const SESSION_GAP_MIN = 45;
+export const FORM_SIZE = 10;
+export const MAX_INSIGHTS = 6;
+
+const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+const finiteNonNegative = (v: number) => Number.isFinite(v) && v >= 0;
+
+/** The phase a match ENDED in, from its printed length only (null when unreadable). Not an event timeline. */
+export function endPhase(durationSec: number): GamePhase | null {
+  if (!Number.isFinite(durationSec) || durationSec <= 0) return null;
+  return durationSec < MID_GAME_SEC ? "early" : durationSec < LATE_GAME_SEC ? "mid" : "late";
+}
+
+export interface TeamShare {
+  games: number;
+  /** My gold ÷ my whole team's gold (0-1), null when the team total is 0. */
+  gold: number | null;
+  /** My deaths ÷ my whole team's deaths (0-1), null when the team never died. */
+  deaths: number | null;
+}
+
+/**
+ * Pooled over the matches (sum of mine ÷ sum of the team's), so one game where the team died twice cannot swing it.
+ * Only matches with a complete own team (me + 4 teammate rows) and readable numbers count; null below
+ * MIN_GAMES_FOR_INSIGHTS such matches.
+ */
+export function teamShare(ms: MatchRecord[]): TeamShare | null {
+  let games = 0;
+  let myGold = 0;
+  let teamGold = 0;
+  let myDeaths = 0;
+  let teamDeaths = 0;
+  for (const m of ms) {
+    const team = mates(m);
+    if (team.length !== 4) continue;
+    const golds = [m.gold, ...team.map((p) => p.gold)];
+    const deaths = [m.deaths, ...team.map((p) => p.deaths)];
+    if (!golds.every(finiteNonNegative) || !deaths.every(finiteNonNegative)) continue;
+    games++;
+    myGold += m.gold;
+    teamGold += sum(golds);
+    myDeaths += m.deaths;
+    teamDeaths += sum(deaths);
+  }
+  if (games < MIN_GAMES_FOR_INSIGHTS) return null;
+  return { games, gold: teamGold > 0 ? myGold / teamGold : null, deaths: teamDeaths > 0 ? myDeaths / teamDeaths : null };
+}
+
+/** My own deaths per 10 minutes (mean of per-match rates) over matches with a readable length; null below the minimum. */
+export function myDeathRate(ms: MatchRecord[]): { games: number; value: number } | null {
+  const usable = ms.filter((m) => Number.isFinite(m.durationSec) && m.durationSec > 0 && Number.isFinite(m.deaths));
+  if (usable.length < MIN_GAMES_FOR_INSIGHTS) return null;
+  return { games: usable.length, value: mean(usable.map((m) => deathsPer10(m.deaths, m.durationSec))) };
+}
+
+export interface SideProfile {
+  games: number;
+  kda: number;
+  avgDeaths: number;
+  deathRate: number | null;
+  kp: number | null;
+  goldShare: number | null;
+  deathShare: number | null;
+  avgRating: number;
+  avgDurationSec: number | null;
+}
+
+function profile(ms: MatchRecord[]): SideProfile {
+  const s = summarize(ms)!;
+  const share = teamShare(ms);
+  const durations = ms.map((m) => m.durationSec).filter((d) => Number.isFinite(d) && d > 0);
+  return {
+    games: s.games,
+    kda: s.kda,
+    avgDeaths: s.avgDeaths,
+    deathRate: myDeathRate(ms)?.value ?? null,
+    kp: teamKillParticipation(ms)?.value ?? null,
+    goldShare: share?.gold ?? null,
+    deathShare: share?.deaths ?? null,
+    avgRating: s.avgRating,
+    avgDurationSec: durations.length >= MIN_GAMES_FOR_INSIGHTS ? mean(durations) : null,
+  };
+}
+
+export interface WinLossSplit {
+  wins: SideProfile;
+  losses: SideProfile;
+}
+
+/** The same measures for won and lost matches. null unless both have MIN_GAMES_FOR_INSIGHTS matches. */
+export function winLossSplit(ms: MatchRecord[]): WinLossSplit | null {
+  const won = ms.filter((m) => m.result === "victory");
+  const lost = ms.filter((m) => m.result === "defeat");
+  if (won.length < MIN_GAMES_FOR_INSIGHTS || lost.length < MIN_GAMES_FOR_INSIGHTS) return null;
+  return { wins: profile(won), losses: profile(lost) };
+}
+
+export interface PhaseLine {
+  phase: GamePhase;
+  games: number;
+  wins: number;
+  /** null below MIN_GAMES_FOR_INSIGHTS games (a count is still shown, a rate is not). */
+  winRate: number | null;
+  kda: number | null;
+}
+
+/** Matches grouped by the phase they ended in. `unknown` = matches without a readable length (left out, never guessed). */
+export function byEndPhase(ms: MatchRecord[]): { lines: PhaseLine[]; unknown: number } {
+  const lines = (["early", "mid", "late"] as const).map((phase): PhaseLine => {
+    const g = ms.filter((m) => endPhase(m.durationSec) === phase);
+    const wins = g.filter((m) => m.result === "victory").length;
+    return {
+      phase,
+      games: g.length,
+      wins,
+      winRate: g.length >= MIN_GAMES_FOR_INSIGHTS ? wins / g.length : null,
+      kda: summarize(g)?.kda ?? null,
+    };
+  });
+  return { lines, unknown: ms.filter((m) => endPhase(m.durationSec) === null).length };
+}
+
+export interface FollowUp {
+  games: number;
+  wins: number;
+}
+
+export interface Form {
+  games: number;
+  /** Oldest .. newest, the last FORM_SIZE results. */
+  recent: MatchRecord["result"][];
+  current: { result: MatchRecord["result"]; length: number };
+  longestWin: number;
+  longestLoss: number;
+  /** Matches started within SESSION_GAP_MIN minutes after a win / after a loss. */
+  afterWin: FollowUp;
+  afterLoss: FollowUp;
+}
+
+/**
+ * Streaks and back-to-back results in play order. Pass matches filtered by time only: a hero filter would put games
+ * next to each other that were not played one after the other. Pairs with an unreadable time are skipped.
+ */
+export function formReport(ms: MatchRecord[]): Form | null {
+  const chrono = newestFirst(ms).reverse();
+  if (chrono.length === 0) return null;
+  let longestWin = 0;
+  let longestLoss = 0;
+  let run = 0;
+  let prev: MatchRecord["result"] | null = null;
+  for (const m of chrono) {
+    run = m.result === prev ? run + 1 : 1;
+    prev = m.result;
+    if (prev === "victory") longestWin = Math.max(longestWin, run);
+    else longestLoss = Math.max(longestLoss, run);
+  }
+  const afterWin: FollowUp = { games: 0, wins: 0 };
+  const afterLoss: FollowUp = { games: 0, wins: 0 };
+  for (let i = 1; i < chrono.length; i++) {
+    const a = timeOf(chrono[i - 1]);
+    const b = timeOf(chrono[i]);
+    if (a === null || b === null) continue;
+    const gapMin = (b - a) / 60_000;
+    if (gapMin <= 0 || gapMin > SESSION_GAP_MIN) continue;
+    const bucket = chrono[i - 1].result === "victory" ? afterWin : afterLoss;
+    bucket.games++;
+    if (chrono[i].result === "victory") bucket.wins++;
+  }
+  return {
+    games: chrono.length,
+    recent: chrono.slice(-FORM_SIZE).map((m) => m.result),
+    current: { result: prev!, length: run },
+    longestWin,
+    longestLoss,
+    afterWin,
+    afterLoss,
+  };
+}
+
+export interface OpponentLine {
+  heroId: string;
+  /** Scoreboard text of the first sighting; the page shows the Game Data name when it has one. */
+  heroName: string;
+  games: number;
+  wins: number;
+  winRate: number;
+}
+
+/**
+ * Enemy heroes resolved to a Game Data id, counted once per match. OCR text alone never identifies a hero. "Faced" means
+ * on the other team in that match, not the same lane.
+ */
+export function opponentHeroes(ms: MatchRecord[]): OpponentLine[] {
+  const acc = new Map<string, { heroName: string; games: number; wins: number }>();
+  for (const m of ms) {
+    const seen = new Set<string>();
+    for (const p of m.players) {
+      if (p.team === m.myTeam || !p.heroId || seen.has(p.heroId)) continue;
+      seen.add(p.heroId);
+      const row = acc.get(p.heroId) ?? { heroName: p.hero, games: 0, wins: 0 };
+      row.games++;
+      if (m.result === "victory") row.wins++;
+      acc.set(p.heroId, row);
+    }
+  }
+  return [...acc.entries()]
+    .map(([heroId, r]) => ({ heroId, ...r, winRate: r.wins / r.games }))
+    .sort((a, b) => b.games - a.games || a.winRate - b.winRate || a.heroId.localeCompare(b.heroId));
+}
+
+export interface OpponentHighlights {
+  /** Win rate over the same matches (0-1), the reference for tough / easy. */
+  overall: number;
+  tough: OpponentLine[];
+  easy: OpponentLine[];
+  /** The enemy hero seen most often, whatever its sample (null when none resolved to Game Data). */
+  mostFaced: OpponentLine | null;
+}
+
+/** Enemy heroes faced at least MIN_HERO_GAMES times with a win rate below (tough) or above (easy) the overall one. */
+export function opponentHighlights(ms: MatchRecord[], size = 3): OpponentHighlights {
+  const overall = ms.length ? ms.filter((m) => m.result === "victory").length / ms.length : 0;
+  const lines = opponentHeroes(ms);
+  const enough = lines.filter((o) => o.games >= MIN_HERO_GAMES);
+  return {
+    overall,
+    mostFaced: lines[0] ?? null,
+    tough: enough.filter((o) => o.winRate < overall).sort((a, b) => a.winRate - b.winRate || b.games - a.games).slice(0, size),
+    easy: enough.filter((o) => o.winRate > overall).sort((a, b) => b.winRate - a.winRate || b.games - a.games).slice(0, size),
+  };
+}
+
+const rateText = (wins: number, games: number) => `ชนะ ${wins} จาก ${games} เกม (${Math.round((wins / games) * 100)}%)`;
+
+/**
+ * Coach-style observations. `filtered` carries every active filter; `sequence` must be filtered by time only (see
+ * formReport). Each observation states its numbers and sample; suggestions are advice, kept apart.
+ */
+export function buildCoachInsights(filtered: MatchRecord[], sequence: MatchRecord[] = filtered, heroName?: (id: string) => string | undefined): Insight[] {
+  if (filtered.length < MIN_GAMES_FOR_INSIGHTS) return [];
+  const out: Insight[] = [];
+  const pctOf = (x: number) => `${Math.round(x * 100)}%`;
+
+  // 1) Whose deaths are they in the lost games? (share of the team's deaths, even split = 20%)
+  const split = winLossSplit(filtered);
+  const lossShare = split?.losses.deathShare;
+  const winShare = split?.wins.deathShare;
+  if (split && lossShare != null && winShare != null && lossShare >= 0.24 && lossShare - winShare >= 0.06) {
+    out.push({
+      id: "loss-death-share",
+      tone: "warn",
+      metric: `ตอนแพ้ ${pctOf(lossShare)} · ตอนชนะ ${pctOf(winShare)}`,
+      title: "เกมที่แพ้ คุณตายเป็นสัดส่วนสูงในทีม",
+      detail: `ตายคิดเป็น ${pctOf(lossShare)} ของการตายทั้งทีมในเกมที่แพ้ เทียบกับ ${pctOf(winShare)} ในเกมที่ชนะ (แพ้ ${split.losses.games} เกม ชนะ ${split.wins.games} เกม) ถ้าทุกคนตายเท่ากันจะเป็น 20%`,
+      suggestion: "เมื่อทีมเริ่มตามหลัง ลองเล่นให้ปลอดภัยขึ้นและรอทีมก่อนเข้าไฟต์",
+    });
+  }
+
+  // 2) Games that ran late vs games that ended in mid game (by the printed length only)
+  const phases = byEndPhase(filtered).lines;
+  const mid = phases.find((l) => l.phase === "mid")!;
+  const late = phases.find((l) => l.phase === "late")!;
+  if (mid.games >= MIN_COMPARE_GAMES && late.games >= MIN_COMPARE_GAMES) {
+    const midRate = mid.wins / mid.games;
+    const lateRate = late.wins / late.games;
+    const versus = `เทียบกับเกมที่จบช่วงกลางเกม (10–20 นาที) ${rateText(mid.wins, mid.games)}`;
+    if (midRate - lateRate >= MIN_WIN_RATE_GAP) {
+      out.push({
+        id: "late-game-low",
+        tone: "warn",
+        metric: `เลทเกม ${pctOf(lateRate)} · กลางเกม ${pctOf(midRate)}`,
+        title: "เกมที่ลากถึงเลทเกมชนะน้อยลง",
+        detail: `เกมที่จบช่วงเลทเกม (20 นาทีขึ้นไป) ${rateText(late.wins, late.games)} ${versus} จัดกลุ่มตามความยาวเกมเท่านั้น ไม่ได้บอกว่าเกิดอะไรขึ้นในช่วงนั้น`,
+        suggestion: "ถ้าได้เปรียบตั้งแต่กลางเกม ลองเร่งปิดเกม และวางแผนช่วงท้ายเกมกับทีมให้ชัดขึ้น",
+      });
+    } else if (lateRate - midRate >= MIN_WIN_RATE_GAP) {
+      out.push({
+        id: "late-game-high",
+        tone: "good",
+        metric: `เลทเกม ${pctOf(lateRate)} · กลางเกม ${pctOf(midRate)}`,
+        title: "เล่นเกมยาวได้ดี",
+        detail: `เกมที่จบช่วงเลทเกม (20 นาทีขึ้นไป) ${rateText(late.wins, late.games)} ${versus}`,
+      });
+    }
+  }
+
+  // 3) Back-to-back: the game started right after a loss vs right after a win; current streak
+  const form = formReport(sequence);
+  if (form) {
+    const { afterWin, afterLoss } = form;
+    const recentWins = form.recent.filter((r) => r === "victory").length;
+    const recentText = `${form.recent.length} เกมล่าสุด ชนะ ${recentWins} แพ้ ${form.recent.length - recentWins} (ทุกฮีโร่ ในช่วงเวลาที่เลือก)`;
+    if (afterWin.games >= MIN_COMPARE_GAMES && afterLoss.games >= MIN_COMPARE_GAMES && afterWin.wins / afterWin.games - afterLoss.wins / afterLoss.games >= MIN_WIN_RATE_GAP) {
+      out.push({
+        id: "after-loss",
+        tone: "warn",
+        metric: `หลังแพ้ ${pctOf(afterLoss.wins / afterLoss.games)} · หลังชนะ ${pctOf(afterWin.wins / afterWin.games)}`,
+        title: "เกมที่เล่นต่อทันทีหลังแพ้ ชนะน้อยกว่า",
+        detail: `เกมที่เริ่มภายใน ${SESSION_GAP_MIN} นาทีหลังเกมที่แพ้ ${rateText(afterLoss.wins, afterLoss.games)} เทียบกับหลังเกมที่ชนะ ${rateText(afterWin.wins, afterWin.games)}`,
+        suggestion: "หลังแพ้ ลองพักสั้น ๆ หรือทบทวนเกมนั้นก่อนกดเกมถัดไป",
+      });
+    }
+    if (form.current.result === "defeat" && form.current.length >= 3) {
+      out.push({
+        id: "loss-streak",
+        tone: "warn",
+        metric: `ชนะ ${recentWins} จาก ${form.recent.length} เกมล่าสุด`,
+        title: `แพ้ติดกัน ${form.current.length} เกมล่าสุด`,
+        detail: recentText,
+        suggestion: "ลองพักก่อนเล่นต่อ แล้วทบทวนเกมที่แพ้ว่าเสียเปรียบจากจุดไหน",
+      });
+    } else if (form.current.result === "victory" && form.current.length >= 3) {
+      out.push({
+        id: "win-streak",
+        tone: "good",
+        metric: `ชนะ ${recentWins} จาก ${form.recent.length} เกมล่าสุด`,
+        title: `ชนะติดกัน ${form.current.length} เกมล่าสุด`,
+        detail: recentText,
+      });
+    }
+  }
+
+  // 4) The enemy hero you lose to most (on the other team, not necessarily your lane)
+  const { overall, tough } = opponentHighlights(filtered, 1);
+  const worst = tough[0];
+  if (worst && worst.winRate <= 0.4 && overall - worst.winRate >= MIN_WIN_RATE_GAP) {
+    const name = heroName?.(worst.heroId) ?? worst.heroName;
+    out.push({
+      id: `enemy-${worst.heroId}`,
+      tone: "warn",
+      metric: `ชนะ ${worst.wins}/${worst.games} · ปกติ ${pctOf(overall)}`,
+      title: `แพ้บ่อยเมื่อฝั่งตรงข้ามมี ${name}`,
+      detail: `${rateText(worst.wins, worst.games)} เทียบกับอัตราชนะรวม ${pctOf(overall)} นับเมื่ออยู่ฝั่งตรงข้ามในแมตช์ ไม่ได้ระบุว่าเจอกันในเลนเดียวกัน`,
+      suggestion: `ดู Counter ของ ${name} หรือพิจารณาแบนเมื่อทำได้`,
+    });
+  }
+
+  return [...out.filter((i) => i.tone === "warn"), ...out.filter((i) => i.tone === "good")];
+}
+
+/** One list for the page: every warning first (score-based ones before coach ones), then the positives; capped. */
+export function mergeInsights(base: Insight[], coach: Insight[], cap: number = MAX_INSIGHTS): Insight[] {
+  const all = [...base, ...coach];
+  return [...all.filter((i) => i.tone === "warn"), ...all.filter((i) => i.tone === "good")].slice(0, cap);
+}
