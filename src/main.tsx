@@ -6,7 +6,12 @@ import { AuthProvider } from "@/features/auth/AuthContext";
 import { NotificationsProvider } from "@/features/notifications/NotificationsContext";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ToastProvider } from "@/components/ui/toast";
+import { initAndroidApp } from "@/features/pwa/androidApp";
+import { registerServiceWorker } from "@/features/pwa/registerServiceWorker";
 import "./index.css";
+
+// เปิดจากแอป Android (Google Play) หรือไม่ — ต้องทำก่อน render เพราะตัด ?source=twa ออกจาก URL ก่อน BrowserRouter อ่าน
+initAndroidApp();
 
 // ErrorBoundary ชั้นนอกสุด: กันจอดำเมื่อเกิด error นอก layout (เช่น ใน AuthProvider)
 // ToastProvider อยู่เหนือ AuthProvider/App เพื่อให้ toast ไม่หายตอนหน้าถูก remount (AppShell ใช้ key={rank})
@@ -25,3 +30,6 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     </ErrorBoundary>
   </React.StrictMode>
 );
+
+// หน้า offline สำหรับแอปที่ติดตั้ง (PWA / Android) — ลงทะเบียนหลังหน้าโหลดเสร็จ ไม่กระทบการเปิดแอปครั้งแรก
+registerServiceWorker();

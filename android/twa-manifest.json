@@ -1,0 +1,68 @@
+{
+  "packageId": "app.rovlab",
+  "host": "rovlab.app",
+  "name": "RoV LAB",
+  "launcherName": "RoV LAB",
+  "display": "standalone",
+  "orientation": "default",
+  "themeColor": "#0A0B0E",
+  "themeColorDark": "#0A0B0E",
+  "navigationColor": "#0A0B0E",
+  "navigationColorDark": "#0A0B0E",
+  "navigationDividerColor": "#0A0B0E",
+  "navigationDividerColorDark": "#0A0B0E",
+  "backgroundColor": "#0A0B0E",
+  "enableNotifications": true,
+  "startUrl": "/?source=twa",
+  "iconUrl": "https://rovlab.app/v1/icon-512.png",
+  "maskableIconUrl": "https://rovlab.app/v1/icon-512-maskable.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "./upload-keystore.jks",
+    "alias": "upload"
+  },
+  "appVersion": "1.2.0",
+  "appVersionName": "1.2.0",
+  "appVersionCode": 1,
+  "shortcuts": [
+    {
+      "name": "Tier List",
+      "shortName": "Tier List",
+      "url": "https://rovlab.app/tier-list?source=twa",
+      "chosenIconUrl": "https://rovlab.app/v1/icon-192.png"
+    },
+    {
+      "name": "Draft Assistant",
+      "shortName": "Draft",
+      "url": "https://rovlab.app/draft?source=twa",
+      "chosenIconUrl": "https://rovlab.app/v1/icon-192.png"
+    },
+    {
+      "name": "Counter Pick",
+      "shortName": "Counter",
+      "url": "https://rovlab.app/counter-pick?source=twa",
+      "chosenIconUrl": "https://rovlab.app/v1/icon-192.png"
+    },
+    {
+      "name": "ฮีโร่ทั้งหมด",
+      "shortName": "ฮีโร่",
+      "url": "https://rovlab.app/heroes?source=twa",
+      "chosenIconUrl": "https://rovlab.app/v1/icon-192.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://rovlab.app/manifest.webmanifest",
+  "fullScopeUrl": "https://rovlab.app/",
+  "fallbackType": "customtabs",
+  "minSdkVersion": 24,
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": false,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "fingerprints": [],
+  "additionalTrustedOrigins": [],
+  "retainedBundles": []
+}

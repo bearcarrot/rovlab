@@ -49,7 +49,7 @@
 
 ## 2. Tech stack และโครงสร้างโฟลเดอร์
 
-React 18 · TypeScript (strict) · Vite 6 · React Router 7 · **Tailwind CSS v4** (ผ่าน `@tailwindcss/vite`, ยังอ่าน `tailwind.config.ts` ด้วย `@config`) · `tailwindcss-animate` · Radix UI (dialog, dropdown-menu, select, tabs, toast, tooltip, progress, slot) · Lucide React · `clsx` + `tailwind-merge` (`cn()`) · Supabase (Postgres, Auth, RLS, Edge Functions) · Vercel (hosting, `/api/*` functions, Analytics, Speed Insights) · Cloudflare R2
+React 18 · TypeScript (strict) · Vite 6 · React Router 7 · **Tailwind CSS v4** (ผ่าน `@tailwindcss/vite`, ยังอ่าน `tailwind.config.ts` ด้วย `@config`) · `tailwindcss-animate` · Radix UI (dialog, dropdown-menu, select, tabs, toast, tooltip, progress, slot) · Lucide React · `clsx` + `tailwind-merge` (`cn()`) · Supabase (Postgres, Auth, RLS, Edge Functions) · Vercel (hosting, `/api/*` functions) · Cloudflare R2
 
 | Path | หน้าที่ |
 |---|---|
@@ -425,6 +425,8 @@ export function getThings(): Promise<Thing[]> {
 - asset แบรนด์ใน `/v1/*` เป็น versioned ห้ามแก้ไฟล์เดิม ให้เพิ่มไฟล์ใหม่หรือขึ้น `/v2/`
 - Route ใหม่โหลดแบบ lazy เสมอ (`lazyNamed`) ยกเว้น Home
 - ห้ามใส่ console log ที่ไม่จำเป็นใน Edge Function หรือ API (Log ingestion มีค่าใช้จ่าย) แต่ต้องคง log ของ error และ security
+- **Service worker (`public/sw.js`) ทำแค่หน้า offline ตอนเปิดหน้า (navigation) ไม่ได้** ห้ามเพิ่ม runtime cache ของ JS, รูป, `/api/*`, Supabase หรือ R2 ใน service worker (HTTP cache จัดการอยู่แล้ว และจะทำให้ไฟล์ค้างหลัง deploy) ถ้าแก้ `sw.js` ต้องเปลี่ยน `VERSION` · ปิดฉุกเฉินด้วย env `VITE_DISABLE_SW=1` (มีเทสต์ `tests/pwa/serviceWorker.test.ts`)
+- **แอป Android (Google Play)** คือเว็บเดียวกันที่เปิดผ่าน TWA: ปุ่ม/ลิงก์ที่ชวนจ่ายเงินหรือบริจาค (เช่น Ko-fi) ต้องซ่อนเมื่อ `isAndroidApp()` (`features/pwa/androidApp.ts`) เป็นจริง · ห้ามเก็บสถานะ “เป็นแอป” ใน `localStorage` (TWA ใช้ร่วมกับ Chrome) · ค่าแอปอยู่ที่ `android/twa-manifest.json` (ดู `android/README.md`)
 
 ### 7.3 ความปลอดภัย
 
