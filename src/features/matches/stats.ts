@@ -125,7 +125,9 @@ export interface Insight {
   id: string;
   tone: "good" | "warn";
   title: string;
-  /** What the numbers say (measurable). */
+  /** The headline number(s) for the card, short enough to read at a glance. */
+  metric?: string;
+  /** What the numbers say (measurable), in full. */
   detail: string;
   /** What the player could try (advice, not a measurement). */
   suggestion?: string;
@@ -189,6 +191,7 @@ export function buildInsights(all: MatchRecord[], limit: number = WINDOW, roleBy
     out.push({
       id: "deaths-high",
       tone: "warn",
+      metric: `คุณ ${myDeaths.toFixed(1)} · เพื่อนร่วมทีม ${mateDeaths.toFixed(1)} ครั้ง/เกม`,
       title: "ตายมากกว่าเพื่อนร่วมทีม",
       detail: `เฉลี่ย ${myDeaths.toFixed(1)} ครั้ง/เกม เทียบกับเพื่อนร่วมทีม ${mateDeaths.toFixed(1)} ครั้ง (${n} แมตช์)${rateText}${small}`,
       suggestion: "ลองถอยตั้งหลักเร็วขึ้นเมื่อเสียเปรียบ",
@@ -197,6 +200,7 @@ export function buildInsights(all: MatchRecord[], limit: number = WINDOW, roleBy
     out.push({
       id: "deaths-low",
       tone: "good",
+      metric: `คุณ ${myDeaths.toFixed(1)} · เพื่อนร่วมทีม ${mateDeaths.toFixed(1)} ครั้ง/เกม`,
       title: "ตายน้อยกว่าเพื่อนร่วมทีม",
       detail: `เฉลี่ย ${myDeaths.toFixed(1)} ครั้ง/เกม เทียบกับเพื่อนร่วมทีม ${mateDeaths.toFixed(1)} ครั้ง (${n} แมตช์)${rateText}${small}`,
     });
@@ -211,6 +215,7 @@ export function buildInsights(all: MatchRecord[], limit: number = WINDOW, roleBy
       out.push({
         id: "gold-low",
         tone: "warn",
+        metric: `${Math.round(ratio * 100)}% ของเพื่อนร่วมทีม`,
         title: "ทองต่ำกว่าเพื่อนร่วมทีม",
         detail: `ได้ทองเฉลี่ย ${Math.round(ratio * 100)}% ของเพื่อนร่วมทีม (${n} แมตช์) ขึ้นกับบทบาท เช่น Roaming มักได้ทองน้อยกว่าอยู่แล้ว${roleNote}${small}`,
         suggestion: "ถ้าเล่นบทบาทที่ควรฟาร์ม ลองเก็บมินเนียนและมอนสเตอร์ให้ครบขึ้น",
@@ -219,6 +224,7 @@ export function buildInsights(all: MatchRecord[], limit: number = WINDOW, roleBy
       out.push({
         id: "gold-high",
         tone: "good",
+        metric: `${Math.round(ratio * 100)}% ของเพื่อนร่วมทีม`,
         title: "ฟาร์มทองได้ดีกว่าเพื่อนร่วมทีม",
         detail: `ได้ทองเฉลี่ย ${Math.round(ratio * 100)}% ของเพื่อนร่วมทีม (${n} แมตช์)${small}`,
       });
@@ -239,6 +245,7 @@ export function buildInsights(all: MatchRecord[], limit: number = WINDOW, roleBy
       out.push({
         id: "kp-low",
         tone: "warn",
+        metric: `ทีมไฟต์ ${Math.round(kp * 100)}%`,
         title: "ทีมไฟต์ต่ำ",
         detail: `ทีมไฟต์เฉลี่ย ${Math.round(kp * 100)}% · สูตร (Kill+Assist) ÷ Kill ทีม (${kps.length} แมตช์ที่ข้อมูลสอดคล้องกัน) บางตำแหน่ง เช่น Offlane มักมีส่วนร่วมกับทีมไฟต์น้อยกว่าตามหน้าที่ จึงสรุปว่าเล่นไม่ดีจากค่านี้อย่างเดียวไม่ได้${roleNote}${kpSmall}`,
         suggestion: "ถ้าบทบาทของคุณควรเข้าร่วมการสู้ ลองเข้าร่วมให้บ่อยขึ้น",
@@ -247,6 +254,7 @@ export function buildInsights(all: MatchRecord[], limit: number = WINDOW, roleBy
       out.push({
         id: "kp-high",
         tone: "good",
+        metric: `ทีมไฟต์ ${Math.round(kp * 100)}%`,
         title: "ทีมไฟต์สูง",
         detail: `ทีมไฟต์เฉลี่ย ${Math.round(kp * 100)}% (${kps.length} แมตช์ที่ข้อมูลสอดคล้องกัน)${kpSmall}`,
       });
@@ -260,6 +268,7 @@ export function buildInsights(all: MatchRecord[], limit: number = WINDOW, roleBy
     out.push({
       id: "rating-low",
       tone: "warn",
+      metric: `คุณ ${myRating.toFixed(1)} · เพื่อนร่วมทีม ${mateRating.toFixed(1)}`,
       title: "คะแนนเฉลี่ยต่ำกว่าเพื่อนร่วมทีม",
       detail: `${myRating.toFixed(1)} เทียบกับเพื่อนร่วมทีม ${mateRating.toFixed(1)} (${n} แมตช์) คะแนนในเกมเป็นเพียงตัวชี้วัดประกอบ${small}`,
     });
@@ -267,6 +276,7 @@ export function buildInsights(all: MatchRecord[], limit: number = WINDOW, roleBy
     out.push({
       id: "rating-high",
       tone: "good",
+      metric: `คุณ ${myRating.toFixed(1)} · เพื่อนร่วมทีม ${mateRating.toFixed(1)}`,
       title: "คะแนนเฉลี่ยสูงกว่าเพื่อนร่วมทีม",
       detail: `${myRating.toFixed(1)} เทียบกับเพื่อนร่วมทีม ${mateRating.toFixed(1)} (${n} แมตช์) คะแนนในเกมเป็นเพียงตัวชี้วัดประกอบ${small}`,
     });
@@ -280,6 +290,7 @@ export function buildInsights(all: MatchRecord[], limit: number = WINDOW, roleBy
     out.push({
       id: "hero-worst",
       tone: "warn",
+      metric: `ชนะ ${worst.wins}/${worst.games} เกม`,
       title: `${worst.heroName} ชนะน้อย`,
       detail: `ชนะ ${worst.wins} จาก ${worst.games} เกม`,
       suggestion: "ลองทบทวนการเล่นตัวนี้ หรือเลือกตัวที่ถนัดกว่า",
@@ -289,6 +300,7 @@ export function buildInsights(all: MatchRecord[], limit: number = WINDOW, roleBy
     out.push({
       id: "hero-best",
       tone: "good",
+      metric: `ชนะ ${best.wins}/${best.games} เกม`,
       title: `${best.heroName} คือตัวที่ชนะบ่อย`,
       detail: `ชนะ ${best.wins} จาก ${best.games} เกม`,
     });
@@ -723,6 +735,7 @@ export function buildCoachInsights(filtered: MatchRecord[], sequence: MatchRecor
     out.push({
       id: "loss-death-share",
       tone: "warn",
+      metric: `ตอนแพ้ ${pctOf(lossShare)} · ตอนชนะ ${pctOf(winShare)}`,
       title: "เกมที่แพ้ คุณตายเป็นสัดส่วนสูงในทีม",
       detail: `ตายคิดเป็น ${pctOf(lossShare)} ของการตายทั้งทีมในเกมที่แพ้ เทียบกับ ${pctOf(winShare)} ในเกมที่ชนะ (แพ้ ${split.losses.games} เกม ชนะ ${split.wins.games} เกม) ถ้าทุกคนตายเท่ากันจะเป็น 20%`,
       suggestion: "เมื่อทีมเริ่มตามหลัง ลองเล่นให้ปลอดภัยขึ้นและรอทีมก่อนเข้าไฟต์",
@@ -741,6 +754,7 @@ export function buildCoachInsights(filtered: MatchRecord[], sequence: MatchRecor
       out.push({
         id: "late-game-low",
         tone: "warn",
+        metric: `เลทเกม ${pctOf(lateRate)} · กลางเกม ${pctOf(midRate)}`,
         title: "เกมที่ลากถึงเลทเกมชนะน้อยลง",
         detail: `เกมที่จบช่วงเลทเกม (20 นาทีขึ้นไป) ${rateText(late.wins, late.games)} ${versus} จัดกลุ่มตามความยาวเกมเท่านั้น ไม่ได้บอกว่าเกิดอะไรขึ้นในช่วงนั้น`,
         suggestion: "ถ้าได้เปรียบตั้งแต่กลางเกม ลองเร่งปิดเกม และวางแผนช่วงท้ายเกมกับทีมให้ชัดขึ้น",
@@ -749,6 +763,7 @@ export function buildCoachInsights(filtered: MatchRecord[], sequence: MatchRecor
       out.push({
         id: "late-game-high",
         tone: "good",
+        metric: `เลทเกม ${pctOf(lateRate)} · กลางเกม ${pctOf(midRate)}`,
         title: "เล่นเกมยาวได้ดี",
         detail: `เกมที่จบช่วงเลทเกม (20 นาทีขึ้นไป) ${rateText(late.wins, late.games)} ${versus}`,
       });
@@ -765,6 +780,7 @@ export function buildCoachInsights(filtered: MatchRecord[], sequence: MatchRecor
       out.push({
         id: "after-loss",
         tone: "warn",
+        metric: `หลังแพ้ ${pctOf(afterLoss.wins / afterLoss.games)} · หลังชนะ ${pctOf(afterWin.wins / afterWin.games)}`,
         title: "เกมที่เล่นต่อทันทีหลังแพ้ ชนะน้อยกว่า",
         detail: `เกมที่เริ่มภายใน ${SESSION_GAP_MIN} นาทีหลังเกมที่แพ้ ${rateText(afterLoss.wins, afterLoss.games)} เทียบกับหลังเกมที่ชนะ ${rateText(afterWin.wins, afterWin.games)}`,
         suggestion: "หลังแพ้ ลองพักสั้น ๆ หรือทบทวนเกมนั้นก่อนกดเกมถัดไป",
@@ -774,6 +790,7 @@ export function buildCoachInsights(filtered: MatchRecord[], sequence: MatchRecor
       out.push({
         id: "loss-streak",
         tone: "warn",
+        metric: `ชนะ ${recentWins} จาก ${form.recent.length} เกมล่าสุด`,
         title: `แพ้ติดกัน ${form.current.length} เกมล่าสุด`,
         detail: recentText,
         suggestion: "ลองพักก่อนเล่นต่อ แล้วทบทวนเกมที่แพ้ว่าเสียเปรียบจากจุดไหน",
@@ -782,6 +799,7 @@ export function buildCoachInsights(filtered: MatchRecord[], sequence: MatchRecor
       out.push({
         id: "win-streak",
         tone: "good",
+        metric: `ชนะ ${recentWins} จาก ${form.recent.length} เกมล่าสุด`,
         title: `ชนะติดกัน ${form.current.length} เกมล่าสุด`,
         detail: recentText,
       });
@@ -796,6 +814,7 @@ export function buildCoachInsights(filtered: MatchRecord[], sequence: MatchRecor
     out.push({
       id: `enemy-${worst.heroId}`,
       tone: "warn",
+      metric: `ชนะ ${worst.wins}/${worst.games} · ปกติ ${pctOf(overall)}`,
       title: `แพ้บ่อยเมื่อฝั่งตรงข้ามมี ${name}`,
       detail: `${rateText(worst.wins, worst.games)} เทียบกับอัตราชนะรวม ${pctOf(overall)} นับเมื่ออยู่ฝั่งตรงข้ามในแมตช์ ไม่ได้ระบุว่าเจอกันในเลนเดียวกัน`,
       suggestion: `ดู Counter ของ ${name} หรือพิจารณาแบนเมื่อทำได้`,

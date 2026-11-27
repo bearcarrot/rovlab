@@ -205,3 +205,17 @@ test("merged insight list: warnings first, capped", () => {
   assert.deepEqual(ids(merged), ["b", "d", "e", "f", "g", "h"]);
   assert.deepEqual(ids(mergeInsights([g("a")], [w("d")])), ["d", "a"]);
 });
+
+test("every insight carries a short headline metric for the card; the full sentence stays in detail", () => {
+  const n = MIN_HERO_GAMES;
+  const ms = [
+    ...series(n, () => ({ result: "defeat", deaths: 8, durationSec: 1400, players: [...fullTeam(1), enemy("e1")] })),
+    ...series(n, (i) => ({ result: "victory", deaths: 1, players: [...fullTeam(3), enemy("e2")], playedAt: at(100 + i, 120) })),
+  ];
+  const out = buildCoachInsights(ms);
+  assert.ok(out.length >= 2);
+  for (const i of out) {
+    assert.ok(i.metric && i.metric.length <= 40, `${i.id}: ${i.metric}`);
+    assert.ok(i.detail.length > i.metric!.length);
+  }
+});
