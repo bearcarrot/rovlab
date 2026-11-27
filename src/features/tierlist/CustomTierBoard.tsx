@@ -43,6 +43,7 @@ import { TierLabel } from "./TierRows";
 import { TierRowEditor } from "./TierRowEditor";
 import { useTierLaneGrid } from "./LaneGrid";
 import { OfficialTierListPiP } from "./OfficialTierListPiP";
+import { Input } from "@/components/ui/input";
 
 const DRAG_TYPE = "text/rovlab-hero";
 
@@ -247,12 +248,12 @@ export function CustomTierBoard({
         <div className="flex flex-wrap items-end gap-2">
           <label data-tour="custom-name" className="min-w-[10rem] flex-1">
             <span className="mb-1 block text-xs text-text-faint">ชื่อ Tier List (แสดงบนรูปที่แชร์)</span>
-            <input
+            <Input
               value={list.name}
               maxLength={NAME_MAX}
               onChange={(e) => update((l) => ({ ...l, name: e.target.value }))}
               placeholder={DEFAULT_CUSTOM_NAME}
-              className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm outline-none focus:border-accent/60"
+              className="bg-bg"
             />
           </label>
           <button
@@ -273,7 +274,7 @@ export function CustomTierBoard({
             onClick={reset}
             className={cn(
               "flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-2 text-sm",
-              confirmReset ? "border-red-400 text-red-400" : "border-border text-text-muted hover:text-text"
+              confirmReset ? "border-loss text-loss-fg" : "border-border text-text-muted hover:text-text"
             )}
           >
             <RotateCcw className="h-4 w-4" />
@@ -406,7 +407,7 @@ export function CustomTierBoard({
                   <button type="button" aria-label="เลื่อนไปขวา" onClick={() => update((l) => ({ ...l, tiers: shiftHero(l.tiers, selectedHero.id, 1, activeRowId) }))} className="rounded-md border border-border p-1.5 text-text hover:bg-bg-raised">
                     <ArrowRight className="h-4 w-4" />
                   </button>
-                  <button type="button" onClick={() => removePlacement(selectedHero.id, activeRowId)} className="rounded-md border border-border px-3 py-1.5 text-sm text-red-400 hover:bg-bg-raised">
+                  <button type="button" onClick={() => removePlacement(selectedHero.id, activeRowId)} className="rounded-md border border-border px-3 py-1.5 text-sm text-loss-fg hover:bg-bg-raised">
                     {allow ? "เอาออกจากแถวนี้" : "เอาออก"}
                   </button>
                 </>
@@ -509,7 +510,7 @@ function HeroTile({
         className={cn(
           "relative block rounded-lg border",
           block ? "aspect-square w-full" : "h-full w-full",
-          framed ? (hero.difficulty === "easy" ? "border-win" : hero.difficulty === "medium" ? "border-[#eab308]" : "border-loss") : "border-transparent",
+          framed ? (hero.difficulty === "easy" ? "border-win" : hero.difficulty === "medium" ? "border-tier-a" : "border-loss") : "border-transparent",
           active ? "ring-2 ring-accent" : "group-hover:ring-2 group-hover:ring-accent/40"
         )}
       >

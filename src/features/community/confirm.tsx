@@ -16,8 +16,9 @@ let listener: ((p: Pending) => void) | null = null;
 
 /**
  * Promise-based replacement for window.confirm. Resolves true only when the user presses the confirm button;
- * Esc / backdrop / cancel resolve false. Needs <ConfirmHost /> mounted on the page; if it is not,
- * it falls back to the native prompt rather than silently confirming.
+ * Esc / backdrop / cancel resolve false. AppShell mounts the single <ConfirmHost /> for every route (do not mount
+ * another one in a page: the host that unmounts last would clear the listener). Without a host (tests, pages outside
+ * AppShell) it falls back to the native prompt rather than silently confirming.
  */
 export function confirmDialog(opts: ConfirmOptions): Promise<boolean> {
   return new Promise((resolve) => {
@@ -33,13 +34,14 @@ export function ConfirmHost() {
   const [pending, setPending] = useState<Pending | null>(null);
 
   useEffect(() => {
-    listener = (p) =>
+    const mine = (p: Pending) =>
       setPending((cur) => {
         cur?.resolve(false); // a newer prompt cancels the older one
         return p;
       });
+    listener = mine;
     return () => {
-      listener = null;
+      if (listener === mine) listener = null;
     };
   }, []);
 
@@ -58,7 +60,7 @@ export function ConfirmHost() {
             type="button"
             autoFocus={pending.danger}
             onClick={() => close(false)}
-            className="rounded-lg border border-border px-3 py-2 text-sm text-text-muted hover:text-text"
+            className="min-h-11 rounded-lg border border-border px-4 text-sm text-text-muted hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             {pending.cancelLabel ?? "ยกเลิก"}
           </button>
@@ -68,8 +70,8 @@ export function ConfirmHost() {
             onClick={() => close(true)}
             className={
               pending.danger
-                ? "rounded-lg bg-loss px-4 py-2 text-sm font-semibold text-white"
-                : "rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg"
+                ? "min-h-11 rounded-lg bg-loss px-4 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                : "min-h-11 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             }
           >
             {pending.confirmLabel ?? "ยืนยัน"}

@@ -17,7 +17,8 @@ test("Pro source mutations are admin-only, locked, transactional, and audited", 
 
 test("Pro source management requires an explicit delete confirmation in the Admin UI", async () => {
   const ui = await read("../../src/features/admin/ProStatsImport.tsx");
-  assert.match(ui, /window\.confirm/);
+  // The shared confirm dialog (features/community/confirm.tsx) replaced window.confirm; the delete must still wait for it.
+  assert.match(ui, /const confirmed = await confirmDialog\(\{[\s\S]*?danger: true,[\s\S]*?\}\);\s*if \(!confirmed\) return;/);
   assert.match(ui, /admin_manage_pro_source_v1/);
   assert.match(ui, /p_action: "update"/);
   assert.match(ui, /p_action: "delete"/);

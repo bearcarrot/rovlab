@@ -21,6 +21,8 @@ import { toShareTiers } from "./laneGrid";
 import { useTierLaneGrid } from "./LaneGrid";
 import { TierLabel } from "./TierRows";
 import { OfficialTierListPiP } from "./OfficialTierListPiP";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 
 const DRAG_TYPE = "text/rovlab-lane-hero";
 const NEUTRAL = "#64748B";
@@ -196,7 +198,7 @@ export function MyLaneView({
                             on ? "ring-2 ring-accent" : "hover:ring-2 hover:ring-accent/40"
                           )}
                         >
-                          <span className={cn("relative block h-full w-full rounded-lg border", h.difficulty === "easy" ? "border-win" : h.difficulty === "medium" ? "border-[#eab308]" : "border-loss")}>
+                          <span className={cn("relative block h-full w-full rounded-lg border", h.difficulty === "easy" ? "border-win" : h.difficulty === "medium" ? "border-tier-a" : "border-loss")}>
                             <HeroIcon icon={h.icon} name={h.nameTh} fallback={h.name.slice(0, 2).toUpperCase()} decorative className="h-full w-full rounded-lg text-base" />
                             <BalanceBadge kind={recentBalance?.get(h.id)} size="xs" inside />
                           </span>
@@ -249,7 +251,7 @@ export function MyLaneView({
               setNote(`เอา ${selHero.nameTh} ออกจากเลน ${laneName(sel.lane)} แล้ว`);
               setSel(null);
             }}
-            className="min-h-10 rounded-lg border border-border px-3 text-sm text-red-400 hover:bg-bg-raised"
+            className="min-h-10 rounded-lg border border-border px-3 text-sm text-loss-fg hover:bg-bg-raised"
           >
             เอาออกจากเลนนี้
           </button>
@@ -313,17 +315,17 @@ function AddHeroModal({
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-xs text-text-faint">
             ใส่ใน Tier
-            <select value={rowId} onChange={(e) => setRowId(e.target.value)} className="mt-1 block min-h-10 rounded-lg border border-border bg-bg-surface px-2 text-sm text-text">
+            <Select value={rowId} onChange={(e) => setRowId(e.target.value)} className="mt-1 h-10 w-auto min-w-[6rem]">
               {tiers.map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
           <label className="min-w-[10rem] flex-1 text-xs text-text-faint">
             ค้นหาฮีโร่
-            <input value={query} onChange={(e) => setQuery(e.target.value)} className="mt-1 block min-h-10 w-full rounded-lg border border-border bg-bg-surface px-2 text-sm text-text" />
+            <Input value={query} onChange={(e) => setQuery(e.target.value)} className="mt-1" />
           </label>
         </div>
         <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} />
@@ -338,7 +340,7 @@ function AddHeroModal({
                 aria-label={cur ? `${h.nameTh} (อยู่ ${cur} ในเลนนี้) ย้ายไป ${labelOf(rowId)}` : `${h.nameTh} ใส่ ${labelOf(rowId)}`}
                 className="relative flex min-h-12 flex-col items-center gap-0.5 rounded-lg p-1 hover:bg-bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
-                <span className={cn("relative block h-10 w-10 rounded-lg border", h.difficulty === "easy" ? "border-win" : h.difficulty === "medium" ? "border-[#eab308]" : "border-loss")}>
+                <span className={cn("relative block h-10 w-10 rounded-lg border", h.difficulty === "easy" ? "border-win" : h.difficulty === "medium" ? "border-tier-a" : "border-loss")}>
                   <HeroIcon icon={h.icon} name={h.nameTh} fallback={h.name.slice(0, 2).toUpperCase()} decorative className="h-full w-full rounded-lg text-base" />
                   <BalanceBadge kind={recentBalance?.get(h.id)} size="xs" inside />
                 </span>

@@ -1,6 +1,6 @@
 import type { HeroBuild, ItemSummary } from "@/types/item";
 
-// context ฝั่ง Coach Ai: บิลด์ที่เลือกบนหน้า Hero Detail (ข้อมูลจริงจาก DB เท่านั้น ไม่แต่งเพิ่ม)
+// context ฝั่ง Coach AI: บิลด์ที่เลือกบนหน้า Hero Detail (ข้อมูลจริงจาก DB เท่านั้น ไม่แต่งเพิ่ม)
 // ชื่อไอเทม/รูน/พลังแฝง/สกิลชาเลนเจอร์ ส่งเป็นภาษาอังกฤษตรงกับในเกม (คอลัมน์ name); ส่วนคำอธิบายยังเป็นไทยตามข้อมูลใน DB
 // ai-coach ตัด context ที่ 8000 ตัวอักษร (ดู supabase/functions/ai-coach) จึงเผื่อไว้ที่ 7200 แล้วย่อข้อความทีละขั้น
 const BUDGET = 7200;

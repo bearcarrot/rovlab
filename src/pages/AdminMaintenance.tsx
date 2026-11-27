@@ -160,7 +160,7 @@ function Panel({ data, onChanged, onRefresh }: { data: FetchResult; onChanged: (
     <div className="mx-auto w-full max-w-5xl space-y-5 sm:space-y-6">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h1 className="font-display text-xl font-semibold">บำรุงรักษา</h1>
+          <h1 className="font-display text-2xl font-semibold tracking-tight">บำรุงรักษา</h1>
           <p className="mt-1 text-xs text-text-faint">กำหนดช่วงเวลาปิดเว็บไซต์ · เวลาไทย (UTC+7)</p>
         </div>
         <Button
@@ -183,7 +183,7 @@ function Panel({ data, onChanged, onRefresh }: { data: FetchResult; onChanged: (
 
       <div className="space-y-4 rounded-card border border-border bg-bg-surface p-3">
         <label className="inline-flex min-h-10 items-center gap-2 text-sm">
-          <input type="checkbox" checked={v.enabled} onChange={(e) => set("enabled", e.target.checked)} className="h-4 w-4 accent-[#E8A33D]" />
+          <input type="checkbox" checked={v.enabled} onChange={(e) => set("enabled", e.target.checked)} className="h-4 w-4 accent-accent" />
           เปิดใช้งานกำหนดการปิดปรับปรุง
         </label>
 

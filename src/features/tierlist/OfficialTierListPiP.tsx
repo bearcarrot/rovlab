@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ExternalLink, PictureInPicture2 } from "lucide-react";
 import type { HeroSummary } from "@/types/hero";
 import { loadImage, loadImages } from "@/lib/share-image/assets";
+import { COLORS, TIER_COLORS } from "@/lib/share-image/theme";
 import type { ImageSource } from "@/lib/share-image/types";
 import type { LaneColumn } from "./LaneGrid";
 import { useRecentBalance } from "@/features/balance/useRecentBalance";
@@ -11,13 +12,6 @@ import type { LaneGrid as LaneGridData } from "./laneGrid";
 
 const WIDTH = 1280;
 const HEIGHT = 720;
-const TIER_COLORS: Record<string, string> = {
-  "S+": "#DC2626",
-  S: "#F97316",
-  A: "#EAB308",
-  B: "#22C55E",
-  C: "#3B82F6",
-};
 const DIFFICULTY: Record<string, { color: string; label: string }> = {
   easy: { color: "#16A34A", label: "ง่าย" },
   medium: { color: "#EAB308", label: "ปานกลาง" },
@@ -165,15 +159,12 @@ export function OfficialTierListPiP({
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
 
-    const light = document.documentElement.dataset.theme === "light";
-    const palette = light ? {
-      background: "#F6F8FB", surface: "#FFFFFF", raised: "#EEF2F7", border: "#D8DFE8",
-      text: "#191F2A", muted: "#535E6F", faint: "#707A8B", accent: "#A66539",
-      balance: { buff: "#168456", nerf: "#BE2D35", adjust: "#2A69D2", other: "#B45309" },
-    } : {
-      background: "#0A0B0E", surface: "#14161B", raised: "#1C1F26", border: "#303641",
-      text: "#F4F5F7", muted: "#9AA3B2", faint: "#747D8C", accent: "#E8A33D",
-      balance: { buff: "#3DD68C", nerf: "#E5484D", adjust: "#4C8DFF", other: "#F97316" },
+    // Dark only (docs/Design.md §3.2). Surfaces, accent and balance colors come from the shared share-image palette;
+    // border/text/muted/faint stay a little brighter than the page tokens so the floating window reads at small sizes.
+    const palette = {
+      background: COLORS.bg, surface: COLORS.surface, raised: COLORS.raised, border: "#303641",
+      text: "#F4F5F7", muted: "#9AA3B2", faint: "#747D8C", accent: COLORS.accent,
+      balance: { buff: COLORS.win, nerf: COLORS.loss, adjust: COLORS.rift, other: TIER_COLORS.S.bg },
     };
     ctx.clearRect(0, 0, WIDTH, HEIGHT);
     ctx.fillStyle = palette.background;
@@ -295,7 +286,7 @@ export function OfficialTierListPiP({
 
     grid.rows.forEach((row, rowIndex) => {
       const rowHeight = rowHeights[rowIndex] * scale;
-      const tierColor = row.color ?? TIER_COLORS[row.label] ?? "#64748B";
+      const tierColor = row.color ?? TIER_COLORS[row.label]?.bg ?? "#64748B";
       ctx.fillStyle = palette.raised;
       ctx.beginPath();
       ctx.roundRect(gridLeft, y, scaledLabelWidth, rowHeight, 7);
@@ -742,8 +733,8 @@ export function OfficialTierListPiP({
           <div className="flex flex-wrap items-center gap-2">
             <p className="text-sm font-semibold text-text">เปิดหน้าต่างลอย</p>
             {active ? (
-              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> กำลังแสดง
+              <span className="inline-flex items-center gap-1 rounded-full border border-win/30 bg-win/10 px-2 py-0.5 text-[10px] font-semibold text-win">
+                <span className="h-1.5 w-1.5 rounded-full bg-win" /> กำลังแสดง
               </span>
             ) : prepared ? (
               <span className="rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 text-[10px] font-semibold text-accent">พร้อมเปิด</span>
@@ -755,7 +746,7 @@ export function OfficialTierListPiP({
         </div>
       </div>
       {active ? (
-        <button type="button" onClick={closePiP} aria-label="ปิดหน้าต่างลอย" title="ปิดหน้าต่างลอย" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-bg-surface text-text transition-colors hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-400">
+        <button type="button" onClick={closePiP} aria-label="ปิดหน้าต่างลอย" title="ปิดหน้าต่างลอย" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-bg-surface text-text transition-colors hover:border-loss/40 hover:bg-loss/10 hover:text-loss-fg">
           <PictureInPicture2 className="h-4 w-4" />
         </button>
       ) : (

@@ -74,6 +74,8 @@ For AI-related changes:
 
 ## UI Guidelines
 
+Follow `docs/Design.md` (tokens, shared components, page template, copy rules and the new-route checklist) when creating or editing a page.
+
 RoV LAB is mobile-first.
 
 Prefer:
@@ -93,9 +95,12 @@ Avoid unnecessary dependencies when existing project tools can solve the problem
 Before submitting a meaningful change, run the project's available checks, such as:
 
 ```bash
-npm run lint
-npm run build
+npm run typecheck
+npm test
+npx vite build
 ```
+
+The repository has no ESLint setup; `npm run build` also runs `scripts/prerender-meta.mjs`, which needs the live database.
 
 Also test the affected flow in a browser when practical.
 

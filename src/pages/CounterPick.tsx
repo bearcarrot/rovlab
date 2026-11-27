@@ -75,7 +75,7 @@ export function CounterPick() {
   const showGrid = !selectedHero || editing;
   const counters = detailQ.status === "success" && detailQ.data ? detailQ.data.counteredBy : [];
 
-  // FAB Coach Ai: ถามได้เมื่อเลือกศัตรูแล้วและข้อมูลของตัวที่เลือกโหลดครบ (ตรวจ slug กันข้อมูลของตัวก่อนหน้าค้าง)
+  // FAB Coach AI: ถามได้เมื่อเลือกศัตรูแล้วและข้อมูลของตัวที่เลือกโหลดครบ (ตรวจ slug กันข้อมูลของตัวก่อนหน้าค้าง)
   const coachReady =
     !!selected &&
     !!selectedHero &&
@@ -118,7 +118,7 @@ export function CounterPick() {
 
   if (tab === "mine") {
     return (
-      <div className="space-y-4">
+      <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
         {header}
         <MyCounterPicks />
       </div>
@@ -126,7 +126,7 @@ export function CounterPick() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
       {header}
 
       {selectedHero && (

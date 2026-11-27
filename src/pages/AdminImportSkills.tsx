@@ -180,7 +180,7 @@ export function AdminImportSkills() {
           <label className="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-lg border border-border bg-bg-raised p-3">
             <input
               type="checkbox"
-              className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--accent,#3b82f6)]"
+              className="mt-0.5 h-5 w-5 shrink-0 accent-accent"
               checked={overwriteName}
               onChange={(e) => setOverwriteName(e.target.checked)}
             />
@@ -195,7 +195,7 @@ export function AdminImportSkills() {
           <label className="flex min-h-[44px] cursor-pointer items-start gap-3 rounded-lg border border-border bg-bg-raised p-3">
             <input
               type="checkbox"
-              className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--accent,#3b82f6)]"
+              className="mt-0.5 h-5 w-5 shrink-0 accent-accent"
               checked={overwriteIcon}
               onChange={(e) => setOverwriteIcon(e.target.checked)}
             />

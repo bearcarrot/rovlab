@@ -110,7 +110,7 @@ Compare two heroes and explore their matchup context.
 * Use shared-lane information for heuristic comparisons.
 * Avoid presenting an unrelated primary lane as though both heroes normally meet there.
 * Navigate automatically to results after selecting both heroes.
-* Pass relevant matchup context to Coach Ai where supported.
+* Pass relevant matchup context to Coach AI where supported.
 
 Curated matchup information may contain manually maintained guidance, while heuristic results depend on the available data and analysis logic. These result types should not be treated as interchangeable.
 
@@ -191,9 +191,9 @@ The match analytics interface supports analysis of recorded matches, including:
 
 Derived metrics may be unavailable or excluded when the underlying records are incomplete or inconsistent. Insights should distinguish observed facts from suggestions.
 
-### 10. Coach Ai
+### 10. Coach AI
 
-Coach Ai provides AI-assisted guidance for supported RoV workflows.
+Coach AI provides AI-assisted guidance for supported RoV workflows.
 
 * Access supported quick-question experiences.
 * Receive contextual guidance for supported hero and matchup scenarios.

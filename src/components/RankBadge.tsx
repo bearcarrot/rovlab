@@ -29,7 +29,7 @@ export function RankBadge({ rank, className = "h-5 w-5", showName = false }: {
       {asset?.imageUrl && !imageFailed ? (
         <img src={asset.imageUrl} alt="" loading="lazy" decoding="async" onError={() => setImageFailed(true)} className={`object-contain ${className}`} />
       ) : (
-        <ShieldCheck className={`text-[#E8A33D] ${className}`} aria-hidden />
+        <ShieldCheck className={`text-accent ${className}`} aria-hidden />
       )}
       {showName && <span className="text-xs text-text-muted">{label}</span>}
     </span>

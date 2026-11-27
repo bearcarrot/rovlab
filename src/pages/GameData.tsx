@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Library } from "lucide-react";
 import { SearchField } from "@/components/ui/search-field";
-import { FilterChip } from "@/components/ui/filter-chip";
+import { FilterChip, filterChipClass } from "@/components/ui/filter-chip";
 import { getCatalogEnchantments, getCatalogItems, getCatalogRunes, getCatalogSpells, type CatalogEnchantment, type CatalogItem, type CatalogRune, type CatalogSpell, type EnchantmentTree } from "@/services/gameCatalog";
 import { useAsync } from "@/hooks/useAsync";
 import { usePersistedState } from "@/hooks/usePersistedState";
@@ -28,8 +28,7 @@ const GRID = "grid gap-2 md:grid-cols-2";
 const RUNE_GRID = "grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 md:grid-cols-5 lg:grid-cols-6";
 const PANEL_ID = "gamedata-panel";
 
-const chip = (active: boolean) =>
-  `min-h-9 shrink-0 whitespace-nowrap rounded-full border px-3.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg ${active ? "border-accent bg-accent font-medium text-accent-fg" : "border-border bg-bg-surface text-text-muted hover:text-text"}`;
+const chip = (active: boolean) => filterChipClass(active, "md");
 
 function Chips<T extends string>({ value, onChange, all, opts }: { value: T | ""; onChange: (v: T | "") => void; all: string; opts: { value: T; label: string }[] }) {
   return (

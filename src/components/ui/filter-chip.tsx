@@ -11,6 +11,18 @@ type FilterChipProps = {
   size?: "sm" | "md";
 };
 
+/**
+ * Classes of the shared chip look. Use it only for elements that cannot be a FilterChip because their semantics differ
+ * (role="tab" buttons, a chip that also carries other content); plain single/multi-select filters use <FilterChip>.
+ */
+export function filterChipClass(active: boolean, size: "sm" | "md" = "sm"): string {
+  return cn(
+    "flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-1.5 font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg",
+    size === "md" ? "text-sm" : "text-xs",
+    active ? "border-accent bg-accent text-accent-fg" : "border-border bg-bg-surface text-text-muted hover:text-text"
+  );
+}
+
 /** Shared selected/unselected filter control. Use md for denser option sets and sm for icon-led filters. */
 export function FilterChip({
   active,
@@ -23,9 +35,6 @@ export function FilterChip({
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [icon]);
   const showIcon = !!icon && !failed;
-  const sizeClass = size === "md"
-    ? "min-h-9 px-3.5 py-1.5 text-sm"
-    : "min-h-9 px-3.5 py-1.5 text-xs";
 
   return (
     <button
@@ -34,11 +43,7 @@ export function FilterChip({
       aria-pressed={active}
       aria-label={label}
       title={label}
-      className={cn(
-        "flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg",
-        sizeClass,
-        active ? "border-accent bg-accent text-accent-fg" : "border-border bg-bg-surface text-text-muted hover:text-text"
-      )}
+      className={filterChipClass(active, size)}
     >
       {showIcon && <FilterIcon icon={icon} label={label} onError={() => setFailed(true)} />}
       <span className={showIcon && !showLabel && size === "sm" ? "hidden sm:inline" : undefined}>{label}</span>

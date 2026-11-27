@@ -2,12 +2,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { RefreshCw, UploadCloud } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useToast } from "@/components/ui/toast";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 
 // Admin card for /api/publish-data (docs/r2-data-snapshots.md): publish the hero data snapshot to R2, see what is live,
 // roll back to an earlier generation, or switch a dataset off (visitors then read Supabase again).
 
 type Entry = { key: string; count: number; bytes: number; schema: number };
 type Manifest = { generation: number; generatedAt: string; datasets: Record<string, Entry> };
+type Pending = { title: string; description: string; confirmLabel: string; body: Record<string, unknown>; success: string };
 type Reply = { ok?: boolean; error?: string; message?: string; changed?: boolean; manifest?: Manifest | null; results?: Record<string, string> };
 
 const DATASETS = ["heroes", "hero-text"];
@@ -37,6 +39,7 @@ export function PublishDataCard() {
   const [manifest, setManifest] = useState<Manifest | null | undefined>(undefined); // undefined = not loaded yet
   const [busy, setBusy] = useState(false);
   const [rollbackTo, setRollbackTo] = useState("");
+  const [pending, setPending] = useState<Pending | null>(null);
 
   const refresh = useCallback(async () => {
     const r = await call({ action: "status" });
@@ -87,9 +90,15 @@ export function PublishDataCard() {
                   type="button"
                   disabled={busy}
                   className={`${btn} h-9 border border-border bg-bg-raised px-3 text-xs hover:border-text-faint`}
-                  onClick={() => {
-                    if (window.confirm(`ปิด ${name}? เว็บจะกลับไปอ่านจาก Supabase`)) void run({ action: "disable", dataset: name }, `ปิด ${name} แล้ว`);
-                  }}
+                  onClick={() =>
+                    setPending({
+                      title: `ปิด ${name}?`,
+                      description: "เว็บจะกลับไปอ่านข้อมูลชุดนี้จาก Supabase",
+                      confirmLabel: "ปิด",
+                      body: { action: "disable", dataset: name },
+                      success: `ปิด ${name} แล้ว`,
+                    })
+                  }
                 >
                   ปิด
                 </button>
@@ -120,14 +129,37 @@ export function PublishDataCard() {
         <button
           type="button"
           disabled={busy || !rollbackTo}
-          onClick={() => {
-            if (window.confirm(`ย้อนกลับไป generation ${rollbackTo}?`)) void run({ action: "rollback", generation: Number(rollbackTo) }, `ย้อนกลับไป generation ${rollbackTo} แล้ว`);
-          }}
+          onClick={() =>
+            setPending({
+              title: `ย้อนกลับไป generation ${rollbackTo}?`,
+              description: "ผู้ใช้จะเห็นข้อมูลชุดเดิมของ generation นี้ภายในไม่กี่นาที",
+              confirmLabel: "ย้อนกลับ",
+              body: { action: "rollback", generation: Number(rollbackTo) },
+              success: `ย้อนกลับไป generation ${rollbackTo} แล้ว`,
+            })
+          }
           className={`${btn} border border-border bg-bg-raised hover:border-text-faint`}
         >
           ย้อนกลับ
         </button>
       </div>
+      <ConfirmDialog
+        open={pending !== null}
+        onOpenChange={(open) => {
+          if (!open) setPending(null);
+        }}
+        title={pending?.title ?? ""}
+        description={pending?.description ?? ""}
+        confirmLabel={pending?.confirmLabel}
+        destructive
+        busy={busy}
+        onConfirm={() => {
+          if (!pending) return;
+          const next = pending;
+          setPending(null);
+          void run(next.body, next.success);
+        }}
+      />
     </section>
   );
 }

@@ -400,7 +400,7 @@ function AnnouncementForm({
             type="checkbox"
             checked={v.isDismissible}
             onChange={(e) => set("isDismissible", e.target.checked)}
-            className="h-4 w-4 accent-[#E8A33D]"
+            className="h-4 w-4 accent-accent"
           />
           ให้ผู้เข้าชมกดซ่อนประกาศนี้ได้
         </label>

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Modal } from "@/features/community/Modal";
+import { Input } from "@/components/ui/input";
 
 // A share link points at the item's Community entry, so sharing a private/unsaved/changed item means
 // saving it and publishing (or updating) it in Community first. This dialog makes that explicit.
@@ -32,12 +33,12 @@ export function PublishShareDialog({
         {fixedName === undefined ? (
           <label className="block">
             <span className="mb-1 block text-xs text-text-faint">ชื่อ {noun}</span>
-            <input
+            <Input
               value={name}
               maxLength={nameMax}
               onChange={(e) => setName(e.target.value)}
               placeholder={`ตั้งชื่อ ${noun} ของคุณ`}
-              className="w-full rounded-lg border border-border bg-bg px-3 py-2 outline-none focus:border-accent/60"
+              className="bg-bg"
             />
           </label>
         ) : (

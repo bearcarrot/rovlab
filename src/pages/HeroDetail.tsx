@@ -209,7 +209,7 @@ export function HeroDetail() {
       : null,
   );
 
-  // บิลด์แนะนำ: โหลดครั้งเดียว ใช้ทั้งการ์ดและ Coach Ai (ต้องเรียกก่อน early return)
+  // บิลด์แนะนำ: โหลดครั้งเดียว ใช้ทั้งการ์ดและ Coach AI (ต้องเรียกก่อน early return)
   const builds = useHeroBuilds(loaded ? { id: loaded.id, slug: loaded.slug } : null);
 
   // เมื่อถามเรื่อง Combo ให้โหลด LazySection ทันทีเหมือนผู้ใช้เลื่อนไปถึงส่วนนั้น แล้วรอข้อมูลชุดเดียวกับที่การ์ดใช้
@@ -241,7 +241,7 @@ export function HeroDetail() {
     );
   }, [loaded, comboSnapshot, builds, coachBalance, roleName, laneName]);
 
-  // FAB Coach Ai: ลงทะเบียน Quick Chat ของฮีโร่ตัวนี้ (ยังโหลดไม่เสร็จ = ไม่แสดงปุ่ม) ต้องเรียกก่อน early return
+  // FAB Coach AI: ลงทะเบียน Quick Chat ของฮีโร่ตัวนี้ (ยังโหลดไม่เสร็จ = ไม่แสดงปุ่ม) ต้องเรียกก่อน early return
   useCoachQuickChats(
     loaded
       ? buildHeroQuickChats(

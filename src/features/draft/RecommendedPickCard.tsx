@@ -21,7 +21,7 @@ const DIFFICULTY_LABEL: Record<RiskLabel, string> = { ต่ำ: "ง่าย",
 // เหตุผลที่แสดงทันที (ที่เหลือซ่อนไว้ใน "ดูเหตุผลเพิ่มเติม")
 const VISIBLE_REASONS = 2;
 
-// การ์ดฮีโร่ที่ระบบแนะนำ — การถาม Coach Ai ย้ายไปอยู่ที่ปุ่มลอย (FAB) ของหน้า Draft แล้ว (ดู DraftAssistant)
+// การ์ดฮีโร่ที่ระบบแนะนำ — การถาม Coach AI ย้ายไปอยู่ที่ปุ่มลอย (FAB) ของหน้า Draft แล้ว (ดู DraftAssistant)
 // heroes: รายการฮีโร่ทั้งหมด ใช้หาไอคอนของศัตรูที่ถูกชนะทาง/คู่คอมโบ (หาไม่เจอ = แสดงเป็นชื่อแทน)
 // customTiers: เทียร์จาก "Tier List ของฉัน" ที่ผู้ใช้เลือก (null/ไม่ส่ง = ใช้เทียร์จากสถิติเหมือนเดิม) เปลี่ยนแค่ป้าย ไม่กระทบคะแนนแนะนำ
 export function RecommendedPickCard({
@@ -101,7 +101,7 @@ export function RecommendedPickCard({
 
         {/* คำเตือนอยู่ก่อนปุ่มเลือก และขึ้นก่อนรายละเอียด เพราะเป็นข้อมูลที่กระทบการตัดสินใจที่สุด */}
         {rec.warnings.length > 0 && (
-          <ul className="space-y-1 text-sm text-amber-400">
+          <ul className="space-y-1 text-sm text-warn">
             {rec.warnings.map((w) => (
               <li key={w} className="flex gap-1.5">
                 <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />

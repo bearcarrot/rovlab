@@ -50,7 +50,9 @@ export function parseContactLinks(raw: unknown): ContactLink[] {
   for (const item of raw) {
     if (!item || typeof item !== "object") continue;
     const { app, url } = item as Record<string, unknown>;
-    if (typeof app === "string" && typeof url === "string" && isContactAppId(app)) out.push({ app, url });
+    // The DB check (valid_contact_links) already allows only https URLs on each app's hosts; re-check the scheme here so a
+    // link can never render as javascript:/data: even if that constraint were ever relaxed.
+    if (typeof app === "string" && typeof url === "string" && isContactAppId(app) && /^https:\/\//i.test(url)) out.push({ app, url });
   }
   return out;
 }

@@ -43,7 +43,7 @@ export function GlobalRestrictionPanel({
 }) {
   if (!hasHeroes(mine) && !hasHeroes(enemy)) return null;
   return (
-    <section className="space-y-2 rounded-card border border-amber-400/40 bg-amber-400/5 p-3" aria-label="Global Ban Pick">
+    <section className="space-y-2 rounded-card border border-warn/40 bg-warn/5 p-3" aria-label="Global Ban Pick">
       <div>
         <h3 className="font-display text-sm font-semibold">Global Ban — ทีมคุณ</h3>
         <p className="text-xs text-text-faint">ฮีโร่เหล่านี้ถูกใช้โดยทีมคุณในเกมก่อนหน้า จึงไม่สามารถเลือกซ้ำได้</p>

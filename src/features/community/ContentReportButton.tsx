@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useToast } from "@/components/ui/toast";
 import { submitContentReport, type ContentReportKind, type ContentReportReason } from "@/services/contentReports";
+import { Textarea } from "@/components/ui/textarea";
 
 const REASONS: { value: ContentReportReason; label: string }[] = [
   { value: "spam", label: "สแปม / โฆษณา" },
@@ -108,7 +109,7 @@ export function ContentReportButton({
             </label>
             <label className="block text-xs text-text-muted">
               รายละเอียดเพิ่มเติม (ไม่บังคับ)
-              <textarea value={detail} onChange={(event) => setDetail(event.target.value)} maxLength={500} rows={3} className="mt-1 w-full resize-y rounded-lg border border-border bg-bg px-3 py-2 text-sm" placeholder="ระบุรายละเอียด..." />
+              <Textarea value={detail} onChange={(event) => setDetail(event.target.value)} maxLength={500} rows={3} className="mt-1 min-h-0 resize-y bg-bg" placeholder="ระบุรายละเอียด..." />
             </label>
             {!user && <p className="text-xs text-text-faint">ต้องเข้าสู่ระบบก่อนส่งรายงาน</p>}
             <div className="flex justify-end gap-2">

@@ -341,7 +341,7 @@ export function Matches() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 pb-4">
       <header className="space-y-1">
-        <h1 className="font-display text-2xl font-semibold">วิเคราะห์เกม</h1>
+        <h1 className="font-display text-xl font-semibold sm:text-2xl">วิเคราะห์เกม</h1>
         <p className="text-sm text-text-muted">อัปโหลดภาพหน้าจอจากหน้า &ldquo;ประวัติการเล่น&rdquo; ระบบจะอ่านตัวเลขให้ คุณตรวจสอบแล้วบันทึกได้</p>
       </header>
 
@@ -407,7 +407,7 @@ export function Matches() {
                         checked={shareItems}
                         onChange={(e) => setShareItems(e.target.checked)}
                         disabled={saving}
-                        className="mt-0.5 h-4 w-4 accent-[#E8A33D]"
+                        className="mt-0.5 h-4 w-4 accent-accent"
                       />
                       <span>
                         แชร์ไอเทมที่ยืนยันแล้วของแมตช์นี้ ({prov.verified} จาก 6 ช่อง) เข้าสถิติรวมของชุมชน ช่องที่ว่างหรือยังไม่ยืนยันจะไม่ถูกแชร์

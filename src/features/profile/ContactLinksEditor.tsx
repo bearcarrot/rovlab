@@ -4,9 +4,10 @@ import { ContactAppIcon } from "@/features/profile/ContactAppIcon";
 import { CONTACT_APPS, getContactApp, validateContactUrl } from "@/features/profile/contactApps";
 import { cn } from "@/lib/utils";
 import type { ContactAppId, ContactLink } from "@/types/profile";
+import { Input } from "@/components/ui/input";
 
-const INPUT_CLASS =
-  "w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm outline-none placeholder:text-text-faint focus:border-accent/60";
+// Shared Input (16px on phones so iOS does not zoom); bg-bg keeps contrast inside the surface card.
+const INPUT_CLASS = "bg-bg";
 
 export function ContactLinksEditor({ value, onChange }: { value: ContactLink[]; onChange: (v: ContactLink[]) => void }) {
   const [adding, setAdding] = useState(false);
@@ -85,7 +86,7 @@ export function ContactLinksEditor({ value, onChange }: { value: ContactLink[]; 
 
           {selected && (
             <div className="space-y-1.5">
-              <input
+              <Input
                 value={url}
                 onChange={(e) => {
                   setUrl(e.target.value);
@@ -111,7 +112,7 @@ export function ContactLinksEditor({ value, onChange }: { value: ContactLink[]; 
             </div>
           )}
 
-          {error && <p className="text-xs text-red-400">{error}</p>}
+          {error && <p className="text-xs text-loss">{error}</p>}
 
           <div className="flex gap-2">
             <button

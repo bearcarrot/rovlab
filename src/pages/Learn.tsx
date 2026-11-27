@@ -39,7 +39,7 @@ export function Learn() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
       <div>
-        <h1 className="font-display text-2xl font-semibold">คู่มือ</h1>
+        <h1 className="font-display text-xl font-semibold sm:text-2xl">คู่มือ</h1>
         <p className="mt-1 text-sm text-text-muted">เรียนรู้ Macro, Micro, การเล่นแต่ละเลน, Objective และการดราฟต์</p>
       </div>
 

@@ -18,6 +18,7 @@
     --win: 61 214 140;
     --loss: 229 72 77;
     --loss-fg: 255 133 137;
+    --warn: 251 191 36;
   }
   html, body, #root {
     height: 100%;

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AlertCircle, Gem, Plus, Trash2, X } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
-import { ConfirmHost, confirmDialog } from "@/features/community/confirm";
+import { confirmDialog } from "@/features/community/confirm";
 import { Thumb } from "@/features/admin/ImageSelect";
 import {
   canPick,
@@ -463,7 +463,6 @@ export function EnchantmentBoard({
           </ul>
         )}
       </section>
-      <ConfirmHost />
     </>
   );
 }

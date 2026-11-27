@@ -2,29 +2,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, GripVertical, Plus, X } from "lucide-react";
 import type { HeroSummary } from "@/types/hero";
 import { cn } from "@/lib/utils";
+import { HeroIcon } from "@/components/HeroIcon";
 
+// ไอคอนเต็มช่อง (ช่องเป็นสี่เหลี่ยมจัตุรัสไล่ตามความกว้างจอ) ไม่แสดงชื่อในช่อง — ใช้ HeroIcon กลางเพื่อให้ใช้แคชรูปเดียวกับทุกหน้า
 function HeroSlotIcon({ hero }: { hero: HeroSummary }) {
-  const [imageError, setImageError] = useState(false);
-
-  // ไอคอนเต็มช่อง (ช่องเป็นสี่เหลี่ยมจัตุรัสไล่ตามความกว้างจอ) ไม่แสดงชื่อในช่อง
   return (
-    <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-bg-raised">
-      {hero.icon && !imageError ? (
-        <img
-          src={hero.icon}
-          alt={hero.nameTh}
-          loading="lazy"
-          draggable={false}
-          referrerPolicy="no-referrer"
-          className="pointer-events-none absolute inset-0 h-full w-full select-none object-cover"
-          onError={() => setImageError(true)}
-        />
-      ) : (
-        <span className="text-sm font-display text-text-faint sm:text-base">
-          {hero.name.slice(0, 2).toUpperCase()}
-        </span>
-      )}
-    </div>
+    <HeroIcon
+      icon={hero.icon}
+      name={hero.nameTh}
+      fallback={hero.name.slice(0, 2).toUpperCase()}
+      className="h-full w-full rounded-none text-sm sm:text-base"
+    />
   );
 }
 

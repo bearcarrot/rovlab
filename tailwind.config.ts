@@ -25,6 +25,7 @@ export default {
           DEFAULT: "rgb(var(--rift) / <alpha-value>)",
         },
         win: "rgb(var(--win) / <alpha-value>)",
+        warn: "rgb(var(--warn) / <alpha-value>)",
         loss: { DEFAULT: "rgb(var(--loss) / <alpha-value>)", fg: "rgb(var(--loss-fg) / <alpha-value>)" },
         tier: {
           sp: "#DC2626",

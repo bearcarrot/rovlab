@@ -24,7 +24,7 @@ import { FilterChip } from "@/components/ui/filter-chip";
 import { CreatorIdentity } from "@/components/CreatorIdentity";
 import type { PublicAuthor } from "@/services/publicAuthors";
 import { Switch } from "@/features/community/Switch";
-import { ConfirmHost, confirmDialog } from "@/features/community/confirm";
+import { confirmDialog } from "@/features/community/confirm";
 import { useDebounced } from "@/features/community/useDebounced";
 import { timeAgo } from "@/features/community/format";
 import { AdminCombos } from "@/pages/AdminCombos";
@@ -190,7 +190,6 @@ function ModerationPanel({ tab }: { tab: Tab }) {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-5 sm:space-y-6">
-      <ConfirmHost />
 
       <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center">
         <SearchField

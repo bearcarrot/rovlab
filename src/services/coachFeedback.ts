@@ -1,6 +1,6 @@
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 
-// Coach Ai answer feedback. Users go through submit_coach_feedback (own rows only, validated + rate-limited);
+// Coach AI answer feedback. Users go through submit_coach_feedback (own rows only, validated + rate-limited);
 // the admin calls are SECURITY DEFINER RPCs that check is_admin() on the server (non-admins get FORBIDDEN).
 
 export type FeedbackRating = "like" | "dislike";

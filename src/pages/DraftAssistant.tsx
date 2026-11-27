@@ -63,7 +63,7 @@ import { MyDrafts } from "@/features/draft/MyDrafts";
 import { CommunityDrafts } from "@/features/draft/CommunityDrafts";
 import { shortIdToUuid } from "@/features/share/shareId";
 import { Modal } from "@/features/community/Modal";
-import { ConfirmHost, confirmDialog } from "@/features/community/confirm";
+import { confirmDialog } from "@/features/community/confirm";
 import { HeroFilterBar, useHeroFilters } from "@/features/heroes/HeroFilterBar";
 import { Chip, useFilterLabels } from "@/features/heroes/HeroFilters";
 import { SearchField } from "@/components/ui/search-field";
@@ -84,7 +84,7 @@ const MODE_TEXT: Record<DraftMode, string> = {
 // จำนวนสูงสุดของรายการคอมโบ/ชนะทางที่แสดงแยก (รายการภาพรวมยังแสดง 5 อันดับแรก)
 const RELATION_LIMIT = 6;
 
-// จำนวนฮีโร่ที่แนะนำสูงสุดที่จะมีปุ่ม "ถามเรื่อง ..." ใน FAB Coach Ai (เรียงตามภาพรวม แล้วชนะทาง แล้วคอมโบ)
+// จำนวนฮีโร่ที่แนะนำสูงสุดที่จะมีปุ่ม "ถามเรื่อง ..." ใน FAB Coach AI (เรียงตามภาพรวม แล้วชนะทาง แล้วคอมโบ)
 const PICK_CHAT_LIMIT = 5;
 
 const DRAFT_PROMPT =
@@ -94,7 +94,7 @@ const DRAFT_PROMPT =
   "ถ้ามี series.bans หรือ series.globalBpUsed ให้ถือว่าฮีโร่เหล่านั้นถูกแบน/ใช้ไปแล้ว ห้ามแนะนำให้เลือก " +
   "ใช้เฉพาะข้อมูลที่ให้ ห้ามแต่งสกิลหรือตัวเลขที่ไม่มีในข้อมูล ถ้าข้อมูลไม่พอให้บอกตรงๆ";
 
-// prompt ถาม Coach Ai เรื่องฮีโร่ที่ระบบแนะนำตัวหนึ่ง (เดิมอยู่ในปุ่มบนการ์ดแนะนำ)
+// prompt ถาม Coach AI เรื่องฮีโร่ที่ระบบแนะนำตัวหนึ่ง (เดิมอยู่ในปุ่มบนการ์ดแนะนำ)
 const pickPrompt = (name: string) =>
   `ตอบเป็นข้อๆ ไม่เกิน 6 ข้อ สั้นกระชับ เรื่องการเลือก ${name} ในดราฟต์นี้: ` +
   `1) ควรใช้สกิลไหนก่อน/หลัง และใช้ตอนไหน (อ้างชื่อสกิลจริงจาก heroes[].skills) ` +
@@ -143,7 +143,7 @@ export function DraftAssistant() {
   const heroesQ = useAsync(() => getHeroes(), []);
   // ข้อมูล counter/synergy: โหลดไม่ได้ก็ไม่เป็นไร ระบบแนะนำยังทำงานด้วยสถิติ + คอมโพสิชัน
   const relQ = useAsync(() => getDraftRelations(), []);
-  // สกิลของฮีโร่ทั้งหมด: ให้ Coach Ai อธิบายการใช้สกิล/คอมโบ/วิธีแก้ทางจากข้อมูลจริง (โหลดไม่ได้ = AI เห็นแค่ชื่อฮีโร่)
+  // สกิลของฮีโร่ทั้งหมด: ให้ Coach AI อธิบายการใช้สกิล/คอมโบ/วิธีแก้ทางจากข้อมูลจริง (โหลดไม่ได้ = AI เห็นแค่ชื่อฮีโร่)
   // และใช้แท็กชนิดสกิล (ฟีล/โล่/บัฟ) ประเมินว่าทีมขาดอะไร
   const skillsQ = useAsync(() => getAllAbilities(), []);
 
@@ -185,7 +185,7 @@ export function DraftAssistant() {
   const deferredQuery = useDeferredValue(query);
   // พับ/ขยายกริดฮีโร่ (ช่องค้นหาและตัวกรองยังแสดงอยู่) — แค่สถานะ UI ชั่วคราว ไม่เก็บถาวร
   const [gridOpen, setGridOpen] = useState(true);
-  // คำตอบ Coach Ai ล่าสุดของปุ่มประเมินดราฟต์ (ใช้ใส่ในรูปแชร์เมื่อผู้ใช้เลือก)
+  // คำตอบ Coach AI ล่าสุดของปุ่มประเมินดราฟต์ (ใช้ใส่ในรูปแชร์เมื่อผู้ใช้เลือก)
   const [coachText, setCoachText] = useState("");
   const [saveOpen, setSaveOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -296,7 +296,7 @@ export function DraftAssistant() {
     () => filterByMissingLanes(rawRecs, (r) => heroLanes(r.hero) as string[], missingLanes),
     [rawRecs, missingLanes]
   );
-  // `recs` (5 อันดับรวม ไม่ตัดซ้ำ) ยังใช้กับรูปแชร์และปุ่ม Coach Ai
+  // `recs` (5 อันดับรวม ไม่ตัดซ้ำ) ยังใช้กับรูปแชร์และปุ่ม Coach AI
   const recs = useMemo(() => allRecs.slice(0, 5), [allRecs]);
   // ที่แสดงบนหน้า: ฮีโร่หนึ่งตัวอยู่หมวดเดียว ชนะทาง > คอมโบ > ภาพรวม
   const {
@@ -305,7 +305,7 @@ export function DraftAssistant() {
     overall: overallRecs,
   } = useMemo(() => splitRecs(allRecs, RELATION_LIMIT, 5), [allRecs]);
   // กรองตามตัวกรอง Role/เลนของกริดฮีโร่ (filters.match ตัวเดียวกัน) เฉพาะรายการที่ "แสดงบนหน้า": กรองก่อนแยกหมวดให้ยังได้ตัวที่ตรงเต็มโควตา
-  // ไม่ตั้งตัวกรอง = ใช้ผลเดิมตรงๆ; ตัวแปรด้านบน (allRecs/recs/counterRecs/synergyRecs) ไม่ถูกแตะ จึงไม่กระทบ Coach Ai / รูปแชร์ / AI
+  // ไม่ตั้งตัวกรอง = ใช้ผลเดิมตรงๆ; ตัวแปรด้านบน (allRecs/recs/counterRecs/synergyRecs) ไม่ถูกแตะ จึงไม่กระทบ Coach AI / รูปแชร์ / AI
   const filterOn = filters.role !== null || filters.lane !== null || filters.phase !== null;
   const shown = useMemo(
     () =>
@@ -337,10 +337,10 @@ export function DraftAssistant() {
   useEffect(() => {
     setCoachText("");
   }, [draftKey]);
-  // คอมโบในทีมเรา + เคาน์เตอร์ข้ามทีมพร้อมข้อความกลไก: Coach Ai อ้างอิงเฉพาะข้อมูลที่ส่งไป จึงต้องส่งไปด้วย
+  // คอมโบในทีมเรา + เคาน์เตอร์ข้ามทีมพร้อมข้อความกลไก: Coach AI อ้างอิงเฉพาะข้อมูลที่ส่งไป จึงต้องส่งไปด้วย
   const relationCtx = useMemo(() => describeDraft(myTeam, enemyTeam, relations), [myTeam, enemyTeam, relations]);
 
-  // โหมดซีรีส์/แรงค์: บอก Coach Ai ว่าใครถูกแบน และใครถูกใช้ไปแล้วตามกฎ Global BP (โหมดเกมเดียวปกติไม่ส่ง context เปลี่ยนไปจากเดิม)
+  // โหมดซีรีส์/แรงค์: บอก Coach AI ว่าใครถูกแบน และใครถูกใช้ไปแล้วตามกฎ Global BP (โหมดเกมเดียวปกติไม่ส่ง context เปลี่ยนไปจากเดิม)
   const seriesCtx = useMemo(() => {
     if (!seriesMode && !rank) return {};
     const names = (slugs: string[]) => slugs.map((s) => bySlug.get(s)?.nameTh).filter((n): n is string => !!n);
@@ -558,7 +558,7 @@ export function DraftAssistant() {
     [myTeam, enemyTeam, relations]
   );
 
-  // FAB Coach Ai: "ประเมินดราฟต์" (คำตอบถูกส่งไปใส่ในรูปแชร์ด้วย) + "ถามเรื่อง ..." ของฮีโร่ที่ระบบแนะนำ (เดิมเป็นปุ่มบนการ์ดแต่ละใบ)
+  // FAB Coach AI: "ประเมินดราฟต์" (คำตอบถูกส่งไปใส่ในรูปแชร์ด้วย) + "ถามเรื่อง ..." ของฮีโร่ที่ระบบแนะนำ (เดิมเป็นปุ่มบนการ์ดแต่ละใบ)
   // memo ไว้เพื่อไม่ต้องสร้าง context/stringify ใหม่ทุกครั้งที่พิมพ์ค้นหา
   const coachChats = useMemo<QuickChat[]>(() => {
     if (analysis.filledSlots === 0) return [];
@@ -676,7 +676,7 @@ export function DraftAssistant() {
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-3 border-b border-border/70 pb-4">
         <div className="min-w-0">
-          <h1 className="font-display text-xl font-semibold">Draft Assistant</h1>
+          <h1 className="font-display text-xl font-semibold sm:text-2xl">Draft Assistant</h1>
           <p className="mt-1 text-sm text-text-muted">เลือกฮีโร่ทีละช่อง ระบบจะประเมินคอมโพสิชันและแนะนำตัวถัดไป</p>
         </div>
         {tab === "editor" && heroesQ.status === "success" && (
@@ -717,7 +717,7 @@ export function DraftAssistant() {
           <div className="flex flex-wrap items-center gap-2 rounded-card border border-border bg-bg-surface p-3 sm:p-4">
             <p className="min-w-0 flex-1 truncate text-sm">
               <span className="font-medium">{ds.title || "Draft ใหม่"}</span>
-              {ds.dirty && <span className="ml-2 text-xs text-amber-400">ยังไม่ได้บันทึก</span>}
+              {ds.dirty && <span className="ml-2 text-xs text-warn">ยังไม่ได้บันทึก</span>}
             </p>
             <button
               type="button"
@@ -820,7 +820,7 @@ export function DraftAssistant() {
           )}
 
           {unknownPickCount > 0 && (
-            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-sm">
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-sm">
               <p className="min-w-0 flex-1 text-text-muted">
                 มี {unknownPickCount} ช่องในเกมนี้ที่หาข้อมูลฮีโร่ไม่เจอแล้ว (อาจถูกเปลี่ยนชื่อหรือลบออกจากระบบ) ช่องเหล่านี้แสดงเป็นช่องว่าง แต่ข้อมูลยังค้างอยู่ใน Draft ที่บันทึก
               </p>
@@ -1067,7 +1067,7 @@ export function DraftAssistant() {
             </div>
             <p className="mb-2 text-xs text-text-muted">{MODE_TEXT[mode]} · เป็นการประเมินเบื้องต้นจากสถิติและข้อมูลในระบบ</p>
             {dataThin && (
-              <p className="mb-2 text-xs text-amber-400">
+              <p className="mb-2 text-xs text-warn">
                 ข้อมูลสกิลหรือคู่เคาน์เตอร์/คอมโบยังไม่พร้อม (โหลดไม่ได้หรือยังไม่มีข้อมูล) คำแนะนำและมิเตอร์ของทีมอาจไม่ครบ
               </p>
             )}
@@ -1128,7 +1128,6 @@ export function DraftAssistant() {
         </Modal>
       )}
       {onboarding.open && <DraftOnboarding onClose={onboarding.close} />}
-      <ConfirmHost />
     </div>
   );
 }

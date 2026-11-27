@@ -6,7 +6,7 @@ import { useToast } from "@/components/ui/toast";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { Skeleton } from "@/components/layout/Skeleton";
-import { ConfirmHost, confirmDialog } from "@/features/community/confirm";
+import { confirmDialog } from "@/features/community/confirm";
 import { timeAgo } from "@/features/community/format";
 import { deleteMyGuide, getMyGuides } from "@/services/communityGuides";
 
@@ -41,11 +41,10 @@ export function MyGuides() {
   }
 
   return (
-    <div className="space-y-4">
-      <ConfirmHost />
+    <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-xl font-semibold">คู่มือของฉัน</h1>
+          <h1 className="font-display text-xl font-semibold sm:text-2xl">คู่มือของฉัน</h1>
         </div>
         <Link to="/learn/create" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-accent-fg">
           <Plus className="h-4 w-4" /> เขียนคู่มือ

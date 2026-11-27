@@ -6,6 +6,7 @@ import { heroRoles } from "@/lib/heroPositions";
 import { norm } from "@/features/matches/scan";
 import { cn } from "@/lib/utils";
 import type { HeroSummary } from "@/types/hero";
+import { HeroIcon } from "@/components/HeroIcon";
 
 // Searchable hero picker (replaces the native <datalist>): icon, English + Thai name and every role the hero has in the database.
 // The list is rendered in a portal because the review table scrolls horizontally and would clip an absolutely positioned popup.
@@ -154,16 +155,7 @@ export function HeroCombobox({
                 className={cn("flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2", i === active && "bg-bg-raised")}
               >
                 {h.icon ? (
-                  <img
-                    src={h.icon}
-                    alt=""
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                    className="h-8 w-8 shrink-0 rounded bg-bg-raised object-cover"
-                    onError={(e) => {
-                      e.currentTarget.style.visibility = "hidden";
-                    }}
-                  />
+                  <HeroIcon icon={h.icon} name={h.name} decorative className="h-8 w-8 rounded text-[11px]" />
                 ) : (
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded bg-bg-raised font-display text-[11px] text-text-faint">
                     {h.name.slice(0, 2).toUpperCase()}

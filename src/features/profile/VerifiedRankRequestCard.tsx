@@ -6,6 +6,7 @@ import { RankProofExample } from "@/features/profile/RankProofExample";
 import { fileToRankProfileBase64 } from "@/lib/image";
 import { getMyRankRequest, submitRankRequest, type MyRankRequest, type VerifiedRank } from "@/services/verifiedRank";
 import { getMyRankCode, listRankAssets, requiresRankVerification, setMyRankCode, type RankAsset } from "@/services/rankAssets";
+import { Input } from "@/components/ui/input";
 
 const STATUS: Record<string, { label: string; className: string }> = {
   pending: { label: "รอตรวจสอบ", className: "border-accent/40 bg-accent/10 text-accent" },
@@ -165,7 +166,7 @@ export function VerifiedRankRequestCard({ onRankChange }: { onRankChange?: (rank
               แรงค์นี้ต้องยืนยันด้วยภาพหน้าโปรไฟล์ในเกม และรอแอดมินอนุมัติก่อนแสดงเป็นแรงค์ที่ยืนยันแล้ว
             </div>
             <label className="block text-xs font-medium text-text-muted" htmlFor="verified-rank-openid">UID (OpenID) ในเกม</label>
-            <input
+            <Input
               id="verified-rank-openid"
               value={openid}
               onChange={(e) => setOpenid(e.target.value)}
@@ -173,7 +174,7 @@ export function VerifiedRankRequestCard({ onRankChange }: { onRankChange?: (rank
               autoComplete="off"
               disabled={pending || busy}
               placeholder="กรอก UID ตามที่แสดงที่ขอบล่างของหน้าแรงค์"
-              className="w-full rounded-lg border border-border bg-bg px-3 py-2.5 text-base outline-none focus:border-accent/60 disabled:opacity-60 sm:text-sm"
+              className="bg-bg"
             />
             <label className="block text-xs font-medium text-text-muted" htmlFor="verified-rank-image">ภาพหน้าโปรไฟล์ในเกม</label>
             <label htmlFor="verified-rank-image" className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border bg-bg px-3 py-3 text-sm text-text-muted hover:border-accent/50">

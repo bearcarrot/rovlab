@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Search, Users } from "lucide-react";
+import { Users } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useToast } from "@/components/ui/toast";
 import { useAsync } from "@/hooks/useAsync";
@@ -29,6 +29,8 @@ import { isGameEmpty, type DraftSeries } from "./series";
 import { FORMAT_LABEL } from "./SeriesBar";
 import { MiniHero } from "./MiniHero";
 import { useCoachQuickChats, type QuickChat } from "@/features/coach/CoachChatContext";
+import { SearchField } from "@/components/ui/search-field";
+import { Select } from "@/components/ui/select";
 
 const SORTS: { value: CommunitySort; label: string }[] = [
   { value: "new", label: "ล่าสุด" },
@@ -160,21 +162,18 @@ export function CommunityDrafts({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-border bg-bg px-3 py-2">
-          <Search className="h-4 w-4 shrink-0 text-text-faint" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="ค้นหาชื่อ Draft หรือผู้สร้าง"
-            aria-label="ค้นหา Community Draft"
-            className="w-full bg-transparent text-sm outline-none placeholder:text-text-faint"
-          />
-        </div>
-        <select value={sort} onChange={(e) => setSort(e.target.value as CommunitySort)} aria-label="เรียงตาม" className="rounded-lg border border-border bg-bg px-2.5 py-2 text-sm">
+        <SearchField
+          value={query}
+          onChange={setQuery}
+          placeholder="ค้นหาชื่อ Draft หรือผู้สร้าง"
+          ariaLabel="ค้นหา Community Draft"
+          className="min-w-0 flex-1"
+        />
+        <Select value={sort} onChange={(e) => setSort(e.target.value as CommunitySort)} aria-label="เรียงตาม" className="w-auto min-w-[8rem]">
           {SORTS.map((s) => (
             <option key={s.value} value={s.value}>{s.label}</option>
           ))}
-        </select>
+        </Select>
       </div>
 
       {list.status === "loading" && <div className="space-y-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-24" />)}</div>}

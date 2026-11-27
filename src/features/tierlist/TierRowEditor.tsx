@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ROW_COLOR_PRESETS, TIER_LABEL_MAX, type TierRow } from "./tierData";
+import { Input } from "@/components/ui/input";
 
 const iconBtn = "rounded-md border border-border p-1.5 text-text hover:bg-bg-raised disabled:opacity-40 disabled:hover:bg-transparent";
 
@@ -33,14 +34,14 @@ export function TierRowEditor({
   };
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-bg px-2 py-1.5">
-      <input
+      <Input
         value={draft}
         maxLength={TIER_LABEL_MAX}
         aria-label={`ชื่อ ${pos}`}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-        className="w-24 rounded-md border border-border bg-bg-surface px-2 py-1 text-sm outline-none focus:border-accent/60"
+        className="h-9 w-24 rounded-md px-2"
       />
       <div className="flex flex-wrap items-center gap-1" role="group" aria-label={`สี ${pos}`}>
         {ROW_COLOR_PRESETS.map((c) => (
@@ -69,7 +70,7 @@ export function TierRowEditor({
         <button type="button" aria-label={`เลื่อน ${pos} ลง`} disabled={index === count - 1} onClick={() => onMove(1)} className={iconBtn}>
           <ArrowDown className="h-4 w-4" />
         </button>
-        <button type="button" aria-label={`ลบ ${pos}`} disabled={count <= 1} onClick={onDelete} className={cn(iconBtn, "text-red-400")}>
+        <button type="button" aria-label={`ลบ ${pos}`} disabled={count <= 1} onClick={onDelete} className={cn(iconBtn, "text-loss-fg")}>
           <Trash2 className="h-4 w-4" />
         </button>
       </div>

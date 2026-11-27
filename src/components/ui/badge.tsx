@@ -12,7 +12,7 @@ const TIER_STYLES: Record<string, string> = {
 };
 
 // สีป้ายระดับความยากของคู่มือ: ง่าย เขียว · ปานกลาง เหลือง · ยาก ส้ม
-// ใช้ชุดสีเดียวกับ Tier (B เขียว · A เหลือง · S ส้ม) จึงอ่านออกทั้งโหมดสว่าง/มืด
+// ใช้ชุดสีเดียวกับ Tier (B เขียว · A เหลือง · S ส้ม) ตัวอักษรสีเข้ม (accent-fg) อ่านออกบนพื้นสีสด
 const DIFFICULTY_STYLES: Record<string, string> = {
   easy: "bg-tier-b text-accent-fg",
   medium: "bg-tier-a text-accent-fg",

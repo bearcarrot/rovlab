@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { Plus, Search, X } from "lucide-react";
 import { Thumb, type ImgOpt } from "./ImageSelect";
+import { filterChipClass } from "@/components/ui/filter-chip";
 
 type Row = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 type ColorOpt = ImgOpt & { color?: string };
@@ -275,10 +276,7 @@ function ItemShopPicker({
     );
   }, [items, q, type]);
   const shown = TIERS.filter((t) => tier === null || tier === t);
-  const chip = (active: boolean) =>
-    `h-9 shrink-0 rounded-full border px-3 text-xs transition sm:h-8 ${
-      active ? "border-accent bg-accent font-medium text-accent-fg" : "border-border bg-bg text-text-muted hover:border-text-faint"
-    }`;
+  const chip = (active: boolean) => filterChipClass(active);
   return (
     <div className="space-y-2 rounded-card border border-border bg-bg-surface p-3">
       <div className="flex items-center justify-between gap-2">
@@ -598,7 +596,7 @@ export function RuneSlots({
           consumeClick={dnd.consumeClick}
           header={
             <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-xs text-text-muted sm:min-h-[36px]">
-              <input type="checkbox" checked={fillAll} onChange={(e) => setFillAll(e.target.checked)} className="h-5 w-5 shrink-0 accent-[var(--accent,#d4a017)] sm:h-4 sm:w-4" />
+              <input type="checkbox" checked={fillAll} onChange={(e) => setFillAll(e.target.checked)} className="h-5 w-5 shrink-0 accent-accent sm:h-4 sm:w-4" />
               แตะรูน = เติมช่องที่เหลือของสีนี้ให้เต็ม {max} ช่อง (ปิด = เพิ่มทีละ 1)
             </label>
           }

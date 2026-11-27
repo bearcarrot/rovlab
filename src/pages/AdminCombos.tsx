@@ -16,7 +16,7 @@ import { FilterChip } from "@/components/ui/filter-chip";
 import { ComboCard } from "@/features/combo/ComboCard";
 import { ComboEditor } from "@/features/combo/ComboEditor";
 import { Switch } from "@/features/community/Switch";
-import { ConfirmHost, confirmDialog } from "@/features/community/confirm";
+import { confirmDialog } from "@/features/community/confirm";
 import { heroMatchesQuery } from "@/lib/heroSearch";
 
 type Filter = "all" | "featured" | "community" | "private" | "hidden";
@@ -113,7 +113,6 @@ export function AdminCombos() {
 
   return (
     <div className="space-y-4 pb-4">
-      <ConfirmHost />
       <div>
         <h2 className="font-display text-lg font-semibold">Combo</h2>
         <p className="mt-1 text-sm text-text-muted">“แนะนำ” = ขึ้นแท็บ Combo แนะนำ (เลือกได้เฉพาะที่ผู้สร้างเผยแพร่แล้ว) · “ซ่อน” = ไม่แสดงในเว็บให้ใครนอกจากเจ้าของ</p>

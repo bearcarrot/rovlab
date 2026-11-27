@@ -13,6 +13,7 @@ import { useToast } from "@/components/ui/toast";
 import { CoachText } from "@/components/CoachText";
 import { EllipsisJump } from "@/components/EllipsisJump";
 import { cn } from "@/lib/utils";
+import { Textarea } from "@/components/ui/textarea";
 
 // q = Quick Chat ที่ทำให้เกิดคำตอบนี้ (มีเฉพาะคำตอบจริงของ Coach AI) ใช้ส่งรีวิว Like/Dislike พร้อมคำถามและข้อมูลที่ส่งให้ AI
 type CoachRequest = { prompt: string; context: unknown; actionId: string; onAnswer?: (text: string) => void };
@@ -227,7 +228,7 @@ export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = fal
                 <div key={m.id} className="flex flex-col items-end gap-1">
                   {editingId === m.id ? (
                     <div className="w-full max-w-[90%] space-y-1.5">
-                      <textarea value={editValue} onChange={(event) => setEditValue(event.target.value)} maxLength={2000} rows={2} aria-label="แก้ไขข้อความที่ส่ง" className="w-full resize-y rounded-xl border border-border bg-bg px-3 py-2 text-sm text-text" />
+                      <Textarea value={editValue} onChange={(event) => setEditValue(event.target.value)} maxLength={2000} rows={2} aria-label="แก้ไขข้อความที่ส่ง" className="min-h-0 resize-y rounded-xl bg-bg py-2" />
                       <div className="flex justify-end gap-1">
                         <button type="button" onClick={() => { setEditingId(null); setEditValue(""); }} className="rounded-md px-2 py-1 text-xs text-text-muted">ยกเลิก</button>
                         <button type="button" disabled={!editValue.trim() || busy || !m.request} onClick={() => saveEditedQuestion(m)} className="rounded-md bg-accent px-2.5 py-1 text-xs font-medium text-accent-fg disabled:opacity-40">ส่งใหม่</button>

@@ -17,4 +17,7 @@ test("return paths remain internal and avoid auth redirect loops", () => {
   assert.equal(safeNext("//evil.example/path"), null);
   assert.equal(safeNext("https://evil.example"), null);
   assert.equal(safeNext("/login?next=/admin"), null);
+  assert.equal(safeNext("/\t/evil.example"), null);
+  assert.equal(safeNext("/\n/evil.example"), null);
+  assert.equal(safeNext("/a\\b"), null);
 });

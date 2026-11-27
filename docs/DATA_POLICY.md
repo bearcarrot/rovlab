@@ -72,7 +72,7 @@ AI-generated output may:
 - produce incorrect conclusions
 - become outdated as the game changes
 
-Coach Ai should therefore be treated as an analytical assistant, not an official source of game information.
+Coach AI should therefore be treated as an analytical assistant, not an official source of game information.
 
 ## Community Content
 

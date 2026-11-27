@@ -106,7 +106,7 @@ export function Stats() {
     <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
       <header className="space-y-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="font-display text-2xl font-semibold">สถิติ</h1>
+          <h1 className="font-display text-xl font-semibold sm:text-2xl">สถิติ</h1>
         <span className="text-xs text-text-faint">Patch {patchLabel} · {getRankLabel(rank)}</span>
         </div>
         {gameUpdatedAtLabel && (
