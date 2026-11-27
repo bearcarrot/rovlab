@@ -20,6 +20,15 @@ import {
 } from "@/services/verifiedRank";
 import { listRankAssets } from "@/services/rankAssets";
 import { ADMIN_QUEUE_COUNTS_CHANGED } from "@/features/auth/useAdminQueueCounts";
+import {
+  SHADOW_CRITERIA_VERSION,
+  SHADOW_REASON_LABEL,
+  evaluateShadow,
+  shadowOpenIdConflicts,
+  summarizeShadow,
+  type ShadowSummary,
+  type ShadowVerdict,
+} from "@/features/admin/rankShadow";
 
 const PAGE = 20;
 const STATUS: Record<string, { label: string; className: string }> = {
@@ -33,7 +42,60 @@ const fmt = (value?: string | null) => value
   : "—";
 const dateValue = (iso?: string | null) => iso ? new Date(iso).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" }) : "";
 
-function RequestCard({ row, onChanged, rankLabels }: { row: AdminRankRequest; onChanged: () => void; rankLabels: Record<string, string> }) {
+// Auto-Approve is evaluated in Shadow Mode only: shown to the admin, never acted on (see features/admin/rankShadow.ts).
+function ShadowBox({ verdict }: { verdict: ShadowVerdict }) {
+  return (
+    <div className="rounded-lg border border-dashed border-border p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs font-semibold">Auto-Approve · Shadow Mode</p>
+        <span className={`rounded-full border px-2 py-0.5 text-[10px] ${verdict.eligible ? "border-win/40 text-win" : "border-border text-text-muted"}`}>
+          {verdict.eligible ? "เข้าเกณฑ์ (ยังไม่อนุมัติอัตโนมัติ)" : "ไม่เข้าเกณฑ์"}
+        </span>
+      </div>
+      {!verdict.eligible && <p className="mt-1 text-xs text-text-muted">{verdict.reasons.map((r) => SHADOW_REASON_LABEL[r]).join(" · ")}</p>}
+    </div>
+  );
+}
+
+function ShadowSummaryPanel({ s, filter }: { s: ShadowSummary; filter: RankRequestStatus | "all" }) {
+  const cell = (label: string, value: number, tone = "") => (
+    <div className="rounded-lg bg-bg-raised p-2">
+      <p className="text-[10px] text-text-faint">{label}</p>
+      <p className={`font-semibold tabular-nums ${tone}`}>{value}</p>
+    </div>
+  );
+  const pending = s.pending.eligible + s.pending.notEligible;
+  const decided = s.total - pending;
+  return (
+    <section aria-label="สรุป Auto-Approve Shadow Mode" className="space-y-2 rounded-card border border-dashed border-border bg-bg-surface p-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="text-sm font-semibold">Auto-Approve · Shadow Mode (ยังไม่เปิดใช้งาน)</h2>
+        <span className="text-[10px] text-text-faint">เกณฑ์ {SHADOW_CRITERIA_VERSION}</span>
+      </div>
+      <div className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3 lg:grid-cols-6">
+        {pending > 0 && cell(`รอตรวจที่เข้าเกณฑ์ (จาก ${pending})`, s.pending.eligible)}
+        {decided > 0 && (
+          <>
+            {cell("ตรงกับแอดมิน · อนุมัติ", s.agreeApprove, "text-win")}
+            {cell("ตรงกับแอดมิน · ปฏิเสธ", s.agreeReject)}
+            {cell("False Positive (เข้าเกณฑ์ แต่แอดมินปฏิเสธ)", s.falsePositive, s.falsePositive > 0 ? "text-loss" : "")}
+            {cell("False Negative (ไม่เข้าเกณฑ์ แต่แอดมินอนุมัติ)", s.falseNegative)}
+            {s.revoked > 0 && cell(`เข้าเกณฑ์แต่ถูกถอดป้ายภายหลัง (จาก ${s.revoked})`, s.eligibleRevoked, s.eligibleRevoked > 0 ? "text-loss" : "")}
+          </>
+        )}
+      </div>
+      {decided === 0 && <p className="text-xs text-text-muted">ยังไม่มีคำขอที่ตัดสินแล้วในรายการนี้ เลือก “ทั้งหมด” เพื่อเทียบกับผลตัดสินของแอดมิน</p>}
+      <p className="text-[10px] leading-relaxed text-text-faint">
+        เข้าเกณฑ์ = UID และแรงค์อ่านได้และตรงกับที่แจ้ง ภาพชัด คำแนะนำเป็น likely_match และ OpenID ไม่ซ้ำกับคำขอของบัญชีอื่นในรายการนี้ (ต้องครบทุกข้อ ไม่ใช้คะแนนอย่างเดียว)
+        · ประเมินจากผลที่บันทึกไว้แล้วตอนส่งคำขอ ไม่เรียก AI ไม่บันทึกข้อมูลเพิ่ม และไม่เปลี่ยนสถานะคำขอ
+        · สรุปจาก {s.total} รายการที่โหลดในหน้านี้{filter !== "all" && decided > 0 ? " เลือก “ทั้งหมด” เพื่อเทียบกับผลตัดสินทั้งหมด" : ""}
+        · คะแนน 100/100 ไม่ได้ยืนยันว่าภาพไม่ถูกตัดต่อ
+      </p>
+    </section>
+  );
+}
+
+function RequestCard({ row, onChanged, rankLabels, shadow }: { row: AdminRankRequest; onChanged: () => void; rankLabels: Record<string, string>; shadow: ShadowVerdict }) {
   const toast = useToast();
   const [evidenceUrl, setEvidenceUrl] = useState<string | null>(null);
   const [evidenceBusy, setEvidenceBusy] = useState(false);
@@ -156,6 +218,8 @@ function RequestCard({ row, onChanged, rankLabels }: { row: AdminRankRequest; on
         <p className="mt-2 text-[10px] text-text-faint">คะแนนนี้เป็นคะแนนความสอดคล้องจาก UID 50 + แรงค์ 35 + คุณภาพภาพ 15 ไม่ใช่ความน่าจะเป็นที่ภาพเป็นของจริง และไม่สามารถตรวจจับภาพตัดต่อได้ ใช้จัดลำดับการตรวจเท่านั้น — ทุกคำขอยังต้องให้แอดมินอนุมัติ</p>
       </div>
 
+      <ShadowBox verdict={shadow} />
+
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" disabled={evidenceBusy} onClick={() => void showEvidence()} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border px-3 text-xs hover:bg-bg-raised disabled:opacity-50">
           <ExternalLink className="h-3.5 w-3.5" /> {evidenceBusy ? "กำลังโหลด..." : evidenceUrl ? "เปิดหลักฐานอีกครั้ง" : "ดูหลักฐานส่วนตัว"}
@@ -229,6 +293,9 @@ export function AdminVerifiedRank() {
   }, []);
 
   const pages = Math.max(1, Math.ceil(total / PAGE));
+  // Shadow Mode: computed from the rows already loaded (no extra request, nothing written).
+  const sharedOpenIds = shadowOpenIdConflicts(rows);
+  const shadowSummary = summarizeShadow(rows);
   return (
     <div className="mx-auto w-full max-w-5xl space-y-5 sm:space-y-6">
       <div className="flex items-center justify-between gap-3">
@@ -250,8 +317,9 @@ export function AdminVerifiedRank() {
       {!loading && !error && rows.length === 0 && <EmptyState icon={ShieldCheck} title="ไม่มีคำขอ" description="เมื่อมีผู้ใช้ส่งคำขอยืนยันแรงค์ รายการจะแสดงที่นี่" />}
       {!loading && !error && rows.length > 0 && (
         <>
+          <ShadowSummaryPanel s={shadowSummary} filter={status} />
           <p className="text-xs text-text-muted">{total.toLocaleString()} รายการ · หน้า {page + 1}/{pages}</p>
-          <ul className="space-y-4">{rows.map((row) => <RequestCard key={row.id} row={row} rankLabels={rankLabels} onChanged={() => {
+          <ul className="space-y-4">{rows.map((row) => <RequestCard key={row.id} row={row} rankLabels={rankLabels} shadow={evaluateShadow(row.aiResult, { openidShared: sharedOpenIds.has(row.id) })} onChanged={() => {
             window.dispatchEvent(new Event(ADMIN_QUEUE_COUNTS_CHANGED));
             void refresh();
           }} />)}</ul>
