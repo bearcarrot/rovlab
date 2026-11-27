@@ -92,8 +92,7 @@ export function DraftShareBar({
           ใส่ผล Coach AI ในรูป
         </label>
       )}
-      <p className="text-[11px] text-text-faint">รูปจะแสดงผลวิเคราะห์ทั้งสองทีม, ความได้เปรียบ, จุดที่ทีมยังขาด และข้อมูลชนะทาง/คอมโบที่ตรวจพบ พร้อมป้าย HEURISTIC เสมอ</p>
-      <p className="text-[11px] text-text-faint">ลิงก์แชร์ทั้งซีรีส์ (ทุกเกมรวมแบน) ผ่านการเผยแพร่ใน Community ผู้รับเปิดดูได้โดยไม่ต้องล็อกอิน</p>
+      <p className="text-[11px] text-text-faint">รูป = ผลวิเคราะห์เกมนี้ (มีป้าย HEURISTIC) · ลิงก์ = ทั้งซีรีส์ เปิดดูได้โดยไม่ต้องล็อกอิน</p>
     </div>
   );
 }

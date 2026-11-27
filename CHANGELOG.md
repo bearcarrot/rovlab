@@ -2,6 +2,16 @@
 
 All notable changes to RoV LAB are documented here.
 
+## [1.2.1] - 2026-11-27
+
+Shorter, easier-to-read copy on the main player pages (follow-up to the Game Analysis simplification in 1.1.5). Same features, same calculations.
+
+### Changed
+- Draft Assistant: "ตั้งค่าการแนะนำ" (tier source, Counter/Combo data source) is collapsed by default and its summary line shows the current choices; repeated captions were removed and the helper texts, recommendation notes, warnings, login dialog and onboarding tour were shortened. Heuristic labels on the win-probability bar, team meters, AI opponent and share image stay visible.
+- Game Analysis upload and review: shorter instructions and field hints. The privacy notes (Gemini, nothing stored, anonymous item sharing) are kept.
+- Tier List, Item Build (rune board, item usage, build note), Matchup, Hero Detail (videos, outdated-patch notice), Counter Pick and Combo: shorter subtitles and helper lines; the Tier List tour was tightened.
+- `docs/Design.md`: new §8.1 rules for copy length (one-sentence subtitles, no captions that repeat the heading, one closed box for long caveats, collapsed rarely-changed settings).
+
 ## [1.2.0] - 2026-11-27
 
 Mobile app groundwork (phases 0–2 of `docs/MOBILE_APP_PLAN.md`): a complete installable PWA with an offline page, and everything needed to build the Google Play (TWA) app from GitHub Actions.

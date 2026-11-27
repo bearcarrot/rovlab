@@ -157,7 +157,7 @@ export function Combos() {
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <h1 className="font-display text-xl font-semibold sm:text-2xl">Combo</h1>
-            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-text-muted">รวมฮีโร่ 2–5 ตัวที่เสริมจังหวะและสกิลกัน พร้อมแนวทางการเล่น สร้าง Combo ของคุณและแบ่งปันให้ Community</p>
+            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-text-muted">ฮีโร่ 2–5 ตัวที่สกิลเสริมกัน พร้อมวิธีเล่น สร้างและแชร์ Combo ของคุณได้</p>
         </div>
         <span className="hidden shrink-0 rounded-full border border-border bg-bg-surface px-3 py-1.5 text-xs text-text-faint sm:inline-flex">2–5 ฮีโร่ · Team Synergy</span>
       </header>

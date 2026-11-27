@@ -111,7 +111,7 @@ export function HeroBuilds({ hero, state }: { hero: BuildHero; state: HeroBuilds
                 {data.latestPatch && selected.patch !== data.latestPatch && (
                   <p className="flex items-start gap-1.5 rounded-lg border border-accent/30 bg-accent/5 px-3 py-2 text-xs text-accent">
                     <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                    <span>บิลด์นี้อ้างอิง Patch {selected.patch} แต่แพตช์ล่าสุดคือ {data.latestPatch} อาจยังไม่ตรงกับเมต้าปัจจุบัน</span>
+                    <span>บิลด์นี้มาจาก Patch {selected.patch} (ล่าสุด {data.latestPatch}) อาจไม่ตรงเมต้าปัจจุบัน</span>
                   </p>
                 )}
 

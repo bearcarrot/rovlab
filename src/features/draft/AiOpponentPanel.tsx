@@ -161,10 +161,10 @@ export function AiOpponentPanel(props: Props) {
         </p>
       )}
       {aiOn && !compOn && (
-        <p className="text-sm text-text-muted">เปิด “จับเวลาการแข่งขัน” ก่อน AI จึงจะเล่นตามลำดับ Ban/Pick จริง</p>
+        <p className="text-sm text-text-muted">เปิด “จับเวลาการแข่งขัน” ก่อน แล้ว AI จะเล่นตามลำดับ Ban/Pick</p>
       )}
       {aiOn && compOn && (
-        <p className="text-xs text-text-faint">ประเมินเบื้องต้นจากสถิติและข้อมูลในระบบ ไม่ใช่ข้อมูลจากเกมโดยตรง</p>
+        <p className="text-xs text-text-faint">AI เลือกจากสถิติในระบบ ไม่ใช่ข้อมูลจากเกม</p>
       )}
     </div>
   );

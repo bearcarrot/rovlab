@@ -329,7 +329,7 @@ export function MyCounterPicks() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm text-text-muted">Counter ที่คุณบันทึกไว้เอง เห็นเฉพาะคุณ และใช้ใน Draft Assistant ได้เมื่อเลือก “ข้อมูล Counter: ของฉัน”</p>
+        <p className="text-sm text-text-muted">เห็นเฉพาะคุณ · ใช้ใน Draft Assistant ได้เมื่อเลือกข้อมูล Counter “ของฉัน”</p>
         <button type="button" disabled={heroesQ.status !== "success" || !user} onClick={() => setEditor({ pick: null })} className={`${CTA} disabled:opacity-60`}>
           <Plus className="h-4 w-4" />
           เพิ่ม Counter

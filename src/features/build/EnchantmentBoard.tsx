@@ -386,7 +386,7 @@ export function EnchantmentBoard({
         <div ref={boardRef} className="space-y-6">
           {/* สายหลัก: ไอคอนสี → I → II → III */}
           <div className="space-y-2">
-            {groupHead("สายหลัก", "เลือกได้ถึง Tier III · ทุกโหนดต้องเป็นสีเดียวกัน", "primary")}
+            {groupHead("สายหลัก", "ถึง Tier III · ทุกโหนดสีเดียวกัน", "primary")}
             <div className="relative">
               <div className="flex items-center">
                 <TreeButton
@@ -416,7 +416,7 @@ export function EnchantmentBoard({
 
           {/* สายรอง: 2 ช่อง แต่ละช่องมีไอคอนสีของตัวเอง */}
           <div className="space-y-2">
-            {groupHead("สายรอง", "ห้ามสีเดียวกับสายหลัก · ช่อง 2 คนละสีกับช่อง 1 = Tier I, สีเดียวกับช่อง 1 = Tier II", "secondary")}
+            {groupHead("สายรอง", "ห้ามสีเดียวกับสายหลัก · ช่อง 2 สีเดียวกับช่อง 1 = Tier II, คนละสี = Tier I", "secondary")}
             <div className="relative">
               <div className="grid grid-cols-2 gap-2 sm:gap-4">
                 {[1, 2].map((slot) => {
@@ -450,7 +450,7 @@ export function EnchantmentBoard({
           </div>
         </div>
 
-        <p className="text-[11px] text-text-faint">แตะไอคอนสีเพื่อเลือกสี แล้วแตะโหนดเพื่อเลือกพลังแฝง · จุดสีทองบนโหนด = รอตรวจสอบกับเกมจริง</p>
+        <p className="text-[11px] text-text-faint">แตะวงสีเพื่อเลือกสาย แล้วแตะโหนดเพื่อเลือกพลังแฝง · จุดทอง = ยังไม่ได้ตรวจกับเกม</p>
 
         {problems.length > 0 && (
           <ul className="space-y-1">

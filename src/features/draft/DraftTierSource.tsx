@@ -83,8 +83,7 @@ export function CustomTierPicker({ source }: { source: DraftTierSource }) {
       </label>
       {source.selected && (
         <span className="text-xs text-text-faint">
-          แสดงเทียร์จากลิสต์ของทีม “{source.selected.name}” · ฮีโร่ที่ไม่อยู่ในลิสต์แสดงเป็น —
-          {source.multiTier ? " · ฮีโร่ที่อยู่หลาย Tier ใช้แถวบนสุดที่ฮีโร่อยู่" : ""}
+          ไม่อยู่ในลิสต์ = —{source.multiTier ? " · อยู่หลาย Tier ใช้แถวบนสุด" : ""}
         </span>
       )}
     </div>

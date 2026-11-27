@@ -23,7 +23,7 @@ export function DraftWinProbability({ mine, enemy }: DraftWinProbabilityProps) {
         <div className="h-full bg-loss transition-[width]" style={{ width: `${enemy}%` }} />
       </div>
       <p className="mt-2 text-[10px] leading-relaxed text-text-faint">
-        ประเมินจากสถิติฮีโร่ ความสัมพันธ์ Counter และ Combo ในระบบ ไม่ใช่อัตราชนะจริงที่ยืนยันจากผลการแข่งขัน
+        ค่าประมาณจากสถิติ Counter และ Combo ในระบบ ไม่ใช่อัตราชนะจริง
       </p>
     </div>
   );

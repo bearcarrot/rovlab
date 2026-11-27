@@ -249,7 +249,7 @@ export function TierList() {
         </div>
         {mode === "official" && (
           <p className="text-xs text-text-faint">
-            {isCurated ? "Tier จัดโดยทีมงาน" : "Tier คำนวณจาก Win Rate ของแรงก์ที่เลือก"} · แยกตามเลน · เรียง A–Z ในแต่ละช่อง · แตะไอคอนเพื่อดูข้อมูลฮีโร่
+            {isCurated ? "Tier จัดโดยทีมงาน" : "Tier คำนวณจาก Win Rate ของแรงก์ที่เลือก"} · แตะไอคอนเพื่อดูฮีโร่
           </p>
         )}
       </header>

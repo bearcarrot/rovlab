@@ -90,7 +90,7 @@ export function DraftDataSourcePicker({ src }: { src: DraftDataSources }) {
       </div>
       {anyAll && (
         <p className="text-xs text-text-faint">
-          ทั้งหมด = ข้อมูลแนะนำของระบบรวมกับของคุณ (คู่เดียวกันใช้ของคุณ) · ถ้าไม่ได้ล็อกอินจะใช้เฉพาะข้อมูลของระบบ
+          ทั้งหมด = ของระบบรวมกับของคุณ (คู่ซ้ำใช้ของคุณ) · ไม่ได้ล็อกอินใช้ของระบบอย่างเดียว
         </p>
       )}
     </div>

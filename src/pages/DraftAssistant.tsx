@@ -19,7 +19,7 @@ import { RecommendedPickCard } from "@/features/draft/RecommendedPickCard";
 import { HeroPickButton } from "@/features/draft/HeroPickButton";
 import { CustomTierPicker, useDraftTierSource } from "@/features/draft/DraftTierSource";
 import { DraftDataSourcePicker, MineNotice, useDraftDataSources } from "@/features/draft/DraftDataSource";
-import { hasComboForTeam, hasCounterForEnemies, resolveRelations } from "@/features/draft/draftSources";
+import { hasComboForTeam, hasCounterForEnemies, resolveRelations, SOURCE_OPTIONS, type DraftSource } from "@/features/draft/draftSources";
 import type { CustomTierMap } from "@/features/draft/customTier";
 import { DraftShareBar } from "@/features/draft/DraftShareBar";
 import { DraftLinkShare } from "@/features/draft/DraftLinkShare";
@@ -76,9 +76,9 @@ type Tab = "editor" | "my" | "community";
 type Active = { team: TeamKey; kind: "pick"; index: number } | { team: TeamKey; kind: "ban" };
 
 const MODE_TEXT: Record<DraftMode, string> = {
-  firstPick: "โหมด First Pick: ยังไม่เห็นทีมศัตรู จึงเน้นสถิติแพตช์ และเลี่ยงตัวที่โดนเคาน์เตอร์ง่าย",
-  counter: "เน้นตัวที่ชนะทางศัตรู + คอมโบกับทีมเรา + เติมจุดที่ทีมขาด",
-  composition: "เน้นเติมจุดที่ทีมขาด + คอมโบกับทีมเรา (เลือกทีมศัตรูเพิ่มเพื่อดูตัวชนะทาง)",
+  firstPick: "ยังไม่เห็นทีมศัตรู: เน้นตัวแข็งในแพตช์ที่โดนเคาน์เตอร์ยาก",
+  counter: "เน้นตัวชนะทางศัตรู คอมโบกับทีม และจุดที่ทีมขาด",
+  composition: "เน้นจุดที่ทีมขาดและคอมโบกับทีม",
 };
 
 // จำนวนสูงสุดของรายการคอมโบ/ชนะทางที่แสดงแยก (รายการภาพรวมยังแสดง 5 อันดับแรก)
@@ -105,6 +105,7 @@ const pickPrompt = (name: string) =>
   `ใช้เฉพาะข้อมูลที่ให้ ห้ามแต่งสกิลหรือตัวเลขที่ไม่มีในข้อมูล ถ้าข้อมูลสกิลไม่พอให้บอกตรงๆ`;
 
 const TEAM_LABEL: Record<TeamKey, string> = { mine: "ทีมของคุณ", enemy: "ทีมศัตรู" };
+const sourceLabel = (s: DraftSource) => SOURCE_OPTIONS.find((o) => o.value === s)?.label ?? s;
 
 function PickSection({
   icon,
@@ -663,7 +664,7 @@ export function DraftAssistant() {
       ds.markSaved({ draftId: id, title: v.name.trim(), description: v.description.trim(), visibility: v.visibility });
       setSaveOpen(false);
       if (v.visibility !== "public") toast.success("บันทึก Draft แล้ว");
-      else if (wasPublic) toast.success("บันทึกแล้ว — Community ยังเป็นเวอร์ชันเดิม กด “อัปเดต” ที่ Draft ของฉันเพื่อเผยแพร่เวอร์ชันนี้");
+      else if (wasPublic) toast.success("บันทึกแล้ว · กด “อัปเดต” ใน Draft ของฉัน เพื่อเผยแพร่เวอร์ชันนี้ใน Community");
       else toast.success("บันทึกและเผยแพร่ไปยัง Community แล้ว");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "บันทึกไม่สำเร็จ");
@@ -677,7 +678,7 @@ export function DraftAssistant() {
       <div className="flex items-start justify-between gap-3 border-b border-border/70 pb-4">
         <div className="min-w-0">
           <h1 className="font-display text-xl font-semibold sm:text-2xl">Draft Assistant</h1>
-          <p className="mt-1 text-sm text-text-muted">เลือกฮีโร่ทีละช่อง ระบบจะประเมินคอมโพสิชันและแนะนำตัวถัดไป</p>
+          <p className="mt-1 text-sm text-text-muted">เลือกฮีโร่ทีละช่อง แล้วดูว่าควรเลือกตัวไหนต่อ</p>
         </div>
         {tab === "editor" && heroesQ.status === "success" && (
           <button
@@ -738,22 +739,23 @@ export function DraftAssistant() {
             </button>
           </div>
 
-          <section className="space-y-3 rounded-card border border-border bg-bg-surface p-3 sm:p-4" aria-label="ตั้งค่าการแนะนำ">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-display text-sm font-semibold">ตั้งค่าการแนะนำ</h2>
-              <span className="text-xs text-text-faint">ปรับแหล่งข้อมูลและเทียร์ที่ใช้ประเมิน</span>
-            </div>
-            <div className="grid gap-3 lg:grid-cols-2 lg:gap-5">
+          {/* Rarely changed: closed by default, the current choices are shown in the summary line. */}
+          <details className="group rounded-card border border-border bg-bg-surface">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-3 sm:px-4 [&::-webkit-details-marker]:hidden">
+              <span className="font-display text-sm font-semibold">ตั้งค่าการแนะนำ</span>
+              <span className="min-w-0 flex-1 truncate text-right text-xs text-text-faint">
+                เทียร์ {tierSource.selected?.name ?? "สถิติ"} · Counter {sourceLabel(sources.counterSource)} · Combo {sourceLabel(sources.comboSource)}
+              </span>
+              <ChevronDown className="h-4 w-4 shrink-0 text-text-faint transition-transform group-open:rotate-180" aria-hidden="true" />
+            </summary>
+            <div className="grid gap-3 border-t border-border p-3 sm:p-4 lg:grid-cols-2 lg:gap-5">
               <CustomTierPicker source={tierSource} />
               <DraftDataSourcePicker src={sources} />
             </div>
-          </section>
+          </details>
 
           <section className="space-y-3 rounded-card border border-border bg-bg-surface p-3 sm:p-4" aria-label="ตั้งค่ารูปแบบดราฟต์">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-display text-sm font-semibold">รูปแบบดราฟต์</h2>
-              <span className="text-xs text-text-faint">เลือกกติกาก่อนเริ่มจัดทีม</span>
-            </div>
+            <h2 className="font-display text-sm font-semibold">รูปแบบดราฟต์</h2>
             <div data-tour="draft-mode"><ModeSwitch rank={rank} onChange={(toRank) => void switchMode(toRank)} /></div>
 
           <SeriesBar
@@ -822,7 +824,7 @@ export function DraftAssistant() {
           {unknownPickCount > 0 && (
             <div className="flex flex-wrap items-center gap-2 rounded-lg border border-warn/40 bg-warn/10 px-3 py-2 text-sm">
               <p className="min-w-0 flex-1 text-text-muted">
-                มี {unknownPickCount} ช่องในเกมนี้ที่หาข้อมูลฮีโร่ไม่เจอแล้ว (อาจถูกเปลี่ยนชื่อหรือลบออกจากระบบ) ช่องเหล่านี้แสดงเป็นช่องว่าง แต่ข้อมูลยังค้างอยู่ใน Draft ที่บันทึก
+                มี {unknownPickCount} ช่องที่หาข้อมูลฮีโร่ไม่เจอแล้ว (อาจถูกเปลี่ยนชื่อหรือลบ)
               </p>
               <button
                 type="button"
@@ -837,7 +839,7 @@ export function DraftAssistant() {
           {/* ยังไม่ได้เลือกฮีโร่สักตัว: บอกขั้นแรกให้ชัด */}
           {analysis.filledSlots === 0 && enemyList.length === 0 && (
             <p className="rounded-lg border border-dashed border-border px-3 py-2 text-sm text-text-muted">
-              ยังไม่ได้เลือกฮีโร่ — แตะช่อง + ด้านล่างแล้วเลือกฮีโร่จากรายการ ระบบจะเริ่มวิเคราะห์ให้ทันที
+              แตะช่อง + ด้านล่างเพื่อเลือกฮีโร่ ระบบจะเริ่มวิเคราะห์ทันที
             </p>
           )}
 
@@ -845,7 +847,7 @@ export function DraftAssistant() {
           <section className="space-y-4 rounded-card border border-border bg-bg-surface p-3 sm:p-4" aria-label="กระดานดราฟต์">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-sm font-semibold">กระดานเลือกฮีโร่</h2>
-            <p className="text-xs text-text-faint">แตะช่องว่างเพื่อเลือกฮีโร่ · ลากเพื่อสลับตำแหน่ง</p>
+            <p className="text-xs text-text-faint">แตะช่องเพื่อเลือก · ลากเพื่อสลับ</p>
           </div>
           <div className={`grid gap-5 ${left !== null ? "md:grid-cols-[1fr_auto_1fr]" : "md:grid-cols-2"}`}>
             {(["mine", "enemy"] as const).map((team) => (
@@ -983,7 +985,7 @@ export function DraftAssistant() {
           {!teamFull && filterOn && (
             <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
               <p className="min-w-0 flex-1">
-                แสดงเฉพาะที่ตรงกับตัวกรอง:{" "}
+                กรองอยู่:{" "}
                 {[filters.role ? roleLabel(filters.role) : null, filters.lane ? laneLabel(filters.lane) : null, filters.phase ? ({ early: "ต้นเกม", mid: "กลางเกม", late: "ท้ายเกม" }[filters.phase]) : null].filter(Boolean).join(" · ")}
               </p>
               <button
@@ -1007,8 +1009,8 @@ export function DraftAssistant() {
               title="ชนะทางศัตรู"
               hint={
                 sources.counterSource === "mine"
-                  ? "ฮีโร่ที่ Counter ของคุณบอกว่าเคาน์เตอร์ตัวที่ศัตรูเลือกไปแล้ว"
-                  : "ฮีโร่ที่ข้อมูลในระบบบอกว่าเคาน์เตอร์ตัวที่ศัตรูเลือกไปแล้ว"
+                  ? "ชนะทางตัวที่ศัตรูเลือก · จาก Counter ของคุณ"
+                  : "ชนะทางตัวที่ศัตรูเลือก · จากข้อมูลระบบ"
               }
               recs={shown.counter}
               heroes={heroes}
@@ -1036,8 +1038,8 @@ export function DraftAssistant() {
               title="คอมโบกับทีมของคุณ"
               hint={
                 sources.comboSource === "mine"
-                  ? "ฮีโร่ที่อยู่ใน Combo ที่คุณบันทึกไว้ร่วมกับตัวที่คุณเลือกไปแล้ว"
-                  : "ฮีโร่ที่เข้ากันกับตัวที่คุณเลือกไปแล้ว ตามข้อมูลซินเนอร์จี้ในระบบ"
+                  ? "เข้ากับทีมคุณ · จาก Combo ของคุณ"
+                  : "เข้ากับทีมคุณ · จากข้อมูลระบบ"
               }
               recs={shown.synergy}
               heroes={heroes}
@@ -1063,17 +1065,17 @@ export function DraftAssistant() {
           <section data-tour="recs" className="space-y-3 rounded-card border border-border bg-bg-surface p-3 sm:p-4">
             <div className="flex items-center gap-2">
               <Users className="h-4 w-4 text-accent" />
-              <h2 className="font-display text-base font-semibold">แนะนำตัวถัดไป (ภาพรวม)</h2>
+              <h2 className="font-display text-base font-semibold">แนะนำตัวถัดไป</h2>
             </div>
-            <p className="mb-2 text-xs text-text-muted">{MODE_TEXT[mode]} · เป็นการประเมินเบื้องต้นจากสถิติและข้อมูลในระบบ</p>
+            <p className="mb-2 text-xs text-text-muted">{MODE_TEXT[mode]} · ประเมินจากสถิติในระบบ</p>
             {dataThin && (
               <p className="mb-2 text-xs text-warn">
-                ข้อมูลสกิลหรือคู่เคาน์เตอร์/คอมโบยังไม่พร้อม (โหลดไม่ได้หรือยังไม่มีข้อมูล) คำแนะนำและมิเตอร์ของทีมอาจไม่ครบ
+                ข้อมูลสกิล Counter หรือ Combo บางส่วนโหลดไม่ได้ คำแนะนำอาจไม่ครบ
               </p>
             )}
             {mineList.length > 0 && !teamFull && missingLanes.length > 0 && (
               <p className="mb-2 text-xs text-text-muted">
-                เลนที่ยังขาด: {missingLanes.map((l) => laneLabel(l as HeroLane)).join(" · ")} — แนะนำเฉพาะฮีโร่ที่เล่นเลนเหล่านี้ได้
+                ยังขาดเลน {missingLanes.map((l) => laneLabel(l as HeroLane)).join(" · ")} (แนะนำเฉพาะเลนนี้)
               </p>
             )}
             {teamFull ? (
@@ -1115,7 +1117,7 @@ export function DraftAssistant() {
       {loginNotice && (
         <Modal title="เข้าสู่ระบบก่อนบันทึกหรือแชร์ลิงก์" onClose={() => setLoginNotice(false)}>
           <div className="space-y-3 text-sm">
-            <p className="text-text-muted">ต้องเข้าสู่ระบบก่อนบันทึก Draft หรือสร้างลิงก์แชร์ Draft ที่กำลังทำอยู่จะยังอยู่ในหน้านี้ ไม่ถูกล้างเมื่อไปเข้าสู่ระบบ</p>
+            <p className="text-text-muted">Draft ที่ทำอยู่จะยังอยู่ ไม่หายเมื่อไปเข้าสู่ระบบ</p>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setLoginNotice(false)} className="rounded-lg border border-border px-3 py-2 text-text-muted hover:text-text">
                 ยกเลิก

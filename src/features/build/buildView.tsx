@@ -145,7 +145,7 @@ function RuneDialog({ runes, open, onOpenChange }: { runes: ViewRune[]; open: bo
           <div className="flex items-start justify-between gap-3">
             <div>
               <Dialog.Title className="font-display text-base font-semibold">Runes</Dialog.Title>
-              <Dialog.Description className="text-xs text-text-faint">รวม {totals.count} รูน · เลเวลรวม {totals.level} (Lv.III × {totals.count}) · รายละเอียดจากคลังที่ตรวจสอบแล้ว</Dialog.Description>
+              <Dialog.Description className="text-xs text-text-faint">{totals.count} รูน · เลเวลรวม {totals.level} · จากคลังที่ตรวจสอบแล้ว</Dialog.Description>
             </div>
             <Dialog.Close className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-text-muted hover:bg-bg-raised" aria-label="ปิด">
               <X className="h-4 w-4" />

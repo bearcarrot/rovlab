@@ -46,11 +46,11 @@ export function GlobalRestrictionPanel({
     <section className="space-y-2 rounded-card border border-warn/40 bg-warn/5 p-3" aria-label="Global Ban Pick">
       <div>
         <h3 className="font-display text-sm font-semibold">Global Ban — ทีมคุณ</h3>
-        <p className="text-xs text-text-faint">ฮีโร่เหล่านี้ถูกใช้โดยทีมคุณในเกมก่อนหน้า จึงไม่สามารถเลือกซ้ำได้</p>
+        <p className="text-xs text-text-faint">ทีมคุณใช้ไปแล้วในเกมก่อน เลือกซ้ำไม่ได้</p>
       </div>
       <details className="text-xs text-text-muted" open>
         <summary className="cursor-pointer">
-          ทีมคุณ ({mine.reduce((n, r) => n + r.heroes.length, 0)}) — ฮีโร่ที่ทีมคุณเลือกซ้ำไม่ได้
+          ทีมคุณ ({mine.reduce((n, r) => n + r.heroes.length, 0)}) — เลือกซ้ำไม่ได้
         </summary>
         <div className="mt-2">
           {hasHeroes(mine) ? (
@@ -63,7 +63,7 @@ export function GlobalRestrictionPanel({
       {hasHeroes(enemy) && (
         <details className="text-xs text-text-muted">
           <summary className="cursor-pointer">
-            ทีมศัตรู ({enemy.reduce((n, r) => n + r.heroes.length, 0)}) — ฮีโร่ที่ทีมคุณเลือกได้ยังคงเลือกได้ตามปกติ
+            ทีมศัตรู ({enemy.reduce((n, r) => n + r.heroes.length, 0)}) — ทีมคุณยังเลือกได้ตามปกติ
           </summary>
           <div className="mt-2">
             <GameRows rows={enemy} />
