@@ -51,7 +51,7 @@
 1. สมัคร Google Play Console ($25) — ถ้าใช้บัญชี personal ที่สมัครหลัง 13 พ.ย. 2023 ต้องทำ closed test กับผู้ทดสอบ ≥ 12 คนต่อเนื่อง 14 วันก่อนขอเปิด production (หาผู้ทดสอบจากกลุ่ม Facebook / Discord ของ RoV LAB ราว 15–20 คนกันคนหลุด)
 2. สร้างโปรเจกต์ด้วย **Bubblewrap** (`bubblewrap init --manifest=https://rovlab.app/manifest.webmanifest`) หรือ **PWABuilder** (GUI) ตั้ง package name เช่น `app.rovlab.twa`
 3. วาง `public/.well-known/assetlinks.json` ที่มี SHA-256 ของทั้ง upload key และ Play App Signing key (ถ้าไม่ตรง แอปจะเปิดเป็น Custom Tab มีแถบเบราว์เซอร์)
-4. Store listing ภาษาไทย, ภาพหน้าจอ, Privacy Policy (`/privacy` มีแล้ว), แบบฟอร์ม Data safety (บัญชี Supabase Auth, Vercel Analytics, อัปโหลดภาพหน้าจอ OCR ที่ไม่เก็บรูป)
+4. Store listing ภาษาไทย, ภาพหน้าจอ, Privacy Policy (`/privacy` มีแล้ว), แบบฟอร์ม Data safety โดยระบุเฉพาะข้อมูลและ SDK ที่ใช้งานจริง ณ วันที่ส่งแอป (Supabase Auth และข้อมูล/ภาพที่ส่งเข้า OCR ตามพฤติกรรมการเก็บรักษาจริง); **ไม่ต้องระบุ Vercel Analytics หรือ Vercel Speed Insights** เพราะโปรเจกต์ถอดออกแล้ว
 5. **ต้องตรวจนโยบาย Payments ของ Google Play** เรื่องลิงก์บริจาค Ko-fi / สปอนเซอร์ในแอปก่อนส่ง (ทางที่ปลอดภัย: ซ่อนส่วนบริจาคเมื่อเปิดจาก TWA เช่นใส่ `?source=twa` ใน start URL ของแอป)
 6. แอปอัปเดตตามเว็บอัตโนมัติ ส่งเวอร์ชันใหม่เฉพาะตอนเปลี่ยนไอคอน/ชื่อ/สิทธิ์
 
