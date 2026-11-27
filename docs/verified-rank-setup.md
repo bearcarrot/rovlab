@@ -95,3 +95,29 @@ Evidence retention has not been configured. Do not enable a bucket-wide lifecycl
 The Production `rank-verification-submit` Edge Function is currently ACTIVE at version 7 with JWT verification enabled, but its deployed source still uses prompt version `rank-uid-shadow-v2` and does not calculate or persist `confidence_score` / `confidence_type`. The Branch `1.1.3` source has the newer `rank-uid-shadow-v3` analysis and `evidence_consistency_v1` score. Preview shares the Production Supabase project, so its submissions currently call the Production v2 function rather than the Branch v3 source.
 
 Do not treat a Preview submission as a v3 benchmark until the matching Edge Function is deliberately deployed to an isolated Supabase project or the Production deployment is explicitly authorized. No Edge Function deployment was performed as part of this Branch work.
+
+## Auto-Approve Shadow Mode (Issue #507, 27 Nov 2026)
+
+Shadow Mode only shows, on `/admin` → Verified Rank, whether each request *would* qualify for auto-approval, and compares that with the Admin's decisions. Requests stay `pending` and the Admin workflow is unchanged. The evaluator is a pure client-side function (`src/features/admin/rankShadow.ts`, criteria `shadow-v1`). It reads the `ai_result` already stored by `rank-verification-submit` and the rows already returned by `admin_list_rank_requests`, so it adds no Gemini call, query, write, migration, cron, queue or Edge Function deploy. Nothing is stored a second time: the verdict can be recomputed from the stored row at any time.
+
+### Criteria `shadow-v1` (all required; the score alone never decides)
+- `ai_result` exists. A Gemini failure always goes to manual review.
+- `uid_readable = true` and `uid_match = true` (exact string comparison; leading zeros preserved).
+- `rank_readable = true` and `rank_match = true`.
+- `image_quality = clear`.
+- `recommendation = likely_match`. In the current source this is set only when the UID and rank both match; `mismatch` means a readable value disagreed, and `manual_review` means something was unreadable.
+- No request from a different account in the loaded list uses the same OpenID. This is a page-level signal only: cross-account ownership is enforced by the database when the Admin approves (`profiles_verified_openid_key`, `OPENID_CONFLICT`, `OPENID_TAKEN`).
+
+`confidence_score` (`evidence_consistency_v1`) is calculated by our own code (UID 50 + rank 35 + image quality 15). It is not a confidence returned by the model, and 100/100 does not show that a screenshot is unedited.
+
+### Backtest on stored requests (read-only aggregate, 27 Nov 2026)
+- 11 requests in total: 5 approved, 5 rejected, 1 revoked, 0 pending.
+- Shadow-eligible and approved: 3. Eligible but rejected (false positive): 0. Not eligible but approved (false negative, safe): 2 (one unreadable UID, one older-prompt rank mismatch). Not eligible and rejected: 5. The revoked request was not eligible.
+- One OpenID appears on requests from more than one account. All of those requests were rejected or revoked, which supports keeping the shared-OpenID condition.
+- This sample is far too small to justify turning auto-approval on.
+
+### Before any real auto-approval (requires explicit owner approval)
+1. Collect enough current-version decisions to measure the false-positive rate, including edited, cropped and mismatched examples, and review them with the Admin.
+2. Approve only through the same atomic path as an Admin: a row lock (`for update`), a `status = 'pending'` guard, and the OpenID uniqueness checks. That way the two cannot race or approve twice.
+3. Add a distinct audit actor and action (for example `auto_approve` with `criteria_version` and the passed checks in `meta`) so automated approvals are separable from Admin approvals. This needs a migration, because `rank_verification_events.action` has a CHECK list.
+4. Check cross-account OpenID ownership server-side (not only within the loaded page), keep Admin Review as the fallback for anything not eligible, and agree on a rollback switch before enabling it in Production.
