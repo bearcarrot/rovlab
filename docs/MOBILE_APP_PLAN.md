@@ -1,0 +1,104 @@
+# RoV LAB — แผนทำ Mobile App
+
+> สถานะ: **ร่างแผน** (2026-11-27) ยังไม่ได้เริ่มทำ ตัวเลขค่าธรรมเนียมและกติกาของ store ตรวจจากแหล่งในหัวข้อ “แหล่งอ้างอิง” ณ วันที่เขียน ก่อนเริ่มแต่ละเฟสให้เช็กใหม่
+
+## 1. โจทย์
+
+ผู้ใช้อยาก “ดาวน์โหลดเป็นแอป” ได้ ซึ่งในทางปฏิบัติแปลว่า:
+
+1. หาเจอใน **Google Play / App Store** แล้วกดติดตั้งได้
+2. มี **ไอคอนบนหน้าจอโฮม** เปิดแล้วเต็มจอ ไม่มีแถบเบราว์เซอร์
+3. (ต่อยอด) **แจ้งเตือน** เช่น แพตช์ใหม่ ประกาศ หรือมีคนตอบคอมเมนต์
+
+ข้อจำกัดของโปรเจกต์: ทำคนเดียวกับ AI agent, คุมค่าใช้จ่าย (Vercel $20 + Supabase $25 ต่อเดือน), ทดสอบได้จาก iPhone เป็นหลัก, ต้องไม่ทำให้เว็บเดิมพัง
+
+## 2. สิ่งที่มีอยู่แล้ว (จากโค้ดปัจจุบัน)
+
+| ส่วน | สถานะ |
+|---|---|
+| `public/manifest.webmanifest` | มี `name`, `start_url`, `display: standalone`, ไอคอน 192/512/maskable · **ยังไม่มี** `id`, `screenshots`, `shortcuts`, `categories` · `theme_color` แก้ให้ตรง `#0a0b0e` แล้วใน V1.1.6 |
+| ปุ่ม “ติดตั้ง RoV LAB” (`features/pwa/InstallApp.tsx`) | Android ใช้ `beforeinstallprompt` · iOS แสดงวิธี “เพิ่มไปยังหน้าจอโฮม” · ตรวจ in-app browser ของ LINE / Facebook แล้วบอกให้เปิดใน Safari/Chrome |
+| Service worker | **ไม่มี** (ไม่มี offline, ไม่มี push) |
+| `/.well-known/` | มี `ai-catalog.json` (ไฟล์ static ใน `public/` เสิร์ฟก่อน rewrite ได้) |
+| Safe area / standalone | AppShell, Header, BottomNav รองรับ `env(safe-area-inset-*)` แล้ว |
+
+สรุป: เว็บติดตั้งเป็น PWA ได้แล้ว แต่ยังไม่อยู่ใน store และยังแจ้งเตือนไม่ได้
+
+## 3. ทางเลือก
+
+| ทาง | ได้อะไร | ค่าใช้จ่าย | งาน/ความเสี่ยง |
+|---|---|---|---|
+| **A. PWA ให้สมบูรณ์** | ติดตั้งจากเว็บได้ดีขึ้น (Android มีหน้าติดตั้งพร้อมภาพตัวอย่าง), เปิดเร็วขึ้น, หน้า offline | 0 | ต่ำ · service worker ต้องออกแบบไม่ให้ค้างไฟล์ JS เก่าหลัง deploy |
+| **B. Android: Trusted Web Activity (TWA) บน Google Play** | อยู่ใน Play Store จริง, เปิดเต็มจอด้วย Chrome, อัปเดตตามเว็บอัตโนมัติไม่ต้องส่งแอปใหม่ | $25 ครั้งเดียว | ต่ำ–กลาง · ต้องมี `assetlinks.json`, บัญชี personal ใหม่ต้องทำ closed test 12 คน 14 วัน |
+| **C. iOS: Capacitor บน App Store** | อยู่ใน App Store | $99 ต่อปี + เครื่องสร้าง iOS (Mac หรือ cloud build) | **สูง** · แอปที่เป็นแค่เว็บห่อมักโดนปฏิเสธตาม Guideline 4.2 ต้องมีฟีเจอร์ native ที่เว็บทำไม่ได้ |
+| D. เขียนแอป native ใหม่ (React Native / Expo) | ประสบการณ์ native เต็มที่ | สูงมาก (ดูแลสองโค้ดเบส) | ไม่แนะนำตอนนี้ |
+
+## 4. แนะนำ: ทำเป็นเฟส
+
+### เฟส 0 — เตรียม PWA (1–2 วัน, ไม่มีค่าใช้จ่าย)
+- เพิ่มใน manifest: `id: "/"`, `categories: ["games", "utilities"]`, `screenshots` (มือถือ 1080×1920 อย่างน้อย 2 รูป + จอกว้าง 1 รูป), `shortcuts` (Tier List, Draft Assistant, วิเคราะห์เกม)
+- หน้า/ส่วน “ติดตั้งแอป” ที่แชร์ลิงก์ได้ (ใช้ `InstallAppButton` เดิม) สำหรับโพสต์ใน Facebook/TikTok
+- นับจำนวนติดตั้งจาก event `appinstalled` (ใช้ช่องทางวัดผลที่มีอยู่ ไม่เพิ่ม request ต่อหน้า)
+
+### เฟส 1 — Service worker ขั้นต่ำ (2–3 วัน)
+- ทำแค่ **app shell + หน้า offline** ไม่ cache ข้อมูล Supabase/API (กันข้อมูลค้างและไม่เพิ่ม egress)
+- ไฟล์ `/assets/*` มี hash อยู่แล้ว cache ได้ปลอดภัย; `index.html` ต้อง network-first
+- เวอร์ชันใหม่: แสดง toast “มีเวอร์ชันใหม่ แตะเพื่อโหลดใหม่” แทนการ `skipWaiting` เงียบ ๆ (ใช้ร่วมกับ boot-reload ใน `index.html` ที่มีอยู่)
+- ตรวจ CSP: `worker-src 'self'` (หรือให้ fallback ไปที่ `script-src 'self'`) และเพิ่มเทสต์ใน `tests/security/csp.test.ts`
+- เป็นเงื่อนไขของเฟส 3 (push) ด้วย
+
+### เฟส 2 — Android บน Google Play ด้วย TWA (1 สัปดาห์งาน + รอ 14 วันทดสอบ)
+1. สมัคร Google Play Console ($25) — ถ้าใช้บัญชี personal ที่สมัครหลัง 13 พ.ย. 2023 ต้องทำ closed test กับผู้ทดสอบ ≥ 12 คนต่อเนื่อง 14 วันก่อนขอเปิด production (หาผู้ทดสอบจากกลุ่ม Facebook / Discord ของ RoV LAB ราว 15–20 คนกันคนหลุด)
+2. สร้างโปรเจกต์ด้วย **Bubblewrap** (`bubblewrap init --manifest=https://rovlab.app/manifest.webmanifest`) หรือ **PWABuilder** (GUI) ตั้ง package name เช่น `app.rovlab.twa`
+3. วาง `public/.well-known/assetlinks.json` ที่มี SHA-256 ของทั้ง upload key และ Play App Signing key (ถ้าไม่ตรง แอปจะเปิดเป็น Custom Tab มีแถบเบราว์เซอร์)
+4. Store listing ภาษาไทย, ภาพหน้าจอ, Privacy Policy (`/privacy` มีแล้ว), แบบฟอร์ม Data safety (บัญชี Supabase Auth, Vercel Analytics, อัปโหลดภาพหน้าจอ OCR ที่ไม่เก็บรูป)
+5. **ต้องตรวจนโยบาย Payments ของ Google Play** เรื่องลิงก์บริจาค Ko-fi / สปอนเซอร์ในแอปก่อนส่ง (ทางที่ปลอดภัย: ซ่อนส่วนบริจาคเมื่อเปิดจาก TWA เช่นใส่ `?source=twa` ใน start URL ของแอป)
+6. แอปอัปเดตตามเว็บอัตโนมัติ ส่งเวอร์ชันใหม่เฉพาะตอนเปลี่ยนไอคอน/ชื่อ/สิทธิ์
+
+### เฟส 3 — แจ้งเตือน (Web Push) (1 สัปดาห์)
+- ใช้ได้ทั้ง Android (Chrome/TWA) และ iPhone ที่ **ติดตั้งลงหน้าจอโฮมแล้ว** (iOS/iPadOS 16.4 ขึ้นไป) ต้องขอสิทธิ์จากการกดปุ่มของผู้ใช้
+- ต้องมี: service worker (เฟส 1), VAPID keys, ตารางเก็บ subscription (RLS: เจ้าของเท่านั้น), Edge Function ส่ง push
+- เริ่มจากเหตุการณ์ที่มีค่าและนาน ๆ ครั้ง: แพตช์ใหม่, ประกาศสำคัญ, มีคนตอบคอมเมนต์ (คุมจำนวน invocation และ log)
+
+### เฟส 4 — iOS App Store (ทำเมื่อมีฟีเจอร์ native จริง)
+- ใช้ **Capacitor** ห่อเว็บเดิม แต่ต้องมีเหตุผลที่เว็บทำไม่ได้ เพื่อไม่โดน Guideline 4.2 ตัวอย่างที่เข้ากับ RoV LAB:
+  - **Share Extension:** แชร์ภาพหน้าสรุปผลจาก Photos เข้า “วิเคราะห์เกม” (OCR) ได้ทันที
+  - Push ผ่าน APNs, Widget “Tier List วันนี้”, ปุ่มลัด Siri/Shortcuts
+- ต้องมี Apple Developer Program ($99/ปี) และ Mac หรือบริการ build บนคลาวด์ (เพราะตอนนี้ทดสอบได้จาก iPhone อย่างเดียว)
+- ระหว่างนี้ผู้ใช้ iPhone ใช้ PWA (เพิ่มไปยังหน้าจอโฮม) + Web Push จากเฟส 3 ได้แล้ว
+
+## 5. ค่าใช้จ่ายและเวลาโดยประมาณ
+
+| เฟส | เงิน | เวลา (โดยประมาณ) |
+|---|---|---|
+| 0 PWA | 0 | 1–2 วัน |
+| 1 Service worker | 0 | 2–3 วัน |
+| 2 Google Play (TWA) | $25 ครั้งเดียว | ~1 สัปดาห์ + closed test 14 วัน + รีวิว |
+| 3 Web Push | Edge Function invocation เพิ่มเล็กน้อย | ~1 สัปดาห์ |
+| 4 App Store | $99/ปี + Mac/cloud build | 2–4 สัปดาห์ และอาจต้องแก้ตามรีวิวหลายรอบ |
+
+ผลต่อ infra: TWA และ PWA ใช้เว็บและข้อมูลชุดเดิม ไม่เพิ่มคำขอ Supabase ต่อการเปิดหน้า · service worker ที่ cache เฉพาะ `/assets/*` ไม่เพิ่ม R2/Supabase และอาจลดคำขอซ้ำ
+
+## 6. ความเสี่ยงที่ต้องระวัง
+
+- **ไฟล์ JS ค้างหลัง deploy** ถ้า service worker cache `index.html` ผิดวิธี → ใช้ network-first และมีปุ่มโหลดใหม่
+- **Digital Asset Links ไม่ตรงคีย์** → แอป Android เปิดเป็น Custom Tab
+- **นโยบาย store**: ลิงก์บริจาค/สปอนเซอร์ (Google Play), แอปที่เป็นแค่เว็บ (Apple 4.2), ต้องบอกชัดว่าไม่ใช่แอปทางการของ Garena (มีใน Footer/Disclaimer แล้ว) และไม่ใช้โลโก้/ชื่อเกมเป็นไอคอนแอป
+- **in-app browser ของ LINE/Facebook** ติดตั้ง PWA ไม่ได้ (มีข้อความแนะนำแล้ว) ลิงก์โปรโมตควรชี้ไปหน้า Play Store โดยตรงเมื่อเฟส 2 เสร็จ
+
+## 7. คำถามที่ต้องตัดสินใจ
+
+1. สมัคร Google Play แบบ **personal** (ต้องทำ closed test 12 คน 14 วัน) หรือ **organization** (ต้องมี D-U-N-S)?
+2. จะซ่อนส่วนบริจาค Ko-fi/สปอนเซอร์ในแอป Android หรือไม่ (ถ้านโยบายไม่อนุญาต)?
+3. อยากได้ **แจ้งเตือน** เรื่องไหนก่อน: แพตช์ใหม่ / ประกาศ / ตอบคอมเมนต์?
+4. iOS App Store: รอให้มีฟีเจอร์ native (เช่น Share Extension ส่งภาพ OCR) ก่อน หรือพอใจกับ PWA บน iPhone ไปก่อน?
+
+## แหล่งอ้างอิง
+
+- Google Play — App testing requirements for new personal developer accounts: https://support.google.com/googleplay/android-developer/answer/14151465
+- Android Developers — Trusted Web Activities Quick Start (Bubblewrap, Digital Asset Links): https://developer.android.com/develop/ui/views/layout/webapps/guide-trusted-web-activities-version2
+- Chrome for Developers — Android Concepts for Web Developers (assetlinks, signing keys): https://developer.chrome.com/docs/android/trusted-web-activity/android-for-web-devs
+- Apple — Choosing a Membership (Apple Developer Program 99 USD/ปี): https://developer.apple.com/support/compare-memberships
+- Apple — App Store Review Guidelines 4.2 Minimum Functionality: https://developer.apple.com/app-store/review/guidelines/#minimum-functionality
+- WebKit — Web Push for Web Apps on iOS and iPadOS (16.4): https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/
+- Apple — Sending web push notifications in web apps and browsers: https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers

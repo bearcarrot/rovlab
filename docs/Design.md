@@ -534,4 +534,4 @@ export function getThings(): Promise<Thing[]> {
 
 ## 13. เอกสารที่เกี่ยวข้อง
 
-`README.md` (ฟีเจอร์) · `docs/ARCHITECTURE.md` · `docs/CONTRIBUTING.md` · `docs/DATABASE.md` · `docs/ux-ui-audit-2026-11.md` (ที่มาของกติกา control) · `docs/V1.1.2-theme-fallback.md` · `docs/r2-uploads.md` · `docs/DATA_POLICY.md` / `docs/DATA_SOURCES.md` · `docs/VERSIONING.md` · `skills/rov-brand-voice/SKILL.md` (น้ำเสียงแบรนด์)
+`README.md` (ฟีเจอร์) · `docs/ARCHITECTURE.md` · `docs/CONTRIBUTING.md` · `docs/DATABASE.md` · `docs/ux-ui-audit-2026-11.md` (ที่มาของกติกา control) · `docs/V1.1.2-theme-fallback.md` · `docs/r2-uploads.md` · `docs/DATA_POLICY.md` / `docs/DATA_SOURCES.md` · `docs/VERSIONING.md` · `docs/MOBILE_APP_PLAN.md` (แผนแอปมือถือ) · `skills/rov-brand-voice/SKILL.md` (น้ำเสียงแบรนด์)
