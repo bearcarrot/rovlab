@@ -1,0 +1,190 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+
+// Run: node --experimental-strip-types --test tests/pwa/serviceWorker.test.ts
+// Loads public/sw.js in a sandbox with fake caches/fetch and drives its install / activate / fetch handlers.
+
+const root = new URL("../../", import.meta.url);
+const read = (path: string) => readFileSync(new URL(path, root), "utf8");
+const SW_SOURCE = read("public/sw.js");
+
+type Handler = (event: Record<string, unknown>) => void;
+
+function loadWorker(opts: { fetch: (req: unknown) => Promise<unknown>; preload?: Promise<unknown> }) {
+  const handlers: Record<string, Handler> = {};
+  const stores = new Map<string, Map<string, unknown>>();
+  const calls = { claim: 0, skipWaiting: 0, preloadEnabled: 0, deleted: [] as string[], fetched: [] as unknown[] };
+  const caches = {
+    open: async (name: string) => {
+      if (!stores.has(name)) stores.set(name, new Map());
+      const store = stores.get(name)!;
+      return {
+        add: async (req: { url: string }) => {
+          store.set(req.url, { offlineFor: req.url });
+        },
+        put: async () => {
+          throw new Error("sw.js must not cache runtime responses");
+        },
+      };
+    },
+    keys: async () => [...stores.keys()],
+    delete: async (name: string) => {
+      calls.deleted.push(name);
+      return stores.delete(name);
+    },
+    match: async (url: string) => {
+      for (const store of stores.values()) if (store.has(url)) return store.get(url);
+      return undefined;
+    },
+  };
+  const self = {
+    addEventListener: (type: string, fn: Handler) => (handlers[type] = fn),
+    skipWaiting: async () => void calls.skipWaiting++,
+    clients: { claim: async () => void calls.claim++ },
+    registration: { navigationPreload: { enable: async () => void calls.preloadEnabled++ } },
+  };
+  class FakeRequest {
+    url: string;
+    cache?: string;
+    constructor(url: string, init?: { cache?: string }) {
+      this.url = url;
+      this.cache = init?.cache;
+    }
+  }
+  const sandbox = {
+    self,
+    caches,
+    Request: FakeRequest,
+    Response: { error: () => ({ type: "error" }) },
+    fetch: (req: unknown) => {
+      calls.fetched.push(req);
+      return opts.fetch(req);
+    },
+  };
+  vm.runInNewContext(SW_SOURCE, sandbox, { filename: "sw.js" });
+  return { handlers, stores, calls };
+}
+
+async function dispatch(handlers: Record<string, Handler>, type: string, extra: Record<string, unknown> = {}) {
+  let waited: Promise<unknown> | undefined;
+  let responded: Promise<unknown> | undefined;
+  handlers[type]({
+    ...extra,
+    waitUntil: (p: Promise<unknown>) => (waited = p),
+    respondWith: (p: Promise<unknown>) => (responded = p),
+  });
+  if (waited) await waited;
+  return responded;
+}
+
+test("install caches only the offline page, fresh from the network, then activates without waiting", async () => {
+  const sw = loadWorker({ fetch: async () => ({}) });
+  await dispatch(sw.handlers, "install");
+  assert.deepEqual([...sw.stores.keys()], ["rovlab-offline-v1"]);
+  const store = sw.stores.get("rovlab-offline-v1")!;
+  assert.deepEqual([...store.keys()], ["/offline.html"]);
+  assert.equal(sw.calls.skipWaiting, 1);
+});
+
+test("activate removes old rovlab caches only, enables navigation preload and claims open pages", async () => {
+  const sw = loadWorker({ fetch: async () => ({}) });
+  await dispatch(sw.handlers, "install");
+  // seed an old version and an unrelated cache
+  sw.stores.set("rovlab-offline-v0", new Map());
+  sw.stores.set("someone-else", new Map());
+  await dispatch(sw.handlers, "activate");
+  assert.deepEqual(sw.calls.deleted, ["rovlab-offline-v0"]);
+  assert.equal(sw.calls.preloadEnabled, 1);
+  assert.equal(sw.calls.claim, 1);
+});
+
+test("non-navigation requests (JS, images, API, Supabase, R2) are left to the browser", async () => {
+  const sw = loadWorker({ fetch: async () => ({ ok: true }) });
+  for (const request of [
+    { mode: "cors", method: "GET", url: "https://rovlab.app/assets/index-abc.js" },
+    { mode: "no-cors", method: "GET", url: "https://assets.rovlab.app/heroes/x.webp" },
+    { mode: "cors", method: "GET", url: "https://rovlab.app/api/sb?t=heroes" },
+    { mode: "cors", method: "POST", url: "https://mttcdaiwuasnkqlxbeqs.supabase.co/rest/v1/rpc/x" },
+  ]) {
+    const responded = await dispatch(sw.handlers, "fetch", { request });
+    assert.equal(responded, undefined, request.url);
+  }
+  assert.equal(sw.calls.fetched.length, 0);
+});
+
+test("navigation uses the preloaded response when there is one", async () => {
+  const preloaded = { from: "preload" };
+  const sw = loadWorker({ fetch: async () => ({ from: "fetch" }) });
+  const res = await dispatch(sw.handlers, "fetch", {
+    request: { mode: "navigate", method: "GET", url: "https://rovlab.app/tier-list" },
+    preloadResponse: Promise.resolve(preloaded),
+  });
+  assert.equal(res, preloaded);
+  assert.equal(sw.calls.fetched.length, 0);
+});
+
+test("navigation goes to the network when there is no preload", async () => {
+  const sw = loadWorker({ fetch: async () => ({ from: "fetch" }) });
+  const res = await dispatch(sw.handlers, "fetch", {
+    request: { mode: "navigate", method: "GET", url: "https://rovlab.app/heroes" },
+    preloadResponse: Promise.resolve(undefined),
+  });
+  assert.deepEqual(res, { from: "fetch" });
+});
+
+test("offline navigation shows the cached offline page", async () => {
+  const sw = loadWorker({ fetch: async () => Promise.reject(new TypeError("Failed to fetch")) });
+  await dispatch(sw.handlers, "install");
+  const res = await dispatch(sw.handlers, "fetch", {
+    request: { mode: "navigate", method: "GET", url: "https://rovlab.app/draft" },
+    preloadResponse: Promise.reject(new TypeError("Failed to fetch")),
+  });
+  assert.deepEqual(res, { offlineFor: "/offline.html" });
+});
+
+test("offline page is self-contained: no scripts (CSP) and no external files", () => {
+  const html = read("public/offline.html");
+  assert.doesNotMatch(html, /<script\b/i);
+  assert.doesNotMatch(html, /\son[a-z]+=/i, "no inline event handlers");
+  assert.doesNotMatch(html, /<(link|img)\b[^>]*(href|src)=/i, "no files that may not load offline");
+  assert.match(html, /lang="th"/);
+});
+
+test("sw.js and offline.html are served fresh (no-store rule) and never as immutable assets", () => {
+  const vercel = JSON.parse(read("vercel.json")) as { headers: { source: string; headers: { key: string; value: string }[] }[] };
+  const toRe = (source: string) => new RegExp("^" + source + "$");
+  for (const path of ["/sw.js", "/offline.html"]) {
+    const rules = vercel.headers.filter((h) => toRe(h.source).test(path));
+    const cache = rules.flatMap((r) => r.headers).filter((h) => h.key === "Cache-Control").map((h) => h.value);
+    assert.ok(cache.length > 0, `${path} has a Cache-Control rule`);
+    assert.match(cache[cache.length - 1], /no-store|no-cache/, path);
+    assert.ok(!cache.some((v) => /immutable/.test(v)), `${path} must not be immutable`);
+  }
+});
+
+test("the app registers the worker through the shared module with a kill switch", () => {
+  assert.match(read("src/main.tsx"), /registerServiceWorker\(\);/);
+  const reg = read("src/features/pwa/registerServiceWorker.ts");
+  assert.match(reg, /VITE_DISABLE_SW === "1"/);
+  assert.match(reg, /unregister\(\)/);
+  assert.match(reg, /register\("\/sw\.js", \{ scope: "\/" \}\)/);
+  assert.match(reg, /import\.meta\.env\.PROD/);
+});
+
+test("manifest is ready for install prompts and app shortcuts", () => {
+  const manifest = JSON.parse(read("public/manifest.webmanifest")) as Record<string, unknown> & {
+    shortcuts: { url: string; icons: { src: string }[] }[];
+    icons: { purpose: string }[];
+  };
+  assert.equal(manifest.id, "/");
+  assert.equal(manifest.display, "standalone");
+  assert.equal(manifest.theme_color, "#0a0b0e");
+  assert.ok(manifest.icons.some((i) => i.purpose === "maskable"));
+  assert.ok(manifest.shortcuts.length >= 1 && manifest.shortcuts.length <= 4);
+  for (const s of manifest.shortcuts) {
+    assert.match(s.url, /^\/[a-z-]+$/);
+    assert.ok(s.icons.every((i) => i.src.startsWith("/v1/")));
+  }
+});

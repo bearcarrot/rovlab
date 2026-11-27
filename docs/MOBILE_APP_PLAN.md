@@ -1,6 +1,6 @@
 # RoV LAB — แผนทำ Mobile App
 
-> สถานะ: **ร่างแผน** (2026-11-27) ยังไม่ได้เริ่มทำ ตัวเลขค่าธรรมเนียมและกติกาของ store ตรวจจากแหล่งในหัวข้อ “แหล่งอ้างอิง” ณ วันที่เขียน ก่อนเริ่มแต่ละเฟสให้เช็กใหม่
+> สถานะ: เฟส 0 และเฟส 1 ทำแล้วใน **V1.2.0** (ยกเว้น screenshots และหน้าแชร์ลิงก์ติดตั้ง) · เฟส 2 รอตัดสินใจเรื่องบัญชี Play Console (อัปเดต 2026-11-27) ตัวเลขค่าธรรมเนียมและกติกาของ store ตรวจจากแหล่งในหัวข้อ “แหล่งอ้างอิง” ณ วันที่เขียน ก่อนเริ่มแต่ละเฟสให้เช็กใหม่
 
 ## 1. โจทย์
 
@@ -16,13 +16,13 @@
 
 | ส่วน | สถานะ |
 |---|---|
-| `public/manifest.webmanifest` | มี `name`, `start_url`, `display: standalone`, ไอคอน 192/512/maskable · **ยังไม่มี** `id`, `screenshots`, `shortcuts`, `categories` · `theme_color` แก้ให้ตรง `#0a0b0e` แล้วใน V1.1.6 |
+| `public/manifest.webmanifest` | มี `id`, `name`, `start_url`, `display: standalone`, `categories`, `launch_handler`, ไอคอน 192/512/maskable, `shortcuts` 4 อัน (V1.2.0) · **ยังไม่มี** `screenshots` |
 | ปุ่ม “ติดตั้ง RoV LAB” (`features/pwa/InstallApp.tsx`) | Android ใช้ `beforeinstallprompt` · iOS แสดงวิธี “เพิ่มไปยังหน้าจอโฮม” · ตรวจ in-app browser ของ LINE / Facebook แล้วบอกให้เปิดใน Safari/Chrome |
-| Service worker | **ไม่มี** (ไม่มี offline, ไม่มี push) |
+| Service worker | `public/sw.js` (V1.2.0) ทำแค่หน้า offline (`public/offline.html`) ตอนเปิดหน้าไม่ได้ · ลงทะเบียนใน `features/pwa/registerServiceWorker.ts` · ยังไม่มี push |
 | `/.well-known/` | มี `ai-catalog.json` (ไฟล์ static ใน `public/` เสิร์ฟก่อน rewrite ได้) |
 | Safe area / standalone | AppShell, Header, BottomNav รองรับ `env(safe-area-inset-*)` แล้ว |
 
-สรุป: เว็บติดตั้งเป็น PWA ได้แล้ว แต่ยังไม่อยู่ใน store และยังแจ้งเตือนไม่ได้
+สรุป: เว็บติดตั้งเป็น PWA ได้ครบเงื่อนไขแล้ว มีหน้า offline แต่ยังไม่อยู่ใน store และยังแจ้งเตือนไม่ได้
 
 ## 3. ทางเลือก
 
@@ -36,15 +36,19 @@
 ## 4. แนะนำ: ทำเป็นเฟส
 
 ### เฟส 0 — เตรียม PWA (1–2 วัน, ไม่มีค่าใช้จ่าย)
-- เพิ่มใน manifest: `id: "/"`, `categories: ["games", "utilities"]`, `screenshots` (มือถือ 1080×1920 อย่างน้อย 2 รูป + จอกว้าง 1 รูป), `shortcuts` (Tier List, Draft Assistant, วิเคราะห์เกม)
-- หน้า/ส่วน “ติดตั้งแอป” ที่แชร์ลิงก์ได้ (ใช้ `InstallAppButton` เดิม) สำหรับโพสต์ใน Facebook/TikTok
-- นับจำนวนติดตั้งจาก event `appinstalled` (ใช้ช่องทางวัดผลที่มีอยู่ ไม่เพิ่ม request ต่อหน้า)
+- ✅ V1.2.0: manifest มี `id: "/"`, `categories: ["games", "utilities"]`, `launch_handler`, `shortcuts` (Tier List, Draft Assistant, Counter Pick, ฮีโร่ทั้งหมด — เลือกเฉพาะหน้าที่ไม่ต้องล็อกอิน)
+- ⏳ `screenshots`: ต้องใช้ภาพจริงจากมือถือ (สัดส่วนไม่เกิน 2:1 ตามเกณฑ์ Play เช่น 1080×1920; ภาพ iPhone 1179×2556 ต้อง crop) เก็บเป็นไฟล์ใหม่ใน `/v1/` หรือ `/v2/`
+- ⏳ หน้า “ติดตั้งแอป” ที่แชร์ลิงก์ได้: ทำพร้อมเฟส 2 เพื่อใส่ปุ่ม Google Play ในหน้าเดียวกัน
+- ⏳ นับจำนวนติดตั้งจาก event `appinstalled`: ยังไม่มีช่องทางวัดผลฝั่ง client ที่ไม่เพิ่ม request (ถอด Vercel Analytics แล้ว) ใช้ยอดติดตั้งจาก Play Console แทนเมื่อเฟส 2 เสร็จ
 
 ### เฟส 1 — Service worker ขั้นต่ำ (2–3 วัน)
-- ทำแค่ **app shell + หน้า offline** ไม่ cache ข้อมูล Supabase/API (กันข้อมูลค้างและไม่เพิ่ม egress)
-- ไฟล์ `/assets/*` มี hash อยู่แล้ว cache ได้ปลอดภัย; `index.html` ต้อง network-first
-- เวอร์ชันใหม่: แสดง toast “มีเวอร์ชันใหม่ แตะเพื่อโหลดใหม่” แทนการ `skipWaiting` เงียบ ๆ (ใช้ร่วมกับ boot-reload ใน `index.html` ที่มีอยู่)
-- ตรวจ CSP: `worker-src 'self'` (หรือให้ fallback ไปที่ `script-src 'self'`) และเพิ่มเทสต์ใน `tests/security/csp.test.ts`
+✅ ทำแล้วใน V1.2.0 โดยลดขอบเขตจากร่างแรกให้เสี่ยงน้อยที่สุด:
+- `public/sw.js` ดักเฉพาะ **การเปิดหน้า (navigation)**: ขอจาก network ก่อนเสมอ (ใช้ navigation preload ไม่ให้ช้าลง) ถ้าออฟไลน์จึงแสดง `public/offline.html` ที่แคชไว้ตอนติดตั้ง
+- **ไม่ cache app shell, `/assets/*`, รูป, `/api/*`, Supabase หรือ R2** — `/assets/*` มี HTTP cache แบบ `immutable` อยู่แล้ว การแคชซ้ำใน service worker ได้ประโยชน์น้อยแต่เสี่ยงไฟล์ JS ค้างหลัง deploy · ไม่เพิ่ม request หรือ egress
+- เพราะไม่ได้เสิร์ฟ JS จาก service worker จึงใช้ `skipWaiting` ได้ปลอดภัย ไม่ต้องมี toast “มีเวอร์ชันใหม่” (boot-reload ใน `index.html` ยังทำงานเหมือนเดิม)
+- ลงทะเบียนเฉพาะ production บน https หลังหน้าโหลดเสร็จ · ปิดฉุกเฉิน: ตั้ง `VITE_DISABLE_SW=1` แล้ว deploy ใหม่ ทุกเครื่องจะ unregister เอง
+- CSP: ไม่มี `worker-src` จึง fallback ไป `script-src 'self'` ซึ่งอนุญาต `/sw.js` อยู่แล้ว · `connect-src 'self'` ครอบคลุม fetch ของ service worker · `sw.js` และ `offline.html` ได้ `Cache-Control: no-store` จาก rule catch-all ใน `vercel.json`
+- เทสต์: `tests/pwa/serviceWorker.test.ts` (รัน `sw.js` ใน sandbox: install/activate/offline/ไม่ดักคำขออื่น, หน้า offline ไม่มีสคริปต์, header ไม่ immutable, manifest)
 - เป็นเงื่อนไขของเฟส 3 (push) ด้วย
 
 ### เฟส 2 — Android บน Google Play ด้วย TWA (1 สัปดาห์งาน + รอ 14 วันทดสอบ)

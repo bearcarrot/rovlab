@@ -2,6 +2,20 @@
 
 All notable changes to RoV LAB are documented here.
 
+## [1.2.0] - 2026-11-27
+
+Mobile app groundwork (phases 0–1 of `docs/MOBILE_APP_PLAN.md`): a complete installable PWA with an offline page, ready for the Google Play (TWA) build.
+
+### Added
+- Minimal service worker (`public/sw.js`): when a page can't be opened because the device is offline, the app shows a Thai offline page (`public/offline.html`) instead of the browser's error screen. It only handles page navigations, always goes to the network first (with navigation preload), and caches nothing else, so JS, images, `/api/*`, Supabase and R2 requests and their costs are unchanged and no old files linger after a deploy.
+- Registered only in production over https after the page has loaded (`src/features/pwa/registerServiceWorker.ts`); setting `VITE_DISABLE_SW=1` and redeploying unregisters it on every device.
+- Web app manifest: `id`, `categories`, `launch_handler` and home-screen shortcuts for Tier List, Draft Assistant, Counter Pick and all heroes.
+- Tests for the service worker, offline page, cache headers and manifest (`tests/pwa/serviceWorker.test.ts`).
+
+### Changed
+- `docs/Design.md`: service worker rules; the stack list no longer mentions Vercel Analytics / Speed Insights (not used).
+- `docs/MOBILE_APP_PLAN.md`: phase 0–1 status and the narrower service-worker design.
+
 ## [1.1.6] - 2026-11-27
 
 Design-system consistency pass against `docs/Design.md`, shared-module cleanup and small security hardening.
