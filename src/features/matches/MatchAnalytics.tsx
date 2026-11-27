@@ -3,6 +3,7 @@ import { RotateCcw } from "lucide-react";
 import {
   COMPARE_SIZE,
   DEFAULT_FILTERS,
+  MIN_COMPARE_GAMES,
   MIN_GAMES_FOR_INSIGHTS,
   MIN_HERO_GAMES,
   MIN_TREND_POINTS,
@@ -10,9 +11,12 @@ import {
   STAT_WINDOW,
   WIN_WINDOW,
   applyFilters,
+  buildCoachInsights,
   buildInsights,
   deathRatePer10,
+  mergeInsights,
   teamKillParticipation,
+  teamShare,
   type MatchHeroRole,
   byHero,
   compare,
@@ -27,7 +31,9 @@ import {
   type TrendPoint,
 } from "./stats";
 import { ImageSelect, type ImgOpt } from "@/features/admin/ImageSelect";
+import { CoachView } from "./CoachView";
 import { cn } from "@/lib/utils";
+import type { HeroSummary } from "@/types/hero";
 import type { MatchRecord } from "@/types/match";
 
 const RANGES: { value: RangePreset; label: string }[] = [
@@ -62,12 +68,15 @@ const chip = (active: boolean) =>
 export function MatchAnalytics({
   matches,
   iconById,
+  heroById,
   loadLimit,
   hasMore = false,
   roleByHeroId,
 }: {
   matches: MatchRecord[]; // newest first, as loaded
   iconById: Map<string, string>;
+  /** Game Data lookup (already loaded by the page) for enemy-hero names and links; optional. */
+  heroById?: Map<string, HeroSummary>;
   roleByHeroId: ReadonlyMap<string, MatchHeroRole>;
   loadLimit: number;
   hasMore?: boolean;
@@ -97,14 +106,17 @@ export function MatchAnalytics({
   const summary = useMemo(() => summarize(filtered), [filtered]);
   const tr = useMemo(() => trends(filtered), [filtered]);
   const cmp = useMemo(() => compare(filtered), [filtered]);
-  const insights = useMemo(() => buildInsights(filtered, Number.POSITIVE_INFINITY, roleByHeroId), [filtered, roleByHeroId]);
+  // Time range only: the hero table (it is the hero breakdown) and the play-order views (streaks, back-to-back games).
+  const rangeOnly = useMemo(() => applyFilters(matches, { ...activeFilters, heroKey: null }), [matches, activeFilters]);
+  const insights = useMemo(() => {
+    const base = buildInsights(filtered, Number.POSITIVE_INFINITY, roleByHeroId);
+    const coach = buildCoachInsights(filtered, rangeOnly, (id) => heroById?.get(id)?.nameTh);
+    return mergeInsights(base, coach);
+  }, [filtered, rangeOnly, roleByHeroId, heroById]);
   const teamKp = useMemo(() => teamKillParticipation(filtered), [filtered]);
   const deathRate = useMemo(() => deathRatePer10(filtered), [filtered]);
-  // Hero table ignores the hero filter (it is the hero breakdown) but follows the time range.
-  const heroLines = useMemo(
-    () => sortHeroes(byHero(applyFilters(matches, { ...activeFilters, heroKey: null })), heroSort),
-    [matches, activeFilters, heroSort]
-  );
+  const share = useMemo(() => teamShare(filtered), [filtered]);
+  const heroLines = useMemo(() => sortHeroes(byHero(rangeOnly), heroSort), [rangeOnly, heroSort]);
   const shownHeroes = showAllHeroes ? heroLines : heroLines.slice(0, HERO_PREVIEW);
 
   const isFiltered = activeFilters.range !== "all" || activeFilters.heroKey !== null;
@@ -174,12 +186,45 @@ export function MatchAnalytics({
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               <Stat label="ทีมไฟต์" value={teamKp ? pct(teamKp.value) : "—"} sub={teamKp ? `${teamKp.games} เกม` : `ต้องมีอย่างน้อย ${MIN_GAMES_FOR_INSIGHTS} เกมที่ข้อมูลสอดคล้องกัน`} />
-              <Stat label="ตายช่วงต้นเกม" value={deathRate ? deathRate.me.toFixed(1) : "—"} sub={deathRate ? `${deathRate.games} เกม · เพื่อนร่วมทีม ${deathRate.mates.toFixed(1)}` : `ต้องมี ${MIN_GAMES_FOR_INSIGHTS} เกมที่ทราบเวลาและมีข้อมูลเพื่อนร่วมทีม`} />
+              {/* Whole-game deaths per 10 minutes of game length. The scoreboard has no per-minute data, so this is not
+                  early-game (minute 0–10) deaths and is not labelled as such. */}
+              <Stat label="อัตราตาย (ทั้งเกม)" value={deathRate ? deathRate.me.toFixed(1) : "—"} sub={deathRate ? `ครั้ง/10 นาที · ${deathRate.games} เกม · เพื่อนร่วมทีม ${deathRate.mates.toFixed(1)}` : `ต้องมี ${MIN_GAMES_FOR_INSIGHTS} เกมที่ทราบเวลาและมีข้อมูลเพื่อนร่วมทีม`} />
+              <Stat label="ส่วนแบ่งทองในทีม" value={share?.gold != null ? pct(share.gold) : "—"} sub={share ? `${share.games} เกม · เท่ากันทุกคน = 20%` : `ต้องมี ${MIN_GAMES_FOR_INSIGHTS} เกมที่ข้อมูลทีมครบ 5 คน`} />
+              <Stat label="ส่วนแบ่งการตายในทีม" value={share?.deaths != null ? pct(share.deaths) : "—"} sub={share ? `${share.games} เกม · เท่ากันทุกคน = 20%` : `ต้องมี ${MIN_GAMES_FOR_INSIGHTS} เกมที่ข้อมูลทีมครบ 5 คน`} />
             </div>
             {summary.games < SMALL_SAMPLE && (
               <p className="text-xs text-text-faint">มีเพียง {summary.games} แมตช์ ตัวเลขนี้ยังบอกฝีมือในระยะยาวไม่ได้</p>
             )}
           </section>
+
+          {/* Insights */}
+          <section aria-labelledby="insights-heading" className="space-y-3">
+            <h2 id="insights-heading" className="font-display text-base font-semibold">ข้อสังเกตจากแมตช์ของคุณ</h2>
+            {filtered.length < MIN_GAMES_FOR_INSIGHTS ? (
+              <p className="text-sm text-text-muted">
+                ต้องมีอย่างน้อย {MIN_GAMES_FOR_INSIGHTS} แมตช์ในเงื่อนไขที่เลือก (ตอนนี้ {filtered.length}) ข้อมูลน้อยเกินไปจะทำให้สรุปผิด
+              </p>
+            ) : insights.length === 0 ? (
+              <p className="text-sm text-text-muted">ยังไม่พบจุดที่โดดเด่นเป็นพิเศษจากแมตช์ที่เลือก</p>
+            ) : (
+              <ul className="grid gap-3 sm:grid-cols-2">
+                {insights.map((i) => (
+                  <li key={i.id} className={cn("rounded-card border p-3", i.tone === "warn" ? "border-accent/40 bg-accent/5" : "border-win/30 bg-win/5")}>
+                    <p className={cn("font-display text-sm font-medium", i.tone === "warn" ? "text-accent" : "text-win")}>{i.title}</p>
+                    <p className="mt-1 text-xs leading-relaxed text-text-muted">{i.detail}</p>
+                    {i.suggestion && <p className="mt-1 text-xs leading-relaxed text-text">ลอง: {i.suggestion}</p>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="text-[11px] text-text-faint">
+              * คำนวณจากแมตช์ที่คุณบันทึกเอง เทียบกับเพื่อนร่วมทีมในรูปเดียวกัน ไม่ใช่ข้อมูลทางการของเกม ทอง/คะแนนเป็นตัวชี้วัดประกอบ ไม่ใช่คะแนนฝีมือ
+              ข้อสังเกตที่เทียบสองกลุ่ม (เช่น เกมยาวกับเกมสั้น หลังแพ้กับหลังชนะ) ต้องมีอย่างน้อย {MIN_COMPARE_GAMES} เกมต่อกลุ่ม และไม่ใช่หลักฐานเชิงเหตุและผล
+            </p>
+          </section>
+
+          {/* Coach view: win/loss split, game length, form, enemy heroes */}
+          <CoachView filtered={filtered} sequence={rangeOnly} heroById={heroById} iconById={iconById} heroFiltered={activeFilters.heroKey !== null} />
 
           {/* Trends */}
           <section aria-labelledby="trend-heading" className="space-y-3">
@@ -308,30 +353,6 @@ export function MatchAnalytics({
             </p>
           </section>
 
-          {/* Insights */}
-          <section aria-labelledby="insights-heading" className="space-y-3">
-            <h2 id="insights-heading" className="font-display text-base font-semibold">ข้อสังเกตจากแมตช์ของคุณ</h2>
-            {filtered.length < MIN_GAMES_FOR_INSIGHTS ? (
-              <p className="text-sm text-text-muted">
-                ต้องมีอย่างน้อย {MIN_GAMES_FOR_INSIGHTS} แมตช์ในเงื่อนไขที่เลือก (ตอนนี้ {filtered.length}) ข้อมูลน้อยเกินไปจะทำให้สรุปผิด
-              </p>
-            ) : insights.length === 0 ? (
-              <p className="text-sm text-text-muted">ยังไม่พบจุดที่โดดเด่นเป็นพิเศษจากแมตช์ที่เลือก</p>
-            ) : (
-              <ul className="grid gap-3 sm:grid-cols-2">
-                {insights.map((i) => (
-                  <li key={i.id} className={cn("rounded-card border p-3", i.tone === "warn" ? "border-accent/40 bg-accent/5" : "border-win/30 bg-win/5")}>
-                    <p className={cn("font-display text-sm font-medium", i.tone === "warn" ? "text-accent" : "text-win")}>{i.title}</p>
-                    <p className="mt-1 text-xs leading-relaxed text-text-muted">{i.detail}</p>
-                    {i.suggestion && <p className="mt-1 text-xs leading-relaxed text-text">ลอง: {i.suggestion}</p>}
-                  </li>
-                ))}
-              </ul>
-            )}
-            <p className="text-[11px] text-text-faint">
-              * คำนวณจากแมตช์ที่คุณบันทึกเอง เทียบกับเพื่อนร่วมทีมในรูปเดียวกัน ไม่ใช่ข้อมูลทางการของเกม ทอง/คะแนนเป็นตัวชี้วัดประกอบ ไม่ใช่คะแนนฝีมือ
-            </p>
-          </section>
         </>
       )}
     </div>

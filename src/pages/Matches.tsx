@@ -529,7 +529,7 @@ export function Matches() {
         />
       )}
 
-      {allMatches.length > 0 && <MatchAnalytics matches={allMatches} iconById={iconById} roleByHeroId={roleByHeroId} loadLimit={MATCH_LOAD_LIMIT} hasMore={hasMore} />}
+      {allMatches.length > 0 && <MatchAnalytics matches={allMatches} iconById={iconById} heroById={heroById} roleByHeroId={roleByHeroId} loadLimit={MATCH_LOAD_LIMIT} hasMore={hasMore} />}
 
       {allMatches.length > 0 && (
         <section ref={listRef} aria-labelledby="list-heading" className="scroll-mt-20 space-y-3">
