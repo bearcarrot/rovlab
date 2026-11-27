@@ -8,6 +8,7 @@ import { DEFAULT_PRO_SOURCE_KEY } from "@/features/proStats/sourceKey";
 import { useAsync } from "@/hooks/useAsync";
 import { useToast } from "@/components/ui/toast";
 import { Select } from "@/components/ui/select";
+import { confirmDialog } from "@/features/community/confirm";
 
 const db: any = supabase;
 const URL_PREFIX = "https://liquipedia.net/honorofkings/";
@@ -154,9 +155,12 @@ export function ProStatsImport() {
 
   async function deleteSource() {
     if (!selectedSource || busy) return;
-    const confirmed = window.confirm(
-      `ลบรายการ “${selectedSource.displayName}” และสถิติฮีโร่ทั้งหมดของรายการนี้ทุกแพตช์หรือไม่? การลบนี้ย้อนกลับไม่ได้`
-    );
+    const confirmed = await confirmDialog({
+      title: `ลบรายการ “${selectedSource.displayName}”?`,
+      message: "สถิติฮีโร่ทั้งหมดของรายการนี้ทุกแพตช์จะถูกลบด้วย การลบนี้ย้อนกลับไม่ได้",
+      confirmLabel: "ลบ",
+      danger: true,
+    });
     if (!confirmed) return;
     setBusy(true);
     try {

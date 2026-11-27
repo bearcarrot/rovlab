@@ -41,19 +41,9 @@ function ItemRow({ slugs, itemBySlug }: { slugs: (string | null)[] | undefined; 
         return (
           <li key={i} title={name}>
             {it?.icon ? (
-              <img
-                src={it.icon}
-                alt={name}
-                loading="lazy"
-                decoding="async"
-                referrerPolicy="no-referrer"
-                className="h-6 w-6 rounded bg-bg-raised object-cover"
-                onError={(e) => {
-                  e.currentTarget.style.visibility = "hidden";
-                }}
-              />
+              <HeroIcon icon={it.icon} name={name} className="h-6 w-6 rounded text-[10px]" />
             ) : (
-              <span className="flex h-6 w-6 items-center justify-center rounded bg-bg-raised text-[9px] text-text-faint">
+              <span className="flex h-6 w-6 items-center justify-center rounded bg-bg-raised text-[10px] text-text-faint">
                 {name.slice(0, 2).toUpperCase()}
               </span>
             )}
@@ -73,7 +63,7 @@ function PlayerRow({ p, icon }: { p: StoredPlayer; icon?: string }) {
         <span className="relative shrink-0">
           <HeroThumb src={icon} name={p.hero} size="h-7 w-7" />
           {p.mvp && (
-            <span className="absolute -bottom-1 -right-1 rounded bg-accent px-0.5 text-[8px] font-bold leading-tight text-accent-fg">
+            <span className="absolute -bottom-1 -right-1 rounded bg-accent px-0.5 text-[10px] font-bold leading-tight text-accent-fg">
               MVP
             </span>
           )}
@@ -192,9 +182,9 @@ function TeamAnalytics({ match }: { match: MatchRecord }) {
         <span className="text-[10px] text-text-faint">จากข้อมูล Scoreboard</span>
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] gap-x-3 gap-y-2 text-xs tabular-nums">
-        <span className="font-medium text-sky-400">ทีมฟ้า · {blue.players}/5</span>
+        <span className="font-medium text-rift">ทีมฟ้า · {blue.players}/5</span>
         <span />
-        <span className="text-right font-medium text-rose-400">ทีมแดง · {red.players}/5</span>
+        <span className="text-right font-medium text-loss">ทีมแดง · {red.players}/5</span>
         {rows.map((row) => (
           <div key={row.label} className="col-span-3 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-3 border-t border-border/60 pt-2">
             <span>{row.blue}</span>

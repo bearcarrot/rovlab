@@ -23,5 +23,5 @@ export const BALANCE_TEXT_CLASS: Record<BalanceKind, string> = {
   buff: "text-win",
   nerf: "text-loss",
   adjust: "text-rift",
-  rework: "text-[#f97316]",
+  rework: "text-tier-s",
 };

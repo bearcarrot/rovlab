@@ -14,7 +14,7 @@ import { EmptyState } from "@/components/layout/EmptyState";
 import { Chip } from "@/features/heroes/HeroFilters";
 import { ComboCard } from "@/features/combo/ComboCard";
 import { ComboEditor } from "@/features/combo/ComboEditor";
-import { ConfirmHost, confirmDialog } from "@/features/community/confirm";
+import { confirmDialog } from "@/features/community/confirm";
 import { heroMatchesQuery } from "@/lib/heroSearch";
 import { useCoachQuickChats } from "@/features/coach/CoachChatContext";
 
@@ -154,7 +154,6 @@ export function Combos() {
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
-      <ConfirmHost />
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <h1 className="font-display text-xl font-semibold sm:text-2xl">Combo</h1>

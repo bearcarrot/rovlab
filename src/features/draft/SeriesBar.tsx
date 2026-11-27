@@ -113,7 +113,7 @@ export function SeriesBar({ ds, heroName, rank = false }: { ds: DraftSessionApi;
       )}
 
       {conflicts.length > 0 && (
-        <div role="alert" className="rounded-lg border border-amber-400/50 bg-amber-400/10 px-3 py-2 text-xs text-amber-300">
+        <div role="alert" className="rounded-lg border border-warn/50 bg-warn/10 px-3 py-2 text-xs text-warn">
           <p className="font-medium">มีการเลือกฮีโร่ซ้ำที่ผิดกฎ Global BP (เพราะแก้เกมก่อนหน้า)</p>
           <ul className="mt-1 list-disc pl-4">
             {conflicts.slice(0, 3).map((c) => (

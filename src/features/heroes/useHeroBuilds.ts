@@ -3,8 +3,8 @@ import { useAsync } from "@/hooks/useAsync";
 import { getBuildsForHero, getItems, getLatestPatchCode } from "@/services/items";
 import type { HeroBuild, ItemSummary } from "@/types/item";
 
-// โหลดบิลด์แนะนำของฮีโร่ครั้งเดียว แล้วใช้ร่วมกันทั้งการ์ดบนหน้า Hero Detail และ context ของ Coach Ai
-// (บิลด์ที่เลือกในการ์ด = บิลด์ที่ส่งให้ Coach Ai)
+// โหลดบิลด์แนะนำของฮีโร่ครั้งเดียว แล้วใช้ร่วมกันทั้งการ์ดบนหน้า Hero Detail และ context ของ Coach AI
+// (บิลด์ที่เลือกในการ์ด = บิลด์ที่ส่งให้ Coach AI)
 export function useHeroBuilds(hero: { id: string; slug: string } | null) {
   const q = useAsync(async () => {
     if (!hero) return null;

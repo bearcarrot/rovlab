@@ -125,9 +125,9 @@ export function Settings() {
   };
 
   return (
-    <main className="mx-auto w-full max-w-3xl space-y-7 pb-8">
+    <div className="mx-auto w-full max-w-3xl space-y-7 pb-8">
       <header className="space-y-2">
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-text sm:text-3xl">
+        <h1 className="font-display text-2xl font-semibold sm:text-3xl">
           ตั้งค่า
         </h1>
         <p className="text-sm leading-relaxed text-text-muted">
@@ -216,6 +216,6 @@ export function Settings() {
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>
-    </main>
+    </div>
   );
 }

@@ -10,6 +10,7 @@ import { ErrorState } from "@/components/layout/ErrorState";
 import { cn } from "@/lib/utils";
 import type { HeroSummary } from "@/types/hero";
 import type { ItemSummary } from "@/types/item";
+import { HeroIcon } from "@/components/HeroIcon";
 
 const SHOWN = 12;
 
@@ -105,7 +106,7 @@ export function ItemUsage({ hero, items }: { hero: HeroSummary; items: ItemSumma
           return (
             <li key={row.itemId} className="flex items-center gap-2">
               {it?.icon ? (
-                <img src={it.icon} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-8 w-8 shrink-0 rounded border border-border" />
+                <HeroIcon icon={it.icon} name={it.name} decorative className="h-8 w-8 rounded border border-border" />
               ) : (
                 <span className="h-8 w-8 shrink-0 rounded border border-border bg-bg-raised" />
               )}

@@ -8,7 +8,7 @@ export const COLORS = {
   border: "#262A33",
   text: "#F2F3F5",
   muted: "#8B909B",
-  faint: "#5C616D",
+  faint: "#7D838F",
   accent: "#E8A33D",
   accentFg: "#0A0B0E",
   rift: "#4C8DFF",

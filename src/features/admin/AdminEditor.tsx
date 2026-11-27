@@ -16,6 +16,8 @@ import { useToast } from "@/components/ui/toast";
 import { Select } from "@/components/ui/select";
 import type { HeroLane, HeroRole } from "@/types/hero";
 import { db, Row, RefOpt, Col, Labels, Cfg, REF_TYPES, TAG_STYLES_TABLE, MAX_SLOTS, SLOT_COLORS, DIFFICULTY_TH, ITEM_TIER_FILTERS, ITEM_TYPE_LABEL } from "@/features/admin/adminConfig";
+import { confirmDialog } from "@/features/community/confirm";
+import { filterChipClass } from "@/components/ui/filter-chip";
 
 // ---------- UI primitives ----------
 
@@ -848,12 +850,7 @@ export function Editor({
     );
   })();
 
-  const chip = (on: boolean) =>
-    `h-11 rounded-full border px-4 text-sm transition ${
-      on
-        ? "border-accent bg-accent font-medium text-accent-fg"
-        : "border-border bg-bg-surface text-text-muted hover:border-text-faint hover:text-text"
-    }`;
+  const chip = (on: boolean) => filterChipClass(on, "md");
 
   return (
     <div className="space-y-4 pb-24">
@@ -1121,7 +1118,7 @@ export function Editor({
               <button
                 type="button"
                 aria-expanded={open}
-                onClick={() => {
+                onClick={async () => {
                   const activeRow = rows.find((item) => item.id === openId);
                   if (activeRow && openId !== row.id) {
                     if (isSavingRow(activeRow.id)) {
@@ -1129,7 +1126,7 @@ export function Editor({
                       return;
                     }
                     if (hasUnsavedChanges(activeRow)) {
-                      const discard = window.confirm("มีการแก้ไขที่ยังบันทึกไม่สำเร็จ ต้องการทิ้งการแก้ไขแล้วออกจากรายการนี้หรือไม่?");
+                      const discard = await confirmDialog({ title: "ทิ้งการแก้ไข?", message: "มีการแก้ไขที่ยังบันทึกไม่สำเร็จ ต้องการทิ้งการแก้ไขแล้วออกจากรายการนี้หรือไม่?", confirmLabel: "ทิ้งการแก้ไข", danger: true });
                       if (!discard) return;
                       const original = orig.current[activeRow.id];
                       if (original) setRows((current) => current.map((item) => item.id === activeRow.id ? { ...original } : item));
@@ -1140,7 +1137,7 @@ export function Editor({
                     return;
                   }
                   if (open && hasUnsavedChanges(row)) {
-                    const discard = window.confirm("มีการแก้ไขที่ยังบันทึกไม่สำเร็จ ต้องการทิ้งการแก้ไขแล้วปิดรายการนี้หรือไม่?");
+                    const discard = await confirmDialog({ title: "ทิ้งการแก้ไข?", message: "มีการแก้ไขที่ยังบันทึกไม่สำเร็จ ต้องการทิ้งการแก้ไขแล้วปิดรายการนี้หรือไม่?", confirmLabel: "ทิ้งการแก้ไข", danger: true });
                     if (!discard) return;
                     const original = orig.current[row.id];
                     if (original) setRows((current) => current.map((item) => item.id === row.id ? { ...original } : item));

@@ -1,16 +1,16 @@
-# RoV LAB — Coach Ai
+# RoV LAB — Coach AI
 
 > Last reviewed: 2026-11-16
 
 ## Purpose
 
-Coach Ai provides contextual gameplay analysis based on data available to RoV LAB.
+Coach AI provides contextual gameplay analysis based on data available to RoV LAB.
 
 It is an analytical assistant, not an official RoV game service or authoritative source of game information.
 
 ## Current Integrations
 
-The project documentation has reported Coach Ai integration with:
+The project documentation has reported Coach AI integration with:
 
 - Hero Detail
 - Counter Pick
@@ -37,7 +37,7 @@ Operational details should be verified against the deployed Edge Function before
 
 ## Context Supplied to the Model
 
-Depending on the feature, Coach Ai may receive assembled information such as:
+Depending on the feature, Coach AI may receive assembled information such as:
 
 - hero information
 - hero statistics
@@ -113,7 +113,7 @@ The system should fail safely when validation or AI processing fails.
 
 ## AI Output Policy
 
-Coach Ai should:
+Coach AI should:
 
 1. Separate supplied facts from analysis.
 2. Avoid inventing unavailable statistics.
@@ -132,7 +132,7 @@ Coach Ai should:
 
 ## Answer Feedback (Like / Dislike)
 
-Every Coach Ai answer (floating chat and inline ask buttons) has a "คำตอบนี้ถูกต้องไหม?" row.
+Every Coach AI answer (floating chat and inline ask buttons) has a "คำตอบนี้ถูกต้องไหม?" row.
 
 - **Like** is saved immediately.
 - **Dislike** opens a required "ผิดตรงไหน?" field (3 to 500 characters), then saves a report.
@@ -141,12 +141,12 @@ Every Coach Ai answer (floating chat and inline ask buttons) has a "คำตอ
 - Storage is the `coach_feedback` table (migration `20261010_coach_feedback.sql`). Clients never touch the table:
   they call `submit_coach_feedback` (own rows, validated, 30 per user per 24h). Only admins read and triage, via
   `admin_list_coach_feedback`, `admin_update_coach_feedback` and `admin_coach_feedback_counts` (all check `is_admin()`).
-- Admins review in `/admin` under the "รีวิว Coach Ai" tab and set a status: new, reviewed, fixed or dismissed, with a note.
+- Admins review in `/admin` under the "รีวิว Coach AI" tab and set a status: new, reviewed, fixed or dismissed, with a note.
 
 ## Hero Detail build context
 
 On Hero Detail the quick chats "ทำไมบิลด์นี้เหมาะ" and "ปรับไอเทมตามศัตรู" send the build currently selected in the
-"บิลด์แนะนำ" card (`features/heroes/buildCoachContext.ts`). It is loaded once by `useHeroBuilds`, so the card and Coach Ai
+"บิลด์แนะนำ" card (`features/heroes/buildCoachContext.ts`). It is loaded once by `useHeroBuilds`, so the card and Coach AI
 always use the same build.
 
 - `build` carries: `buildId`, `kind` (curated/heuristic), `patch`, `latestPatch`, `patchIsLatest` (false = older than the
@@ -167,15 +167,15 @@ always use the same build.
 
 ## CC terminology
 
-Use **CC** as the standard player-facing term for Crowd Control in every Coach Ai response, for both the user's team and the enemy team. Do not replace it with longer Thai phrases such as "พลังควบคุมฝูงชน", "การควบคุมฝูงชน" or "การคุมฝูงชน". When the supplied skill data supports it, name the specific CC effect (for example: ลอยขึ้น, สตัน, สโลว์, ผลัก or ดึง) so the advice remains precise. This is terminology guidance only; it does not change draft scoring or skill data.
+Use **CC** as the standard player-facing term for Crowd Control in every Coach AI response, for both the user's team and the enemy team. Do not replace it with longer Thai phrases such as "พลังควบคุมฝูงชน", "การควบคุมฝูงชน" or "การคุมฝูงชน". When the supplied skill data supports it, name the specific CC effect (for example: ลอยขึ้น, สตัน, สโลว์, ผลัก or ดึง) so the advice remains precise. This is terminology guidance only; it does not change draft scoring or skill data.
 
 ## Skill slot context mapping
 
 `src/features/heroes/coachSkills.ts` is the shared mapper used by Hero Detail, Counter Pick, and Matchup. It preserves the raw slot, adds a player-facing `slotLabel`, trims descriptions, and explicitly marks whether skill data is available. Draft Assistant uses the same slot-label mapper in its per-hero skill context. Extra-form suffixes (`-ex`, `-ex2`) are variants of the base slot, not a new skill number. Unknown slot values are intentionally left unmapped.
 
-## Updating Coach Ai
+## Updating Coach AI
 
-When changing Coach Ai:
+When changing Coach AI:
 
 - update the Edge Function
 - review prompt/context assembly

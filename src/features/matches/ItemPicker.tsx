@@ -5,6 +5,7 @@ import { SearchClearButton } from "@/components/ui/search-field";
 import { norm } from "@/features/matches/scan";
 import { cn } from "@/lib/utils";
 import type { ItemSummary } from "@/types/item";
+import { HeroIcon } from "@/components/HeroIcon";
 
 // Custom dropdown for one item slot (replaces the native <select>): the trigger shows the icon and name, the list is
 // searchable and shows icon, English + Thai name and price. The list is rendered in a portal so no scrolling or clipping
@@ -189,7 +190,7 @@ export function ItemPicker({
         )}
       >
         {current?.icon ? (
-          <img src={current.icon} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-8 w-8 shrink-0 rounded object-cover" />
+          <HeroIcon icon={current.icon} name={current.name} decorative className="h-8 w-8 rounded" />
         ) : (
           <span className="h-8 w-8 shrink-0 rounded bg-bg-surface" />
         )}
@@ -255,16 +256,7 @@ export function ItemPicker({
                     className={cn("flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5", i === active && "bg-bg-raised")}
                   >
                     {it?.icon ? (
-                      <img
-                        src={it.icon}
-                        alt=""
-                        loading="lazy"
-                        referrerPolicy="no-referrer"
-                        className="h-8 w-8 shrink-0 rounded bg-bg-raised object-cover"
-                        onError={(e) => {
-                          e.currentTarget.style.visibility = "hidden";
-                        }}
-                      />
+                      <HeroIcon icon={it.icon} name={it.name} decorative className="h-8 w-8 rounded" />
                     ) : (
                       <span className="h-8 w-8 shrink-0 rounded bg-bg-raised" />
                     )}

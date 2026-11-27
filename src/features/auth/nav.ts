@@ -2,6 +2,9 @@
 export function safeNext(raw: string | null | undefined): string | null {
   if (!raw) return null;
   if (!raw.startsWith("/") || raw.startsWith("//") || raw.startsWith("/\\")) return null;
+  // Browsers drop tab/CR/LF and treat a backslash like "/" while parsing a URL, so "/\t/evil.example" would become "//evil.example".
+  // Refuse control characters and backslashes anywhere instead of trying to normalize them.
+  if (/[\u0000-\u001f\u007f\\]/.test(raw)) return null;
   if (/^\/(login|register|forgot-password|reset-password)(\/|\?|$)/.test(raw)) return null;
   return raw;
 }

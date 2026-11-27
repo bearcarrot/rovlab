@@ -92,7 +92,7 @@ export function AnnouncementCard({ announcement: a, mode, onDismiss, hideCloseBu
             aria-disabled={!live || undefined}
             disabled={!live}
             onChange={live ? () => onDismiss(a.id) : undefined}
-            className="h-4 w-4 accent-[#E8A33D]"
+            className="h-4 w-4 accent-accent"
           />
           ซ่อนประกาศนี้
         </label>

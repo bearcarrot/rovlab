@@ -88,7 +88,7 @@ export function DraftShareBar({
       </div>
       {hasCoach && (
         <label className="flex items-center gap-2 text-xs text-text-muted">
-          <input type="checkbox" checked={includeAi} onChange={(e) => setIncludeAi(e.target.checked)} className="h-4 w-4 accent-[#E8A33D]" />
+          <input type="checkbox" checked={includeAi} onChange={(e) => setIncludeAi(e.target.checked)} className="h-4 w-4 accent-accent" />
           ใส่ผล Coach AI ในรูป
         </label>
       )}

@@ -1,86 +1,19 @@
 import { NavLink } from "react-router-dom";
-import {
-  X,
-  BarChart3,
-  ClipboardList,
-  ListOrdered,
-  Swords,
-  Scale,
-  NotebookPen,
-  Hammer,
-  Handshake,
-  Library,
-  ScrollText,
-  BookOpen,
-  Heart,
-  Home,
-  ShieldCheck,
-  Settings as SettingsIcon,
-  type LucideIcon,
-} from "lucide-react";
-import { HeroHelmetIcon } from "@/components/HeroHelmetIcon";
+import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LOGO_64_URL } from "@/lib/siteConfig";
 import { useIsAdmin } from "@/features/auth/useIsAdmin";
 import { useAdminContactCount } from "@/features/auth/useAdminContactCount";
 import { InstallAppButton } from "@/features/pwa/InstallApp";
 import { usePatchUnread } from "@/hooks/usePatchUnread";
-
-type NavItem = { to: string; label: string; icon: LucideIcon; end?: boolean };
-
-// จัดกลุ่มเมนูตามลักษณะการใช้งาน โดยคงปลายทางและไอคอนเดิมทั้งหมด
-const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
-  {
-    label: "หน้าหลัก",
-    items: [{ to: "/", label: "หน้าแรก", icon: Home, end: true }],
-  },
-  {
-    label: "เครื่องมือการแข่งขัน",
-    items: [
-      { to: "/draft", label: "Draft Assistant", icon: NotebookPen },
-      { to: "/tier-list", label: "Tier List", icon: ListOrdered },
-      { to: "/counter-pick", label: "Counter Pick", icon: Swords },
-      { to: "/combo", label: "Combo", icon: Handshake },
-      { to: "/matchup", label: "Matchup", icon: Scale },
-    ],
-  },
-  {
-    label: "ข้อมูลเกม",
-    items: [
-      { to: "/heroes", label: "ฮีโร่ทั้งหมด", icon: HeroHelmetIcon },
-      { to: "/build", label: "Item Build", icon: Hammer },
-      { to: "/game-data", label: "คลังข้อมูลเกม", icon: Library },
-      { to: "/patch-notes", label: "Patch Notes", icon: ScrollText },
-    ],
-  },
-  {
-    label: "วิเคราะห์และเรียนรู้",
-    items: [
-      { to: "/stats", label: "สถิติ", icon: BarChart3 },
-      { to: "/matches", label: "วิเคราะห์เกม", icon: ClipboardList },
-      { to: "/learn", label: "คู่มือ", icon: BookOpen },
-    ],
-  },
-  {
-    label: "ของฉัน",
-    items: [{ to: "/favorites", label: "รายการโปรด", icon: Heart }],
-  },
-];
-
-const ADMIN_ITEM: NavItem = { to: "/admin", label: "แอดมิน", icon: ShieldCheck };
-const SETTINGS_ITEM: NavItem = { to: "/settings", label: "ตั้งค่า", icon: SettingsIcon };
+import { navGroupsFor, NavItemBadge } from "@/components/layout/nav";
 
 export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { isAdmin } = useIsAdmin();
   const contactNew = useAdminContactCount();
   const patchUnread = usePatchUnread();
 
-  // รายการโปรด / ตั้งค่า / แอดมิน อยู่กลุ่มเดียวกัน (ติดกัน)
-  const groups = NAV_GROUPS.map((group) =>
-    group.label === "ของฉัน"
-      ? { ...group, items: [...group.items, SETTINGS_ITEM, ...(isAdmin ? [ADMIN_ITEM] : [])] }
-      : group
-  );
+  const groups = navGroupsFor(isAdmin);
 
   return (
     // PSI/axe (aria-hidden-focus): ไม่ใช้ aria-hidden กับ wrapper ที่มีลิงก์/ปุ่มข้างใน
@@ -122,8 +55,8 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
         <nav aria-label="เมนูหลัก" className="min-h-0 flex-1 space-y-6 overflow-y-auto px-3 py-5 pb-6">
           {groups.map((group) => (
             <section key={group.label}>
-              {!(group.label === "หน้าหลัก" || group.label === "ของฉัน") && (
-                <h2 className="px-3 pb-2 text-[10px] font-semibold tracking-[0.14em] text-text-faint">
+              {group.showLabel && (
+                <h2 className="px-3 pb-2 text-xs font-semibold tracking-[0.1em] text-text-faint">
                   {group.label}
                 </h2>
               )}
@@ -143,20 +76,7 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
                   >
                     <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.9} />
                     {label}
-                    {to === "/admin" && contactNew > 0 && (
-                      <>
-                        <span aria-hidden="true" className="ml-auto flex h-4 min-w-4 items-center justify-center rounded-full bg-loss px-1 text-[10px] font-semibold leading-none text-white">
-                          {contactNew > 99 ? "99+" : contactNew}
-                        </span>
-                        <span className="sr-only">มีข้อความติดต่อใหม่ {contactNew} รายการ</span>
-                      </>
-                    )}
-                    {to === "/patch-notes" && patchUnread && (
-                      <>
-                        <span aria-hidden="true" className="ml-auto h-2 w-2 shrink-0 rounded-full bg-loss shadow-[0_0_0_3px_rgba(239,68,68,0.12)]" />
-                        <span className="sr-only">มีแพตช์ใหม่ที่ยังไม่ได้อ่าน</span>
-                      </>
-                    )}
+                    <NavItemBadge to={to} patchUnread={patchUnread} contactNew={contactNew} />
                   </NavLink>
                 ))}
               </div>

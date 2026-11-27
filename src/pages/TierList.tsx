@@ -16,7 +16,7 @@ import { LaneGrid, useLaneColumns } from "@/features/tierlist/LaneGrid";
 import { OfficialTierListPiP } from "@/features/tierlist/OfficialTierListPiP";
 import { useRecentBalance } from "@/features/balance/useRecentBalance";
 import { buildCuratedLaneGrid, buildLaneGrid, toShareTiers, type GridRowIn } from "@/features/tierlist/laneGrid";
-import { ConfirmHost, confirmDialog } from "@/features/community/confirm";
+import { confirmDialog } from "@/features/community/confirm";
 import { DraftOnboarding, useDraftOnboarding } from "@/features/draft/DraftOnboarding";
 import { TIER_TOUR_KEY, TIER_TOUR_STEPS } from "@/features/tierlist/tierTour";
 import { ShareImageButtons } from "@/features/share/ShareImageButtons";
@@ -233,7 +233,7 @@ export function TierList() {
       <header className="space-y-3 border-b border-border/70 pb-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="font-display text-2xl font-semibold tracking-tight">Tier List</h1>
+            <h1 className="font-display text-xl font-semibold sm:text-2xl">Tier List</h1>
             <p className="mt-1 text-sm text-text-muted">เช็กความแข็งแกร่งของฮีโร่ แยกตามเลนและแรงก์</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -344,7 +344,6 @@ export function TierList() {
         </>
       )}
       {tour.open && <DraftOnboarding steps={TIER_TOUR_STEPS} onClose={tour.close} />}
-      <ConfirmHost />
     </div>
   );
 }

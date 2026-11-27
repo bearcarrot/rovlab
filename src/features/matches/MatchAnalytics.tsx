@@ -37,6 +37,8 @@ import { CoachView } from "./CoachView";
 import { cn } from "@/lib/utils";
 import type { HeroSummary } from "@/types/hero";
 import type { MatchRecord } from "@/types/match";
+import { filterChipClass } from "@/components/ui/filter-chip";
+import { HeroIcon } from "@/components/HeroIcon";
 
 const RANGES: { value: RangePreset; label: string }[] = [
   { value: "all", label: "ทั้งหมดที่บันทึก" },
@@ -60,12 +62,8 @@ const fmtDate = (s: string) => {
   return Number.isFinite(d.getTime()) ? d.toLocaleDateString("th-TH", { day: "numeric", month: "short" }) : "—";
 };
 
-// Same size as the chips on the other pages (HeroFilters Chip, Stats metric chips).
-const chip = (active: boolean) =>
-  cn(
-    "shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors",
-    active ? "border-accent bg-accent text-accent-fg" : "border-border bg-bg-surface text-text-muted hover:text-text"
-  );
+// Same look as the shared FilterChip (these buttons keep their own aria-pressed / content).
+const chip = (active: boolean) => filterChipClass(active);
 
 export function MatchAnalytics({
   matches,
@@ -316,7 +314,7 @@ export function MatchAnalytics({
                         >
                           <span className="flex min-w-0 items-center gap-2">
                             {icon ? (
-                              <img src={icon} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-8 w-8 shrink-0 rounded object-cover" />
+                              <HeroIcon icon={icon} name={h.heroName} decorative className="h-8 w-8 rounded" />
                             ) : (
                               <span className="h-8 w-8 shrink-0 rounded bg-bg-raised" />
                             )}

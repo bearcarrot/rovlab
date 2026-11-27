@@ -3,6 +3,8 @@ import { Modal } from "@/features/community/Modal";
 import { Switch } from "@/features/community/Switch";
 import { TIER_DESC_MAX, TIER_PATCH_MAX } from "@/services/userTierLists";
 import type { Visibility } from "@/services/draftSeries";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 
 export interface SaveTierListValues {
   description: string;
@@ -36,21 +38,21 @@ export function SaveTierListDialog({
         </p>
         <label className="block">
           <span className="mb-1 block text-xs text-text-faint">Patch / Season (ไม่บังคับ)</span>
-          <input
+          <Input
             value={v.patch}
             maxLength={TIER_PATCH_MAX}
             onChange={(e) => setV({ ...v, patch: e.target.value })}
-            className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm outline-none focus:border-accent/60"
+            className="bg-bg"
           />
         </label>
         <label className="block">
           <span className="mb-1 block text-xs text-text-faint">รายละเอียด (ไม่บังคับ)</span>
-          <textarea
+          <Textarea
             value={v.description}
             maxLength={TIER_DESC_MAX}
             rows={3}
             onChange={(e) => setV({ ...v, description: e.target.value })}
-            className="w-full resize-none rounded-lg border border-border bg-bg px-3 py-2 text-sm outline-none focus:border-accent/60"
+            className="min-h-0 resize-none bg-bg"
           />
         </label>
         <div className="space-y-1">

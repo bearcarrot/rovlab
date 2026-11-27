@@ -178,7 +178,7 @@ export function Notifications() {
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4 sm:space-y-5">
       <header className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="font-display text-xl font-semibold text-text">การแจ้งเตือน</h1>
+        <h1 className="font-display text-xl font-semibold sm:text-2xl">การแจ้งเตือน</h1>
         <div className="flex flex-wrap items-center gap-1 text-xs font-medium">
           <Link
             to="/feed"

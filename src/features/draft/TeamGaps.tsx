@@ -17,8 +17,8 @@ export function TeamGaps({ gaps, filledSlots }: { gaps: TeamGap[]; filledSlots: 
   }
 
   return (
-    <div className="mb-2 rounded-card border border-yellow-500/40 bg-yellow-500/10 p-3 text-sm">
-      <p className="flex items-center gap-1.5 font-medium text-yellow-500">
+    <div className="mb-2 rounded-card border border-warn/40 bg-warn/10 p-3 text-sm">
+      <p className="flex items-center gap-1.5 font-medium text-warn">
         <AlertTriangle className="h-4 w-4" /> ทีมตอนนี้ยังขาด {gaps.length} อย่าง
       </p>
       <ul className="mt-2 space-y-1.5">

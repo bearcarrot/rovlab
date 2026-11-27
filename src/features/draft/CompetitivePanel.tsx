@@ -54,7 +54,7 @@ export function TurnCountdown({ left }: { left: number }) {
       role={expired ? "alert" : undefined}
       className={cn(
         "rounded-card border border-border bg-bg-surface px-4 py-2 text-center font-display text-3xl font-bold tabular-nums",
-        expired ? "text-loss" : left <= 10 ? "text-amber-400" : "text-text"
+        expired ? "text-loss" : left <= 10 ? "text-warn" : "text-text"
       )}
     >
       {expired ? "หมดเวลา" : left}
@@ -77,7 +77,7 @@ export function TeamTurnBar({ active, left, total, side }: { active: boolean; le
       <div
         className={cn(
           "h-full rounded-full transition-[width] duration-1000 ease-linear",
-          left === 0 ? "bg-loss" : left <= 10 ? "bg-amber-400" : "bg-accent"
+          left === 0 ? "bg-loss" : left <= 10 ? "bg-warn" : "bg-accent"
         )}
         style={{ width: `${pct}%` }}
       />

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Search, X } from "lucide-react";
+import { X } from "lucide-react";
 import { Modal } from "@/features/community/Modal";
 import { Switch } from "@/features/community/Switch";
 import { HeroIcon } from "@/components/HeroIcon";
@@ -9,6 +9,7 @@ import { heroMatchesQuery } from "@/lib/heroSearch";
 import { cn } from "@/lib/utils";
 import { comboError, MAX_HEROES, MIN_HEROES, saveCombo, type Combo } from "@/services/combos";
 import type { HeroSummary } from "@/types/hero";
+import { SearchField } from "@/components/ui/search-field";
 
 const FIELD = "w-full rounded-lg border border-border bg-bg-surface px-3 py-2.5 text-base outline-none placeholder:text-text-faint focus:border-accent sm:text-sm";
 
@@ -108,16 +109,7 @@ export function ComboEditor({
         </div>
 
         <div className="space-y-2">
-          <div className="flex items-center gap-2 rounded-lg border border-border bg-bg-surface px-3 py-2.5">
-            <Search className="h-4 w-4 shrink-0 text-text-faint" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="ค้นหาฮีโร่..."
-              aria-label="ค้นหาฮีโร่"
-              className="w-full bg-transparent text-base outline-none placeholder:text-text-faint sm:text-sm"
-            />
-          </div>
+          <SearchField value={query} onChange={setQuery} placeholder="ค้นหาฮีโร่..." ariaLabel="ค้นหาฮีโร่" className="w-full" />
           <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} />
           <div className="max-h-56 overflow-y-auto rounded-lg border border-border p-2">
             {list.length === 0 ? (

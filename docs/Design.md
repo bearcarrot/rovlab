@@ -1,14 +1,14 @@
 # RoV LAB — Design.md
 
 > **ใช้ไฟล์นี้ (`docs/Design.md`) เป็นแหล่งอ้างอิงหลักทุกครั้งที่สร้างหน้าใหม่หรือแก้หน้าเดิม** (ทั้งคนและ AI agent)
-> สรุปจากโค้ดจริงใน `main` @ `81cc2bf` (2026-11-27 หลัง PR #508) ไม่ได้คัดลอกจากเอกสารเก่า
+> สรุปจากโค้ดจริงใน `main` @ `81cc2bf` (2026-11-27 หลัง PR #508) และอัปเดตตามงานจัดระเบียบของ V1.1.6 ไม่ได้คัดลอกจากเอกสารเก่า
 > ถ้าเอกสารนี้ขัดกับโค้ด **ให้เชื่อโค้ด** แล้วอัปเดตไฟล์นี้ใน PR เดียวกัน
 
 ---
 
 ## 0. กฎ 12 ข้อที่ต้องจำ
 
-1. **Dark theme อย่างเดียว** ใช้ token สี (`bg-bg-surface`, `text-text-muted`, `text-accent` …) ห้ามใส่ hex หรือสี Tailwind ดิบ (`red-400`, `amber-400`) ในงานใหม่
+1. **Dark theme อย่างเดียว** ใช้ token สี (`bg-bg-surface`, `text-text-muted`, `text-accent`, `text-warn` …) ห้ามใส่ hex หรือสี Tailwind ดิบ (`red-400`, `amber-400`) (มีเทสต์ `tests/ui/designSystem.test.ts`)
 2. **Mobile-first** ทุกอย่างต้องใช้ได้บนมือถือก่อน ปุ่มหรือช่องที่กดได้สูงอย่างน้อย 44px (`min-h-11` / `h-11`)
 3. หน้าใหม่ใช้ **Page template** ในหัวข้อ 6.1: ครอบด้วย `mx-auto w-full max-w-5xl space-y-5 pb-4` แล้วตามด้วย header (h1 + คำอธิบาย)
 4. ใช้ primitive ใน `src/components/ui/*` ก่อนเขียน markup เอง: `Button`, `Input`, `Textarea`, `Select`, `SearchField`, `FilterChip`, `Badge`, `Card`, `ConfirmDialog`, `useToast`
@@ -65,8 +65,7 @@ React 18 · TypeScript (strict) · Vite 6 · React Router 7 · **Tailwind CSS v4
 | `src/types/*` | domain types (`hero.ts`, `match.ts`, …) |
 | `api/*` | Vercel functions: `sb.ts` (CDN proxy สำหรับตารางสาธารณะ), `share-meta`, `share-image`, `hero-meta`, `upload` (R2) |
 | `supabase/migrations/*` | migration (`YYYYMMDDHHMMSS_desc.sql`) · `supabase/functions/*` = Edge Functions |
-| `tests/**/*.test.ts` | `node:test` หลายไฟล์อ่าน source เพื่อตรวจกติกา (CSP, cache, nav, SEO) |
-| ~~`components/` (root)~~ | **โค้ดเก่า ไม่ได้ใช้** (อยู่นอก `tsconfig` include) ห้าม import หรือแก้ |
+| `tests/**/*.test.ts` | `node:test` หลายไฟล์อ่าน source เพื่อตรวจกติกา (CSP, cache, nav, SEO, design system ใน `tests/ui/`) |
 
 Import alias: `@/` = `src/`
 
@@ -89,7 +88,8 @@ Import alias: `@/` = `src/`
 | `--accent-fg` | `text-accent-fg` | `#0A0B0E` | ตัวอักษรบนพื้น accent |
 | `--rift` | `text-rift` / `bg-rift` | `#4C8DFF` | ฟ้า utility: ทีมฝั่งน้ำเงินใน Match/OCR (คู่กับ `loss` = ฝั่งแดง), ป้ายปรับสมดุลแบบ adjust, insight ระดับ “ข้อสังเกต”, แถบดาเมจกายภาพ |
 | `--win` | `text-win` | `#3DD68C` | ชนะ, สำเร็จ, Win Rate, จุดแข็ง |
-| `--loss` | `text-loss` / `bg-loss` | `#E5484D` | แพ้, error, Ban Rate, destructive, badge แจ้งเตือน |
+| `--warn` | `text-warn` / `bg-warn/10` / `border-warn/40` | `#FBBF24` | คำเตือนที่ยังไม่ใช่ error: ยังไม่ได้บันทึก, เวลาใกล้หมด, ข้อจำกัด Global BP, ทีมยังขาดอะไร (เพิ่มใน V1.1.6 แทน `amber-*` / `yellow-*`) |
+| `--loss` | `text-loss` / `bg-loss` | `#E5484D` | แพ้, error, Ban Rate, destructive, badge แจ้งเตือน, ทีมฝั่งแดง |
 | `--loss-fg` | `text-loss-fg` | `#FF8589` | ตัวอักษรแดงอ่านง่ายบนพื้น `bg-loss/10` (ปุ่ม destructive) |
 
 **ความโปร่งใสใช้ผ่าน alpha** เช่น `bg-accent/10`, `border-accent/40`, `bg-loss/5`, `border-border/80` (token เป็น `rgb(var(--x) / <alpha-value>)`)
@@ -123,8 +123,10 @@ Import alias: `@/` = `src/`
 
 | บทบาท | Class มาตรฐาน |
 |---|---|
-| Page title (h1) | `font-display text-xl font-semibold sm:text-2xl` |
-| Page title หน้า catalog ใหญ่ (Item Build, คลังข้อมูลเกม) | `font-display text-2xl font-semibold sm:text-3xl` |
+| Page title (h1) หน้าเครื่องมือ/รายการ/บัญชี | `font-display text-xl font-semibold sm:text-2xl` |
+| Page title หน้า catalog/ข้อมูล (Item Build, คลังข้อมูลเกม, ติดต่อเรา, ตั้งค่า, Legal, Maintenance) | `font-display text-2xl font-semibold sm:text-3xl` |
+| Page title หน้าแอดมิน (แต่ละโหมดใน `/admin`) | `font-display text-2xl font-semibold tracking-tight` (sub-view ฟอร์มใช้ `text-xl`) |
+| Page title หน้ารายละเอียด/editor, auth card, Home, Patch Notes | ออกแบบเฉพาะหน้า (ดูไฟล์หน้านั้น) ไม่ต้องบังคับให้เหมือนกัน |
 | คำอธิบายใต้ h1 | `max-w-2xl text-sm leading-relaxed text-text-muted` |
 | Section title (h2) | `font-display text-base font-semibold` (ใช้มากที่สุด) |
 | Card title | `<CardTitle>` = `font-display text-base font-semibold leading-tight` |
@@ -155,7 +157,7 @@ Import alias: `@/` = `src/`
 ### 3.6 Layout และ spacing
 
 - `AppShell` จำกัดความกว้างที่ `max-w-6xl` และ padding `px-4 sm:px-5 lg:px-6`, `pt-4 lg:pt-6` อยู่แล้ว **หน้าไม่ต้องใส่ padding นอกสุดเอง**
-- ความกว้างภายในหน้า: หน้าเครื่องมือหรือรายการทั่วไป `max-w-5xl` · หน้ากว้าง (Admin, Home) `max-w-6xl` · ฟอร์ม auth `max-w-md` · dialog `max-w-sm` / `max-w-md`
+- ความกว้างภายในหน้า: หน้าเครื่องมือหรือรายการทั่วไป `max-w-5xl` · หน้ากว้าง (Admin, Home) `max-w-6xl` · Tier List และ Draft Assistant ใช้ความกว้างเต็มของ shell (board/ดราฟต์ต้องการพื้นที่) · ฟอร์ม auth `max-w-sm` / `max-w-md` · dialog `max-w-sm` / `max-w-md`
 - ระยะห่างแนวตั้งระหว่าง section `space-y-5` (หรือ `space-y-5 sm:space-y-6`) · ในการ์ด `space-y-3` / `space-y-4`
 - Padding แผงหรือการ์ด: `p-3 sm:p-4` (การ์ดใช้ `CardHeader` `p-4 pb-2` / `CardContent` `p-4 pt-2`)
 - Breakpoints (Tailwind default): `sm` 640 · `md` 768 · **`lg` 1024 = Sidebar โผล่ / BottomNav หาย** · `xl` 1280
@@ -198,7 +200,7 @@ Import alias: `@/` = `src/`
 ```
 
 - **Breadcrumb / ปุ่มย้อนกลับ**: หน้าลูกหรือหน้านอกเมนูหลักห่อด้วย `<WithNav crumbs={[HOME, …]} fallback="/parent">` ที่ระดับ route ใน `App.tsx` (ใช้ `PageNav` ข้างใน) **ไม่ต้องใส่ breadcrumb ในไฟล์หน้า**
-- **เมนูซ้ำ 2 ที่**: `NAV_GROUPS` อยู่ทั้งใน `Sidebar.tsx` และ `MobileDrawer.tsx` ถ้าเพิ่มหรือแก้เมนูต้องแก้ทั้งคู่ให้ตรงกัน BottomNav fix ไว้ 4 ช่อง + เพิ่มเติม (ไม่เพิ่มช่อง)
+- **เมนูมีที่เดียว**: `src/components/layout/nav.tsx` (`navGroupsFor(isAdmin)` + `NavItemBadge`) ทั้ง Sidebar และ MobileDrawer อ่านจากไฟล์นี้ (V1.1.6) BottomNav fix ไว้ 4 ช่อง + เพิ่มเติม (ไม่เพิ่มช่อง)
 - Active state ของเมนู: `border-l-2 border-l-accent bg-accent/10 font-medium text-accent` (Sidebar) / `border-t-2 border-accent text-accent` (BottomNav)
 - **Rank bucket** (`src/lib/rank.ts`): `all` = ทุกแรงก์, `high` = Commander ขึ้นไป, `pro` = แหล่ง Pro ล่าสุด (Liquipedia) อ่านค่าด้วย `useRank()` และใส่ `?rank=` ใน URL แชร์ได้
 - Safe area: `body` และ BottomNav ใช้ `env(safe-area-inset-*)` แล้ว ถ้าทำแถบ fixed ใหม่ต้องเว้น safe area เอง
@@ -213,11 +215,11 @@ Import alias: `@/` = `src/`
 | Component | API สำคัญ | หมายเหตุ |
 |---|---|---|
 | `Button` | `variant`: `primary` · `secondary` (default) · `outline` · `ghost` · `destructive` / `size`: `sm`(h-9) · `md`(h-11, default) · `lg`(h-12) · `icon`(44×44) | `type="button"` เป็นค่าเริ่มต้น **1 primary ต่อกลุ่ม action** |
-| `Input` | props ของ `<input>` + `ref` | `h-11`, `text-base sm:text-sm` (16px บนมือถือ กัน iOS ซูม **ห้ามลด**) |
-| `Textarea` | `rows` (default 3) | `min-h-24`, focus เหมือน Input |
+| `Input` | props ของ `<input>` + `ref` | `h-11`, `text-base sm:text-sm` (16px บนมือถือ กัน iOS ซูม **ห้ามลด**) · ถ้าวางบนการ์ด `bg-bg-surface` ใส่ `className="bg-bg"` ให้ช่องตัดกับพื้น |
+| `Textarea` | `rows` (default 3) | `min-h-24` (ใน dialog เล็กใส่ `min-h-0`), `text-base sm:text-sm` เหมือน Input (V1.1.6) |
 | `Select` | ใช้แบบ native: `<Select value onChange><option value="">…</option></Select>` | Radix ข้างใน แต่ API เหมือน `<select>` (`event.target.value`) |
 | `SearchField` | `value`, `onChange(string)`, `placeholder`, `ariaLabel`, `inputType`, `className` | ไอคอนค้นหา + ปุ่มล้าง (`SearchClearButton`) สูง 44px |
-| `FilterChip` | `active`, `onClick`, `label`, `icon?`, `showLabel?`, `size` `sm`/`md` | `aria-pressed`, active = `bg-accent text-accent-fg` |
+| `FilterChip` | `active`, `onClick`, `label`, `icon?`, `showLabel?`, `size` `sm`/`md` | `aria-pressed`, active = `bg-accent text-accent-fg` · ปุ่มที่ semantic ต่างกัน (เช่น `role="tab"`) ใช้ `filterChipClass(active, size)` จากไฟล์เดียวกัน ห้ามเขียนคลาสชิปเอง |
 | `Badge` | `tier="S+"…"C"` หรือ `difficulty="easy/medium/hard"` หรือไม่ใส่ (neutral) | สี tier มีที่นี่ที่เดียว |
 | `Card`, `CardHeader`, `CardTitle`, `CardContent` | — | `rounded-card border bg-bg-surface shadow-card` |
 | `ConfirmDialog` | `open`, `onOpenChange`, `title`, `description`, `confirmLabel`, `destructive`, `busy`, `onConfirm` | ใช้ก่อนทำสิ่งที่ย้อนกลับไม่ได้ โฟกัสเริ่มที่ “ยกเลิก” |
@@ -251,10 +253,11 @@ Import alias: `@/` = `src/`
 | `LaneIcon`, `FilterIcon` | `components/` | ไอคอนเลนหรือตำแหน่งจาก DB |
 | `RankBadge`, `VerifiedBadge`, `UserAvatar`, `CreatorIdentity` | `components/` | ตัวตนผู้ใช้ใน community/profile |
 | `EffectTagList` / `EffectTagBadge` | `components/` | แท็กเอฟเฟกต์สกิลหรือไอเทม (สีจากแอดมิน, inline style) |
-| `CoachText`, `AskCoach`, `CoachFeedback` | `components/` | แสดงคำตอบ Coach AI (markdown แบบปลอดภัย), ปุ่มถาม, feedback |
+| `CoachText`, `CoachFeedback`, `CoachIcon` | `components/` | แสดงคำตอบ Coach AI (markdown แบบปลอดภัย), feedback, ไอคอน · การถามใช้ Coach FAB (`features/coach/`) ผ่าน `useCoachQuickChats` |
 | `LazySection` | `components/` | เลื่อนการ mount หรือยิง request ของ section ใต้ fold |
 | `Modal` | `features/community/Modal.tsx` | dialog เบา ๆ ที่ flow Draft / Tier List ใช้ (Esc ปิด, lock scroll) |
-| `confirmDialog()` + `ConfirmHost` | `features/community/confirm.tsx` | confirm แบบ Promise สำหรับ flow community |
+| `confirmDialog()` | `features/community/confirm.tsx` | confirm แบบ Promise ใช้ได้ทุกหน้า (`await confirmDialog({ title, message, confirmLabel, danger })`) · `ConfirmHost` ถูก mount ใน AppShell ครั้งเดียวแล้ว **ห้าม mount ซ้ำในหน้า** |
+| `timeAgo()` | `lib/timeAgo.ts` | เวลาสัมพัทธ์ภาษาไทยชุดเดียวทั้งแอป (`features/community/format.ts` re-export) |
 | `Switch` | `features/community/Switch.tsx` | toggle เปิด/ปิด (`role="switch"`) เช่น Public/Private, Global BP |
 | `ShareLinkButton`, `ShareImageButtons`, `PublishShareDialog` | `features/share/` | แชร์ลิงก์หรือรูป (รูปวาดด้วย `lib/share-image`) |
 
@@ -360,7 +363,7 @@ export function Things() {
 
 ### 6.6 Dialog และ confirm
 
-- ลบหรือทำสิ่งที่ย้อนไม่ได้ → `ConfirmDialog destructive` (ปุ่มยืนยัน `bg-loss text-white`, ระหว่าง `busy` ปิดไม่ได้) **งานใหม่ห้ามใช้ `window.confirm`**
+- ลบหรือทำสิ่งที่ย้อนไม่ได้ → `await confirmDialog({ …, danger: true })` ใน handler หรือ `<ConfirmDialog destructive busy>` เมื่อต้องแสดงสถานะกำลังทำในกล่อง **ห้ามใช้ `window.confirm`** (มีเทสต์ `tests/ui/designSystem.test.ts`)
 - Dialog บนมือถือ: กว้าง `w-[calc(100%-2rem)]` + `max-w-sm|md` กลางจอ หรือ bottom sheet (`inset-x-0 bottom-0 rounded-t-card max-h-[85vh] overflow-y-auto` แล้วเป็นกลางจอที่ `sm:`)
 - Dialog ต้องมี title, ปิดด้วย Esc ได้, focus trap (Radix Dialog ทำให้แล้ว)
 
@@ -478,7 +481,7 @@ export function getThings(): Promise<Thing[]> {
    - ⚠️ path ระดับบนสุดใหม่อาจชนกับ handle ผู้ใช้ (`/:handle`) ให้ตรวจก่อนว่าไม่มีโปรไฟล์ใช้ชื่อนั้น
 3. `src/components/RouteMeta.tsx` เพิ่มใน `PAGES`: title รูปแบบ `RoV … — … | RoV LAB` + description ไทย (หน้า dynamic ตั้ง meta เองด้วย `applyDocumentMeta`)
 4. SEO: หน้าสาธารณะ → `public/sitemap.xml` · หน้าส่วนตัว → `Disallow` ใน `public/robots.txt` (เทสต์ `tests/security/seoRoutes.test.ts`)
-5. ถ้าเป็นเมนู → แก้ `NAV_GROUPS` ทั้ง `Sidebar.tsx` และ `MobileDrawer.tsx`
+5. ถ้าเป็นเมนู → แก้ `src/components/layout/nav.tsx` ที่เดียว
 6. ถ้าต้องการ preview ลิงก์แชร์จาก server → `vercel.json` rewrites + `api/share-meta`
 7. อัปเดต route list ใน `docs/ARCHITECTURE.md`
 
@@ -496,26 +499,39 @@ export function getThings(): Promise<Thing[]> {
 
 ---
 
-## 12. ความไม่สม่ำเสมอที่มีอยู่ (อย่าลอกตาม)
+## 12. ความไม่สม่ำเสมอ (อย่าลอกตาม)
 
-ของเหล่านี้มีในโค้ดตอนนี้ งานใหม่ให้ใช้มาตรฐานด้านบน ส่วนการแก้ของเดิมให้ทำเป็นงานแยก:
+### แก้แล้วใน V1.1.6
+
+| เรื่อง | สิ่งที่ทำ |
+|---|---|
+| ชื่อ Coach | ใช้ “Coach AI” ทั้งโค้ดและเอกสาร |
+| สีดิบ | `amber/yellow` → `warn`, `red/rose` → `loss`, `emerald` → `win`, `sky` → `rift`, checkbox `accent-[...]` → `accent-accent`, hex ความยาก/Tier → `tier-*` (ข้อยกเว้นที่ตั้งใจ: วงแหวน cyan ของ Coach AI FAB, ปุ่ม Google) |
+| h1 / wrapper | ปรับตามตระกูลใน §3.3 และ wrapper `max-w-5xl` ของ Counter Pick, Favorites, My Guides · Settings เลิกใช้ `<main>` ซ้อนใน shell |
+| Confirm | `window.confirm` ทั้งหมดเปลี่ยนเป็น `confirmDialog()` · `ConfirmHost` mount ใน AppShell ครั้งเดียว (เดิมหน้า Hero Detail ไม่มี host ทำให้ลบ/บล็อกคอมเมนต์ขึ้นกล่อง native) |
+| เมนู | รวม `NAV_GROUPS` ที่ซ้ำ 2 ไฟล์เป็น `nav.tsx` |
+| ไอคอน | ฮีโร่/ไอเทมใน Draft slot, Hero combobox, Match analytics, Match card, Item usage, Item picker ใช้ `HeroIcon` (แคชรูปเดียวกัน) |
+| ช่องกรอก | ช่อง/ dropdown ที่ตัวอักษร 14px (iOS ซูม) ใน dialog Tier List/Draft, รายงานคอมเมนต์, Contact links, Verified Rank, Tier editor, Community Draft เปลี่ยนเป็น `Input` / `Textarea` / `Select` / `SearchField` |
+| ชิป | คลาสชิปที่เขียนเองใน Game Data, Match analytics, Admin editor, Build slots ใช้ `filterChipClass` |
+| timeAgo | เหลือฟังก์ชันเดียวใน `lib/timeAgo.ts` |
+| สี share image / PiP | `COLORS.faint` ตรง token · PiP ถอด palette light ที่ไม่ได้ใช้และใช้ `COLORS` / `TIER_COLORS` กลาง |
+| โค้ดที่ไม่ได้ใช้ | ลบ `components/` ที่ root, `ComingSoon`, `AskCoach`, `VerifiedRankBadge`, `RoleChips`, `RankFilterRow`, `BuildItemRow`, `tierReason`, `services/insights` + mock |
+| ลิงก์ผิด | รายงาน Community แบบ Combo ชี้ไป `/combos` (ไม่มี route) แก้เป็น `/combo?tab=community` |
+
+### ยังเหลือ (ทำเป็นงานแยก)
 
 | เรื่อง | สภาพปัจจุบัน | มาตรฐาน |
 |---|---|---|
-| h1 | มี ~15 แบบ (`text-xl`, `text-2xl tracking-tight`, `sm:text-3xl` …) | `font-display text-xl font-semibold sm:text-2xl` |
-| แผงตัวกรอง | `rounded-xl` / `rounded-2xl` ปนกัน | `rounded-xl border border-border bg-bg-surface p-3 sm:p-4` |
-| สีดิบ | ~40 จุดใช้ `red-400`, `amber-400`, `cyan-400` … และ ~95 hex ใน `.tsx` | token (`loss`, `accent`, `rift`, `win`) |
-| Confirm | `window.confirm` ยังเหลือใน `CommentItem.tsx`, `PublishDataCard.tsx` | `ConfirmDialog` |
-| Dialog | 2 ระบบ: Radix Dialog และ `features/community/Modal` | งานใหม่ใช้ Radix Dialog (focus trap ครบ) ยกเว้นต่อยอด flow Draft/Tier List เดิม |
-| สี share image | `COLORS.faint = #5C616D` ≠ token `--text-faint = #7D838F` | ให้ตรง token |
-| Theme | คอมเมนต์ใน `badge.tsx` และ Project Instructions (Core Rule 4) ยังพูดถึง light mode | Dark only (§3.2) |
-| `components/` ที่ root | โค้ดเก่าไม่ได้ใช้ | ห้ามใช้ (ลบได้ในงาน cleanup) |
-| Reserved handle | `RESERVED_USERNAMES` และ `is_reserved_handle()` ไม่รวมชื่อ route (`heroes`, `draft`, `build` …) | ระวังตอนเพิ่ม route ระดับบน (§10 ข้อ 2) |
-| ชื่อ Coach | “Coach AI” (~37 จุด) กับ “Coach Ai” (~38 จุด) ใช้ปนกัน | **Coach AI** |
+| Dialog | 2 ระบบ: Radix Dialog และ `features/community/Modal` (z-[90]) | งานใหม่ใช้ Radix Dialog ยกเว้นต่อยอด flow Draft/Tier List เดิม |
+| Field class ต่อไฟล์ | หลายไฟล์มี `FIELD` / `INPUT_CLASS` / `ctl` ของตัวเอง (ส่วนใหญ่ 16px แล้ว) และฟอร์มแอดมินยังเป็น native input | ค่อยย้ายไป `Input` / `Textarea` / `Select` เมื่อแก้ไฟล์นั้น |
+| ตาราง OCR review | `ScanReview` ใช้ช่อง 14px ในตาราง (อาจซูมบน iOS) | ทดสอบบน iPhone ก่อนเปลี่ยนขนาด เพราะกระทบความกว้างตาราง |
+| ฟีเจอร์ที่ไม่ได้ต่อเข้า UI | `MaintenanceGate` ถูกถอดออก (PR #437) แต่แท็บแอดมิน “บำรุงรักษา” ยังตั้งเวลาได้ · `PublishDataCard` (R2 snapshot) ไม่มีหน้าไหนใช้ | ตัดสินใจว่าจะต่อกลับหรือเอาแท็บ/การ์ดออก |
+| Theme | Project Instructions (Core Rule 4) ยังพูดถึง light theme | Dark only (§3.2) |
+| Reserved handle | `RESERVED_USERNAMES` และ `is_reserved_handle()` ไม่รวมชื่อ route (`heroes`, `draft`, `build` …) | ระวังตอนเพิ่ม route ระดับบน (§10 ข้อ 2) ถ้าจะแก้ต้องมี migration |
 | Form label | Login ใช้ placeholder แทน label | ใช้ label แบบ Contact (§6.7) |
 
 ---
 
 ## 13. เอกสารที่เกี่ยวข้อง
 
-`README.md` (ฟีเจอร์) · `docs/ARCHITECTURE.md` · `docs/CONTRIBUTING.md` · `docs/DATABASE.md` · `docs/ux-ui-audit-2026-11.md` (ที่มาของกติกา control) · `docs/V1.1.2-theme-fallback.md` · `docs/r2-uploads.md` · `docs/DATA_POLICY.md` / `docs/DATA_SOURCES.md` · `docs/VERSIONING.md` · `skills/rov-brand-voice/SKILL.md` (น้ำเสียงแบรนด์)
+`README.md` (ฟีเจอร์) · `docs/ARCHITECTURE.md` · `docs/CONTRIBUTING.md` · `docs/DATABASE.md` · `docs/ux-ui-audit-2026-11.md` (ที่มาของกติกา control) · `docs/V1.1.2-theme-fallback.md` · `docs/r2-uploads.md` · `docs/DATA_POLICY.md` / `docs/DATA_SOURCES.md` · `docs/VERSIONING.md` · `docs/MOBILE_APP_PLAN.md` (แผนแอปมือถือ) · `skills/rov-brand-voice/SKILL.md` (น้ำเสียงแบรนด์)

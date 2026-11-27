@@ -95,7 +95,7 @@ function TeamTable({
                       checked={p.isMe}
                       onChange={() => onPickMe(i)}
                       aria-label={`แถวนี้คือฉัน (${p.hero || `ผู้เล่น ${i + 1}`})`}
-                      className="h-4 w-4 accent-[#E8A33D]"
+                      className="h-4 w-4 accent-accent"
                     />
                   </td>
                   <td className="px-2 py-1.5">
@@ -134,7 +134,7 @@ function TeamTable({
                       checked={p.mvp}
                       onChange={(e) => onPlayer(i, { mvp: e.target.checked })}
                       aria-label="ได้ MVP"
-                      className="h-4 w-4 accent-[#E8A33D]"
+                      className="h-4 w-4 accent-accent"
                     />
                   </td>
                   <td className="max-w-[8rem] truncate px-2 py-1.5 text-xs text-text-faint" title={p.playerName}>

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Modal } from "@/features/community/Modal";
 import { Switch } from "@/features/community/Switch";
 import { DRAFT_DESC_MAX, DRAFT_NAME_MAX, type Visibility } from "@/services/draftSeries";
+import { Textarea } from "@/components/ui/textarea";
 
 export interface SaveDraftValues {
   name: string;
@@ -45,18 +46,18 @@ export function SaveDraftDialog({
               setV({ ...v, name: e.target.value });
               setError("");
             }}
-            className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm outline-none focus:border-accent/60"
+            className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-base outline-none focus:border-accent/60 sm:text-sm"
             autoFocus
           />
         </label>
         <label className="block">
           <span className="mb-1 block text-xs text-text-faint">รายละเอียด (ไม่บังคับ)</span>
-          <textarea
+          <Textarea
             value={v.description}
             maxLength={DRAFT_DESC_MAX}
             rows={3}
             onChange={(e) => setV({ ...v, description: e.target.value })}
-            className="w-full resize-none rounded-lg border border-border bg-bg px-3 py-2 text-sm outline-none focus:border-accent/60"
+            className="min-h-0 resize-none bg-bg"
           />
         </label>
         <div className="space-y-1">

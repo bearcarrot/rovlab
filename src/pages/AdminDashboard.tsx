@@ -20,7 +20,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 
 // event_type -> feature group (for the usage summary) + readable text (for Recent Activity)
 const EVENT_META: Record<string, { feature: string; text: string }> = {
-  ai_coach_used: { feature: "Coach Ai", text: "ใช้งาน Coach Ai" },
+  ai_coach_used: { feature: "Coach AI", text: "ใช้งาน Coach AI" },
   draft_created: { feature: "Draft", text: "สร้าง Draft" },
   draft_loaded: { feature: "Draft", text: "เปิด Draft" },
   draft_shared: { feature: "Draft", text: "เผยแพร่ Draft" },
@@ -36,7 +36,7 @@ const EVENT_META: Record<string, { feature: string; text: string }> = {
 
 // feature group key from admin_dashboard_extras (SQL) -> same label as EVENT_META[...].feature
 const FEATURE_LABEL: Record<string, string> = {
-  ai_coach: "Coach Ai",
+  ai_coach: "Coach AI",
   draft: "Draft",
   tier_list: "Tier List",
   hero: "Hero",
@@ -95,7 +95,7 @@ function RangeCard({ title, w, prev }: { title: string; w: ActivityWindow; prev?
     ["Active Users", w.activeUsers],
     ["ผู้ใช้ใหม่", w.newUsers],
     ["กิจกรรมทั้งหมด", w.activities],
-    ["Coach Ai", w.aiCoach],
+    ["Coach AI", w.aiCoach],
     ["Draft", w.draft],
     ["Tier List", w.tierList],
   ];
@@ -441,7 +441,7 @@ export function AdminDashboard({ onOpen, onOpenUser }: { onOpen?: (target: Dashb
               hint={extras ? `เมื่อวาน ${extras.yesterday.activities.toLocaleString()}` : undefined}
             />
             <StatCard
-              label="Coach Ai"
+              label="Coach AI"
               value={summaryQ.data.today.aiCoach}
               hint={yesterdayQ.status === "success" ? `เมื่อวาน ${yesterdayQ.data.aiCoach.toLocaleString()}` : undefined}
             />

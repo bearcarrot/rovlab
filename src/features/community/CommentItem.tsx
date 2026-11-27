@@ -45,6 +45,9 @@ import { timeAgo } from "@/lib/timeAgo";
 import { cn } from "@/lib/utils";
 import { profilePathForHandle } from "@/lib/profileUrl";
 import { handleMenuKeyDown } from "@/features/community/menuKeyboard";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
 
 type Panel = "reply" | "edit" | "report" | "share" | null;
 
@@ -253,7 +256,14 @@ export function CommentItem({
 
   async function block() {
     if (!user) return;
-    if (!window.confirm(`บล็อก ${name}? คุณจะไม่เห็นความคิดเห็นของผู้ใช้นี้อีก`)) return;
+    const ok = await confirmDialog({
+      title: `บล็อก ${name}?`,
+      message: "คุณจะไม่เห็นความคิดเห็นของผู้ใช้นี้อีก",
+      confirmLabel: "บล็อก",
+      cancelLabel: "ยกเลิก",
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await blockUser(user.id, c.userId);
       setGone(true);
@@ -473,15 +483,15 @@ export function CommentItem({
 
         {panel === "report" && (
           <div className="space-y-2 rounded-lg border border-border bg-bg-surface p-2.5 text-sm">
-            <select autoFocus aria-label="เหตุผลที่รายงาน" value={reason} onChange={(e) => setReason(e.target.value as ReportReason)} className="w-full rounded-md border border-border bg-bg px-2 py-1.5 text-sm">
+            <Select autoFocus aria-label="เหตุผลที่รายงาน" value={reason} onChange={(e) => setReason(e.target.value as ReportReason)} className="bg-bg">
               {REPORT_REASONS.map((r) => (
                 <option key={r.value} value={r.value}>{r.label}</option>
               ))}
-            </select>
-            <input value={detail} maxLength={500} onChange={(e) => setDetail(e.target.value)} placeholder="รายละเอียดเพิ่มเติม (ไม่บังคับ)" className="w-full rounded-md border border-border bg-bg px-2 py-1.5 text-sm outline-none placeholder:text-text-faint" />
+            </Select>
+            <Input value={detail} maxLength={500} onChange={(e) => setDetail(e.target.value)} placeholder="รายละเอียดเพิ่มเติม (ไม่บังคับ)" aria-label="รายละเอียดเพิ่มเติม" className="bg-bg" />
             <div className="flex justify-end gap-2">
-              <button onClick={() => setPanel(null)} className="rounded-md border border-border px-3 py-1 text-xs text-text-muted">ยกเลิก</button>
-              <button onClick={submitReport} className="rounded-md bg-loss px-3 py-1 text-xs font-medium text-white">ส่งรายงาน</button>
+              <Button variant="outline" size="sm" onClick={() => setPanel(null)}>ยกเลิก</Button>
+              <Button variant="destructive" size="sm" onClick={submitReport}>ส่งรายงาน</Button>
             </div>
           </div>
         )}

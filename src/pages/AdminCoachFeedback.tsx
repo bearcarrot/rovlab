@@ -213,7 +213,7 @@ export function AdminCoachFeedback() {
     <div className="mx-auto w-full max-w-5xl space-y-5 sm:space-y-6">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <h1 className="font-display text-xl font-semibold">รีวิว Coach AI</h1>
+          <h1 className="font-display text-2xl font-semibold tracking-tight">รีวิว Coach AI</h1>
           <p className="mt-1 text-xs text-text-faint">
             {countsQ.status === "success"
               ? `ถูกต้อง ${countsQ.data.likes.toLocaleString()} · ไม่ถูกต้อง ${countsQ.data.dislikes.toLocaleString()} · รอตรวจ ${countsQ.data.newReports.toLocaleString()}`

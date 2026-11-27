@@ -20,7 +20,7 @@ const NEUTRAL_TIER_COLOR = "#64748B";
 // ระดับความยากของฮีโร่ → สีกรอบบางๆ (เขียว/เหลือง/แดง) ใช้ class แบบ static เพื่อให้ Tailwind สแกนเจอ
 const DIFFICULTY_LOOK: Record<HeroDifficulty, { border: string; dot: string; label: string }> = {
   easy: { border: "border border-win", dot: "bg-win", label: "ง่าย" },
-  medium: { border: "border border-[#eab308]", dot: "bg-[#eab308]", label: "ปานกลาง" },
+  medium: { border: "border border-tier-a", dot: "bg-tier-a", label: "ปานกลาง" },
   hard: { border: "border border-loss", dot: "bg-loss", label: "ยาก" },
 };
 

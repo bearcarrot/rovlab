@@ -324,7 +324,7 @@ export function Profile() {
   if (!isConfigured) {
     return (
       <div className="space-y-4">
-        <h1 className="font-display text-xl font-semibold">โปรไฟล์</h1>
+        <h1 className="font-display text-xl font-semibold sm:text-2xl">โปรไฟล์</h1>
         <EmptyState icon={UserRound} title="ยังไม่ได้เชื่อม Supabase" description="ตั้งค่า .env เพื่อเปิดใช้งานระบบสมาชิก" />
       </div>
     );
@@ -333,7 +333,7 @@ export function Profile() {
   if (!user) {
     return (
       <div className="space-y-4">
-        <h1 className="font-display text-xl font-semibold">โปรไฟล์</h1>
+        <h1 className="font-display text-xl font-semibold sm:text-2xl">โปรไฟล์</h1>
         <EmptyState icon={LogIn} title="ยังไม่ได้เข้าสู่ระบบ" description="เข้าสู่ระบบเพื่อดูและแก้ไขโปรไฟล์ของคุณ" />
         <Link to="/login" className="block text-center text-sm text-accent">ไปหน้าเข้าสู่ระบบ →</Link>
       </div>

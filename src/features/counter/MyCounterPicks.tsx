@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { GitCompareArrows, LogIn, Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { GitCompareArrows, LogIn, Pencil, Plus, Trash2, X } from "lucide-react";
 import { getHeroes } from "@/services/heroes";
 import {
   counterPickError,
@@ -22,12 +22,13 @@ import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { HeroIcon } from "@/components/HeroIcon";
 import { Modal } from "@/features/community/Modal";
-import { ConfirmHost, confirmDialog } from "@/features/community/confirm";
+import { confirmDialog } from "@/features/community/confirm";
 import { HeroFilterBar, useHeroFilters } from "@/features/heroes/HeroFilterBar";
 import { MATCHUP_STARS, StarRating } from "@/features/heroes/MatchupStars";
 import { heroMatchesQuery } from "@/lib/heroSearch";
 import { cn } from "@/lib/utils";
 import { useCoachQuickChats } from "@/features/coach/CoachChatContext";
+import { SearchField } from "@/components/ui/search-field";
 
 const FIELD = "w-full rounded-lg border border-border bg-bg-surface px-3 py-2.5 text-base outline-none placeholder:text-text-faint focus:border-accent sm:text-sm";
 const CTA = "inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg hover:brightness-110";
@@ -56,16 +57,7 @@ function HeroPicker({
   const list = useMemo(() => heroes.filter((h) => filters.match(h) && heroMatchesQuery(h, query)), [heroes, filters.match, query]);
   return (
     <div className="space-y-2">
-      <div className="flex items-center gap-2 rounded-lg border border-border bg-bg-surface px-3 py-2.5">
-        <Search className="h-4 w-4 shrink-0 text-text-faint" />
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="ค้นหาฮีโร่..."
-          aria-label="ค้นหาฮีโร่"
-          className="w-full bg-transparent text-base outline-none placeholder:text-text-faint sm:text-sm"
-        />
-      </div>
+      <SearchField value={query} onChange={setQuery} placeholder="ค้นหาฮีโร่..." ariaLabel="ค้นหาฮีโร่" className="w-full" />
       <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} />
       <div className="max-h-48 overflow-y-auto rounded-lg border border-border p-2">
         {list.length === 0 ? (
@@ -336,7 +328,6 @@ export function MyCounterPicks() {
 
   return (
     <div className="space-y-4">
-      <ConfirmHost />
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm text-text-muted">Counter ที่คุณบันทึกไว้เอง เห็นเฉพาะคุณ และใช้ใน Draft Assistant ได้เมื่อเลือก “ข้อมูล Counter: ของฉัน”</p>
         <button type="button" disabled={heroesQ.status !== "success" || !user} onClick={() => setEditor({ pick: null })} className={`${CTA} disabled:opacity-60`}>

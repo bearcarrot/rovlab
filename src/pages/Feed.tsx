@@ -33,7 +33,7 @@ export function Feed() {
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-3">
-      <h1 className="font-display text-xl font-semibold text-text">ฟีดจากผู้เล่นที่ติดตาม</h1>
+      <h1 className="font-display text-xl font-semibold sm:text-2xl">ฟีดจากผู้เล่นที่ติดตาม</h1>
 
       {q.status === "loading" && (
         <div className="space-y-2">

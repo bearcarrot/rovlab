@@ -59,7 +59,7 @@ export function DiscordLink() {
             {linked ? <CheckCircle2 className="h-5 w-5" /> : <Link2 className="h-5 w-5" />}
           </div>
           <div className="min-w-0">
-            <h1 className="font-display text-xl font-semibold text-text">เชื่อมบัญชี Discord</h1>
+            <h1 className="font-display text-xl font-semibold sm:text-2xl">เชื่อมบัญชี Discord</h1>
             <p className="text-sm text-text-muted">RoV LAB Community</p>
           </div>
         </div>
