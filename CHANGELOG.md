@@ -4,17 +4,21 @@ All notable changes to RoV LAB are documented here.
 
 ## [1.2.0] - 2026-11-27
 
-Mobile app groundwork (phases 0–1 of `docs/MOBILE_APP_PLAN.md`): a complete installable PWA with an offline page, ready for the Google Play (TWA) build.
+Mobile app groundwork (phases 0–2 of `docs/MOBILE_APP_PLAN.md`): a complete installable PWA with an offline page, and everything needed to build the Google Play (TWA) app from GitHub Actions.
 
 ### Added
 - Minimal service worker (`public/sw.js`): when a page can't be opened because the device is offline, the app shows a Thai offline page (`public/offline.html`) instead of the browser's error screen. It only handles page navigations, always goes to the network first (with navigation preload), and caches nothing else, so JS, images, `/api/*`, Supabase and R2 requests and their costs are unchanged and no old files linger after a deploy.
 - Registered only in production over https after the page has loaded (`src/features/pwa/registerServiceWorker.ts`); setting `VITE_DISABLE_SW=1` and redeploying unregisters it on every device.
 - Web app manifest: `id`, `categories`, `launch_handler` and home-screen shortcuts for Tier List, Draft Assistant, Counter Pick and all heroes.
 - Tests for the service worker, offline page, cache headers and manifest (`tests/pwa/serviceWorker.test.ts`).
+- Google Play (Trusted Web Activity) groundwork: `android/twa-manifest.json` (package `app.rovlab`), a manual GitHub Actions workflow (`.github/workflows/android.yml`) that creates the upload key once and builds the signed `.aab`/`.apk` with a pinned Bubblewrap (pull requests touching `android/` get a test build with a throwaway key), and a step-by-step guide in `android/README.md`.
+- `isAndroidApp()` (`src/features/pwa/androidApp.ts`): recognizes the Play app from its `?source=twa` launch URL or `android-app://app.rovlab` referrer, remembers it for the tab in `sessionStorage` and removes the marker from the address bar.
 
 ### Changed
+- In the Google Play app, the Ko-fi donation card on Home and the "ติดตั้ง RoV LAB" button are hidden (Play payments policy / already installed). Sponsors and the advertising contact stay. The website and the installed PWA are unchanged.
+- Vercel skips web builds for commits that only touch `android/`.
 - `docs/Design.md`: service worker rules; the stack list no longer mentions Vercel Analytics / Speed Insights (not used).
-- `docs/MOBILE_APP_PLAN.md`: phase 0–1 status and the narrower service-worker design.
+- `docs/MOBILE_APP_PLAN.md`: phase 0–2 status, decisions (personal Play account, GitHub Actions builds, Ko-fi hidden in the app, first notifications: admin announcements and comment replies) and the narrower service-worker design.
 
 ## [1.1.6] - 2026-11-27
 

@@ -1,6 +1,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { useEffect, useState, type ReactNode } from "react";
 import { Share } from "lucide-react";
+import { isAndroidApp } from "./androidApp";
 import { detectInstallEnv } from "./platform";
 
 // ปุ่ม "ติดตั้ง RoV LAB" ใน Sidebar และ MobileDrawer + กล่องคำแนะนำ
@@ -28,6 +29,7 @@ if (typeof window !== "undefined") {
 // ข้อจำกัด: ถ้าติดตั้งแล้วแต่เปิดในแท็บเบราว์เซอร์ปกติ ตรวจไม่ได้ จึงยังเห็นปุ่ม (ข้อความในกล่องบอกให้เปิดจากไอคอน)
 function isStandalone(): boolean {
   if (typeof window === "undefined") return false;
+  if (isAndroidApp()) return true; // แอปจาก Google Play ติดตั้งแล้วแน่นอน
   return (
     window.matchMedia?.("(display-mode: standalone)").matches === true ||
     (navigator as Navigator & { standalone?: boolean }).standalone === true

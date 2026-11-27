@@ -1,0 +1,208 @@
+name: Android app
+
+# สร้างแอป Android สำหรับ Google Play (Trusted Web Activity) จาก android/twa-manifest.json ด้วย Bubblewrap
+# วิธีใช้ทั้งหมดอยู่ใน android/README.md
+#
+#   Actions → Android app → Run workflow
+#     mode = create-key : สร้างกุญแจอัปโหลด (ทำครั้งเดียว) ได้ artifact ที่ต้องเอาไปตั้ง secrets แล้วลบทิ้ง
+#     mode = build      : สร้าง .aab (อัปโหลด Google Play) และ .apk (ลงเครื่องทดสอบ) เซ็นด้วยกุญแจจาก secrets
+#   Pull request ที่แก้ android/** หรือไฟล์นี้: build ทดสอบด้วยกุญแจชั่วคราว ไม่เก็บไฟล์ (เช็กว่ายังสร้างแอปได้)
+#
+# ไม่รันทุก push เพื่อประหยัดนาที GitHub Actions (repo นี้เป็น private)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "build = สร้างไฟล์แอป · create-key = สร้างกุญแจอัปโหลด (ครั้งแรกครั้งเดียว)"
+        type: choice
+        options: [build, create-key]
+        default: build
+  pull_request:
+    paths:
+      - "android/**"
+      - ".github/workflows/android.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # ตรวจโค้ดของเวอร์ชันนี้แล้ว (ต้องใช้ JDK 17 และ build-tools 36.1.0) — อัปเกรดให้เปลี่ยนทั้งสองค่าพร้อมกัน
+  BUBBLEWRAP_VERSION: "1.28.0"
+  ANDROID_BUILD_TOOLS: "36.1.0"
+
+jobs:
+  create-key:
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'create-key'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Generate upload key
+        run: |
+          set -euo pipefail
+          umask 077
+          out="$RUNNER_TEMP/rovlab-upload-key"
+          mkdir -p "$out"
+          pass="$(openssl rand -hex 24)"
+          echo "::add-mask::$pass"
+          keytool -genkeypair -noprompt -storetype PKCS12 -keystore "$out/upload-keystore.jks" -alias upload \
+            -keyalg RSA -keysize 3072 -validity 10000 -storepass "$pass" -keypass "$pass" \
+            -dname "CN=RoV LAB, O=RoV LAB, C=TH" > /dev/null
+          base64 -w0 "$out/upload-keystore.jks" > "$out/ANDROID_KEYSTORE_BASE64.txt"
+          printf '%s' "$pass" > "$out/ANDROID_KEYSTORE_PASSWORD.txt"
+          sha="$(keytool -list -v -keystore "$out/upload-keystore.jks" -storepass "$pass" -alias upload | awk '/SHA256:/ { print $2; exit }')"
+          {
+            echo "RoV LAB — กุญแจอัปโหลดแอป Android (upload key)"
+            echo
+            echo "1) GitHub → repo → Settings → Secrets and variables → Actions → New repository secret"
+            echo "   ANDROID_KEYSTORE_BASE64   = ข้อความทั้งหมดในไฟล์ ANDROID_KEYSTORE_BASE64.txt"
+            echo "   ANDROID_KEYSTORE_PASSWORD = ข้อความในไฟล์ ANDROID_KEYSTORE_PASSWORD.txt"
+            echo "2) เก็บ zip นี้ไว้ที่ปลอดภัย (เช่น Google Drive ส่วนตัว) เป็นสำรอง ห้ามแชร์"
+            echo "3) ลบ artifact นี้ในหน้า Actions (หมดอายุเองใน 1 วัน)"
+            echo
+            echo "alias: upload"
+            echo "SHA-256 (upload key): $sha"
+          } > "$out/README.txt"
+          {
+            echo "### สร้างกุญแจอัปโหลดแล้ว"
+            echo "ดาวน์โหลด artifact ด้านล่าง ตั้ง secrets ตาม README.txt แล้วลบ artifact"
+            echo
+            echo "SHA-256 ของ upload key (ข้อมูลสาธารณะ ใช้ใน assetlinks.json): \`$sha\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rovlab-upload-key-DELETE-AFTER-SAVING
+          path: ${{ runner.temp }}/rovlab-upload-key
+          retention-days: 1
+          if-no-files-found: error
+
+  build:
+    if: github.event_name == 'pull_request' || inputs.mode == 'build'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Android SDK
+        run: |
+          set -euo pipefail
+          sdkm="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          [ -x "$sdkm" ] || sdkm="$(command -v sdkmanager)"
+          (yes || true) | "$sdkm" --licenses > /dev/null
+          "$sdkm" --install "build-tools;$ANDROID_BUILD_TOOLS" > /dev/null
+          # Bubblewrap หา sdkmanager ที่ <sdk>/bin หรือ <sdk>/tools/bin (layout เก่า)
+          if [ ! -e "$ANDROID_HOME/bin" ] && [ ! -e "$ANDROID_HOME/tools" ]; then
+            ln -s "$(dirname "$sdkm")" "$ANDROID_HOME/bin"
+          fi
+
+      - name: Bubblewrap
+        run: |
+          set -euo pipefail
+          npm install -g "@bubblewrap/cli@$BUBBLEWRAP_VERSION" --no-audit --no-fund
+          mkdir -p "$HOME/.bubblewrap"
+          node -e 'process.stdout.write(JSON.stringify({ jdkPath: process.env.JAVA_HOME, androidSdkPath: process.env.ANDROID_HOME }))' \
+            > "$HOME/.bubblewrap/config.json"
+
+      - name: Signing key
+        env:
+          KEYSTORE_BASE64: ${{ github.event_name == 'workflow_dispatch' && secrets.ANDROID_KEYSTORE_BASE64 || '' }}
+          KEYSTORE_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && secrets.ANDROID_KEYSTORE_PASSWORD || '' }}
+        run: |
+          set -euo pipefail
+          umask 077
+          work="$RUNNER_TEMP/twa"
+          mkdir -p "$work"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+              echo "::error::ยังไม่ได้ตั้ง secrets ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD — รัน mode=create-key ก่อน (ดู android/README.md)"
+              exit 1
+            fi
+            # ตัดช่องว่าง/ขึ้นบรรทัดที่อาจติดมาตอนคัดลอกจากมือถือ
+            printf '%s' "$KEYSTORE_BASE64" | tr -d ' \t\r\n' | base64 -d > "$work/upload-keystore.jks"
+            pass="$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d ' \t\r\n')"
+            if ! keytool -list -keystore "$work/upload-keystore.jks" -storepass "$pass" -alias upload > /dev/null 2>&1; then
+              echo "::error::เปิดกุญแจไม่ได้: ANDROID_KEYSTORE_BASE64 คัดลอกไม่ครบ หรือ ANDROID_KEYSTORE_PASSWORD ไม่ตรง"
+              exit 1
+            fi
+          else
+            # PR: กุญแจชั่วคราวเพื่อทดสอบว่า build ผ่าน ไฟล์ที่ได้ใช้อัปโหลดไม่ได้
+            pass="$(openssl rand -hex 24)"
+            keytool -genkeypair -noprompt -storetype PKCS12 -keystore "$work/upload-keystore.jks" -alias upload \
+              -keyalg RSA -keysize 2048 -validity 1 -storepass "$pass" -keypass "$pass" -dname "CN=CI test" > /dev/null
+          fi
+          echo "::add-mask::$pass"
+          echo "BUBBLEWRAP_KEYSTORE_PASSWORD=$pass" >> "$GITHUB_ENV"
+          echo "BUBBLEWRAP_KEY_PASSWORD=$pass" >> "$GITHUB_ENV"
+          sha="$(keytool -list -v -keystore "$work/upload-keystore.jks" -storepass "$pass" -alias upload | awk '/SHA256:/ { print $2; exit }')"
+          echo "UPLOAD_KEY_SHA256=$sha" >> "$GITHUB_ENV"
+
+      - name: Generate Android project
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/twa"
+          # versionName = เวอร์ชันเว็บ (package.json) · versionCode = นาทีนับจาก epoch (เพิ่มขึ้นทุกครั้ง ตามที่ Google Play บังคับ)
+          node -e '
+            const fs = require("fs");
+            const m = JSON.parse(fs.readFileSync("android/twa-manifest.json", "utf8"));
+            const v = require("./package.json").version;
+            m.appVersion = v;
+            m.appVersionName = v;
+            m.appVersionCode = Math.floor(Date.now() / 60000);
+            fs.writeFileSync(process.argv[1], JSON.stringify(m, null, 2));
+          ' "$work/twa-manifest.json"
+          cd "$work"
+          bubblewrap update --skipVersionUpgrade
+
+      - name: Build
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/twa"
+          bubblewrap build --skipPwaValidation
+          ls -l app-release-bundle.aab app-release-signed.apk
+          version="$(node -p 'require("./twa-manifest.json").appVersionName')"
+          code="$(node -p 'require("./twa-manifest.json").appVersionCode')"
+          echo "APP_VERSION=$version" >> "$GITHUB_ENV"
+          echo "APP_VERSION_CODE=$code" >> "$GITHUB_ENV"
+          {
+            echo "### RoV LAB Android $version (versionCode $code)"
+            if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+              echo "- อัปโหลด \`app-release-bundle.aab\` ใน Google Play Console"
+              echo "- \`app-release-signed.apk\` ใช้ลงเครื่อง Android ทดสอบได้โดยตรง"
+            else
+              echo "- build ทดสอบใน PR (กุญแจชั่วคราว) ไม่ได้เก็บไฟล์"
+            fi
+            echo "- SHA-256 ของกุญแจที่ใช้เซ็น: \`$UPLOAD_KEY_SHA256\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: rovlab-android-${{ env.APP_VERSION }}-${{ env.APP_VERSION_CODE }}
+          path: |
+            ${{ runner.temp }}/twa/app-release-bundle.aab
+            ${{ runner.temp }}/twa/app-release-signed.apk
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Remove signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/twa/upload-keystore.jks"

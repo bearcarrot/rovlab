@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ExternalLink, Megaphone } from "lucide-react";
 import { Link } from "react-router-dom";
 import { KOFI_URL } from "@/lib/siteConfig";
+import { isAndroidApp } from "@/features/pwa/androidApp";
 import { cn } from "@/lib/utils";
 import { getPublicSponsors, type PublicSponsor } from "@/services/publicSponsors";
 
@@ -16,7 +17,9 @@ const btnBase =
 // active sponsors (managed in /admin, only shown when there is at least one), voluntary donation (Ko-fi) and, separately,
 // commercial sponsor inquiries (goes to /contact with the advertising topic).
 // No payment logic, no tracking scripts, no fake sponsors.
+// The Ko-fi block is hidden in the Google Play app (Play payments policy); sponsors are ads and stay.
 export function SupportSection() {
+  const showKofi = Boolean(KOFI_URL) && !isAndroidApp();
   const [sponsors, setSponsors] = useState<PublicSponsor[]>([]);
 
   useEffect(() => {
@@ -71,7 +74,7 @@ export function SupportSection() {
         </div>
       )}
 
-      {KOFI_URL && (
+      {showKofi && (
         <div className={card}>
           <div className="space-y-1.5">
             <h2 className="font-display text-base font-semibold">ช่วยให้ RoV LAB พัฒนาต่อไป ❤️</h2>
