@@ -46,7 +46,7 @@ export function SaveDraftDialog({
               setV({ ...v, name: e.target.value });
               setError("");
             }}
-            className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm outline-none focus:border-accent/60"
+            className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-base outline-none focus:border-accent/60 sm:text-sm"
             autoFocus
           />
         </label>
