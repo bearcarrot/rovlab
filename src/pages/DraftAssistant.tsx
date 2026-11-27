@@ -76,7 +76,7 @@ type Tab = "editor" | "my" | "community";
 type Active = { team: TeamKey; kind: "pick"; index: number } | { team: TeamKey; kind: "ban" };
 
 const MODE_TEXT: Record<DraftMode, string> = {
-  firstPick: "ยังไม่เห็นทีมศัตรู: เน้นตัวแข็งในแพตช์ที่โดนเคาน์เตอร์ยาก",
+  firstPick: "ยังไม่เห็นทีมศัตรู: เน้นตัวที่เก่งในแพตช์นี้และโดนเคาน์เตอร์ยาก",
   counter: "เน้นตัวชนะทางศัตรู คอมโบกับทีม และจุดที่ทีมขาด",
   composition: "เน้นจุดที่ทีมขาดและคอมโบกับทีม",
 };
