@@ -54,6 +54,7 @@
   "webManifestUrl": "https://rovlab.app/manifest.webmanifest",
   "fullScopeUrl": "https://rovlab.app/",
   "fallbackType": "customtabs",
+  "minSdkVersion": 24,
   "features": {},
   "alphaDependencies": {
     "enabled": false

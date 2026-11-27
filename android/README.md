@@ -13,6 +13,7 @@
 | Start URL | `/?source=twa` — เว็บใช้ตรวจว่าเปิดจากแอป (`src/features/pwa/androidApp.ts`) แล้วลบออกจาก URL ทันที |
 | ในแอปต่างจากเว็บ | ซ่อนกล่องบริจาค Ko-fi (นโยบาย Payments ของ Google Play) · ซ่อนปุ่ม “ติดตั้ง RoV LAB” · ผู้สนับสนุนและปุ่มลงโฆษณายังแสดง (เป็นโฆษณา ไม่ใช่การรับเงินในแอป) |
 | แจ้งเตือน | เปิดไว้ (`enableNotifications`) สำหรับ Web Push ในเฟส 3 |
+| รองรับ | Android 7.0 ขึ้นไป (`minSdkVersion` 24 ตามที่ android-browser-helper ต้องการ) |
 | versionName / versionCode | ตั้งอัตโนมัติตอน build: เวอร์ชันจาก `package.json` / เลขนาทีนับจาก epoch (เพิ่มขึ้นทุกครั้ง) |
 
 ## ขั้นตอนครั้งแรก

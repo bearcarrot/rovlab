@@ -64,6 +64,8 @@ test("twa-manifest.json matches the web app", () => {
   assert.equal(String(twa.backgroundColor).toLowerCase(), web.background_color);
   assert.equal(twa.enableNotifications, true);
   assert.equal(twa.fallbackType, "customtabs");
+  // android-browser-helper 2.8 (Bubblewrap 1.28) needs API 24; Bubblewrap still defaults to 21 and the build fails
+  assert.ok(Number(twa.minSdkVersion) >= 24);
   assert.deepEqual(twa.signingKey, { path: "./upload-keystore.jks", alias: "upload" });
   assert.equal(twa.appVersion, JSON.parse(read("package.json")).version);
 });
