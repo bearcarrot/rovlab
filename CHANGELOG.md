@@ -24,6 +24,9 @@ Mobile app groundwork (phases 0–2 of `docs/MOBILE_APP_PLAN.md`): a complete in
 - Tier List, Item Build (rune board, item usage, build note), Matchup, Hero Detail (videos, outdated-patch notice), Counter Pick and Combo: shorter subtitles and helper lines; the Tier List tour was tightened.
 - `docs/Design.md`: new §8.1 rules for copy length (one-sentence subtitles, no captions that repeat the heading, one closed box for long caveats, collapsed rarely-changed settings).
 
+### Fixed
+- Saving the profile (display name, bio, game name, contact links, favorite heroes, lanes) failed for everyone with "permission denied for table profiles" since v1.1.0: the client sends `preferred_lanes`, but `authenticated` never had a column UPDATE grant on it, and PostgreSQL rejects the whole update. New migration `20261128000557_profile_preferred_lanes_update_grant.sql` grants it (and records the `handle` grant production already has). `tests/security/profileGrants.test.ts` replays every migration's profile grants and fails if the client updates a column that isn't granted.
+
 ## [1.1.6] - 2026-11-27
 
 Design-system consistency pass against `docs/Design.md`, shared-module cleanup and small security hardening.
