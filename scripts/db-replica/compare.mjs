@@ -33,8 +33,10 @@ for (const label of new Set([...before.keys(), ...after.keys()])) {
     problems.push(`${label}: present only ${before.has(label) ? "before" : "after"}`);
     continue;
   }
-  const a = JSON.stringify(strip(before.get(label)));
-  const b = JSON.stringify(strip(after.get(label)));
+  // An ACL is a set of grants: the order of entries depends only on grant order and means nothing.
+  const norm = (v) => (label.startsWith("acl:") && typeof v === "string" ? v.replace(/^\{|\}$/g, "").split(",").sort().join(",") : v);
+  const a = JSON.stringify(norm(strip(before.get(label))));
+  const b = JSON.stringify(norm(strip(after.get(label))));
   if (a !== b) problems.push(`${label}:\n  before ${a.slice(0, 600)}\n  after  ${b.slice(0, 600)}`);
 }
 
