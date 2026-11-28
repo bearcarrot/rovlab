@@ -340,6 +340,7 @@ export function CommentItem({
             name={name}
             avatarUrl={c.avatarUrl}
             verifiedCategory={c.verifiedCategory}
+            isSupporter={c.isSupporter}
             rankCode={c.rankCode}
             compact={isReply}
           />

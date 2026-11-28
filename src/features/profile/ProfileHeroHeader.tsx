@@ -2,11 +2,13 @@ import type { ReactNode } from "react";
 import { RankBadge } from "@/components/RankBadge";
 import { UserAvatar } from "@/components/UserAvatar";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { SupporterBadge } from "@/components/SupporterBadge";
 
 type ProfileHeroHeaderProps = {
   name: string;
   avatarUrl?: string | null;
   verifiedCategory?: string | null;
+  isSupporter?: boolean;
   rankCode?: string | null;
   label?: string;
   subtitle?: ReactNode;
@@ -24,6 +26,7 @@ export function ProfileHeroHeader({
   name,
   avatarUrl,
   verifiedCategory,
+  isSupporter = false,
   rankCode,
   label = "ROV LAB / PLAYER",
   subtitle,
@@ -88,6 +91,7 @@ export function ProfileHeroHeader({
               {name}
             </h1>
             <VerifiedBadge category={verifiedCategory} className="[&>svg]:h-5 [&>svg]:w-5" />
+            {isSupporter && <SupporterBadge size="lg" />}
           </div>
           {subtitle && <div className="mt-1 min-w-0 break-words text-sm text-text-faint">{subtitle}</div>}
           {bio !== undefined && (

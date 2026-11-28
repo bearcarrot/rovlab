@@ -33,7 +33,9 @@ export function SupporterBadge({
     );
   }
 
+  // Wrapper keeps the badge from shrinking inside a crowded flex row (long names on 375px screens).
   return (
+    <div className={cn("flex shrink-0", className)}>
     <Popover
       open={open}
       onOpenChange={setOpen}
@@ -45,8 +47,7 @@ export function SupporterBadge({
           className={cn(
             // 16px visual, 44px touch target through the pseudo-element (no layout shift)
             "relative inline-flex shrink-0 items-center rounded-sm align-middle before:absolute before:-inset-[14px] before:content-['']",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg",
-            className
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
           )}
         >
           {image}
@@ -58,5 +59,6 @@ export function SupporterBadge({
         <p className="text-sm font-medium text-text">ผู้สนับสนุน</p>
       </div>
     </Popover>
+    </div>
   );
 }

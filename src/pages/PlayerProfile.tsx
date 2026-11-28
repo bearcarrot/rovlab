@@ -209,6 +209,7 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
         name={name}
         avatarUrl={p.avatarUrl}
         verifiedCategory={p.verifiedCategory}
+        isSupporter={p.isSupporter}
         rankCode={p.rankCode}
         subtitle={p.handle ? (
           <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">

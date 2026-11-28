@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { UserAvatar } from "@/components/UserAvatar";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { SupporterBadge } from "@/components/SupporterBadge";
 import { RankBadge } from "@/components/RankBadge";
 import { profilePathForHandle } from "@/lib/profileUrl";
 
@@ -10,6 +11,7 @@ export interface CreatorIdentityProps {
   name?: string | null;
   avatarUrl?: string | null;
   verifiedCategory?: string | null;
+  isSupporter?: boolean;
   verifiedRank?: string | null;
   rankCode?: string | null;
   compact?: boolean;
@@ -23,6 +25,7 @@ export function CreatorIdentity({
   name,
   avatarUrl,
   verifiedCategory,
+  isSupporter = false,
   verifiedRank,
   rankCode,
   compact = false,
@@ -61,6 +64,7 @@ export function CreatorIdentity({
             </span>
           )}
           <VerifiedBadge category={verifiedCategory} />
+          {isSupporter && <SupporterBadge />}
           <RankBadge rank={rank} className={compact ? "h-3.5 w-3.5" : "h-4 w-4"} />
         </div>
       </div>

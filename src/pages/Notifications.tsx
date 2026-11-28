@@ -11,6 +11,7 @@ import { ErrorState } from "@/components/layout/ErrorState";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { UserAvatar } from "@/components/UserAvatar";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { SupporterBadge } from "@/components/SupporterBadge";
 import { RankBadge } from "@/components/RankBadge";
 import { useToast } from "@/components/ui/toast";
 import { timeAgo } from "@/lib/timeAgo";
@@ -154,6 +155,7 @@ export function Notifications() {
                 <span className="inline-flex max-w-full items-center gap-1 align-middle">
                   <span className={cn("truncate", unread ? "font-semibold text-text" : "font-medium text-text/90")}>{who}</span>
                   <VerifiedBadge category={n.actorVerifiedCategory} />
+                  {n.actorIsSupporter && <SupporterBadge interactive={false} />}
                   <RankBadge rank={n.actorVerifiedRank || n.actorRankCode} className="h-4 w-4" />
                 </span>{" "}
                 <span className={unread ? "text-text/90" : "text-text-muted"}>{text}</span>

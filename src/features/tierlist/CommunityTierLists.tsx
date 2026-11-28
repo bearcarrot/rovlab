@@ -169,7 +169,7 @@ export function CommunityTierLists({
                 {it.heroCount} ฮีโร่ · เผยแพร่ {timeAgo(it.publishedAt)}
                 {it.version > 1 ? ` · อัปเดต v${it.version}` : ""}
               </p>
-              <CreatorIdentity userId={it.ownerId} handle={it.handle} name={it.authorName} avatarUrl={it.avatarUrl} verifiedCategory={it.verifiedCategory} verifiedRank={it.verifiedRank} rankCode={it.rankCode} compact />
+              <CreatorIdentity userId={it.ownerId} handle={it.handle} name={it.authorName} avatarUrl={it.avatarUrl} verifiedCategory={it.verifiedCategory} isSupporter={it.isSupporter} verifiedRank={it.verifiedRank} rankCode={it.rankCode} compact />
               {it.description && <p className="mt-1 line-clamp-2 text-xs text-text-muted">{it.description}</p>}
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2"><ReactionButtons likes={it.likes} dislikes={it.dislikes} value={it.myValue} disabled={pending.has(it.id)} onChange={(n) => void setReaction(it, n)} /></div>
@@ -258,7 +258,7 @@ function TierViewModal({
       {state.status === "success" && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <CreatorIdentity userId={state.data.ownerId} handle={state.data.handle} name={state.data.authorName} avatarUrl={state.data.avatarUrl} verifiedCategory={state.data.verifiedCategory} verifiedRank={state.data.verifiedRank} rankCode={state.data.rankCode} compact />
+            <CreatorIdentity userId={state.data.ownerId} handle={state.data.handle} name={state.data.authorName} avatarUrl={state.data.avatarUrl} verifiedCategory={state.data.verifiedCategory} isSupporter={state.data.isSupporter} verifiedRank={state.data.verifiedRank} rankCode={state.data.rankCode} compact />
             {state.data.patch && <span className="text-xs text-text-faint">Patch {state.data.patch}</span>}
           </div>
           {state.data.description && <p className="text-sm text-text-muted">{state.data.description}</p>}
