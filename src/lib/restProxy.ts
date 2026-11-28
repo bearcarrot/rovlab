@@ -11,6 +11,8 @@ export const PROXY_TABLES = [
   "tier_list_entries",
   "hero_balance_changes",
   "hero_abilities",
+  "hero_lanes",
+  "hero_roles",
 ] as const;
 
 // True when the request wants a plain JSON array. supabase-js sends no Accept header for an ordinary GET read, so the browser's fetch
