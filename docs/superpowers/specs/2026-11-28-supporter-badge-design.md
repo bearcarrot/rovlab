@@ -91,6 +91,14 @@ public.admin_set_supporter(p_id uuid, p_on boolean, p_note text default null) re
 
 `admin_user_detail(p_id)` returns `jsonb` → add key `'is_supporter'` with `create or replace` (no drop needed).
 
+`admin_audit_log` has a CHECK constraint listing allowed actions (`admin_audit_log_action_check`, 25 values today). The
+migration re-creates it with every existing value plus `'grant_supporter'` and `'revoke_supporter'`; without this the
+admin RPC would fail on its audit insert.
+
+Own profile (`/profile`) loads the user's row straight from `profiles`, which cannot see `supporters`. A tiny
+`public.get_my_supporter_status() returns boolean` (security definer, authenticated only) lets that page show the badge.
+One request, on that page only.
+
 ## 7. Public RPC changes (approach B)
 
 Add **one boolean column, appended last**, computed as
@@ -133,8 +141,10 @@ Migration rules (all are `RETURNS TABLE`, so adding a column needs `drop functio
     "ผู้สนับสนุน"
   - 16px visual, ≥ 44px hit area via an absolutely positioned pseudo-element (no layout shift)
   - icon kept inside this one component so swapping it later touches one file (§9)
-- `features/admin`: in the user detail panel of `AdminUsers`, a `Switch` "ผู้สนับสนุน" + optional note → calls
-  `admin_set_supporter`; toast "บันทึกแล้ว" / "บันทึกไม่สำเร็จ: …".
+- `AdminUsers` user detail: a "ผู้สนับสนุน" panel built like the existing Verified Creator panel (buttons
+  "ให้ป้ายผู้สนับสนุน" / "ถอดป้ายผู้สนับสนุน" through the page's `ask()` reason dialog; the reason is stored as the note)
+  → calls `admin_set_supporter`. Audit labels added for the two new actions.
+- `Feed` and `Notifications` rows are links, so there the badge is a static image (`interactive={false}`), not a button.
 - Donation block (Home `SupportSection`): add an Easy Donate button next to the Ko-fi one, driven by a new
   `EASYDONATE_URL = "https://easydonate.app/rovlab"` in `siteConfig.ts` (empty string hides it, like `KOFI_URL`; the page
   could not be fetched from the workspace, so its message field is unverified), hidden in the Android app through the same
