@@ -178,6 +178,7 @@ Import alias: `@/` = `src/`
 ### 3.9 ไอคอน
 
 - **Lucide React เท่านั้น** (ยกเว้นไอคอนแบรนด์ใน `HeroHelmetIcon`, `GoogleIcon`, `CoachIcon`)
+- ป้ายผู้สนับสนุน (`SupporterBadge`) เป็นรูปแบรนด์ (WebP) ไม่ใช่ Lucide: รูปเล็ก 16px ฝังใน bundle ด้วย `?inline` (ไม่มี request) · รูปใหญ่ใน popover โหลดจาก R2 `/v1/supporter-badge-192.webp` เฉพาะตอนเปิด
 - ขนาด: `h-4 w-4` ค่าเริ่มต้น (ใช้มากสุด) · `h-3.5 w-3.5` ในชิปหรือข้อความเล็ก · `h-5 w-5` nav หรือปุ่ม icon · `h-8 w-8` + `strokeWidth={1.5}` ใน EmptyState
 - ไอคอนตกแต่งใส่ `aria-hidden="true"` · ปุ่มที่มีแต่ไอคอนต้องมี `aria-label` ภาษาไทย
 
@@ -252,6 +253,7 @@ Import alias: `@/` = `src/`
 | `FavoriteButton` | `features/favorites/` | ปุ่มหัวใจ |
 | `LaneIcon`, `FilterIcon` | `components/` | ไอคอนเลนหรือตำแหน่งจาก DB |
 | `RankBadge`, `VerifiedBadge`, `UserAvatar`, `CreatorIdentity` | `components/` | ตัวตนผู้ใช้ใน community/profile |
+| `SupporterBadge` | `components/SupporterBadge.tsx` | ป้าย “ผู้สนับสนุน” (บริจาคเท่าไรก็ได้ ได้ถาวร ไม่มีสิทธิพิเศษ) วางต่อจาก `VerifiedBadge` · `size="sm"` 16px / `"lg"` หัวโปรไฟล์ · แถวที่ทั้งแถวเป็นลิงก์ (Feed, การแจ้งเตือน) ใช้ `interactive={false}` · ค่ามาจาก RPC (`is_supporter`, `author_is_supporter`, `actor_is_supporter`) ผ่าน `readSupporterFlag()` ห้าม query ตาราง `supporters` จาก client |
 | `EffectTagList` / `EffectTagBadge` | `components/` | แท็กเอฟเฟกต์สกิลหรือไอเทม (สีจากแอดมิน, inline style) |
 | `CoachText`, `CoachFeedback`, `CoachIcon` | `components/` | แสดงคำตอบ Coach AI (markdown แบบปลอดภัย), feedback, ไอคอน · การถามใช้ Coach FAB (`features/coach/`) ผ่าน `useCoachQuickChats` |
 | `LazySection` | `components/` | เลื่อนการ mount หรือยิง request ของ section ใต้ fold |
@@ -424,9 +426,10 @@ export function getThings(): Promise<Thing[]> {
 - **รูปทั้งหมดอยู่บน R2** (`assets.rovlab.app`, `immutable`) ห้ามใช้ `supabase.storage` หรือ `/img/` (มีเทสต์ `tests/security/cacheHeaders.test.ts`) อัปโหลดของแอดมินผ่าน `/api/upload` (`lib/r2Upload.ts`) · รูปเดียวกันต้องใช้ URL เดียวกัน (ผ่าน `HeroIcon`)
 - asset แบรนด์ใน `/v1/*` เป็น versioned ห้ามแก้ไฟล์เดิม ให้เพิ่มไฟล์ใหม่หรือขึ้น `/v2/`
 - Route ใหม่โหลดแบบ lazy เสมอ (`lazyNamed`) ยกเว้น Home
+- **สปอนเซอร์/โฆษณาปิดด้วย `SPONSORS_ENABLED = false`** (`lib/siteConfig.ts`) ระหว่างใช้ Vercel Hobby ซึ่งห้ามใช้เชิงพาณิชย์: หน้าแรกไม่โหลดและไม่แสดงสปอนเซอร์กับบล็อก “สนใจลงโฆษณา” และหน้าติดต่อซ่อนหัวข้อโฆษณา การรับบริจาค (Ko-fi, Easy Donate) ทำได้ตามปกติ ห้ามผูกสิทธิพิเศษหรือราคากับการบริจาค
 - ห้ามใส่ console log ที่ไม่จำเป็นใน Edge Function หรือ API (Log ingestion มีค่าใช้จ่าย) แต่ต้องคง log ของ error และ security
 - **Service worker (`public/sw.js`) ทำแค่หน้า offline ตอนเปิดหน้า (navigation) ไม่ได้** ห้ามเพิ่ม runtime cache ของ JS, รูป, `/api/*`, Supabase หรือ R2 ใน service worker (HTTP cache จัดการอยู่แล้ว และจะทำให้ไฟล์ค้างหลัง deploy) ถ้าแก้ `sw.js` ต้องเปลี่ยน `VERSION` · ปิดฉุกเฉินด้วย env `VITE_DISABLE_SW=1` (มีเทสต์ `tests/pwa/serviceWorker.test.ts`)
-- **แอป Android (Google Play)** คือเว็บเดียวกันที่เปิดผ่าน TWA: ปุ่ม/ลิงก์ที่ชวนจ่ายเงินหรือบริจาค (เช่น Ko-fi) ต้องซ่อนเมื่อ `isAndroidApp()` (`features/pwa/androidApp.ts`) เป็นจริง · ห้ามเก็บสถานะ “เป็นแอป” ใน `localStorage` (TWA ใช้ร่วมกับ Chrome) · ค่าแอปอยู่ที่ `android/twa-manifest.json` (ดู `android/README.md`)
+- **แอป Android (Google Play)** คือเว็บเดียวกันที่เปิดผ่าน TWA: ปุ่ม/ลิงก์ที่ชวนจ่ายเงินหรือบริจาค (เช่น Ko-fi, Easy Donate) ต้องซ่อนเมื่อ `isAndroidApp()` (`features/pwa/androidApp.ts`) เป็นจริง · ห้ามเก็บสถานะ “เป็นแอป” ใน `localStorage` (TWA ใช้ร่วมกับ Chrome) · ค่าแอปอยู่ที่ `android/twa-manifest.json` (ดู `android/README.md`)
 
 ### 7.3 ความปลอดภัย
 

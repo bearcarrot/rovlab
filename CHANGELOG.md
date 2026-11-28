@@ -2,6 +2,25 @@
 
 All notable changes to RoV LAB are documented here.
 
+## [1.3.0] - 2026-11-28
+
+Supporter badge for donors and a non-commercial Home while the site runs on Vercel Hobby
+(spec: `docs/superpowers/specs/2026-11-28-supporter-badge-design.md`).
+
+### Added
+- "ผู้สนับสนุน" badge (`SupporterBadge`) for people who donate any amount: permanent, no perks. Shown next to the creator name in comments, Community Drafts / Tier Lists, the draft spotlight, Combo, Build, guides, profiles, the following feed and notifications. Tapping it shows the artwork and the word ผู้สนับสนุน; in rows that are links it is a static image. The small image is inlined (no extra request).
+- Admin user detail: grant / revoke the badge with a note (stored in the admin audit log).
+- Easy Donate button next to Ko-fi on Home, and a hint to put the RoV LAB username in the donation message. Both stay hidden in the Google Play app.
+- `scripts/db-replica/`: throwaway local PostgreSQL replica that diffs every author RPC (rows and grants) before and after a migration. `supabase/rollback/20261128_author_rpcs_before.sql`: byte-identical snapshot of the live author RPCs.
+
+### Changed
+- Sponsor logos, the "สนใจลงโฆษณา" block and the advertising contact topic are hidden behind `SPONSORS_ENABLED = false` (Vercel Hobby allows non-commercial use only). Sponsor data and the admin page are kept.
+- After the prerequisite migration, Combo cards receive the author id, avatar and Verified badge, and guide / moderation lists receive authors who have no public build.
+
+### Database (written, not applied — each needs approval)
+- `20261128120000_community_creator_identity_apply.sql`: re-issue of `20261109_community_creator_identity.sql`, which was never applied in production (now marked superseded).
+- `20261128130000_supporter_badge.sql`: private `supporters` table, `admin_set_supporter`, `get_my_supporter_status`, two new audit actions, and an appended supporter flag on 8 author RPCs (same names, arguments and grants).
+
 ## [1.2.0] - 2026-11-27
 
 Mobile app groundwork (phases 0–2 of `docs/MOBILE_APP_PLAN.md`): a complete installable PWA with an offline page, and everything needed to build the Google Play (TWA) app from GitHub Actions.
