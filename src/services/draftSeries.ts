@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { readSupporterFlag } from "@/lib/supporter";
 import { cached, clearCache } from "@/lib/ttlCache";
 import { copyName } from "@/features/community/format";
 import { toReaction, type Reaction } from "@/features/community/reactions";
@@ -35,6 +36,7 @@ export interface CommunityDraftSummary {
   verifiedCategory: string | null; // Verified Creator badge for the author (null = not verified)
   verifiedRank: string | null; // Active RoV rank badge
   rankCode: string | null;
+  isSupporter?: boolean; // donor badge
   title: string;
   description: string;
   format: SeriesFormat;
@@ -173,6 +175,7 @@ const toCommunity = (r: any): CommunityDraftSummary => ({
   verifiedCategory: r.verified_category ?? null,
   verifiedRank: r.verified_rank ?? null,
   rankCode: r.rank_code ?? null,
+  isSupporter: readSupporterFlag(r.is_supporter),
   title: r.title,
   description: r.description ?? "",
   format: asFormat(r.format),

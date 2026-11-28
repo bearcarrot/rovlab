@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { readSupporterFlag } from "@/lib/supporter";
 import type {
   CommentRow,
   CommentSort,
@@ -44,6 +45,7 @@ function mapRow(r: any): CommentRow {
     authorRole: r.author_role === "moderator" || r.author_role === "admin" || r.author_role === "super_admin" ? r.author_role : "member",
     verifiedCategory: r.verified_category ?? null,
     rankCode: r.rank_code ?? null,
+    isSupporter: readSupporterFlag(r.is_supporter),
     replyToName: r.reply_to_name,
     replyToHandle: r.reply_to_handle,
     body: r.body,
@@ -251,6 +253,7 @@ export async function getFollowingFeed(limit = 30): Promise<FeedItem[]> {
     avatarUrl: r.avatar_url,
     verifiedCategory: r.verified_category ?? null,
     rankCode: r.rank_code ?? null,
+    isSupporter: readSupporterFlag(r.is_supporter),
   }));
 }
 
@@ -270,6 +273,7 @@ export async function listNotifications(limit = 50): Promise<NotificationItem[]>
     actorAvatarUrl: r.actor_avatar_url ?? null,
     actorVerifiedRank: r.actor_verified_rank ?? null,
     actorRankCode: r.actor_rank_code ?? null,
+    actorIsSupporter: readSupporterFlag(r.actor_is_supporter),
     commentId: r.comment_id,
     heroSlug: r.hero_slug,
     createdAt: r.created_at,

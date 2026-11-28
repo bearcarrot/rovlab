@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import type { SystemRole } from "@/lib/creator";
+import { readSupporterFlag } from "@/lib/supporter";
 
 // Admin user management. Every call goes through a SECURITY DEFINER RPC that checks the caller's role on the server
 // (is_admin() / is_super_admin(); others get FORBIDDEN). The UI hides controls too, but the database is the real gate.
@@ -101,6 +102,7 @@ export interface AdminUserDetail {
   role: SystemRole;
   accountStatus: AccountStatus;
   verifiedCategory: string | null;
+  isSupporter?: boolean; // donor badge (admin_set_supporter)
   verification: VerificationInfo | null;
   counts: {
     drafts: number;
@@ -247,6 +249,7 @@ export async function getUserDetail(id: string): Promise<AdminUserDetail> {
     role: role(d.role),
     accountStatus: status(d.account_status),
     verifiedCategory: str(d.verified_category),
+    isSupporter: readSupporterFlag(d.is_supporter),
     verification: v
       ? {
           category: String(v.category ?? ""),
@@ -353,6 +356,12 @@ export async function setVerification(
     p_links: links,
     p_evidence: evidence,
   });
+  if (error) throw new Error(error.message || "ทำรายการไม่สำเร็จ");
+}
+
+// Donor badge: any amount, no perks. The note (e.g. "Ko-fi 28 พ.ย.") goes to the audit log only.
+export async function setSupporter(id: string, on: boolean, note: string): Promise<void> {
+  const { error } = await rpc("admin_set_supporter", { p_id: id, p_on: on, p_note: note });
   if (error) throw new Error(error.message || "ทำรายการไม่สำเร็จ");
 }
 

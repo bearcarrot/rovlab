@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { readSupporterFlag } from "@/lib/supporter";
 import { copyName } from "@/features/community/format";
 import { toReaction, type Reaction } from "@/features/community/reactions";
 import { laneHeroIds, type LaneAssign } from "@/features/tierlist/tierData";
@@ -40,6 +41,7 @@ export interface CommunityTierListSummary {
   verifiedCategory: string | null; // Verified Creator badge for the author (null = not verified)
   verifiedRank: string | null; // Active RoV rank badge
   rankCode: string | null;
+  isSupporter?: boolean; // donor badge
   title: string;
   description: string;
   patch: string;
@@ -168,6 +170,7 @@ const toCommunity = (r: any): CommunityTierListSummary => ({
   verifiedCategory: r.verified_category ?? null,
   verifiedRank: r.verified_rank ?? null,
   rankCode: r.rank_code ?? null,
+  isSupporter: readSupporterFlag(r.is_supporter),
   title: r.title,
   description: r.description ?? "",
   patch: r.patch ?? "",

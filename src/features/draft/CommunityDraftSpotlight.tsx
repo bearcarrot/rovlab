@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { readSupporterFlag } from "@/lib/supporter";
 import { Link } from "react-router-dom";
 import { ThumbsUp } from "lucide-react";
 import { supabase } from "@/lib/supabase";
@@ -34,6 +35,7 @@ interface TopDraft {
   verifiedCategory: string | null;
   verifiedRank: string | null;
   rankCode: string | null;
+  isSupporter: boolean;
   mine: HeroKey[];
   enemy: HeroKey[];
 }
@@ -75,6 +77,7 @@ async function fetchTopLikedDraft(): Promise<TopDraft | null> {
     verifiedCategory: r.verified_category ?? null,
     verifiedRank: r.verified_rank ?? null,
     rankCode: r.rank_code ?? null,
+    isSupporter: readSupporterFlag(r.is_supporter),
     mine,
     enemy: keep(game.enemy.picks),
   };
