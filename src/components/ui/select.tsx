@@ -1,5 +1,5 @@
 import * as SelectPrimitive from "@radix-ui/react-select";
-import { Check, ChevronDown, ChevronUp } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import {
   Children,
   forwardRef,
@@ -99,10 +99,9 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
             align="start"
             className="z-[100] max-h-[min(20rem,var(--radix-select-content-available-height))] min-w-[var(--radix-select-trigger-width)] overflow-hidden rounded-xl border border-border bg-bg-surface p-1.5 text-text shadow-xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
           >
-            <SelectPrimitive.ScrollUpButton className="flex cursor-default items-center justify-center py-1 text-text-muted">
-              <ChevronUp className="h-4 w-4" />
-            </SelectPrimitive.ScrollUpButton>
-            <SelectPrimitive.Viewport>
+            {/* Native touch scrolling only. Radix's scroll buttons auto-scroll whenever a finger passes over them,
+                which made long lists jump on iOS (Game Analysis hero filter, Admin skill import). */}
+            <SelectPrimitive.Viewport className="max-h-[min(19rem,calc(var(--radix-select-content-available-height)-0.75rem))] overflow-y-auto overscroll-contain [-webkit-overflow-scrolling:touch]">
               {options.map((option, index) => (
                 <SelectPrimitive.Item
                   key={`${option.value}-${index}`}
@@ -117,9 +116,6 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
                 </SelectPrimitive.Item>
               ))}
             </SelectPrimitive.Viewport>
-            <SelectPrimitive.ScrollDownButton className="flex cursor-default items-center justify-center py-1 text-text-muted">
-              <ChevronDown className="h-4 w-4" />
-            </SelectPrimitive.ScrollDownButton>
           </SelectPrimitive.Content>
         </SelectPrimitive.Portal>
       </SelectPrimitive.Root>
