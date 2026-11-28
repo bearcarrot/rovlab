@@ -68,9 +68,8 @@ export function TeamMeters({ analysis, enemy, winProbability }: { analysis: Team
         </div>
       ))}
       <p className="pt-1 text-[11px] text-text-faint">
-        * ค่าประเมินจาก Role ของฮีโร่ (Heuristic) ยังไม่ใช่ข้อมูลจริงระดับสกิล
-        {phaseHeroes > 0 &&
-          ` · ช่วงต้น/กลาง/ปลายเกมใช้ช่วงเกมที่ทีมงานกำหนดให้ ${phaseHeroes} จาก ${analysis.filledSlots} ตัว (ที่เหลือประเมินจาก Role)`}
+        * ประเมินจาก Role ของฮีโร่ (Heuristic) ไม่ใช่ข้อมูลระดับสกิล
+        {phaseHeroes > 0 && ` · ช่วงเกม: ทีมงานกำหนด ${phaseHeroes}/${analysis.filledSlots} ตัว ที่เหลือดูจาก Role`}
       </p>
     </div>
   );

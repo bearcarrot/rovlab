@@ -187,17 +187,17 @@ function MatchupResult({ a, b, m, coachReady, detailA, detailB }: { a: HeroSumma
     <div className="space-y-3">
       {m.source === "heuristic" && (
         <p className="rounded-lg border border-accent/30 bg-accent/5 px-3 py-2 text-xs text-accent">
-          * ยังไม่มีแผนเล่นเจาะจงคู่นี้ แสดงเฉพาะข้อมูลที่มีจากสถิติจริง ถาม Coach AI เพื่อให้สรุปจากสกิลและสถิติของทั้งสองตัวได้
+          * ยังไม่มีแผนเล่นของคู่นี้ แสดงเฉพาะสถิติ · ถาม Coach AI ให้สรุปจากสกิลและสถิติได้
         </p>
       )}
       {noSharedLane && (
         <p className="rounded-lg border border-accent/30 bg-accent/5 px-3 py-2 text-xs text-accent">
-          * {a.nameTh} กับ {b.nameTh} ปกติไม่ได้เจอกันในเลนเดียวกัน ข้อมูลด้านล่างเป็นเพียงการเทียบสถิติของแต่ละตัว ไม่ใช่แมตช์อัปในเลน
+          * {a.nameTh} กับ {b.nameTh} ปกติไม่ได้อยู่เลนเดียวกัน ด้านล่างเป็นการเทียบสถิติ ไม่ใช่แมตช์อัปในเลน
         </p>
       )}
       {reversedPlan && (
         <p className="rounded-lg border border-accent/30 bg-accent/5 px-3 py-2 text-xs text-accent">
-          * แผนเล่นด้านล่างทีมงานเขียนไว้จากมุมมองของ {b.nameTh} เมื่อเจอ {a.nameTh} คือแผนของฝั่งศัตรู ใช้ดูว่าศัตรูจะเล่นอย่างไร ไม่ใช่แผนของ {a.nameTh}
+          * แผนด้านล่างเขียนจากฝั่ง {b.nameTh} (ศัตรู) ใช้ดูว่าศัตรูจะเล่นอย่างไร ไม่ใช่แผนของ {a.nameTh}
         </p>
       )}
       <div className="space-y-4 rounded-card border border-border bg-bg-surface p-4 text-sm">
@@ -338,7 +338,7 @@ export function Matchup() {
       <header>
         <div className="min-w-0">
           <h1 className="font-display text-xl font-semibold sm:text-2xl">Matchup</h1>
-          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-text-muted">เปรียบเทียบฮีโร่สองตัวเพื่อดูสถิติ ความได้เปรียบ และแนวทางรับมือในแต่ละช่วงเกม</p>
+          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-text-muted">เทียบฮีโร่สองตัว ดูว่าใครได้เปรียบ และควรเล่นอย่างไร</p>
         </div>
       </header>
 

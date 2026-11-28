@@ -310,7 +310,7 @@ export function ItemBuild() {
     <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
       <header className="space-y-1">
         <h1 className="font-display text-2xl font-semibold sm:text-3xl">Item Build</h1>
-        <p className="max-w-2xl text-sm leading-relaxed text-text-muted">เลือกฮีโร่เพื่อดูบิลด์แนะนำ หรือสร้างบิลด์ของตัวเองแล้วแบ่งปันให้ชุมชน</p>
+        <p className="max-w-2xl text-sm leading-relaxed text-text-muted">เลือกฮีโร่เพื่อดูบิลด์แนะนำ หรือสร้างบิลด์ของคุณเอง</p>
       </header>
 
       {heroesQ.status === "loading" && <Skeleton className="h-48" />}

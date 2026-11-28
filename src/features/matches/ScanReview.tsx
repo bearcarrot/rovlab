@@ -40,9 +40,9 @@ function Num({
 }
 
 const ME_HINT: Record<"name" | "highlight" | "none", string> = {
-  name: "ระบุแถวของคุณจากชื่อในเกมในโปรไฟล์ — ตรวจสอบอีกครั้ง",
-  highlight: "ระบุแถวของคุณจากแถบที่สว่างกว่า — ตรวจสอบอีกครั้ง",
-  none: "ระบบระบุแถวของคุณไม่ได้ กรุณาเลือกเอง",
+  name: "หาแถวของคุณจากชื่อในเกม — ตรวจอีกครั้ง",
+  highlight: "หาแถวของคุณจากแถบที่สว่างกว่า — ตรวจอีกครั้ง",
+  none: "หาแถวของคุณไม่เจอ เลือกเองได้เลย",
 };
 
 function TeamTable({
@@ -113,11 +113,11 @@ function TeamTable({
                     />
                     {unknown && (
                       <p className="mt-0.5 text-[10px] text-loss">
-                        {p.isMe ? "ไม่พบฮีโร่ของคุณในระบบ กดช่องแล้วเลือกจากรายการก่อนบันทึก" : "ไม่พบฮีโร่นี้ในระบบ (ยังบันทึกได้)"}
+                        {p.isMe ? "ไม่พบฮีโร่ เลือกจากรายการก่อนบันทึก" : "ไม่พบฮีโร่นี้ (ยังบันทึกได้)"}
                       </p>
                     )}
                     {match.kind === "ambiguous" && (
-                      <p className="mt-0.5 text-[10px] text-accent">มีหลายฮีโร่ชื่อนี้ กดช่องแล้วเลือกจากรายการ ({match.heroes.map((h) => h.name).join(" / ")})</p>
+                      <p className="mt-0.5 text-[10px] text-accent">ชื่อซ้ำ เลือกจากรายการ ({match.heroes.map((h) => h.name).join(" / ")})</p>
                     )}
                     {autoPicked && match.kind === "found" && (
                       <p className="mt-0.5 text-[10px] text-text-faint">เลือกให้อัตโนมัติ: {match.hero.name} (กดช่องเพื่อเปลี่ยน)</p>
@@ -180,7 +180,7 @@ export function ScanReview({
   return (
     <div className="space-y-4">
       <p className="text-xs text-text-muted">
-        ตรวจตัวเลขเทียบกับรูปของคุณ แก้ช่องที่อ่านผิดได้ แล้วกดบันทึก — ยังไม่มีอะไรถูกบันทึกจนกว่าจะกดปุ่ม
+        ตรวจเทียบกับรูป แก้ช่องที่อ่านผิด แล้วกดบันทึก (ยังไม่บันทึกจนกว่าจะกด)
       </p>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">

@@ -64,7 +64,7 @@ export function StatCompare({ a, b }: { a: HeroSummary; b: HeroSummary }) {
         />
       ))}
 
-      <p className="text-[11px] text-text-faint">แพตช์ {a.stat.patch} · สถิติรวมของแต่ละตัว ไม่ใช่ผลเจอกันโดยตรง</p>
+      <p className="text-[11px] text-text-faint">แพตช์ {a.stat.patch} · สถิติรวมของแต่ละตัว ไม่ใช่ผลที่เจอกันโดยตรง</p>
     </div>
   );
 }

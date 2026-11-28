@@ -342,7 +342,7 @@ export function Matches() {
     <div className="mx-auto w-full max-w-5xl space-y-6 pb-4">
       <header className="space-y-1">
         <h1 className="font-display text-xl font-semibold sm:text-2xl">วิเคราะห์เกม</h1>
-        <p className="text-sm text-text-muted">อัปโหลดภาพหน้าจอจากหน้า &ldquo;ประวัติการเล่น&rdquo; ระบบจะอ่านตัวเลขให้ คุณตรวจสอบแล้วบันทึกได้</p>
+        <p className="text-sm text-text-muted">อัปโหลดรูปจากหน้า &ldquo;ประวัติการเล่น&rdquo; ระบบอ่านตัวเลขให้ คุณตรวจแล้วกดบันทึก</p>
       </header>
 
       {/* Upload / review */}
@@ -359,7 +359,7 @@ export function Matches() {
               {current.imageUrl && (
                 <details open className="rounded-lg border border-border bg-bg-surface">
                   <summary className="cursor-pointer px-3 py-2 text-xs font-medium text-text-muted">
-                    รูปของแมตช์นี้ (ไว้เทียบกับไอเทมและตัวเลขด้านล่าง)
+                    รูปของแมตช์นี้
                   </summary>
                   <div className="space-y-1.5 p-2">
                     <img
@@ -368,7 +368,7 @@ export function Matches() {
                       className="max-h-[60vh] w-full rounded-md border border-border object-contain"
                     />
                     <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-text-faint">
-                      <span>แสดงจากไฟล์ในเครื่องคุณ ระบบไม่เก็บรูปไว้</span>
+                      <span>ระบบไม่เก็บรูปนี้ไว้</span>
                       <a
                         href={current.imageUrl}
                         target="_blank"
@@ -410,9 +410,8 @@ export function Matches() {
                         className="mt-0.5 h-4 w-4 accent-accent"
                       />
                       <span>
-                        แชร์ไอเทมที่ยืนยันแล้วของแมตช์นี้ ({prov.verified} จาก 6 ช่อง) เข้าสถิติรวมของชุมชน ช่องที่ว่างหรือยังไม่ยืนยันจะไม่ถูกแชร์
-                        (ไม่ระบุตัวตน ไม่มีชื่อ และเห็นเฉพาะตัวเลขรวมเมื่อมีผู้ร่วมแชร์หลายคน)
-                        เลือกหรือไม่เลือกก็ไม่กระทบการบันทึกแมตช์ ดู{" "}
+                        แชร์ไอเทมที่ยืนยันแล้ว ({prov.verified}/6 ช่อง) เข้าสถิติรวมของชุมชน แบบไม่ระบุตัวตน แสดงเป็นตัวเลขรวมเท่านั้น
+                        ไม่กระทบการบันทึกแมตช์ ·{" "}
                         <a className="underline underline-offset-2" href="/privacy">Privacy Policy</a>
                       </span>
                     </label>
@@ -485,9 +484,9 @@ export function Matches() {
                 </label>
                 {/* Two short lines stay visible (the privacy one must not be hidden); the rest is behind a disclosure. */}
                 <ul className="list-disc space-y-1 pl-5 text-xs text-text-muted">
-                  <li>ใช้ภาพหน้าจอแนวนอนที่เห็นผู้เล่นครบ 10 คน เลือกได้ครั้งละไม่เกิน {MAX_SCAN_IMAGES} รูป</li>
+                  <li>ภาพแนวนอนที่เห็นผู้เล่นครบ 10 คน ครั้งละไม่เกิน {MAX_SCAN_IMAGES} รูป</li>
                   <li>
-                    รูปถูกส่งให้ Google Gemini อ่านตัวเลข ไม่เก็บรูปต้นฉบับและชื่อผู้เล่นคนอื่น (ดู{" "}
+                    รูปถูกส่งให้ Google Gemini อ่านตัวเลข ไม่เก็บรูปและชื่อผู้เล่นคนอื่น (
                     <a className="underline underline-offset-2" href="/privacy">Privacy Policy</a>)
                   </li>
                 </ul>

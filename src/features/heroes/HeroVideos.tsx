@@ -34,12 +34,12 @@ function HeroVideosCard({ slug, name }: { slug: string; name: string }) {
 
         {d && d.status !== "ok" && (
           <p className="text-sm text-text-faint">
-            {d.status === "not_configured" ? "ยังไม่เปิดใช้งานวิดีโอแนะนำ" : "ตอนนี้โหลดวิดีโอจาก YouTube ไม่ได้ (โควต้าเต็มหรือบริการขัดข้อง) ลองใหม่ภายหลัง"}
+            {d.status === "not_configured" ? "ยังไม่เปิดใช้งานวิดีโอแนะนำ" : "ตอนนี้โหลดวิดีโอจาก YouTube ไม่ได้ ลองใหม่ภายหลัง"}
           </p>
         )}
 
         {d && d.status === "ok" && d.videos.length === 0 && (
-          <p className="text-sm text-text-faint">ยังไม่พบวิดีโอล่าสุดที่เกี่ยวกับ {name} ที่ยืนยันความเกี่ยวข้องได้</p>
+          <p className="text-sm text-text-faint">ยังไม่พบวิดีโอล่าสุดของ {name}</p>
         )}
 
         {d && d.status === "ok" && d.videos.length > 0 && (
@@ -66,8 +66,8 @@ function HeroVideosCard({ slug, name }: { slug: string; name: string }) {
               ))}
             </ul>
             <p className="text-[11px] text-text-faint">
-              ตรวจกับ YouTube ล่าสุด {timeAgo(d.fetchedAt)}
-              {d.stale ? " (ตอนนี้อัปเดตไม่ได้ จึงแสดงข้อมูลที่เก็บไว้)" : ""} · วิดีโอเป็นของผู้สร้างเนื้อหาบน YouTube ไม่ใช่ของ RoV LAB
+              อัปเดต {timeAgo(d.fetchedAt)}
+              {d.stale ? " (ข้อมูลที่เก็บไว้)" : ""} · วิดีโอเป็นของผู้สร้างบน YouTube ไม่ใช่ของ RoV LAB
             </p>
           </>
         )}

@@ -20,8 +20,8 @@ const PAGES: Record<string, PageMeta> = {
     description: "รวมฮีโร่ RoV ทุกตัว พร้อมสถิติ Win Rate, Pick Rate, Ban Rate ตำแหน่ง เลน และระดับความยาก",
   },
   "/tier-list": {
-    title: "RoV Tier List — ฮีโร่ที่แข็งที่สุดตอนนี้ | RoV LAB",
-    description: "จัดอันดับฮีโร่ RoV ตาม Tier จากข้อมูลจริง ดูว่าตัวไหนแข็งที่สุดในแพตช์ปัจจุบัน",
+    title: "RoV Tier List — ฮีโร่ที่เก่งที่สุดตอนนี้ | RoV LAB",
+    description: "จัดอันดับฮีโร่ RoV ตาม Tier จากข้อมูลจริง ดูว่าตัวไหนเก่งที่สุดในแพตช์ปัจจุบัน",
   },
   "/counter-pick": {
     title: "RoV Counter Pick — เลือกฮีโร่ชนะทางคู่ต่อสู้ | RoV LAB",

@@ -19,6 +19,13 @@ Mobile app groundwork (phases 0–2 of `docs/MOBILE_APP_PLAN.md`): a complete in
 - Vercel skips web builds for commits that only touch `android/`.
 - `docs/Design.md`: service worker rules; the stack list no longer mentions Vercel Analytics / Speed Insights (not used).
 - `docs/MOBILE_APP_PLAN.md`: phase 0–2 status, decisions (personal Play account, GitHub Actions builds, Ko-fi hidden in the app, first notifications: admin announcements and comment replies) and the narrower service-worker design.
+- Draft Assistant: "ตั้งค่าการแนะนำ" (tier source, Counter/Combo data source) is collapsed by default and its summary line shows the current choices; repeated captions were removed and the helper texts, recommendation notes, warnings, login dialog and onboarding tour were shortened. Heuristic labels on the win-probability bar, team meters, AI opponent and share image stay visible.
+- Game Analysis upload and review: shorter instructions and field hints. The privacy notes (Gemini, nothing stored, anonymous item sharing) are kept.
+- Tier List, Item Build (rune board, item usage, build note), Matchup, Hero Detail (videos, outdated-patch notice), Counter Pick and Combo: shorter subtitles and helper lines; the Tier List tour was tightened.
+- `docs/Design.md`: new §8.1 rules for copy length (one-sentence subtitles, no captions that repeat the heading, one closed box for long caveats, collapsed rarely-changed settings).
+
+### Fixed
+- Saving the profile (display name, bio, game name, contact links, favorite heroes, lanes) failed for everyone with "permission denied for table profiles" since v1.1.0: the client sends `preferred_lanes`, but `authenticated` never had a column UPDATE grant on it, and PostgreSQL rejects the whole update. New migration `20261128000557_profile_preferred_lanes_update_grant.sql` grants it (and records the `handle` grant production already has). `tests/security/profileGrants.test.ts` replays every migration's profile grants and fails if the client updates a column that isn't granted.
 
 ## [1.1.6] - 2026-11-27
 

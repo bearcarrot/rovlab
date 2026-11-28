@@ -107,7 +107,7 @@ export function CounterPick() {
     <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         <h1 className="font-display text-xl font-semibold sm:text-2xl">Counter Pick</h1>
-          <p className="mt-1 text-sm text-text-muted">เลือกฮีโร่ฝั่งศัตรู เพื่อดูตัวที่ได้เปรียบและเหตุผลในการชนะทาง</p>
+          <p className="mt-1 text-sm text-text-muted">เลือกฮีโร่ศัตรู แล้วดูว่าใครชนะทางและเพราะอะไร</p>
       </div>
       <div className="flex w-fit gap-2" role="tablist" aria-label="หมวด Counter">
         <Chip active={tab === "recommended"} onClick={() => setTab("recommended")} label="Counter แนะนำ" />

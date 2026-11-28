@@ -287,13 +287,13 @@ export function CustomTierBoard({
         <div data-tour="custom-dup" className="space-y-1 rounded-card border border-border bg-bg-surface px-3 py-2">
           <Switch checked={allow} onChange={(next) => void toggleDuplicates(next)} label="อนุญาตให้ฮีโร่อยู่ได้หลาย Tier" />
           <p className="text-xs text-text-faint">
-            เปิดแล้วฮีโร่ตัวเดียวกันอยู่ได้หลายแถว Tier พร้อมกัน (เช่น S และ A) · ในแถวเดียวกันใส่ซ้ำไม่ได้ · ปิด = 1 ฮีโร่ต่อ 1 Tier เหมือนเดิม
+            เปิด = ฮีโร่ตัวเดียวอยู่ได้หลาย Tier (เช่น S และ A) · ปิด = 1 ฮีโร่ต่อ 1 Tier
           </p>
         </div>
 
         <p className="text-xs text-text-faint">
-          แตะฮีโร่เพื่อเลือก แล้วเลือก Tier ที่ต้องการ (บนคอมลากวางลงแถว Tier ได้) · ร่างเก็บไว้ในเครื่องนี้อัตโนมัติ กด “บันทึก” ด้านบนเพื่อเก็บไว้ในบัญชีของคุณ
-          {allow ? " · โหมดหลาย Tier: ลากวาง = เพิ่มใหม่ (ไม่ย้ายจากแถวเดิม) แตะชื่อ Tier ซ้ำเพื่อเอาออกจากแถวนั้น" : ""}
+          แตะฮีโร่ แล้วเลือก Tier (บนคอมลากวางได้) · ร่างบันทึกในเครื่องอัตโนมัติ กด “บันทึก” เพื่อเก็บในบัญชี
+          {allow ? " · หลาย Tier: ลากวาง = เพิ่ม (ไม่ย้าย) แตะชื่อ Tier ซ้ำเพื่อเอาออก" : ""}
         </p>
 
         <div data-tour="custom-rows" className="space-y-2">

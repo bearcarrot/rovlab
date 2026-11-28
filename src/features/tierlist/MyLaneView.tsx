@@ -118,7 +118,7 @@ export function MyLaneView({
         {laneSwitch}
       <h2 className="font-display text-sm font-semibold">จัดอันดับตามเลน</h2>
       <p className="text-xs text-text-faint">
-        ฮีโร่ตัวไหนก็ใส่เลนไหนก็ได้ และแต่ละเลนมี Tier ของตัวเอง · บนคอมลากฮีโร่ไปวางในช่อง · บนมือถือแตะฮีโร่ แล้วแตะ “วางที่นี่” ในช่องปลายทาง · การย้ายไม่กระทบเลนอื่นและไม่กระทบ Tier ในตัวจัดอันดับปกติ
+        แต่ละเลนมี Tier ของตัวเอง · มือถือ: แตะฮีโร่ แล้วแตะ “วางที่นี่” · คอม: ลากวาง · ไม่กระทบเลนอื่น
       </p>
 
       <div role="group" aria-label="กรองเลน" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
