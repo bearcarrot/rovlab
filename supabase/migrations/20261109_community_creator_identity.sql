@@ -1,3 +1,4 @@
+-- SUPERSEDED: never applied in production. Re-issued as 20261128120000_community_creator_identity_apply.sql. Do not apply this file.
 -- Keep Community creator identity consistent without per-card profile queries.
 -- Public author data is returned in one batch for Item Build and Guide surfaces.
 drop function if exists public.get_public_authors(uuid[]);
