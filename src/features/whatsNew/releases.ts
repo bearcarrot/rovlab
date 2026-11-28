@@ -1,0 +1,41 @@
+// "มีอะไรใหม่" release notes, newest first. Shown once per version (src/features/whatsNew/decide.ts) and from the menu.
+//
+// Every release PR: bump package.json and add an entry at the top, in the same PR as CHANGELOG.md
+// (tests/whatsNew/releases.test.ts fails if the newest entry is not the package.json version).
+// - Write for players, in Thai, one short sentence per item (docs/Design.md §8). Only what they can see or use.
+// - Nothing to announce (internal-only release): add the entry with `items: []`; no popup appears.
+// - Anything about donating needs `hideInAndroidApp: true` (Google Play payments policy; the donation buttons are hidden there too).
+//   Use it as well for things that don't exist in the app (e.g. the install button).
+
+export type ReleaseItem = { text: string; hideInAndroidApp?: true };
+export type Release = { version: string; date: string; items: ReleaseItem[] };
+
+export const RELEASES: Release[] = [
+  {
+    version: "1.3.0",
+    date: "2026-11-28",
+    items: [
+      {
+        text: "ป้าย “ผู้สนับสนุน” ข้างชื่อ สำหรับคนที่บริจาคให้ RoV LAB บริจาคเท่าไรก็ได้ ได้ถาวร · ใส่ชื่อผู้ใช้ RoV LAB ในข้อความตอนบริจาค",
+        hideInAndroidApp: true,
+      },
+      { text: "บริจาคผ่าน Easy Donate ได้แล้วที่หน้าแรก คู่กับ Ko-fi", hideInAndroidApp: true },
+      { text: "การ์ด Combo แสดงรูปโปรไฟล์และป้ายยืนยันตัวตนของผู้สร้าง" },
+      { text: "หน้าแจ้งเตือนตอนไม่มีเน็ตดูง่ายขึ้น บอกสิ่งที่ลองตรวจสอบได้ และกดลองอีกครั้งเพื่อเปิดหน้าเดิม" },
+      { text: "หน้าต่าง “มีอะไรใหม่” แบบนี้ จะขึ้นครั้งเดียวเมื่อมีเวอร์ชันใหม่ · เปิดดูย้อนหลังได้จากเมนู" },
+    ],
+  },
+  {
+    version: "1.2.0",
+    date: "2026-11-27",
+    items: [
+      { text: "เปิดหน้าตอนไม่มีเน็ต จะเห็นหน้าแจ้งเตือนภาษาไทยแทนหน้า error ของเบราว์เซอร์" },
+      {
+        text: "ติดตั้ง RoV LAB เป็นแอปบนมือถือได้ พร้อมทางลัดไป Tier List, Draft Assistant, Counter Pick และฮีโร่ทั้งหมด",
+        hideInAndroidApp: true,
+      },
+      { text: "แก้ปัญหาบันทึกโปรไฟล์ไม่ได้ (ชื่อที่แสดง, แนะนำตัว, ฮีโร่และเลนที่ชอบ)" },
+      { text: "ข้อความใน Draft Assistant, วิเคราะห์เกม, Tier List และ Item Build สั้นลง อ่านง่ายขึ้นบนมือถือ" },
+    ],
+  },
+];

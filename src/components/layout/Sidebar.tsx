@@ -4,6 +4,7 @@ import { LOGO_64_URL } from "@/lib/siteConfig";
 import { useIsAdmin } from "@/features/auth/useIsAdmin";
 import { useAdminContactCount } from "@/features/auth/useAdminContactCount";
 import { InstallAppButton } from "@/features/pwa/InstallApp";
+import { WhatsNewButton } from "@/features/whatsNew/WhatsNewButton";
 import { usePatchUnread } from "@/hooks/usePatchUnread";
 import { navGroupsFor, NavItemBadge } from "@/components/layout/nav";
 
@@ -50,6 +51,7 @@ export function Sidebar() {
           </section>
         ))}
       </nav>
+      <WhatsNewButton />
       <InstallAppButton />
     </aside>
   );

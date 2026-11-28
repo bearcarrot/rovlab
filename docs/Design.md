@@ -197,11 +197,13 @@ Import alias: `@/` = `src/`
  ├─ BottomNav (< lg): หน้าแรก · Tier List · Draft Assistant · สถิติ · เพิ่มเติม(Drawer)
  ├─ MobileDrawer
  ├─ CoachFabLoader (เฉพาะหน้าที่ลงทะเบียน quick chat)
- └─ AnnouncementPopup
+ ├─ AnnouncementPopup
+ └─ WhatsNewPopup (หลังประกาศปิดแล้ว)
 ```
 
 - **Breadcrumb / ปุ่มย้อนกลับ**: หน้าลูกหรือหน้านอกเมนูหลักห่อด้วย `<WithNav crumbs={[HOME, …]} fallback="/parent">` ที่ระดับ route ใน `App.tsx` (ใช้ `PageNav` ข้างใน) **ไม่ต้องใส่ breadcrumb ในไฟล์หน้า**
 - **เมนูมีที่เดียว**: `src/components/layout/nav.tsx` (`navGroupsFor(isAdmin)` + `NavItemBadge`) ทั้ง Sidebar และ MobileDrawer อ่านจากไฟล์นี้ (V1.1.6) BottomNav fix ไว้ 4 ช่อง + เพิ่มเติม (ไม่เพิ่มช่อง)
+- **มีอะไรใหม่** (`src/features/whatsNew/`): popup เด้งเองครั้งเดียวต่อเวอร์ชัน (คนที่เปิดเว็บครั้งแรกไม่เห็น) และเปิดย้อนหลังได้จากปุ่ม “มีอะไรใหม่” ใต้เมนูใน Sidebar และ MobileDrawer (เหนือปุ่มติดตั้ง) · ไม่มี request: โน้ตอยู่ใน `releases.ts` จำเวอร์ชันที่เห็นแล้วใน `localStorage` · popup ที่เด้งตอนเปิดเว็บต้องรอ `popupGate` (ประกาศตัดสินใจและปิดแล้ว) ห้ามเด้งซ้อนกัน · ข้อความเรื่องบริจาคใส่ `hideInAndroidApp: true`
 - Active state ของเมนู: `border-l-2 border-l-accent bg-accent/10 font-medium text-accent` (Sidebar) / `border-t-2 border-accent text-accent` (BottomNav)
 - **Rank bucket** (`src/lib/rank.ts`): `all` = ทุกแรงก์, `high` = Commander ขึ้นไป, `pro` = แหล่ง Pro ล่าสุด (Liquipedia) อ่านค่าด้วย `useRank()` และใส่ `?rank=` ใน URL แชร์ได้
 - Safe area: `body` และ BottomNav ใช้ `env(safe-area-inset-*)` แล้ว ถ้าทำแถบ fixed ใหม่ต้องเว้น safe area เอง
@@ -509,7 +511,7 @@ export function getThings(): Promise<Thing[]> {
 - [ ] ไม่มี request เพิ่มที่ไม่จำเป็น (เช็ก Network tab), select เฉพาะคอลัมน์, ใช้ cache
 - [ ] ข้อความไทยตามหัวข้อ 8, ชื่อฮีโร่และไอเทมเป็นภาษาอังกฤษ
 - [ ] `npm run typecheck` · `npm test` · `npx vite build` ผ่าน (repo ไม่มี ESLint, `npm run lint` ใน CONTRIBUTING ใช้ไม่ได้)
-- [ ] ไม่ deploy, merge, หรือรัน migration กับ production โดยไม่ได้รับอนุญาต · release branch ตั้งชื่อ `MAJOR.MINOR.PATCH` และอัปเดต `CHANGELOG.md` (`docs/VERSIONING.md`)
+- [ ] ไม่ deploy, merge, หรือรัน migration กับ production โดยไม่ได้รับอนุญาต · release branch ตั้งชื่อ `MAJOR.MINOR.PATCH` และอัปเดต `CHANGELOG.md` กับโน้ตผู้เล่นใน `src/features/whatsNew/releases.ts` (`docs/VERSIONING.md`)
 - [ ] ถ้าเปลี่ยน token, component หรือ pattern → อัปเดต Design.md นี้
 
 ---

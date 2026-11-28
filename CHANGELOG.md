@@ -10,6 +10,7 @@ Supporter badge for donors and a non-commercial Home while the site runs on Verc
 ### Added
 - "ผู้สนับสนุน" badge (`SupporterBadge`) for people who donate any amount: permanent, no perks. Shown next to the creator name in comments, Community Drafts / Tier Lists, the draft spotlight, Combo, Build, guides, profiles, the following feed and notifications. Tapping it shows the artwork and the word ผู้สนับสนุน; in rows that are links it is a static image. The small image is inlined (no extra request).
 - Admin user detail: grant / revoke the badge with a note (stored in the admin audit log).
+- "มีอะไรใหม่" popup: Thai release notes shown once per version after the announcement popup closes (never stacked), and from a "มีอะไรใหม่" button under the menu in the sidebar and drawer. No network requests: notes live in `src/features/whatsNew/releases.ts`, the last seen version in `localStorage`. First-time visitors don't get it; people who used the site before see the current release. Donation notes are hidden in the Google Play app. A test keeps the newest note equal to the `package.json` version.
 - Easy Donate button next to Ko-fi on Home, and a hint to put the RoV LAB username in the donation message. Both stay hidden in the Google Play app.
 - `scripts/db-replica/`: throwaway local PostgreSQL replica that diffs every author RPC (rows and grants) before and after a migration. `supabase/rollback/20261128_author_rpcs_before.sql`: byte-identical snapshot of the live author RPCs.
 

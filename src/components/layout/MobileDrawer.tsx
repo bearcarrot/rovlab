@@ -5,6 +5,7 @@ import { LOGO_64_URL } from "@/lib/siteConfig";
 import { useIsAdmin } from "@/features/auth/useIsAdmin";
 import { useAdminContactCount } from "@/features/auth/useAdminContactCount";
 import { InstallAppButton } from "@/features/pwa/InstallApp";
+import { WhatsNewButton } from "@/features/whatsNew/WhatsNewButton";
 import { usePatchUnread } from "@/hooks/usePatchUnread";
 import { navGroupsFor, NavItemBadge } from "@/components/layout/nav";
 
@@ -84,6 +85,7 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
           ))}
 
         </nav>
+        <WhatsNewButton onClose={onClose} />
         {/* ติดตั้งเป็นแอป: แยกจากเมนูนำทางด้วยเส้นคั่น; ซ่อนเองเมื่อติดตั้งแล้ว (standalone) */}
         <InstallAppButton onClose={onClose} />
       </div>

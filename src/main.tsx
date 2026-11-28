@@ -1,3 +1,5 @@
+// ต้องเป็น import แรก: จำว่าเบราว์เซอร์นี้เคยใช้ RoV LAB มาก่อนไหม ก่อนที่ส่วนอื่นจะเขียน localStorage (ใช้ตัดสินใจเรื่องป๊อปอัป "มีอะไรใหม่")
+import "@/features/whatsNew/firstVisit";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
