@@ -20,6 +20,12 @@ export const SUPPORTER_BADGE_URL = `${ASSETS_BASE}/v1/supporter-badge-192.webp`;
 
 // Official Ko-fi page for voluntary donations (Home support block). Set to "" to hide the Ko-fi block.
 export const KOFI_URL = "https://ko-fi.com/rovlab" as string;
+// Easy Donate page (PromptPay / TrueMoney for Thai supporters), shown next to Ko-fi. Set to "" to hide the button.
+export const EASYDONATE_URL = "https://easydonate.app/rovlab" as string;
+
+// Sponsor logos and the "สนใจลงโฆษณา" block. Off while the site runs on Vercel Hobby (non-commercial use only):
+// turning this on shows ads, which needs a commercial plan. Admin sponsor data is kept either way.
+export const SPONSORS_ENABLED = false as boolean;
 
 // Date the legal pages were last revised (update when the text changes).
 export const LEGAL_UPDATED = "2026-10-23";
