@@ -33,6 +33,8 @@ test("admin_set_supporter checks admin and target, and logs only real changes", 
   assert.match(fn, /get diagnostics v_rows = row_count/);
   assert.match(fn, /'grant_supporter'/);
   assert.match(fn, /'revoke_supporter'/);
+  // Same meta key as every other admin action, so the audit history shows the admin's note.
+  assert.match(fn, /jsonb_build_object\('reason', v_note\)/);
   assert.match(sql, /revoke all on function public\.admin_set_supporter\(uuid, boolean, text\) from public, anon;/);
   assert.match(sql, /grant execute on function public\.admin_set_supporter\(uuid, boolean, text\) to authenticated, service_role;/);
 });
@@ -99,6 +101,14 @@ test("each author RPC is dropped, re-created with the flag last, and re-granted 
     }
     if (publicGrant) assert.match(sql, new RegExp(`grant execute on function ${sig} to public;`), `${fn}: keeps PUBLIC like production`);
   }
+});
+
+test("header spells out the rollback order (functions before the table)", () => {
+  const header = sql.slice(0, sql.indexOf("create table public.supporters"));
+  assert.match(header, /1\. run supabase\/rollback\/20261128_author_rpcs_before\.sql/);
+  assert.match(header, /2\. re-apply 20261128120000_community_creator_identity_apply\.sql/);
+  assert.match(header, /3\. drop function public\.admin_set_supporter\(uuid, boolean, text\), public\.get_my_supporter_status\(\);/);
+  assert.match(header, /4\. drop table public\.supporters;/);
 });
 
 test("migration reloads PostgREST", () => {

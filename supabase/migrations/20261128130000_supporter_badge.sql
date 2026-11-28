@@ -3,7 +3,13 @@
 -- Requires 20261128120000_community_creator_identity_apply.sql (four functions below start from its definitions);
 -- the other four start from the live definitions in supabase/rollback/20261128_author_rpcs_before.sql.
 -- Every author RPC change is additive: same name, arguments, defaults and grants, one boolean appended last.
--- Rollback: supabase/rollback/20261128_author_rpcs_before.sql (+ drop table public.supporters, drop the two new functions).
+-- Rollback of this migration only, in this order, in one transaction (the functions must stop reading supporters
+-- before the table goes; they record no dependency on it, so dropping it first would succeed and then break 8 RPCs):
+--   1. run supabase/rollback/20261128_author_rpcs_before.sql (restores the definitions from before 20261128120000)
+--   2. re-apply 20261128120000_community_creator_identity_apply.sql (skip this step to roll back both migrations)
+--   3. drop function public.admin_set_supporter(uuid, boolean, text), public.get_my_supporter_status();
+--   4. drop table public.supporters;
+--   5. restore admin_audit_log_action_check without the two supporter actions (delete their audit rows first)
 
 -- ---------- data ----------
 create table public.supporters (
@@ -49,7 +55,7 @@ begin
   if v_rows > 0 then
     insert into public.admin_audit_log (admin_id, action, target_user_id, meta)
     values (auth.uid(), case when p_on then 'grant_supporter' else 'revoke_supporter' end, p_id,
-            jsonb_build_object('note', v_note));
+            jsonb_build_object('reason', v_note)); -- 'reason' like every other admin action, so the history shows it
   end if;
 end;
 $fn$;

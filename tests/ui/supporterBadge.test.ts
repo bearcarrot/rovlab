@@ -19,7 +19,9 @@ test("SupporterBadge: interactive badge is a 44px-target button that opens a Pop
   assert.match(s, /<Popover/);
   assert.match(s, /type="button"/);
   assert.match(s, /aria-label="ผู้สนับสนุน"/);
-  assert.match(s, /before:-inset-\[14px\]/);
+  // 44x44 target that reaches only 4px to the left (the row gap), so it never covers the name link before it
+  assert.match(s, /before:-inset-y-\[14px\] before:-left-1 before:-right-\[14px\]/);
+  assert.doesNotMatch(s, /before:-inset-\[14px\]/);
   assert.match(s, />ผู้สนับสนุน</);
   assert.match(s, /src=\{SUPPORTER_BADGE_URL\}/);
   assert.match(s, /width=\{\d+\}/);

@@ -45,8 +45,9 @@ export function SupporterBadge({
           type="button"
           aria-label="ผู้สนับสนุน"
           className={cn(
-            // 16px visual, 44px touch target through the pseudo-element (no layout shift)
-            "relative inline-flex shrink-0 items-center rounded-sm align-middle before:absolute before:-inset-[14px] before:content-['']",
+            // 16px tall visual, 44x44 touch target through the pseudo-element (no layout shift). It reaches only 4px to the
+            // left (the row gap) so it never covers the end of the name link before it.
+            "relative inline-flex shrink-0 items-center rounded-sm align-middle before:absolute before:-inset-y-[14px] before:-left-1 before:-right-[14px] before:content-['']",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
           )}
         >

@@ -36,7 +36,7 @@ do $$ begin
   assert (select count(*) from public.supporters) = 1, 'exactly one supporter row';
   assert (select granted_by from public.supporters) = '00000000-0000-0000-0000-00000000000c', 'granted_by is the admin';
   assert (select count(*) from public.admin_audit_log where action = 'grant_supporter') = 1, 'one grant audit row';
-  assert (select meta ->> 'note' from public.admin_audit_log where action = 'grant_supporter') = 'Ko-fi 28 Nov', 'note trimmed';
+  assert (select meta ->> 'reason' from public.admin_audit_log where action = 'grant_supporter') = 'Ko-fi 28 Nov', 'note trimmed, stored as reason';
   assert (select count(*) from public.admin_audit_log where action = 'revoke_supporter') = 0, 'no-op revoke not logged';
 end $$;
 
