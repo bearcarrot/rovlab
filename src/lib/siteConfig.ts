@@ -15,6 +15,8 @@ export const SITE = {
 // Brand images hosted on Cloudflare R2; paths mirror the retained public/v1/ files for rollback.
 export const ASSETS_BASE = "https://assets.rovlab.app";
 export const LOGO_64_URL = `${ASSETS_BASE}/v1/logo-64.webp`;
+// Supporter badge artwork shown in the badge popover (small version is inlined in SupporterBadge).
+export const SUPPORTER_BADGE_URL = `${ASSETS_BASE}/v1/supporter-badge-192.webp`;
 
 // Official Ko-fi page for voluntary donations (Home support block). Set to "" to hide the Ko-fi block.
 export const KOFI_URL = "https://ko-fi.com/rovlab" as string;
