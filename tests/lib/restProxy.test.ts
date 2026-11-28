@@ -20,6 +20,16 @@ test("hero_abilities per-hero reads are proxied; item_builds and announcements a
   assert.equal(proxyUrlFor(`${BASE}announcements?select=id`, BASE, json()), null);
 });
 
+test("hero lane and role reference reads are proxied", () => {
+  for (const table of ["hero_lanes", "hero_roles"]) {
+    assert.equal(
+      proxyUrlFor(`${BASE}${table}?select=hero_id%2Clane_id`, BASE, json()),
+      `/api/sb?t=${table}&q=${encodeURIComponent("select=hero_id%2Clane_id")}`,
+    );
+    assert.deepEqual(PROXY_TTL[table], [21600, 86400]);
+  }
+});
+
 test("other tables, other shapes and other hosts are never proxied", () => {
   assert.equal(proxyUrlFor(`${BASE}profiles?select=*`, BASE, json()), null);
   assert.equal(proxyUrlFor(`${BASE}rpc/list_comments`, BASE, json()), null);
