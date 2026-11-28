@@ -14,6 +14,7 @@ Supporter badge for donors and a non-commercial Home while the site runs on Verc
 - `scripts/db-replica/`: throwaway local PostgreSQL replica that diffs every author RPC (rows and grants) before and after a migration. `supabase/rollback/20261128_author_rpcs_before.sql`: byte-identical snapshot of the live author RPCs.
 
 ### Changed
+- Offline page redesigned to match `docs/Design.md`: WiFi-off icon, a short checklist (Wi-Fi / mobile data, airplane mode, signal) and a full-width "ลองอีกครั้ง" button that reopens the page the person was trying to open. Still a single static file with no script or external files. The service worker cache moves to `rovlab-offline-v2` so installed copies pick up the new page, and a test now fails if `offline.html` changes without a `VERSION` bump.
 - Sponsor logos, the "สนใจลงโฆษณา" block and the advertising contact topic are hidden behind `SPONSORS_ENABLED = false` (Vercel Hobby allows non-commercial use only). Sponsor data and the admin page are kept.
 - After the prerequisite migration, Combo cards receive the author id, avatar and Verified badge, and guide / moderation lists receive authors who have no public build.
 

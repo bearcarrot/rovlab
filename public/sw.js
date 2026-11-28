@@ -9,7 +9,7 @@
 // ปิดฉุกเฉิน: ตั้ง env VITE_DISABLE_SW=1 แล้ว deploy ใหม่ แอปจะ unregister service worker เอง
 // (src/features/pwa/registerServiceWorker.ts) — ถ้าแก้ไฟล์นี้ให้เปลี่ยน VERSION ด้วย
 
-const VERSION = "v1";
+const VERSION = "v2";
 const OFFLINE_CACHE = "rovlab-offline-" + VERSION;
 const OFFLINE_URL = "/offline.html";
 
