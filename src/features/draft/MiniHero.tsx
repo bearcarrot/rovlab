@@ -34,7 +34,7 @@ export function MiniHero({
       ) : (
         <span className={cn(box, "rounded bg-bg", grayscale && "grayscale")} />
       )}
-      {showName && <span className="max-w-[7rem] truncate">{name}</span>}
+      {showName && <span translate="no" className="max-w-[7rem] truncate">{name}</span>}
     </span>
   );
 }

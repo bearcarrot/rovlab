@@ -40,7 +40,7 @@ function HeroSlot({ label, hero, active, onSelect, onClear }: { label: string; h
         )}
         <span className="min-w-0">
           <span className={cn("block text-[11px]", active ? "text-accent" : "text-text-faint")}>{label}</span>
-          <span className="block truncate text-sm">{hero ? hero.nameTh : "แตะเพื่อเลือก"}</span>
+          <span translate={hero ? "no" : undefined} className="block truncate text-sm">{hero ? hero.nameTh : "แตะเพื่อเลือก"}</span>
         </span>
       </button>
       {hero && (
@@ -85,7 +85,7 @@ function HeroGrid({ heroes, slot, current, exclude, onPick }: { heroes: HeroSumm
                   <HeroIcon icon={h.icon} name={h.nameTh} fallback={h.name.slice(0, 2).toUpperCase()} className="h-full w-full rounded-none text-sm sm:text-base" />
                   <HeroBalanceBadge heroId={h.id} size="md" inside />
                 </div>
-                <span className="w-full truncate px-1 text-[11px] leading-tight sm:text-xs">{h.nameTh}</span>
+                <span translate="no" className="w-full truncate px-1 text-[11px] leading-tight sm:text-xs">{h.nameTh}</span>
               </button>
             ))}
           </div>

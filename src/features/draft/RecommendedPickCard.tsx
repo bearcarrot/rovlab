@@ -59,7 +59,7 @@ export function RecommendedPickCard({
             <HeroIcon icon={rec.hero.icon} name={rec.hero.name} className="h-11 w-11" />
           </Link>
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-            <CardTitle className="max-w-full truncate">{rec.hero.nameTh}</CardTitle>
+            <CardTitle translate="no" className="max-w-full truncate">{rec.hero.nameTh}</CardTitle>
             {customTiers ? (
               ct ? (
                 <CustomTierChip tier={ct} />

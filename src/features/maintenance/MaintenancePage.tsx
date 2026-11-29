@@ -79,7 +79,7 @@ export function MaintenancePage({
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_50%_0%,rgba(232,163,61,0.16),transparent_70%)]"
       />
       <main className="relative z-[1] mx-auto flex w-full max-w-md flex-col items-center gap-6 px-6 py-16 text-center">
-        <div className="flex items-center gap-2.5">
+        <div translate="no" className="flex items-center gap-2.5">
           <img src="/v1/logo-64.webp" alt="RoV LAB" width={40} height={40} className="h-10 w-10 shrink-0" />
           <span className="font-display text-xl font-semibold tracking-tight">RoV LAB</span>
         </div>

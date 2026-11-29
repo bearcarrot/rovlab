@@ -139,7 +139,7 @@ export function CounterPick() {
           />
           <span className="min-w-0 flex-1">
             <span className="block text-[10px] font-semibold uppercase tracking-wide text-accent">กำลังวิเคราะห์ฮีโร่ศัตรู</span>
-            <span className="block truncate text-sm">{selectedHero.nameTh}</span>
+            <span translate="no" className="block truncate text-sm">{selectedHero.nameTh}</span>
           </span>
           {!showGrid && (
             <button
@@ -205,7 +205,7 @@ export function CounterPick() {
                     />
                     <HeroBalanceBadge heroId={h.id} size="md" inside />
                   </div>
-                  <span className="w-full truncate px-1 text-[11px] leading-tight sm:text-xs">{h.nameTh}</span>
+                  <span translate="no" className="w-full truncate px-1 text-[11px] leading-tight sm:text-xs">{h.nameTh}</span>
                 </button>
               ))}
               </div>

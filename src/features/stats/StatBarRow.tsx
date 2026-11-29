@@ -71,7 +71,7 @@ export function StatBarRow({
       <div className="min-w-0 flex-1">
         <div className="mb-1 flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-1.5">
-            <p className="truncate text-sm font-medium">{hero.nameTh}</p>
+            <p translate="no" className="truncate text-sm font-medium">{hero.nameTh}</p>
             {comparisonRank !== undefined && previousRank != null && previousRank !== comparisonRank && (
               <span
                 className={cn(

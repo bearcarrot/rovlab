@@ -344,7 +344,7 @@ function AddHeroModal({
                   <HeroIcon icon={h.icon} name={h.nameTh} fallback={h.name.slice(0, 2).toUpperCase()} decorative className="h-full w-full rounded-lg text-base" />
                   <BalanceBadge kind={recentBalance?.get(h.id)} size="xs" inside />
                 </span>
-                <span className="max-w-full truncate text-[10px] text-text-muted">{h.nameTh}</span>
+                <span translate="no" className="max-w-full truncate text-[10px] text-text-muted">{h.nameTh}</span>
                 {cur && <span className="absolute right-0 top-0 rounded bg-accent px-1 text-[10px] font-semibold text-accent-fg">{cur}</span>}
               </button>
             );

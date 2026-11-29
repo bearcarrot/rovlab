@@ -311,7 +311,7 @@ export function HeroDetail() {
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <h1 className="max-w-full truncate font-display text-xl font-semibold sm:text-2xl lg:text-3xl">{h.nameTh}</h1>
+            <h1 translate="no" className="max-w-full truncate font-display text-xl font-semibold sm:text-2xl lg:text-3xl">{h.nameTh}</h1>
             {h.stat.hasStats ? <Badge tier={h.stat.tier}>{h.stat.tier}</Badge> : <Badge>N/A</Badge>}
             <FavoriteButton heroSlug={h.slug} className="ml-auto bg-bg-raised" />
           </div>

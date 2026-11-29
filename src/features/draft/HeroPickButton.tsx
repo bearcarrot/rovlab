@@ -43,7 +43,7 @@ function HeroPickButtonBase({
         </div>
         <HeroBalanceBadge heroId={h.id} size="md" inside />
       </div>
-      <span className="w-full truncate px-1 text-[11px] leading-tight sm:text-xs">{h.nameTh}</span>
+      <span translate="no" className="w-full truncate px-1 text-[11px] leading-tight sm:text-xs">{h.nameTh}</span>
     </button>
   );
 }

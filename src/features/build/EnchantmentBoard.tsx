@@ -324,7 +324,7 @@ export function EnchantmentBoard({
               }`}
             >
               <Thumb src={opt.icon} label={opt.name} bare className="h-12 w-12" />
-              <span className="w-full truncate text-[10px] font-medium leading-tight">{opt.name}</span>
+              <span translate="no" className="w-full truncate text-[10px] font-medium leading-tight">{opt.name}</span>
               <span className="w-full truncate text-[10px] leading-tight text-text-faint">{opt.nameTh}</span>
             </button>
           ))}

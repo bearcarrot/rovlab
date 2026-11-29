@@ -112,7 +112,7 @@ export function ItemUsage({ hero, items }: { hero: HeroSummary; items: ItemSumma
               )}
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-2 text-xs">
-                  <span className="truncate text-text">{it?.name ?? row.slug}</span>
+                  <span translate="no" className="truncate text-text">{it?.name ?? row.slug}</span>
                   <span className="shrink-0 tabular-nums text-text-muted">
                     <span className="font-semibold text-accent">{row.pickRate}%</span> · {row.players} จาก {u.users} คน
                   </span>
