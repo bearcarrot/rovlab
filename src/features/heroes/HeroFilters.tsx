@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { FilterChip as Chip } from "@/components/ui/filter-chip";
 import { getFilterIcons, sortByOrder, type FilterIcons } from "@/services/filterIcons";
 import type { HeroLane, HeroPhase, HeroRole, Tier } from "@/types/hero";
+import { lang } from "@/i18n";
+import { ROLE_EN } from "@/i18n/terms";
 
 // Fallback labels / order, used until the DB (hero_roles / hero_lanes) loads or when it has no row for a code.
 // The names and order actually shown come from the DB (label, sort_order) — see useFilterIcons().
@@ -54,7 +56,7 @@ export function useFilterIcons(): FilterIcons {
 export function useFilterLabels() {
   const icons = useFilterIcons();
   return {
-    roleLabel: (code: string) => icons.roleLabels[code] ?? ROLE_OPTIONS.find((o) => o.value === code)?.label ?? code,
+    roleLabel: (code: string) => (lang === "en" ? ROLE_EN[code] : undefined) ?? icons.roleLabels[code] ?? ROLE_OPTIONS.find((o) => o.value === code)?.label ?? code,
     laneLabel: (code: string) => icons.laneLabels[code] ?? LANE_OPTIONS.find((o) => o.value === code)?.label ?? code,
   };
 }
@@ -71,7 +73,7 @@ export function RoleFilterRow({ value, onChange }: { value: HeroRole | null; onC
           key={r.value}
           active={value === r.value}
           onClick={() => onChange(value === r.value ? null : r.value)}
-          label={icons.roleLabels[r.value] ?? r.label}
+          label={(lang === "en" ? ROLE_EN[r.value] : undefined) ?? icons.roleLabels[r.value] ?? r.label}
           icon={icons.roles[r.value]}
         />
       ))}

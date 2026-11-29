@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
+import { locale } from "@/i18n";
 
 type CalendarProps = {
   selected?: Date;
@@ -14,7 +15,7 @@ type CalendarProps = {
 };
 
 const weekdayLabels = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
-const monthFormatter = new Intl.DateTimeFormat("th-TH", { month: "long", year: "numeric" });
+const monthFormatter = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" });
 
 function sameDay(a: Date, b: Date) {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
@@ -84,7 +85,7 @@ export function Calendar({
               )}
               <button
                 type="button"
-                aria-label={new Intl.DateTimeFormat("th-TH", { dateStyle: "full" }).format(date)}
+                aria-label={new Intl.DateTimeFormat(locale, { dateStyle: "full" }).format(date)}
                 aria-pressed={isSelected}
                 disabled={disabled}
                 onClick={() => onSelect(date)}

@@ -17,6 +17,7 @@ import { HeroIcon } from "@/components/HeroIcon";
 import { CreatorIdentity } from "@/components/CreatorIdentity";
 import { cn } from "@/lib/utils";
 import type { HeroSummary } from "@/types/hero";
+import { locale } from "@/i18n";
 
 const FOCUS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
@@ -203,7 +204,7 @@ export default function CommunityDraftSpotlight({ heroes }: { heroes: HeroSummar
         <p className="text-xs font-medium text-accent">ดราฟต์ยอดนิยมจากชุมชน</p>
         <span className="flex items-center gap-1 text-xs text-text-muted">
           <ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" />
-          <span aria-label={`${top.likes} ถูกใจ`}>{top.likes.toLocaleString("th-TH")}</span>
+          <span aria-label={`${top.likes} ถูกใจ`}>{top.likes.toLocaleString(locale)}</span>
         </span>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">

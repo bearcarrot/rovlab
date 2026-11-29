@@ -3,6 +3,7 @@ import { CalendarDays } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { locale } from "@/i18n";
 
 type DatePickerProps = {
   label: string;
@@ -25,7 +26,7 @@ function toISO(date: Date): string {
 
 function formatDate(date: Date | undefined): string {
   return date
-    ? new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", year: "numeric" }).format(date)
+    ? new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(date)
     : "เลือกวันที่";
 }
 

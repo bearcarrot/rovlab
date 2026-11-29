@@ -3,9 +3,10 @@ import { useAsync } from "@/hooks/useAsync";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getHeroBalance, BALANCE_LABEL, type BalanceChange } from "@/services/balance";
 import { BalanceIcon, BALANCE_TEXT_CLASS } from "./BalanceIcon";
+import { locale } from "@/i18n";
 
 const fmtDate = (d: string) =>
-  new Date(`${d}T00:00:00`).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" });
+  new Date(`${d}T00:00:00`).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" });
 
 // "ก่อน → หลัง": ค่าเดิมจาง ๆ ค่าใหม่เน้น
 function ChangeText({ text }: { text: string }) {

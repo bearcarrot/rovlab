@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { getRankLabel, useRank } from "@/lib/rank";
 import { useCoachQuickChats } from "@/features/coach/CoachChatContext";
 import type { HeroLane, HeroRole } from "@/types/hero";
+import { locale } from "@/i18n";
 
 type Metric = "winRate" | "pickRate" | "banRate";
 
@@ -78,7 +79,7 @@ export function Stats() {
   const activeStat = heroesQ.status === "success" ? heroesQ.data.find((h) => h.stat.hasStats)?.stat : undefined;
   const patchLabel = activeStat?.patch ?? "—";
   const gameUpdatedAtLabel = activeStat?.gameUpdatedAt
-    ? new Date(`${activeStat.gameUpdatedAt}T00:00:00`).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" })
+    ? new Date(`${activeStat.gameUpdatedAt}T00:00:00`).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" })
     : null;
 
   // Coach receives the same filtered and ranked rows as the visible page; no additional data request.

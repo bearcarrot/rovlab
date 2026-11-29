@@ -33,6 +33,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { SITE } from "@/lib/siteConfig";
 import type { HeroSummary, Tier } from "@/types/hero";
+import { locale } from "@/i18n";
 
 // ---------------------------------------------------------------------------
 // Every destination below exists in App.tsx. Do not add a link here before the
@@ -103,7 +104,7 @@ export function Home() {
   const curatedLoading = curated.status === "loading";
   const statUpdatedAt = data?.find((hero) => hero.stat.hasStats)?.stat.gameUpdatedAt ?? null;
   const statUpdatedAtLabel = statUpdatedAt
-    ? new Date(`${statUpdatedAt}T00:00:00`).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" })
+    ? new Date(`${statUpdatedAt}T00:00:00`).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" })
     : null;
 
   const meta = useMemo(() => {

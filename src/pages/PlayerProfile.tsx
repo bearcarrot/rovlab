@@ -40,6 +40,7 @@ import {
   listPublicProfileGuides,
   listPublicProfileTierLists,
 } from "@/services/publicProfileWorks";
+import { locale } from "@/i18n";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -52,7 +53,7 @@ function formatPublishedDate(value: string | null | undefined): string {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? ""
-    : date.toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" });
+    : date.toLocaleDateString(locale, { day: "numeric", month: "short", year: "2-digit" });
 }
 
 function CopyRow({ label, value }: { label: string; value: string }) {
@@ -189,7 +190,7 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
   const since = p.createdAt ? new Date(p.createdAt) : null;
   const sinceText =
     since && !Number.isNaN(since.getTime())
-      ? since.toLocaleDateString("th-TH", { year: "numeric", month: "short" })
+      ? since.toLocaleDateString(locale, { year: "numeric", month: "short" })
       : "";
   const hasPlayStyle = p.preferredLanes.length > 0 || favHeroes.length > 0;
 

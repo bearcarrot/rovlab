@@ -3,6 +3,7 @@ import { CalendarDays } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { locale } from "@/i18n";
 
 type DateTimePickerProps = {
   label: string;
@@ -36,7 +37,7 @@ export function DateTimePicker({ label, value, onChange, className }: DateTimePi
   const [open, setOpen] = useState(false);
   const selected = parseLocalDateTime(value);
   const displayValue = selected
-    ? `${new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", year: "numeric" }).format(selected)} · ${String(selected.getHours()).padStart(2, "0")}:${String(selected.getMinutes()).padStart(2, "0")}`
+    ? `${new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(selected)} · ${String(selected.getHours()).padStart(2, "0")}:${String(selected.getMinutes()).padStart(2, "0")}`
     : "เลือกวันที่และเวลา";
   const timeValue = selected
     ? `${String(selected.getHours()).padStart(2, "0")}:${String(selected.getMinutes()).padStart(2, "0")}`

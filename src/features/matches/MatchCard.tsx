@@ -14,13 +14,14 @@ import { findTeamGaps } from "@/features/draft/teamGaps";
 import { buildMatchTeams } from "./teamComposition";
 import { buildMatchHeroRelations } from "./heroRelations";
 import { summarizeMatchTeams } from "./stats";
+import { locale } from "@/i18n";
 
 const NO_ITEMS = new Map<string, ItemSummary>();
 
 function when(iso: string): string {
   const d = new Date(iso); // wall-clock time from the scoreboard, parsed as local time
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
+  return d.toLocaleString(locale, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
 }
 
 // ไอคอนฮีโร่ใช้ HeroIcon ตัวเดียวกับทุกหน้า (URL เดียวกัน แคชร่วมกัน, lazy, มีตัวอักษรย่อเมื่อไม่มีรูป)

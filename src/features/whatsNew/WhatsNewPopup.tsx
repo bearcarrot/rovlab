@@ -8,11 +8,12 @@ import { readSeen, releasesToShow, seenAfter, visibleReleases, writeSeen } from 
 import { PRIOR_VISIT, whatsNewStorage } from "./firstVisit";
 import { getWhatsNewRequests, subscribeWhatsNewRequests } from "./openRequest";
 import { RELEASES, type Release } from "./releases";
+import { locale } from "@/i18n";
 
 // "มีอะไรใหม่" (docs/superpowers/specs/2026-11-28-whats-new-design.md): opens by itself once per version, after the
 // announcement popup has decided and closed, and from the menu (WhatsNewButton). No network requests.
 
-const dateFormat = new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", year: "numeric" });
+const dateFormat = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" });
 
 function formatDate(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number);

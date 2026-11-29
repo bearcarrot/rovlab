@@ -74,7 +74,9 @@ function fromBrowser(): Lang {
 
 export const lang: Lang = fromBrowser();
 
-export const locale: "th-TH" | "en-GB" = lang === "en" ? "en-GB" : "th-TH";
+export const localeOf = (l: Lang): "th-TH" | "en-GB" => (l === "en" ? "en-GB" : "th-TH");
+
+export const locale: "th-TH" | "en-GB" = localeOf(lang);
 
 /** Switch language: save it and reload. If storage is blocked, reload with ?lang= instead. */
 export function setLang(

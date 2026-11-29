@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { MaintenanceConfig } from "./schedule";
+import { locale } from "@/i18n";
 
 // Shown instead of the app while a maintenance window is active (see MaintenanceGate) and inside the admin tab as a preview.
 // The announcement text comes from the admin; DEFAULT_MESSAGE is only a fallback for an empty field.
@@ -20,7 +21,7 @@ function formatRemaining(ms: number): string {
 }
 
 const fmtEnd = (ms: number) =>
-  new Date(ms).toLocaleString("th-TH", {
+  new Date(ms).toLocaleString(locale, {
     day: "numeric",
     month: "long",
     year: "numeric",

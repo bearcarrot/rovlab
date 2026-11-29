@@ -13,8 +13,9 @@ import { useAsync } from "@/hooks/useAsync";
 import { listCommunityBuilds } from "@/services/userBuilds";
 import { Chip } from "./HeroFilters";
 import type { HeroBuildsState } from "./useHeroBuilds";
+import { locale } from "@/i18n";
 
-const dateTh = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" }) : "");
+const dateTh = (iso?: string) => (iso ? new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "short", year: "2-digit" }) : "");
 
 type BuildTab = "recommended" | "community";
 const BUILD_TABS: [BuildTab, string][] = [

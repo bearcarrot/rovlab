@@ -13,6 +13,7 @@ import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { BalanceIcon, BALANCE_TEXT_CLASS } from "@/features/balance/BalanceIcon";
 import { BALANCE_LABEL, type BalanceKind } from "@/services/balance";
+import { locale } from "@/i18n";
 
 type Row = {
   id: string;
@@ -52,7 +53,7 @@ async function loadPatchNotes(): Promise<PatchGroup[]> {
   return Array.from(groups.values());
 }
 
-const dateLabel = (value: string) => new Date(value + "T00:00:00").toLocaleDateString("th-TH", {
+const dateLabel = (value: string) => new Date(value + "T00:00:00").toLocaleDateString(locale, {
   day: "numeric", month: "short", year: "numeric",
 });
 

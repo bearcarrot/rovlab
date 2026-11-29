@@ -39,6 +39,7 @@ import type { HeroSummary } from "@/types/hero";
 import type { MatchRecord } from "@/types/match";
 import { filterChipClass } from "@/components/ui/filter-chip";
 import { HeroIcon } from "@/components/HeroIcon";
+import { locale } from "@/i18n";
 
 const RANGES: { value: RangePreset; label: string }[] = [
   { value: "all", label: "ทั้งหมดที่บันทึก" },
@@ -59,7 +60,7 @@ const HERO_PREVIEW = 8; // hero cards shown before "ดูทั้งหมด"
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const fmtDate = (s: string) => {
   const d = new Date(s);
-  return Number.isFinite(d.getTime()) ? d.toLocaleDateString("th-TH", { day: "numeric", month: "short" }) : "—";
+  return Number.isFinite(d.getTime()) ? d.toLocaleDateString(locale, { day: "numeric", month: "short" }) : "—";
 };
 
 // Same look as the shared FilterChip (these buttons keep their own aria-pressed / content).

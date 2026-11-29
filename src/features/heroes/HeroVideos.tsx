@@ -6,8 +6,9 @@ import { LazySection } from "@/components/LazySection";
 import { useAsync } from "@/hooks/useAsync";
 import { getHeroVideos } from "@/services/heroVideos";
 import { timeAgo } from "@/lib/timeAgo";
+import { locale } from "@/i18n";
 
-const dateTh = (iso: string) => new Date(iso).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" });
+const dateTh = (iso: string) => new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "short", year: "2-digit" });
 
 // วิดีโอแนะนำล่าสุดของฮีโร่จาก YouTube (ลิงก์ออกไปดูที่ YouTube ไม่ฝัง player)
 // เรียก Edge Function hero-videos เมื่อเลื่อนมาใกล้การ์ดเท่านั้น (LazySection) ไม่ใช่ทุกครั้งที่เปิดหน้า

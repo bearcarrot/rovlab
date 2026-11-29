@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { locale } from "@/i18n";
 
 type DateRangePickerProps = {
   from: string;
@@ -24,7 +25,7 @@ function toISODate(date: Date) {
 }
 
 function formatDate(date: Date | undefined, placeholder: string) {
-  return date ? new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", year: "numeric" }).format(date) : placeholder;
+  return date ? new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(date) : placeholder;
 }
 
 /** Responsive shadcn-style date range picker built from shared Calendar and Popover primitives. */

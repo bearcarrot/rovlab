@@ -7,6 +7,7 @@ import { fileToRankProfileBase64 } from "@/lib/image";
 import { getMyRankRequest, submitRankRequest, type MyRankRequest, type VerifiedRank } from "@/services/verifiedRank";
 import { getMyRankCode, listRankAssets, requiresRankVerification, setMyRankCode, type RankAsset } from "@/services/rankAssets";
 import { Input } from "@/components/ui/input";
+import { locale } from "@/i18n";
 
 const STATUS: Record<string, { label: string; className: string }> = {
   pending: { label: "รอตรวจสอบ", className: "border-accent/40 bg-accent/10 text-accent" },
@@ -108,7 +109,7 @@ export function VerifiedRankRequestCard({ onRankChange }: { onRankChange?: (rank
           <div className="flex flex-wrap items-center gap-2">
             <span className={`rounded-full border px-2 py-0.5 text-xs ${status.className}`}>{status.label}</span>
             <span className="text-xs text-text-muted">{requestedRankName}</span>
-            <span className="ml-auto text-[11px] text-text-faint">{new Date(request.createdAt).toLocaleDateString("th-TH")}</span>
+            <span className="ml-auto text-[11px] text-text-faint">{new Date(request.createdAt).toLocaleDateString(locale)}</span>
           </div>
           {request.decisionReason && <p className="text-xs text-text-muted">{request.decisionReason}</p>}
           {pending && <p className="text-xs text-text-muted">คำขอแรงค์สูงกำลังรอตรวจสอบ คุณยังเลือกแรงค์ระดับทั่วไปได้</p>}

@@ -10,8 +10,9 @@ import { cn } from "@/lib/utils";
 import type { Combo } from "@/services/combos";
 import type { HeroSummary } from "@/types/hero";
 import { useComboReaction } from "./useComboReaction";
+import { locale } from "@/i18n";
 
-const dateTh = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" }) : "");
+const dateTh = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "short", year: "2-digit" }) : "");
 
 export interface MineActions {
   busy: boolean;
