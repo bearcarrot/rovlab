@@ -25,25 +25,29 @@ test("Home donation block: Ko-fi and Easy Donate side by side, hidden in the And
   assert.doesNotMatch(s, /ซื้อ/);
   // two equal columns, so the buttons never wrap into uneven rows on a 375px phone
   assert.match(s, /showKofi && showEasyDonate \? "grid-cols-2" : "grid-cols-1"/);
-  assert.match(s, /<DonateLogoLink href=\{KOFI_URL\} logo=\{KOFI_LOGO_URL\} name="Ko-fi" \/>/);
-  assert.match(s, /<DonateLogoLink href=\{EASYDONATE_URL\} logo=\{EASYDONATE_LOGO_URL\} name="Easy Donate" logoHasName \/>/);
+  assert.match(s, /<DonateLogoLink href=\{KOFI_URL\} logo=\{KOFI_LOGO_URL\} name="Ko-fi" recolor="invert" \/>/);
+  assert.match(s, /<DonateLogoLink href=\{EASYDONATE_URL\} logo=\{EASYDONATE_LOGO_URL\} name="Easy Donate" recolor="white" logoHasName \/>/);
 });
 
 test("donation logo button: opens a new tab safely, named for screen readers, never blank", () => {
   const s = read("src/features/home/SupportSection.tsx");
-  const c = s.slice(s.indexOf("function DonateLogoLink"), s.indexOf("export function SupportSection"));
-  assert.ok(c.length > 0, "DonateLogoLink exists above SupportSection");
+  assert.ok(s.indexOf("function DonateLogoLink") > 0, "DonateLogoLink exists");
+  const c = s.slice(s.indexOf("const RECOLOR"), s.indexOf("export function SupportSection"));
+  assert.ok(c.includes("function DonateLogoLink"), "RECOLOR and DonateLogoLink sit above SupportSection");
   assert.match(c, /target="_blank"/);
   assert.match(c, /rel="noopener noreferrer"/);
   assert.match(c, /aria-label=\{`สนับสนุนผ่าน \$\{name\} \(เปิดในแท็บใหม่\)`\}/);
   assert.match(c, /border-accent\/40 bg-accent\/10[^"]*text-accent/, "the button itself keeps the gold theme style");
-  assert.match(c, /rounded-md bg-white/, "only the small logo tile is white (the logos are made for light backgrounds)");
+  assert.doesNotMatch(c, /bg-white/, "transparent logos sit straight on the button, no white tile");
+  // the logos' dark parts (Ko-fi cup outline, the word "donate") would vanish on the dark button
+  assert.match(c, /invert: "\[filter:invert\(1\)_hue-rotate\(180deg\)\]"/, "Ko-fi: dark parts turn light, the heart keeps its color");
+  assert.match(c, /white: "\[filter:brightness\(0\)_invert\(1\)\]"/, "Easy Donate: all white");
   assert.match(c, /alt=""/);
   assert.match(c, /loading="lazy"/);
   assert.match(c, /referrerPolicy="no-referrer"/, "the provider CDN is not told which page the visitor is on");
   assert.match(c, /onError=\{\(\) => setFailed\(true\)\}/);
   assert.match(c, /\(failed \|\| !logoHasName\) && <span>\{name\}<\/span>/, "name shown next to a bare mark (Ko-fi cup) and whenever the logo cannot load");
-  assert.match(c, /\{!failed && \(/, "a broken logo leaves no empty tile behind");
+  assert.match(c, /\{!failed && \(/, "a broken logo renders no image");
 });
 
 test("sponsors: no request and no advertising block while SPONSORS_ENABLED is false", () => {

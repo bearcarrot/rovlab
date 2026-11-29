@@ -13,11 +13,29 @@ const card = "flex flex-col justify-between gap-4 rounded-card border border-bor
 const btnBase =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium transition-colors";
 
-// Donation button: the gold theme button with the provider's own logo (hotlinked, see siteConfig) on a small white
-// tile, since brand logos are made for light backgrounds. Short content so two buttons fit side by side on a 375px
-// phone; the accessible name stays the full Thai label. `logoHasName`: the logo already spells the name (Easy Donate
-// lockup), otherwise the name is written next to it (Ko-fi cup). If the logo can't load, only the name shows.
-function DonateLogoLink({ href, logo, name, logoHasName = false }: { href: string; logo: string; name: string; logoHasName?: boolean }) {
+// Donation button: the gold theme button with the provider's own logo (hotlinked, see siteConfig). The logos are
+// transparent but drawn for light backgrounds, so their dark parts (Ko-fi cup outline, the word "donate") would vanish
+// here; `recolor` lightens them with a CSS filter. Short content so two buttons fit side by side on a 375px phone; the
+// accessible name stays the full Thai label. `logoHasName`: the logo already spells the name (Easy Donate lockup),
+// otherwise the name is written next to it (Ko-fi cup). If the logo can't load, only the name shows.
+const RECOLOR = {
+  invert: "[filter:invert(1)_hue-rotate(180deg)]", // dark -> light, hues kept (Ko-fi's heart stays orange)
+  white: "[filter:brightness(0)_invert(1)]", // whole logo white
+} as const;
+
+function DonateLogoLink({
+  href,
+  logo,
+  name,
+  recolor,
+  logoHasName = false,
+}: {
+  href: string;
+  logo: string;
+  name: string;
+  recolor: keyof typeof RECOLOR;
+  logoHasName?: boolean;
+}) {
   const [failed, setFailed] = useState(false);
   return (
     <a
@@ -28,20 +46,16 @@ function DonateLogoLink({ href, logo, name, logoHasName = false }: { href: strin
       className={cn(btnBase, "min-w-0 border-accent/40 bg-accent/10 px-3 text-accent hover:bg-accent/15", FOCUS)}
     >
       {!failed && (
-        <span
+        <img
+          src={logo}
+          alt=""
           aria-hidden="true"
-          className={cn("inline-flex h-7 shrink-0 items-center justify-center rounded-md bg-white", logoHasName ? "px-1" : "w-7")}
-        >
-          <img
-            src={logo}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            referrerPolicy="no-referrer"
-            onError={() => setFailed(true)}
-            className="block h-[22px] w-auto max-w-full object-contain"
-          />
-        </span>
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+          className={cn("block h-6 w-auto min-w-0 max-w-full shrink object-contain", RECOLOR[recolor])}
+        />
       )}
       {(failed || !logoHasName) && <span>{name}</span>}
     </a>
@@ -126,8 +140,8 @@ export function SupportSection() {
             <p className="text-xs text-text-faint">ใส่ชื่อผู้ใช้ RoV LAB ในข้อความ เพื่อรับป้ายผู้สนับสนุน</p>
           </div>
           <div className={cn("grid gap-2 sm:max-w-md", showKofi && showEasyDonate ? "grid-cols-2" : "grid-cols-1")}>
-            {showKofi && <DonateLogoLink href={KOFI_URL} logo={KOFI_LOGO_URL} name="Ko-fi" />}
-            {showEasyDonate && <DonateLogoLink href={EASYDONATE_URL} logo={EASYDONATE_LOGO_URL} name="Easy Donate" logoHasName />}
+            {showKofi && <DonateLogoLink href={KOFI_URL} logo={KOFI_LOGO_URL} name="Ko-fi" recolor="invert" />}
+            {showEasyDonate && <DonateLogoLink href={EASYDONATE_URL} logo={EASYDONATE_LOGO_URL} name="Easy Donate" recolor="white" logoHasName />}
           </div>
         </div>
       )}
