@@ -40,3 +40,11 @@ export const COACH_SYSTEM_PROMPT = [
   "11) build เป็นของ RoV LAB ไม่ใช่ข้อมูล Top Server และอาจอัปเดตไม่เท่าในเกม ห้ามเรียกว่าบิลด์ Top Server หรือของผู้เล่นระดับสูง และแนะนำสั้นๆ ให้ผู้ใช้ดูบิลด์ Top 10 Server ของฮีโร่ตัวนั้นในเกมเป็นหลัก",
 
 ].join("\n");
+// Added after the Thai rules when the player uses the English UI (RoV LAB 1.4.0). The Thai prompt stays
+// the single source of the rules; this only changes the answer language and the fixed Thai wording.
+export const COACH_EN_RULE =
+  "Language override: the player chose English. Answer entirely in natural, simple English. Keep hero, item, skill, rune, enchantment and spell names exactly as given. Where the rules above fix Thai wording (for example CC types), use the usual English game terms instead (CC, knock-up, stun, slow, push, pull). Context data may be in Thai: translate it as you explain.";
+
+export function coachSystemPrompt(lang: "th" | "en"): string {
+  return lang === "en" ? `${COACH_SYSTEM_PROMPT}\n${COACH_EN_RULE}` : COACH_SYSTEM_PROMPT;
+}
