@@ -26,7 +26,7 @@ test("Home donation block: Ko-fi and Easy Donate side by side, hidden in the And
   // two equal columns, so the buttons never wrap into uneven rows on a 375px phone
   assert.match(s, /showKofi && showEasyDonate \? "grid-cols-2" : "grid-cols-1"/);
   assert.match(s, /<DonateLogoLink href=\{KOFI_URL\} logo=\{KOFI_LOGO_URL\} name="Ko-fi" \/>/);
-  assert.match(s, /<DonateLogoLink href=\{EASYDONATE_URL\} logo=\{EASYDONATE_LOGO_URL\} name="Easy Donate" \/>/);
+  assert.match(s, /<DonateLogoLink href=\{EASYDONATE_URL\} logo=\{EASYDONATE_LOGO_URL\} name="Easy Donate" logoHasName \/>/);
 });
 
 test("donation logo button: opens a new tab safely, named for screen readers, never blank", () => {
@@ -36,12 +36,14 @@ test("donation logo button: opens a new tab safely, named for screen readers, ne
   assert.match(c, /target="_blank"/);
   assert.match(c, /rel="noopener noreferrer"/);
   assert.match(c, /aria-label=\{`สนับสนุนผ่าน \$\{name\} \(เปิดในแท็บใหม่\)`\}/);
-  assert.match(c, /bg-white/, "brand logos sit on a white chip (made for light backgrounds), like the Google button");
+  assert.match(c, /border-accent\/40 bg-accent\/10[^"]*text-accent/, "the button itself keeps the gold theme style");
+  assert.match(c, /rounded-md bg-white/, "only the small logo tile is white (the logos are made for light backgrounds)");
   assert.match(c, /alt=""/);
   assert.match(c, /loading="lazy"/);
   assert.match(c, /referrerPolicy="no-referrer"/, "the provider CDN is not told which page the visitor is on");
   assert.match(c, /onError=\{\(\) => setFailed\(true\)\}/);
-  assert.match(c, /failed \? <span>\{name\}<\/span>/, "falls back to the provider name if the logo cannot load");
+  assert.match(c, /\(failed \|\| !logoHasName\) && <span>\{name\}<\/span>/, "name shown next to a bare mark (Ko-fi cup) and whenever the logo cannot load");
+  assert.match(c, /\{!failed && \(/, "a broken logo leaves no empty tile behind");
 });
 
 test("sponsors: no request and no advertising block while SPONSORS_ENABLED is false", () => {

@@ -13,10 +13,11 @@ const card = "flex flex-col justify-between gap-4 rounded-card border border-bor
 const btnBase =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium transition-colors";
 
-// Donation button showing the provider's own logo (hotlinked, see siteConfig). White chip because brand logos are made
-// for light backgrounds (same reasoning as the Google sign-in button). Logo-only so two buttons fit side by side on a
-// 375px phone; the accessible name stays the full Thai label. If the logo can't load, the provider name shows instead.
-function DonateLogoLink({ href, logo, name }: { href: string; logo: string; name: string }) {
+// Donation button: the gold theme button with the provider's own logo (hotlinked, see siteConfig) on a small white
+// tile, since brand logos are made for light backgrounds. Short content so two buttons fit side by side on a 375px
+// phone; the accessible name stays the full Thai label. `logoHasName`: the logo already spells the name (Easy Donate
+// lockup), otherwise the name is written next to it (Ko-fi cup). If the logo can't load, only the name shows.
+function DonateLogoLink({ href, logo, name, logoHasName = false }: { href: string; logo: string; name: string; logoHasName?: boolean }) {
   const [failed, setFailed] = useState(false);
   return (
     <a
@@ -24,19 +25,25 @@ function DonateLogoLink({ href, logo, name }: { href: string; logo: string; name
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`สนับสนุนผ่าน ${name} (เปิดในแท็บใหม่)`}
-      className={cn(btnBase, "min-w-0 border-white bg-white px-3 text-bg hover:bg-white/90", FOCUS)}
+      className={cn(btnBase, "min-w-0 border-accent/40 bg-accent/10 px-3 text-accent hover:bg-accent/15", FOCUS)}
     >
-      {failed ? <span>{name}</span> : (
-        <img
-          src={logo}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          referrerPolicy="no-referrer"
-          onError={() => setFailed(true)}
-          className="h-6 w-auto max-w-full object-contain"
-        />
+      {!failed && (
+        <span
+          aria-hidden="true"
+          className={cn("inline-flex h-7 shrink-0 items-center justify-center rounded-md bg-white", logoHasName ? "px-1" : "w-7")}
+        >
+          <img
+            src={logo}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            onError={() => setFailed(true)}
+            className="block h-[22px] w-auto max-w-full object-contain"
+          />
+        </span>
       )}
+      {(failed || !logoHasName) && <span>{name}</span>}
     </a>
   );
 }
@@ -120,7 +127,7 @@ export function SupportSection() {
           </div>
           <div className={cn("grid gap-2 sm:max-w-md", showKofi && showEasyDonate ? "grid-cols-2" : "grid-cols-1")}>
             {showKofi && <DonateLogoLink href={KOFI_URL} logo={KOFI_LOGO_URL} name="Ko-fi" />}
-            {showEasyDonate && <DonateLogoLink href={EASYDONATE_URL} logo={EASYDONATE_LOGO_URL} name="Easy Donate" />}
+            {showEasyDonate && <DonateLogoLink href={EASYDONATE_URL} logo={EASYDONATE_LOGO_URL} name="Easy Donate" logoHasName />}
           </div>
         </div>
       )}
