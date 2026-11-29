@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { clampFabPosition, parseFabPosition, type FabPosition } from "./fabPosition";
+import { t } from "@/i18n";
 
 // ปุ่มเล็กอยู่ในทุกหน้า แต่โหลด Dialog / AI client เฉพาะเมื่อผู้ใช้เปิด Coach จริง
 const CoachFab = lazy(() => import("@/features/coach/CoachFab").then((m) => ({ default: m.CoachFab })));
@@ -106,7 +107,7 @@ export function CoachFabLoader({ blocked = false }: { blocked?: boolean }) {
         disabled={blocked}
         aria-hidden={blocked || undefined}
         tabIndex={blocked ? -1 : 0}
-        aria-label="เปิดแชท Coach AI — กดค้างแล้วลากเพื่อย้ายตำแหน่ง"
+        aria-label={t("เปิดแชท Coach AI — กดค้างแล้วลากเพื่อย้ายตำแหน่ง")}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}

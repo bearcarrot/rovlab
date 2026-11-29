@@ -15,6 +15,7 @@ import { CreatorIdentity } from "@/components/CreatorIdentity";
 import { Switch } from "@/features/community/Switch";
 import { ReadOnlyBuild } from "@/features/build/buildView";
 import { BuildReactions } from "@/features/build/BuildReactions";
+import { t } from "@/i18n";
 
 const btn = "inline-flex h-10 items-center justify-center gap-2 rounded-lg border px-3 text-sm transition disabled:opacity-50";
 
@@ -31,15 +32,15 @@ export function BuildDetail() {
   const b = q.status === "success" ? q.data : null;
 
   useDocumentMeta({
-    title: b ? `${b.name} — บิลด์ ${b.hero.nameTh} | RoV LAB` : "บิลด์ | RoV LAB",
-    description: b ? `บิลด์ ${b.hero.nameTh} ของผู้เล่น: ไอเทม รูน สกิลชาเลนเจอร์ พลังแฝงใน RoV` : "บิลด์ของผู้ใช้",
+    title: b ? t("{name} — บิลด์ {nameTh} | RoV LAB", { name: b.name, nameTh: b.hero.nameTh }) : t("บิลด์ | RoV LAB"),
+    description: b ? t("บิลด์ {nameTh} ของผู้เล่น: ไอเทม รูน สกิลชาเลนเจอร์ พลังแฝงใน RoV", { nameTh: b.hero.nameTh }) : t("บิลด์ของผู้ใช้"),
     path: `/build/view/${id}`,
-    breadcrumbs: [{ name: "หน้าแรก", path: "/" }, { name: "Item Build", path: "/build" }],
+    breadcrumbs: [{ name: t("หน้าแรก"), path: "/" }, { name: "Item Build", path: "/build" }],
   });
 
   if (q.status === "loading") return <Skeleton className="h-64" />;
   if (q.status === "error") return <ErrorState message={q.message} onRetry={q.refetch} />;
-  if (!b) return <EmptyState icon={Hammer} title="ไม่พบบิลด์นี้" description="อาจถูกลบ ซ่อน หรือเป็นบิลด์ส่วนตัวของคนอื่น" />;
+  if (!b) return <EmptyState icon={Hammer} title={t("ไม่พบบิลด์นี้")} description={t("อาจถูกลบ ซ่อน หรือเป็นบิลด์ส่วนตัวของคนอื่น")} />;
 
   const mine = user?.id === b.ownerId;
 
@@ -50,7 +51,7 @@ export function BuildDetail() {
       toast.success(ok);
       after ? after() : q.refetch();
     } catch (e) {
-      toast.error(buildError(e, "ทำรายการไม่สำเร็จ"));
+      toast.error(buildError(e, t("ทำรายการไม่สำเร็จ")));
     } finally {
       setBusy(false);
       setConfirmDel(false);
@@ -67,11 +68,11 @@ export function BuildDetail() {
             <Link to={`/build?hero=${b.hero.slug}&tab=community`} className="text-sm text-text-muted hover:text-accent">{b.hero.nameTh}</Link>
             {b.author ? (
               <CreatorIdentity userId={b.author.id} handle={b.author.handle} name={b.author.displayName} avatarUrl={b.author.avatarUrl} verifiedCategory={b.author.verifiedCategory} isSupporter={b.author.isSupporter} verifiedRank={b.author.verifiedRank} rankCode={b.author.rankCode} compact />
-            ) : mine ? <span className="text-xs text-text-faint">ของคุณ</span> : null}
+            ) : mine ? <span className="text-xs text-text-faint">{t("ของคุณ")}</span> : null}
           </div>
           <div className="mt-1 flex flex-wrap gap-1.5">
             <span className={`rounded-full border px-2 py-0.5 text-[11px] ${b.hidden ? "border-loss/40 text-loss" : b.isPublic ? "border-win/40 text-win" : "border-border text-text-faint"}`}>
-              {b.hidden ? "ถูกซ่อนโดยแอดมิน" : b.isPublic ? "Community Build" : "ส่วนตัว"}
+              {b.hidden ? t("ถูกซ่อนโดยแอดมิน") : b.isPublic ? "Community Build" : t("ส่วนตัว")}
             </span>
           </div>
         </div>
@@ -87,31 +88,30 @@ export function BuildDetail() {
         <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
           {mine && (
             <>
-              <Link to={`/build/edit/${b.id}`} className={`${btn} border-border bg-bg-raised text-text hover:border-text-faint`}><Pencil className="h-4 w-4" />แก้ไข</Link>
+              <Link to={`/build/edit/${b.id}`} className={`${btn} border-border bg-bg-raised text-text hover:border-text-faint`}><Pencil className="h-4 w-4" />{t("แก้ไข")}</Link>
               <Switch
                 checked={b.isPublic}
                 disabled={busy}
-                onChange={(on) => void run(() => setBuildPublic(b.id, on), on ? "เผยแพร่แล้ว" : "เปลี่ยนเป็นส่วนตัวแล้ว")}
-                label="เผยแพร่เป็น Community Build"
+                onChange={(on) => void run(() => setBuildPublic(b.id, on), on ? t("เผยแพร่แล้ว") : t("เปลี่ยนเป็นส่วนตัวแล้ว"))}
+                label={t("เผยแพร่เป็น Community Build")}
                 className="h-10 rounded-lg border border-border bg-bg-raised px-3"
               />
             </>
           )}
           {isAdmin && (
-            <button type="button" disabled={busy} onClick={() => void run(() => setBuildHidden(b.id, !b.hidden), b.hidden ? "เปิดการแสดงแล้ว" : "ซ่อนบิลด์แล้ว")} className={`${btn} border-border bg-bg-raised text-text hover:border-text-faint`}>
+            <button type="button" disabled={busy} onClick={() => void run(() => setBuildHidden(b.id, !b.hidden), b.hidden ? t("เปิดการแสดงแล้ว") : t("ซ่อนบิลด์แล้ว"))} className={`${btn} border-border bg-bg-raised text-text hover:border-text-faint`}>
               {b.hidden ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-              {b.hidden ? "เปิดการแสดง (แอดมิน)" : "ซ่อนบิลด์ (แอดมิน)"}
+              {b.hidden ? t("เปิดการแสดง (แอดมิน)") : t("ซ่อนบิลด์ (แอดมิน)")}
             </button>
           )}
           {confirmDel ? (
             <>
-              <button type="button" disabled={busy} onClick={() => void run(() => deleteBuild(b.id), "ลบแล้ว", () => navigate("/build?tab=mine"))} className={`${btn} border-loss bg-loss text-white`}>
-                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}ยืนยันลบ
-              </button>
-              <button type="button" onClick={() => setConfirmDel(false)} className={`${btn} border-border bg-bg-raised text-text`}><X className="h-4 w-4" />ยกเลิก</button>
+              <button type="button" disabled={busy} onClick={() => void run(() => deleteBuild(b.id), t("ลบแล้ว"), () => navigate("/build?tab=mine"))} className={`${btn} border-loss bg-loss text-white`}>
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}{t("ยืนยันลบ")}</button>
+              <button type="button" onClick={() => setConfirmDel(false)} className={`${btn} border-border bg-bg-raised text-text`}><X className="h-4 w-4" />{t("ยกเลิก")}</button>
             </>
           ) : (
-            <button type="button" onClick={() => setConfirmDel(true)} className={`${btn} border-loss/40 bg-loss/10 text-loss`}><Trash2 className="h-4 w-4" />ลบบิลด์</button>
+            <button type="button" onClick={() => setConfirmDel(true)} className={`${btn} border-loss/40 bg-loss/10 text-loss`}><Trash2 className="h-4 w-4" />{t("ลบบิลด์")}</button>
           )}
         </div>
       )}

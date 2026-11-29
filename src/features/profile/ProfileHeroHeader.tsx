@@ -3,6 +3,7 @@ import { RankBadge } from "@/components/RankBadge";
 import { UserAvatar } from "@/components/UserAvatar";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { SupporterBadge } from "@/components/SupporterBadge";
+import { t } from "@/i18n";
 
 type ProfileHeroHeaderProps = {
   name: string;
@@ -62,8 +63,8 @@ export function ProfileHeroHeader({
               <button
                 type="button"
                 onClick={avatarAction}
-                aria-label="เปลี่ยนรูปโปรไฟล์"
-                title="กดเพื่อเปลี่ยนรูปโปรไฟล์"
+                aria-label={t("เปลี่ยนรูปโปรไฟล์")}
+                title={t("กดเพื่อเปลี่ยนรูปโปรไฟล์")}
                 className="block rounded-full transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg-surface"
               >
                 <UserAvatar
@@ -96,13 +97,12 @@ export function ProfileHeroHeader({
           {subtitle && <div className="mt-1 min-w-0 break-words text-sm text-text-faint">{subtitle}</div>}
           {bio !== undefined && (
             <p className="mt-3 whitespace-pre-wrap break-words text-sm leading-6 text-text">
-              {bio?.trim() || "ยังไม่ได้เพิ่มคำแนะนำตัว"}
+              {bio?.trim() || t("ยังไม่ได้เพิ่มคำแนะนำตัว")}
             </p>
           )}
           {followers !== undefined && (
             <p className="mt-4 text-sm text-text-muted">
-              <span className="font-semibold tabular-nums text-text">{followers.toLocaleString()}</span> ผู้ติดตาม
-            </p>
+              <span className="font-semibold tabular-nums text-text">{followers.toLocaleString()}</span> {" "}{t("ผู้ติดตาม")}</p>
           )}
         </div>
       </div>

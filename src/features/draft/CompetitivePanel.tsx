@@ -3,6 +3,7 @@ import { Switch } from "@/features/community/Switch";
 import { cn } from "@/lib/utils";
 import { makeDeadline, secondsLeft, type CurrentTurn, type TurnKind } from "./competitive";
 import type { TeamKey } from "./series";
+import { t as tr } from "@/i18n";
 
 const PHASE_LABEL: Record<1 | 2 | 3 | 4, string> = {
   1: "แบนรอบที่ 1",
@@ -57,7 +58,7 @@ export function TurnCountdown({ left }: { left: number }) {
         expired ? "text-loss" : left <= 10 ? "text-warn" : "text-text"
       )}
     >
-      {expired ? "หมดเวลา" : left}
+      {expired ? tr("หมดเวลา") : left}
     </p>
   );
 }
@@ -105,7 +106,7 @@ export function CompetitivePanel({
   return (
     <div className="space-y-2 rounded-card border border-border bg-bg-surface p-3">
       <div className="flex flex-wrap items-center gap-3">
-        <Switch checked={on} onChange={onToggle} label="จับเวลาการแข่งขัน" />
+        <Switch checked={on} onChange={onToggle} label={tr("จับเวลาการแข่งขัน")} />
         {on && (
           <div className="flex items-center gap-1.5 text-xs text-text-faint" role="group" aria-label="First Pick">
             <span>First Pick:</span>
@@ -129,25 +130,24 @@ export function CompetitivePanel({
 
       {on && !turn && (
         <div className="flex flex-wrap items-center gap-2 text-sm">
-          <p className="font-medium text-accent">ดราฟต์เสร็จสมบูรณ์</p>
+          <p className="font-medium text-accent">{tr("ดราฟต์เสร็จสมบูรณ์")}</p>
           <button
             type="button"
             onClick={onNew}
             className="rounded-lg border border-border px-3 py-1.5 text-text-muted hover:text-text"
           >
-            เริ่มดราฟต์ใหม่
-          </button>
+            {tr("เริ่มดราฟต์ใหม่")}</button>
         </div>
       )}
 
       {on && turn && (
         <div className="flex flex-wrap items-center justify-between gap-2" aria-live="polite">
           <div className="text-sm">
-            <p className="text-xs text-text-faint">{PHASE_LABEL[turn.phase]}</p>
+            <p className="text-xs text-text-faint">{tr(PHASE_LABEL[turn.phase])}</p>
             <p className="font-medium">
               {teamLabel[turn.team]} ({turn.side === "first" ? "First Pick" : "Second Pick"}){" "}
-              {turn.kind === "ban" ? "กำลังแบนฮีโร่" : "กำลังเลือกฮีโร่"}
-              <span className="text-text-muted"> · เหลืออีก {turn.left} ตัว</span>
+              {turn.kind === "ban" ? tr("กำลังแบนฮีโร่") : tr("กำลังเลือกฮีโร่")}
+              <span className="text-text-muted"> {" "}{tr("· เหลืออีก {left} ตัว", { left: turn.left })}</span>
             </p>
           </div>
         </div>

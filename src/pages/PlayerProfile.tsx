@@ -40,6 +40,7 @@ import {
   listPublicProfileGuides,
   listPublicProfileTierLists,
 } from "@/services/publicProfileWorks";
+import { locale, t } from "@/i18n";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -52,7 +53,7 @@ function formatPublishedDate(value: string | null | undefined): string {
   const date = new Date(value);
   return Number.isNaN(date.getTime())
     ? ""
-    : date.toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" });
+    : date.toLocaleDateString(locale, { day: "numeric", month: "short", year: "2-digit" });
 }
 
 function CopyRow({ label, value }: { label: string; value: string }) {
@@ -63,9 +64,9 @@ function CopyRow({ label, value }: { label: string; value: string }) {
       await navigator.clipboard.writeText(value);
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
-      toast.success(`คัดลอก${label}แล้ว`);
+      toast.success(t("คัดลอก{label}แล้ว", { label }));
     } catch {
-      toast.error("คัดลอกไม่สำเร็จ");
+      toast.error(t("คัดลอกไม่สำเร็จ"));
     }
   }
   return (
@@ -77,7 +78,7 @@ function CopyRow({ label, value }: { label: string; value: string }) {
       <button
         type="button"
         onClick={copy}
-        aria-label={`คัดลอก${label}`}
+        aria-label={t("คัดลอก{label}", { label })}
         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-text-faint transition-colors hover:bg-bg-surface hover:text-accent"
       >
         {copied ? <Check className="h-4 w-4 text-win" /> : <Copy className="h-4 w-4" />}
@@ -128,10 +129,10 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
   const profileQ = useAsync(() => (valid ? getPublicProfile(id) : Promise.resolve(null)), [id]);
   const profileReady = profileQ.status === "success" && !!profileQ.data;
   const publicProfile = profileQ.status === "success" ? profileQ.data : null;
-  const publicName = publicProfile?.displayName?.trim() || "ผู้เล่นนิรนาม";
+  const publicName = publicProfile?.displayName?.trim() || t("ผู้เล่นนิรนาม");
   useDocumentMeta(publicProfile ? {
-    title: `${publicName} — โปรไฟล์ผู้เล่น RoV | RoV LAB`,
-    description: `ดูโปรไฟล์ ${publicName} บน RoV LAB ผลงาน คู่มือ และสไตล์การเล่นที่ผู้เล่นเลือกเผยแพร่`,
+    title: t("{publicName} — โปรไฟล์ผู้เล่น RoV | RoV LAB", { publicName }),
+    description: t("ดูโปรไฟล์ {publicName} บน RoV LAB ผลงาน คู่มือ และสไตล์การเล่นที่ผู้เล่นเลือกเผยแพร่", { publicName }),
     path: profilePathForHandle(publicProfile.handle) ?? `/players/${publicProfile.id}`,
   } : null);
   // Other people's counts are reported by FollowButton; on my own profile there is no button, so fetch it here.
@@ -177,11 +178,11 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
   }
   if (profileQ.status === "error") return <ErrorState message={profileQ.message} onRetry={profileQ.refetch} />;
   if (profileQ.status !== "success" || !profileQ.data) {
-    return <EmptyState icon={UserRound} title="ไม่พบผู้เล่นนี้" description="ลิงก์อาจไม่ถูกต้อง หรือผู้ใช้นี้ไม่มีอยู่แล้ว" />;
+    return <EmptyState icon={UserRound} title={t("ไม่พบผู้เล่นนี้")} description={t("ลิงก์อาจไม่ถูกต้อง หรือผู้ใช้นี้ไม่มีอยู่แล้ว")} />;
   }
 
   const p = profileQ.data;
-  const name = p.displayName?.trim() || "ผู้เล่นนิรนาม";
+  const name = p.displayName?.trim() || t("ผู้เล่นนิรนาม");
   const mine = user?.id === p.id;
   const favHeroes = heroesQ.status === "success" ? heroesQ.data : [];
   const works = worksQ.status === "success" ? worksQ.data : EMPTY_WORKS;
@@ -189,7 +190,7 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
   const since = p.createdAt ? new Date(p.createdAt) : null;
   const sinceText =
     since && !Number.isNaN(since.getTime())
-      ? since.toLocaleDateString("th-TH", { year: "numeric", month: "short" })
+      ? since.toLocaleDateString(locale, { year: "numeric", month: "short" })
       : "";
   const hasPlayStyle = p.preferredLanes.length > 0 || favHeroes.length > 0;
 
@@ -197,9 +198,9 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
     if (!p.handle) return;
     try {
       await navigator.clipboard.writeText(`@${p.handle}`);
-      toast.success("คัดลอก @handle แล้ว");
+      toast.success(t("คัดลอก @handle แล้ว"));
     } catch {
-      toast.error("คัดลอก handle ไม่สำเร็จ");
+      toast.error(t("คัดลอก handle ไม่สำเร็จ"));
     }
   }
 
@@ -216,9 +217,9 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
             <button type="button" onClick={copyHandle} className="rounded-sm text-accent transition-colors hover:text-accent/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
               @{p.handle}
             </button>
-            {sinceText && <span>· สมาชิกตั้งแต่ {sinceText}</span>}
+            {sinceText && <span>{t("· สมาชิกตั้งแต่ {sinceText}", { sinceText })}</span>}
           </span>
-        ) : sinceText ? `สมาชิกตั้งแต่ ${sinceText}` : undefined}
+        ) : sinceText ? t("สมาชิกตั้งแต่ {sinceText}", { sinceText }) : undefined}
         bio={p.bio}
         followers={followers}
         eager
@@ -228,8 +229,7 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
               to="/profile"
               className="inline-flex min-h-10 items-center justify-center rounded-full border border-accent/40 bg-accent/10 px-5 text-sm font-semibold text-accent transition-colors hover:bg-accent/15"
             >
-              แก้ไขโปรไฟล์
-            </Link>
+              {t("แก้ไขโปรไฟล์")}</Link>
           ) : (
             <FollowButton targetId={p.id} onFollowersChange={setFollowers} />
           )
@@ -237,11 +237,11 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
       />
 
       <section className="rounded-2xl border border-border bg-bg-surface p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.10)] sm:p-2">
-        <div className="grid grid-cols-3 gap-1" role="tablist" aria-label="ข้อมูลโปรไฟล์">
+        <div className="grid grid-cols-3 gap-1" role="tablist" aria-label={t("ข้อมูลโปรไฟล์")}>
           {([
-            ["works", "ผลงาน", FolderOpen],
-            ["style", "สไตล์การเล่น", Swords],
-            ["contact", "ช่องทางติดต่อ", MessageCircle],
+            ["works", t("ผลงาน"), FolderOpen],
+            ["style", t("สไตล์การเล่น"), Swords],
+            ["contact", t("ช่องทางติดต่อ"), MessageCircle],
           ] as const).map(([tab, label, Icon]) => (
             <button
               key={tab}
@@ -264,8 +264,8 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
 
       {activeTab === "works" && (
         <section className="rounded-2xl border border-border bg-bg-surface p-4 shadow-[0_8px_24px_rgba(0,0,0,0.10)] sm:p-5" role="tabpanel">
-          <SectionHeading eyebrow="CREATOR WORKS" title="ผลงาน" icon={FolderOpen} />
-          <p className="-mt-2 mb-4 text-xs text-text-faint">แสดงเฉพาะผลงานที่เผยแพร่แล้ว · ล่าสุดประเภทละ 3 รายการ</p>
+          <SectionHeading eyebrow="CREATOR WORKS" title={t("ผลงาน")} icon={FolderOpen} />
+          <p className="-mt-2 mb-4 text-xs text-text-faint">{t("แสดงเฉพาะผลงานที่เผยแพร่แล้ว · ล่าสุดประเภทละ 3 รายการ")}</p>
           {worksQ.status === "loading" && (
             <div className="grid gap-3 sm:grid-cols-2">
               {[0, 1, 2].map((i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
@@ -274,8 +274,7 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
           {worksQ.status === "error" && <ErrorState message={worksQ.message} onRetry={worksQ.refetch} />}
           {worksQ.status === "success" && !hasWorks && (
             <p className="rounded-xl border border-dashed border-border px-4 py-7 text-center text-sm text-text-faint">
-              ยังไม่มีผลงานที่เผยแพร่
-            </p>
+              {t("ยังไม่มีผลงานที่เผยแพร่")}</p>
           )}
           {worksQ.status === "success" && hasWorks && (
             <div className="space-y-5">
@@ -283,7 +282,7 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="flex items-center gap-2 text-sm font-semibold"><ListOrdered className="h-4 w-4 text-accent" /> Tier List</h3>
-                    <span className="text-xs text-text-faint">{works.tierLists.length} รายการล่าสุด</span>
+                    <span className="text-xs text-text-faint">{t("{length} รายการล่าสุด", { length: works.tierLists.length })}</span>
                   </div>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {works.tierLists.map((item) => (
@@ -305,14 +304,14 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="flex items-center gap-2 text-sm font-semibold"><Handshake className="h-4 w-4 text-accent" /> Combo</h3>
-                    <span className="text-xs text-text-faint">{works.combos.length} รายการล่าสุด</span>
+                    <span className="text-xs text-text-faint">{t("{length} รายการล่าสุด", { length: works.combos.length })}</span>
                   </div>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {works.combos.map((item) => (
                       <article key={item.id} className="rounded-xl border border-border bg-bg-raised/60 p-3">
                         <div className="flex items-start justify-between gap-2">
                           <p className="break-words text-sm font-medium">{item.name}</p>
-                          <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-[10px] text-text-faint">{item.heroCount} ฮีโร่</span>
+                          <span className="shrink-0 rounded-full border border-border px-2 py-0.5 text-[10px] text-text-faint">{t("{heroCount} ฮีโร่", { heroCount: item.heroCount })}</span>
                         </div>
                         {item.note && <p className="mt-1 line-clamp-3 whitespace-pre-line text-xs leading-relaxed text-text-muted">{item.note}</p>}
                         {formatPublishedDate(item.publishedAt) && <p className="mt-2 text-[11px] text-text-faint">{formatPublishedDate(item.publishedAt)}</p>}
@@ -326,7 +325,7 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="flex items-center gap-2 text-sm font-semibold"><BookOpen className="h-4 w-4 text-accent" /> Guide</h3>
-                    <span className="text-xs text-text-faint">{works.guides.length} รายการล่าสุด</span>
+                    <span className="text-xs text-text-faint">{t("{length} รายการล่าสุด", { length: works.guides.length })}</span>
                   </div>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {works.guides.map((item) => (
@@ -351,7 +350,7 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="flex items-center gap-2 text-sm font-semibold"><NotebookPen className="h-4 w-4 text-accent" /> Draft Assistant</h3>
-                    <span className="text-xs text-text-faint">{works.drafts.length} รายการล่าสุด</span>
+                    <span className="text-xs text-text-faint">{t("{length} รายการล่าสุด", { length: works.drafts.length })}</span>
                   </div>
                   <div className="grid gap-2 sm:grid-cols-2">
                     {works.drafts.map((item) => (
@@ -373,7 +372,7 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <h3 className="flex items-center gap-2 text-sm font-semibold"><Hammer className="h-4 w-4 text-accent" /> Item Build</h3>
-                    <span className="text-xs text-text-faint">{works.builds.length} รายการล่าสุด</span>
+                    <span className="text-xs text-text-faint">{t("{length} รายการล่าสุด", { length: works.builds.length })}</span>
                   </div>
                   <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3">
                     {works.builds.map((item) => (
@@ -406,23 +405,22 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
 
       {activeTab === "style" && (
         <section className="rounded-2xl border border-border bg-bg-surface p-4 sm:p-5" role="tabpanel">
-          <SectionHeading eyebrow="PLAYER STYLE" title="สไตล์การเล่น" icon={Swords} />
+          <SectionHeading eyebrow="PLAYER STYLE" title={t("สไตล์การเล่น")} icon={Swords} />
           {!hasPlayStyle && heroesQ.status !== "loading" ? (
             <p className="rounded-xl border border-dashed border-border px-4 py-5 text-center text-sm text-text-faint">
-              ผู้เล่นยังไม่ได้ระบุ Lane หรือฮีโร่ที่ถนัด
-            </p>
+              {t("ผู้เล่นยังไม่ได้ระบุ Lane หรือฮีโร่ที่ถนัด")}</p>
           ) : (
             <div className="space-y-5">
               {p.preferredLanes.length > 0 && (
                 <div>
-                  <p className="mb-2.5 text-xs font-medium text-text-faint">LANE ที่ถนัด</p>
+                  <p className="mb-2.5 text-xs font-medium text-text-faint">{t("LANE ที่ถนัด")}</p>
                   <LaneBadges lanes={p.preferredLanes} />
                 </div>
               )}
               <div>
                 <div className="mb-2.5 flex items-center justify-between gap-2">
-                  <p className="text-xs font-medium text-text-faint">ฮีโร่ประจำตัว</p>
-                  {favHeroes.length > 0 && <span className="text-[11px] text-text-faint">{favHeroes.length} ฮีโร่</span>}
+                  <p className="text-xs font-medium text-text-faint">{t("ฮีโร่ประจำตัว")}</p>
+                  {favHeroes.length > 0 && <span className="text-[11px] text-text-faint">{t("{length} ฮีโร่", { length: favHeroes.length })}</span>}
                 </div>
                 {heroesQ.status === "loading" && heroIds.length > 0 && (
                   <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3">
@@ -449,9 +447,9 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
                     ))}
                   </div>
                 )}
-                {heroIds.length === 0 && <p className="text-sm text-text-faint">ยังไม่ได้ระบุฮีโร่ที่ถนัด</p>}
+                {heroIds.length === 0 && <p className="text-sm text-text-faint">{t("ยังไม่ได้ระบุฮีโร่ที่ถนัด")}</p>}
                 {heroesQ.status === "success" && heroIds.length > 0 && favHeroes.length === 0 && (
-                  <p className="text-sm text-text-faint">ไม่พบข้อมูลฮีโร่ที่เลือกไว้</p>
+                  <p className="text-sm text-text-faint">{t("ไม่พบข้อมูลฮีโร่ที่เลือกไว้")}</p>
                 )}
               </div>
             </div>
@@ -461,24 +459,21 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
 
       {activeTab === "contact" && (
         <section className="rounded-2xl border border-border bg-bg-surface p-4 sm:p-5" role="tabpanel">
-          <SectionHeading eyebrow="CONTACT" title="ช่องทางติดต่อ" icon={MessageCircle} />
+          <SectionHeading eyebrow="CONTACT" title={t("ช่องทางติดต่อ")} icon={MessageCircle} />
           {!user ? (
             <div className="flex flex-col gap-3 rounded-xl border border-border bg-bg-raised/60 p-4 sm:flex-row sm:items-center sm:justify-between">
               <p className="flex items-start gap-2 text-sm leading-5 text-text-muted">
                 <LogIn className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-                เข้าสู่ระบบเพื่อดูชื่อในเกมและช่องทางติดต่อ
-              </p>
+                {t("เข้าสู่ระบบเพื่อดูชื่อในเกมและช่องทางติดต่อ")}</p>
               <Link to="/login" className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg bg-accent px-4 text-sm font-semibold text-accent-fg">
-                เข้าสู่ระบบ
-              </Link>
+                {t("เข้าสู่ระบบ")}</Link>
             </div>
           ) : !p.gameName && p.contactLinks.length === 0 ? (
             <p className="rounded-xl border border-dashed border-border px-4 py-5 text-center text-sm text-text-faint">
-              ผู้เล่นยังไม่ได้ระบุชื่อในเกมหรือช่องทางติดต่อ
-            </p>
+              {t("ผู้เล่นยังไม่ได้ระบุชื่อในเกมหรือช่องทางติดต่อ")}</p>
           ) : (
             <div className="space-y-3">
-              {p.gameName && <CopyRow label="ชื่อในเกม RoV" value={p.gameName} />}
+              {p.gameName && <CopyRow label={t("ชื่อในเกม RoV")} value={p.gameName} />}
               <ContactLinksView links={p.contactLinks} />
             </div>
           )}

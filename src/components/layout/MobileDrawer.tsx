@@ -9,6 +9,7 @@ import { InstallAppButton } from "@/features/pwa/InstallApp";
 import { WhatsNewButton } from "@/features/whatsNew/WhatsNewButton";
 import { usePatchUnread } from "@/hooks/usePatchUnread";
 import { navGroupsFor, NavItemBadge, SETTINGS_PATH } from "@/components/layout/nav";
+import { t } from "@/i18n";
 
 export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { isAdmin } = useIsAdmin();
@@ -50,17 +51,17 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
           <button
             onClick={onClose}
             className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-bg-raised text-text-muted transition hover:border-accent/40 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-            aria-label="ปิดเมนู"
+            aria-label={t("ปิดเมนู")}
           >
             <X className="h-5 w-5" />
           </button>
         </div>
-        <nav aria-label="เมนูหลัก" className="min-h-0 flex-1 space-y-6 overflow-y-auto px-3 py-5 pb-6">
+        <nav aria-label={t("เมนูหลัก")} className="min-h-0 flex-1 space-y-6 overflow-y-auto px-3 py-5 pb-6">
           {groups.map((group) => (
             <section key={group.label}>
               {group.showLabel && (
                 <h2 className="px-3 pb-2 text-xs font-semibold tracking-[0.1em] text-text-faint">
-                  {group.label}
+                  {t(group.label)}
                 </h2>
               )}
               <div className="space-y-1">
@@ -78,7 +79,7 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
                     }
                   >
                     <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.9} />
-                    {label}
+                    {t(label)}
                     <NavItemBadge to={to} patchUnread={patchUnread} admin={adminCounts} />
                   </NavLink>
                   {to === SETTINGS_PATH && <WhatsNewButton onClose={onClose} />}

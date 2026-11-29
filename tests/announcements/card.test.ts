@@ -29,7 +29,7 @@ test("K3 preview mode is inert: every onClick/onChange in the card is guarded by
 test("K4 dismiss controls exist only for dismissible announcements: X button and 'ซ่อนประกาศนี้' checkbox", () => {
   assert.ok(card.includes("is_dismissible"));
   assert.ok(card.includes("ซ่อนประกาศนี้"));
-  assert.match(card, /aria-label="ปิดประกาศ"/);
+  assert.match(card, /aria-label=\{t\("ปิดประกาศ"\)\}/);
   assert.match(card, /type="checkbox"/);
 });
 test("K5 urgent announcements are announced to assistive tech; priority is shown as text, not colour alone", () => {

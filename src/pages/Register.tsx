@@ -13,6 +13,7 @@ import { validateEmail } from "@/features/auth/email";
 import { checkUsernameAvailable, validateUsername } from "@/features/auth/username";
 import { useCooldown } from "@/features/auth/useCooldown";
 import { inputCls, linkBtnCls, outlineBtnCls, primaryBtnCls } from "@/features/auth/styles";
+import { t } from "@/i18n";
 
 export function Register() {
   const { user, loading: authLoading, signUpWithEmail, resendVerification, isConfigured } = useAuth();
@@ -38,11 +39,11 @@ export function Register() {
   if (!isConfigured) {
     return (
       <div className="mx-auto max-w-sm space-y-4">
-        <h1 className="font-display text-xl font-semibold">สมัครสมาชิก</h1>
+        <h1 className="font-display text-xl font-semibold">{t("สมัครสมาชิก")}</h1>
         <EmptyState
           icon={UserRound}
-          title="ยังไม่ได้เชื่อม Supabase"
-          description="ใส่ VITE_SUPABASE_URL และ VITE_SUPABASE_ANON_KEY ใน .env เพื่อเปิดใช้งานระบบสมัครสมาชิก"
+          title={t("ยังไม่ได้เชื่อม Supabase")}
+          description={t("ใส่ VITE_SUPABASE_URL และ VITE_SUPABASE_ANON_KEY ใน .env เพื่อเปิดใช้งานระบบสมัครสมาชิก")}
         />
       </div>
     );
@@ -52,7 +53,7 @@ export function Register() {
     return (
       <div className="mx-auto w-full max-w-md space-y-3" aria-busy="true">
         <Skeleton className="h-40" />
-        <p className="text-center text-sm text-text-muted">กำลังตรวจสอบสถานะบัญชี...</p>
+        <p className="text-center text-sm text-text-muted">{t("กำลังตรวจสอบสถานะบัญชี...")}</p>
       </div>
     );
   }
@@ -64,8 +65,8 @@ export function Register() {
     if (uErr) return setError(uErr);
     const eErr = validateEmail(email);
     if (eErr) return setError(eErr);
-    if (password.length < 6) return setError("รหัสผ่านต้องยาวอย่างน้อย 6 ตัวอักษร");
-    if (password !== confirm) return setError("รหัสผ่านและการยืนยันรหัสผ่านไม่ตรงกัน");
+    if (password.length < 6) return setError(t("รหัสผ่านต้องยาวอย่างน้อย 6 ตัวอักษร"));
+    if (password !== confirm) return setError(t("รหัสผ่านและการยืนยันรหัสผ่านไม่ตรงกัน"));
 
     const cleanEmail = email.trim();
     setBusy(true);
@@ -73,13 +74,13 @@ export function Register() {
     if (!(await checkUsernameAvailable(username))) {
       submitted.current = false;
       setBusy(false);
-      return setError("ชื่อผู้ใช้นี้ถูกใช้แล้วหรือไม่สามารถใช้ได้ กรุณาเลือกชื่ออื่น");
+      return setError(t("ชื่อผู้ใช้นี้ถูกใช้แล้วหรือไม่สามารถใช้ได้ กรุณาเลือกชื่ออื่น"));
     }
     const res = await signUpWithEmail(cleanEmail, password, username, next);
     setBusy(false);
     if (res.error) {
       submitted.current = false;
-      return setError(authErrorMessage(res.code, "สมัครสมาชิกไม่สำเร็จ ลองเปลี่ยน Username หรือลองใหม่อีกครั้ง"));
+      return setError(authErrorMessage(res.code, t("สมัครสมาชิกไม่สำเร็จ ลองเปลี่ยน Username หรือลองใหม่อีกครั้ง")));
     }
     setEmail(cleanEmail);
     if (res.needsVerification) {
@@ -101,7 +102,7 @@ export function Register() {
     if (err) setError(authErrorMessage(code));
     else {
       cooldown.start();
-      toast.success("ส่งอีเมลยืนยันอีกครั้งแล้ว");
+      toast.success(t("ส่งอีเมลยืนยันอีกครั้งแล้ว"));
     }
   }
 
@@ -111,15 +112,15 @@ export function Register() {
         <div className="flex items-start gap-3 rounded-xl border border-win/20 bg-win/5 p-4">
           <Mail className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
           <div className="space-y-1">
-            <h1 className="font-display text-base font-semibold">สมัครสมาชิกสำเร็จ</h1>
+            <h1 className="font-display text-base font-semibold">{t("สมัครสมาชิกสำเร็จ")}</h1>
             <p className="text-sm text-text-muted">
-              กรุณาตรวจสอบอีเมลเพื่อยืนยันบัญชี (ส่งไปที่ <span className="break-all text-text">{email}</span>)
+              {t("กรุณาตรวจสอบอีเมลเพื่อยืนยันบัญชี (ส่งไปที่")}{" "}<span className="break-all text-text">{email}</span>)
             </p>
           </div>
         </div>
         {error && <p className="text-sm text-loss">{error}</p>}
         <button type="button" onClick={handleResend} disabled={busy || cooldown.remaining > 0} className={outlineBtnCls}>
-          {cooldown.remaining > 0 ? `ส่งอีกครั้งได้ใน ${cooldown.remaining} วินาที` : "ส่งอีเมลยืนยันอีกครั้ง"}
+          {cooldown.remaining > 0 ? t("ส่งอีกครั้งได้ใน {remaining} วินาที", { remaining: cooldown.remaining }) : t("ส่งอีเมลยืนยันอีกครั้ง")}
         </button>
         <button
           type="button"
@@ -129,18 +130,16 @@ export function Register() {
           }}
           className={outlineBtnCls}
         >
-          เปลี่ยนอีเมล
-        </button>
+          {t("เปลี่ยนอีเมล")}</button>
         <Link to={withNext("/login", next)} className={`block ${linkBtnCls}`}>
-          กลับไปเข้าสู่ระบบ
-        </Link>
+          {t("กลับไปเข้าสู่ระบบ")}</Link>
       </section></div>
     );
   }
 
   return (
     <div className="mx-auto w-full max-w-md"><section className="space-y-5 rounded-2xl border border-border bg-bg-surface p-5 shadow-[0_12px_32px_rgba(0,0,0,0.12)] sm:p-6">
-      <header className="space-y-1.5"><h1 className="font-display text-2xl font-semibold tracking-tight text-text">สมัครสมาชิก</h1><p className="text-sm leading-6 text-text-muted">สร้างบัญชีเพื่อบันทึกข้อมูลและแบ่งปันผลงาน RoV ของคุณ</p></header>
+      <header className="space-y-1.5"><h1 className="font-display text-2xl font-semibold tracking-tight text-text">{t("สมัครสมาชิก")}</h1><p className="text-sm leading-6 text-text-muted">{t("สร้างบัญชีเพื่อบันทึกข้อมูลและแบ่งปันผลงาน RoV ของคุณ")}</p></header>
 
       <form onSubmit={handleSubmit} noValidate className="space-y-3">
         <div className="space-y-1">
@@ -154,14 +153,14 @@ export function Register() {
             onChange={(e) => setUsername(e.target.value)}
             className={inputCls}
           />
-          <p className="text-[11px] text-text-faint">3–20 ตัวอักษร ใช้ a-z, 0-9 และ _ ได้</p>
+          <p className="text-[11px] text-text-faint">{t("3–20 ตัวอักษร ใช้ a-z, 0-9 และ _ ได้")}</p>
         </div>
         <Input
           type="email"
           inputMode="email"
           autoCapitalize="none"
           autoComplete="email"
-          placeholder="อีเมล (เช่น name@example.com)"
+          placeholder={t("อีเมล (เช่น name@example.com)")}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           className={inputCls}
@@ -169,7 +168,7 @@ export function Register() {
         <Input
           type="password"
           autoComplete="new-password"
-          placeholder="รหัสผ่าน"
+          placeholder={t("รหัสผ่าน")}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           className={inputCls}
@@ -177,7 +176,7 @@ export function Register() {
         <Input
           type="password"
           autoComplete="new-password"
-          placeholder="ยืนยันรหัสผ่าน"
+          placeholder={t("ยืนยันรหัสผ่าน")}
           value={confirm}
           onChange={(e) => setConfirm(e.target.value)}
           className={inputCls}
@@ -185,8 +184,7 @@ export function Register() {
         {error && <p className="text-sm text-loss">{error}</p>}
         <button type="submit" disabled={busy} className={primaryBtnCls}>
           <UserPlus className="h-4 w-4" />
-          สมัครสมาชิก
-        </button>
+          {t("สมัครสมาชิก")}</button>
       </form>
 
       {GOOGLE_CLIENT_ID && (
@@ -198,8 +196,7 @@ export function Register() {
       )}
 
       <Link to={withNext("/login", next)} className={`block ${linkBtnCls}`}>
-        มีบัญชีอยู่แล้ว? เข้าสู่ระบบ
-      </Link>
+        {t("มีบัญชีอยู่แล้ว? เข้าสู่ระบบ")}</Link>
     </section></div>
   );
 }

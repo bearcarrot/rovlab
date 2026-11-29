@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { t as tr } from "@/i18n";
 
 type AsyncState<T> =
   | { status: "loading" }
@@ -37,7 +38,7 @@ export function useAsync<T>(
     }
     fn()
       .then((data) => !cancelled && setState({ status: "success", data }))
-      .catch((err) => !cancelled && setState({ status: "error", message: err?.message ?? "เกิดข้อผิดพลาด" }));
+      .catch((err) => !cancelled && setState({ status: "error", message: err?.message ?? tr("เกิดข้อผิดพลาด") }));
     return () => {
       cancelled = true;
     };

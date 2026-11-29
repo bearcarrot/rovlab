@@ -1,15 +1,16 @@
 import { cn } from "@/lib/utils";
+import { t } from "@/i18n";
 
 // Draft mode switch: Rank (แรงค์) ↔ Competitive (การแข่งขัน). One segmented control instead of a second row of pill chips,
 // so it is not confused with the page tabs above it. Switching starts a clean draft (the caller confirms when unsaved).
 export function ModeSwitch({ rank, onChange }: { rank: boolean; onChange: (rank: boolean) => void }) {
   const options = [
-    { value: true, label: "แรงค์" },
-    { value: false, label: "การแข่งขัน" },
+    { value: true, label: t("แรงค์") },
+    { value: false, label: t("การแข่งขัน") },
   ];
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <div role="group" aria-label="โหมดการดราฟต์" className="inline-flex rounded-lg border border-border bg-bg-surface p-0.5">
+      <div role="group" aria-label={t("โหมดการดราฟต์")} className="inline-flex rounded-lg border border-border bg-bg-surface p-0.5">
         {options.map((o) => (
           <button
             key={o.label}
@@ -25,7 +26,7 @@ export function ModeSwitch({ rank, onChange }: { rank: boolean; onChange: (rank:
           </button>
         ))}
       </div>
-      <span className="text-xs text-text-faint">สลับโหมดจะเริ่ม Draft ใหม่</span>
+      <span className="text-xs text-text-faint">{t("สลับโหมดจะเริ่ม Draft ใหม่")}</span>
     </div>
   );
 }

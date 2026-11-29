@@ -31,6 +31,7 @@ import { MiniHero } from "./MiniHero";
 import { useCoachQuickChats, type QuickChat } from "@/features/coach/CoachChatContext";
 import { SearchField } from "@/components/ui/search-field";
 import { Select } from "@/components/ui/select";
+import { t as tr } from "@/i18n";
 
 const SORTS: { value: CommunitySort; label: string }[] = [
   { value: "new", label: "ล่าสุด" },
@@ -67,7 +68,7 @@ export function CommunityDrafts({
   // Coach ใช้รายการ Community ที่โหลดอยู่แล้ว และดึง snapshot เต็มเฉพาะ Draft ที่คำถามระบุ
   const ensureCommunityDraftContext = useCallback(async (question: string): Promise<QuickChat[] | null> => {
     if (!/(draft|ดราฟต์|community draft|คอมมูนิตี้ดราฟต์|ซีรีส์|series)/i.test(question)) return null;
-    if (list.status !== "ready") throw new Error("ข้อมูล Community Draft ยังโหลดไม่เสร็จ กรุณาลองอีกครั้ง");
+    if (list.status !== "ready") throw new Error(tr("ข้อมูล Community Draft ยังโหลดไม่เสร็จ กรุณาลองอีกครั้ง"));
     const normalized = question.trim().toLocaleLowerCase();
     const matched = list.items.find((draft) => draft.title && normalized.includes(draft.title.toLocaleLowerCase()))
       ?? (list.items.length === 1 && !list.hasMore ? list.items[0] : null);
@@ -101,7 +102,7 @@ export function CommunityDrafts({
           publishedAt: draft.publishedAt,
         })),
         hasMore: list.hasMore,
-        note: "รายการนี้เป็นข้อมูลหน้าปัจจุบัน หากต้องการวิเคราะห์ Draft ฉบับเต็ม ให้ระบุชื่อ Draft ที่ต้องการ",
+        note: tr("รายการนี้เป็นข้อมูลหน้าปัจจุบัน หากต้องการวิเคราะห์ Draft ฉบับเต็ม ให้ระบุชื่อ Draft ที่ต้องการ"),
       },
     }];
   }, [list.status, list.items, list.hasMore, sort, q]);
@@ -118,7 +119,7 @@ export function CommunityDrafts({
 
   async function setReaction(item: CommunityDraftSummary, next: Reaction) {
     if (!user) {
-      toast.info("เข้าสู่ระบบเพื่อกด ถูกใจ / ไม่ถูกใจ");
+      toast.info(tr("เข้าสู่ระบบเพื่อกด ถูกใจ / ไม่ถูกใจ"));
       return;
     }
     const prev = item.myValue;
@@ -130,7 +131,7 @@ export function CommunityDrafts({
       await reactToDraft(item.id, user.id, next);
     } catch {
       apply(prev, { likes: item.likes, dislikes: item.dislikes }); // revert
-      toast.error("บันทึกการกดไม่สำเร็จ");
+      toast.error(tr("บันทึกการกดไม่สำเร็จ"));
     } finally {
       setPending((s) => {
         const n = new Set(s);
@@ -148,14 +149,14 @@ export function CommunityDrafts({
       if (!user) {
         // Not signed in: open an unsaved copy in the editor (saving it later asks to sign in).
         onOpenCopy({ series: full.series, name, description: full.description, draftId: null });
-        toast.info("โหลดเป็นสำเนาในตัวแก้ไขแล้ว เข้าสู่ระบบเพื่อบันทึกไว้ใน Draft ของฉัน");
+        toast.info(tr("โหลดเป็นสำเนาในตัวแก้ไขแล้ว เข้าสู่ระบบเพื่อบันทึกไว้ใน Draft ของฉัน"));
         return;
       }
       const id = await createDraftCopy(user.id, { name: full.title, description: full.description, series: full.series });
       onOpenCopy({ series: full.series, name, description: full.description, draftId: id });
-      toast.success(`เพิ่ม “${name}” ไว้ใน Draft ของฉันแล้ว`);
+      toast.success(tr("เพิ่ม “{name}” ไว้ใน Draft ของฉันแล้ว", { name }));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "โหลด Draft ไม่สำเร็จ");
+      toast.error(e instanceof Error ? e.message : tr("โหลด Draft ไม่สำเร็จ"));
     }
   }
 
@@ -165,24 +166,24 @@ export function CommunityDrafts({
         <SearchField
           value={query}
           onChange={setQuery}
-          placeholder="ค้นหาชื่อ Draft หรือผู้สร้าง"
-          ariaLabel="ค้นหา Community Draft"
+          placeholder={tr("ค้นหาชื่อ Draft หรือผู้สร้าง")}
+          ariaLabel={tr("ค้นหา Community Draft")}
           className="min-w-0 flex-1"
         />
-        <Select value={sort} onChange={(e) => setSort(e.target.value as CommunitySort)} aria-label="เรียงตาม" className="w-auto min-w-[8rem]">
+        <Select value={sort} onChange={(e) => setSort(e.target.value as CommunitySort)} aria-label={tr("เรียงตาม")} className="w-auto min-w-[8rem]">
           {SORTS.map((s) => (
-            <option key={s.value} value={s.value}>{s.label}</option>
+            <option key={s.value} value={s.value}>{tr(s.label)}</option>
           ))}
         </Select>
       </div>
 
       {list.status === "loading" && <div className="space-y-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-24" />)}</div>}
-      {list.status === "error" && <ErrorState message="ไม่สามารถโหลด Draft ได้" onRetry={list.retry} />}
+      {list.status === "error" && <ErrorState message={tr("ไม่สามารถโหลด Draft ได้")} onRetry={list.retry} />}
       {list.status === "ready" && list.items.length === 0 && (
         <EmptyState
           icon={Users}
-          title={q.trim() ? "ไม่พบ Draft ที่ตรงกับคำค้น" : "ยังไม่มี Community Draft"}
-          description={q.trim() ? "ลองเปลี่ยนคำค้น" : "ลองสร้าง Draft ของคุณเองแล้วแชร์ให้ชุมชน"}
+          title={q.trim() ? tr("ไม่พบ Draft ที่ตรงกับคำค้น") : tr("ยังไม่มี Community Draft")}
+          description={q.trim() ? tr("ลองเปลี่ยนคำค้น") : tr("ลองสร้าง Draft ของคุณเองแล้วแชร์ให้ชุมชน")}
         />
       )}
       {list.status === "ready" && list.items.length > 0 && (
@@ -192,8 +193,8 @@ export function CommunityDrafts({
               <div className="flex items-start justify-between gap-2"><p className="min-w-0 truncate font-medium">{it.title}</p><CommunityContentMenu kind="draft" contentId={it.id} onModerated={() => list.setItems((current) => current.filter((item) => item.id !== it.id))} /></div>
               <p className="text-xs text-text-faint">
                 {FORMAT_LABEL[it.format]}
-                {it.format !== "single" && it.globalBanPick ? " · Global Ban Pick" : ""} · เผยแพร่ {timeAgo(it.publishedAt)}
-                {it.version > 1 ? ` · อัปเดต v${it.version}` : ""}
+                {it.format !== "single" && it.globalBanPick ? " · Global Ban Pick" : ""} {" "}{tr("· เผยแพร่ {timeAgo}", { timeAgo: timeAgo(it.publishedAt) })}
+                {it.version > 1 ? tr(" · อัปเดต v{version}", { version: it.version }) : ""}
               </p>
               <CreatorIdentity userId={it.ownerId} handle={it.handle} name={it.authorName} avatarUrl={it.avatarUrl} verifiedCategory={it.verifiedCategory} isSupporter={it.isSupporter} verifiedRank={it.verifiedRank} rankCode={it.rankCode} compact />
               {it.description && <p className="mt-1 line-clamp-2 text-xs text-text-muted">{it.description}</p>}
@@ -201,8 +202,7 @@ export function CommunityDrafts({
                 <div className="flex items-center gap-2"><ReactionButtons likes={it.likes} dislikes={it.dislikes} value={it.myValue} disabled={pending.has(it.id)} onChange={(n) => void setReaction(it, n)} /></div>
                 <div className="flex gap-1.5">
                   <button type="button" onClick={() => setViewId(it.id)} className="rounded-lg border border-border px-2.5 py-1.5 text-xs hover:bg-bg-raised">
-                    ดู Draft
-                  </button>
+                    {tr("ดู Draft")}</button>
                   <button type="button" onClick={() => void loadPreset(it)} className="rounded-lg bg-accent px-2.5 py-1.5 text-xs font-semibold text-accent-fg">
                     Load Preset
                   </button>
@@ -216,10 +216,10 @@ export function CommunityDrafts({
         <button
           type="button"
           disabled={list.loadingMore}
-          onClick={() => list.loadMore().catch(() => toast.error("โหลดเพิ่มไม่สำเร็จ"))}
+          onClick={() => list.loadMore().catch(() => toast.error(tr("โหลดเพิ่มไม่สำเร็จ")))}
           className="w-full rounded-lg border border-border py-2 text-sm text-text-muted hover:text-text disabled:opacity-60"
         >
-          {list.loadingMore ? "กำลังโหลด…" : "โหลดเพิ่ม"}
+          {list.loadingMore ? tr("กำลังโหลด…") : tr("โหลดเพิ่ม")}
         </button>
       )}
 
@@ -254,7 +254,7 @@ function DraftViewModal({
   return (
     <Modal title={state.status === "success" ? state.data.title : "Draft"} onClose={onClose} wide>
       {state.status === "loading" && <Skeleton className="h-40" />}
-      {state.status === "error" && <ErrorState message="ไม่สามารถโหลด Draft ได้" onRetry={state.refetch} />}
+      {state.status === "error" && <ErrorState message={tr("ไม่สามารถโหลด Draft ได้")} onRetry={state.refetch} />}
       {state.status === "success" && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -262,14 +262,14 @@ function DraftViewModal({
             <span className="text-xs text-text-faint">{FORMAT_LABEL[state.data.format]}{state.data.format !== "single" && state.data.globalBanPick ? " · Global Ban Pick" : ""}</span>
           </div>
           {state.data.description && <p className="text-sm text-text-muted">{state.data.description}</p>}
-          {state.data.series.games.filter((g) => !isGameEmpty(g)).length === 0 && <p className="text-sm text-text-faint">Draft นี้ยังไม่มีฮีโร่</p>}
+          {state.data.series.games.filter((g) => !isGameEmpty(g)).length === 0 && <p className="text-sm text-text-faint">{tr("Draft นี้ยังไม่มีฮีโร่")}</p>}
           {state.data.series.games.map((g) =>
             isGameEmpty(g) ? null : (
               <section key={g.gameNumber} className="space-y-2 rounded-card border border-border p-3">
                 <h3 className="font-display text-sm font-semibold">Game {g.gameNumber}</h3>
                 {(["mine", "enemy"] as const).map((t) => (
                   <div key={t} className="space-y-1">
-                    <p className="text-xs text-text-faint">{t === "mine" ? "ทีมผู้สร้าง" : "ทีมคู่แข่ง"}</p>
+                    <p className="text-xs text-text-faint">{t === "mine" ? tr("ทีมผู้สร้าง") : tr("ทีมคู่แข่ง")}</p>
                     {/* ไอคอน pick ขยายตามความกว้าง (grid 5 คอลัมน์, aspect-square) แทนชิป 24px ชิดซ้าย ไม่เหลือที่ว่างขวา */}
                     <div className="grid max-w-80 grid-cols-5 gap-1.5">
                       {g[t].picks.map((s, i) => {
@@ -285,7 +285,7 @@ function DraftViewModal({
                     </div>
                     {g[t].bans.length > 0 && (
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="text-xs text-text-faint">แบน</span>
+                        <span className="text-xs text-text-faint">{tr("แบน")}</span>
                         {g[t].bans.map((s) => <MiniHero key={s} hero={bySlug.get(s)} fallback={s} className="opacity-70" showName={false} />)}
                       </div>
                     )}

@@ -22,6 +22,6 @@ test("the มีอะไรใหม่ button pins its text like the install b
   const button = s.match(/className="(flex min-h-11[^"]+)"/)?.[1] ?? "";
   assert.match(button, /\[font-size:14px!important\] \[line-height:20px!important\]/);
   assert.match(button, LOCK);
-  assert.match(s, /<span className="min-w-0 flex-1 whitespace-nowrap">มีอะไรใหม่<\/span>/);
+  assert.match(s, /<span className="min-w-0 flex-1 whitespace-nowrap">\{t\("มีอะไรใหม่"\)\}<\/span>/);
   assert.match(s, /\[font-size:12px!important\] \[line-height:16px!important\][^"]*">v\{version\}/);
 });

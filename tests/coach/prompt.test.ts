@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { COACH_SYSTEM_PROMPT } from "../../supabase/functions/ai-coach/prompt.ts";
+import { COACH_EN_RULE, COACH_SYSTEM_PROMPT, coachSystemPrompt } from "../../supabase/functions/ai-coach/prompt.ts";
 
 test("Coach AI consistently uses player-facing CC terminology", () => {
   assert.match(COACH_SYSTEM_PROMPT, /ใช้คำว่า CC เป็นมาตรฐานเสมอ/);
@@ -54,4 +54,19 @@ test("Coach grounds balance and combo answers in the supplied page context", () 
 test("freeform context nesting and supplied-build restrictions are scoped to the question", () => {
   assert.match(COACH_SYSTEM_PROMPT, /ข้อมูลหน้าปัจจุบันอยู่ใต้ page/);
   assert.match(COACH_SYSTEM_PROMPT, /เมื่อผู้ใช้ถามถึงบิลด์ที่ให้มา/);
+});
+
+test("coachSystemPrompt keeps the Thai prompt for Thai players", () => {
+  assert.equal(coachSystemPrompt("th"), COACH_SYSTEM_PROMPT);
+});
+
+test("coachSystemPrompt adds the English override for English players", () => {
+  assert.equal(
+    COACH_EN_RULE,
+    "Language override: the player chose English. Answer entirely in natural, simple English. Keep hero, item, skill, rune, enchantment and spell names exactly as given. Where the rules above fix Thai wording (for example CC types), use the usual English game terms instead (CC, knock-up, stun, slow, push, pull). Context data may be in Thai: translate it as you explain.",
+  );
+  const en = coachSystemPrompt("en");
+  assert.ok(en.startsWith(COACH_SYSTEM_PROMPT + "\n"));
+  assert.ok(en.endsWith(COACH_EN_RULE));
+  assert.notEqual(en, COACH_SYSTEM_PROMPT, "different prompts give different cache keys");
 });

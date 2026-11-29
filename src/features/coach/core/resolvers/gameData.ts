@@ -1,6 +1,7 @@
 import type { QuickChat } from "@/features/coach/CoachChatContext";
 import { getCatalogItems, getCatalogRunes, getCatalogSpells, getCatalogEnchantments } from "@/services/gameCatalog";
 import { registerCoachContextResolver } from "../contextRegistry";
+import { t } from "@/i18n";
 
 const CATALOG_INTENT = /(ไอเทม|ไอเท็ม|item|รูน|arcana|สกิลชาเลนเจอร์|spell|พลังแฝง|enchant|enchantment)/i;
 
@@ -31,8 +32,8 @@ async function resolveGameData(question: string, _activeChats: QuickChat[]): Pro
 
   return [{
     id: "global-game-data",
-    label: "คลังข้อมูลเกม",
-    prompt: `ตอบคำถามเกี่ยวกับ ${category} โดยใช้ข้อมูลที่โหลดจากคลังข้อมูล RoV LAB เท่านั้น หากไม่พบรายการที่ตรงกับคำถามให้บอกว่าไม่พบข้อมูล ห้ามเดาข้อมูล`,
+    label: t("คลังข้อมูลเกม"),
+    prompt: t("ตอบคำถามเกี่ยวกับ {category} โดยใช้ข้อมูลที่โหลดจากคลังข้อมูล RoV LAB เท่านั้น หากไม่พบรายการที่ตรงกับคำถามให้บอกว่าไม่พบข้อมูล ห้ามเดาข้อมูล", { category }),
     context: { source: "rovlab-game-catalog", category, resultCount: rows.length, entries: rows },
   }];
 }

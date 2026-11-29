@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import { getPublicAuthors, type PublicAuthor } from "@/services/publicAuthors";
+import { t } from "@/i18n";
 
 // แอดมินดูแล Community Draft / Community Tier List: ซ่อน · เลิกซ่อน · ลบถาวร (บันทึกลง admin_audit_log)
 // ทุกการเรียกผ่าน RPC แบบ SECURITY DEFINER ที่ตรวจ is_admin() ที่ฝั่ง DB (ดู supabase/migrations/20261028_admin_community_moderation.sql)
@@ -65,7 +66,7 @@ export async function listCommunityContent(kind: ModerationKind, q: string, sort
     p_offset: 0,
     p_sort: sort,
   });
-  if (error) throw new Error(error.message || "โหลดรายการไม่สำเร็จ");
+  if (error) throw new Error(error.message || t("โหลดรายการไม่สำเร็จ"));
   const rows = ((data ?? []) as any[]).map((r) => ({
     id: r.id,
     ownerId: r.owner_id,
@@ -88,13 +89,13 @@ export async function listCommunityContent(kind: ModerationKind, q: string, sort
 
 export async function setCommunityHidden(kind: ModerationKind, id: string, hidden: boolean): Promise<void> {
   const { error } = await rpc("admin_set_community_hidden", { p_kind: kind, p_id: id, p_hidden: hidden });
-  if (error) throw new Error(error.message || "ทำรายการไม่สำเร็จ");
+  if (error) throw new Error(error.message || t("ทำรายการไม่สำเร็จ"));
 }
 
 // ลบถาวร: ลบสแนปชอตใน Community (พร้อมคะแนนถูกใจ/ไม่ถูกใจ) และตั้งต้นฉบับของเจ้าของกลับเป็นส่วนตัว — ต้นฉบับไม่ถูกลบ
 export async function deleteCommunityContent(kind: ModerationKind, id: string): Promise<void> {
   const { error } = await rpc("admin_delete_community_content", { p_kind: kind, p_id: id });
-  if (error) throw new Error(error.message || "ลบไม่สำเร็จ ลองใหม่อีกครั้ง");
+  if (error) throw new Error(error.message || t("ลบไม่สำเร็จ ลองใหม่อีกครั้ง"));
 }
 
 export interface ReactionStat {
@@ -131,7 +132,7 @@ export async function listPublishedBuilds(): Promise<ModerationBuild[]> {
     .eq("is_public", true)
     .order("published_at", { ascending: false })
     .limit(200);
-  if (error) throw new Error(error.message || "โหลดรายการไม่สำเร็จ");
+  if (error) throw new Error(error.message || t("โหลดรายการไม่สำเร็จ"));
   const rows = ((data ?? []) as any[]).map((r) => ({
     id: r.id,
     ownerId: r.owner_id,

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Wrench } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { MaintenanceConfig } from "./schedule";
+import { locale, t } from "@/i18n";
 
 // Shown instead of the app while a maintenance window is active (see MaintenanceGate) and inside the admin tab as a preview.
 // The announcement text comes from the admin; DEFAULT_MESSAGE is only a fallback for an empty field.
@@ -16,11 +17,11 @@ function formatRemaining(ms: number): string {
   const h = Math.floor((total % 86400) / 3600);
   const m = Math.floor((total % 3600) / 60);
   const s = total % 60;
-  return `${d > 0 ? `${d} วัน ` : ""}${pad(h)}:${pad(m)}:${pad(s)}`;
+  return `${d > 0 ? t("{d} วัน ", { d }) : ""}${pad(h)}:${pad(m)}:${pad(s)}`;
 }
 
 const fmtEnd = (ms: number) =>
-  new Date(ms).toLocaleString("th-TH", {
+  new Date(ms).toLocaleString(locale, {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -55,7 +56,7 @@ export function MaintenancePage({
   const parsedEnd = config.endsAt === null ? Number.NaN : Date.parse(config.endsAt);
   const endMs = Number.isNaN(parsedEnd) ? null : parsedEnd;
   const remaining = useRemaining(endMs, offsetMs);
-  const message = config.message.trim() === "" ? DEFAULT_MESSAGE : config.message;
+  const message = config.message.trim() === "" ? t(DEFAULT_MESSAGE) : config.message;
 
   return (
     <div
@@ -71,8 +72,7 @@ export function MaintenancePage({
     >
       {preview && (
         <div className="absolute inset-x-0 top-0 z-10 bg-accent px-3 py-1.5 text-center text-xs font-medium text-accent-fg">
-          ตัวอย่าง — ผู้เข้าชมยังไม่เห็นหน้านี้ (ไม่กระทบเว็บจริง)
-        </div>
+          {t("ตัวอย่าง — ผู้เข้าชมยังไม่เห็นหน้านี้ (ไม่กระทบเว็บจริง)")}</div>
       )}
       <div
         aria-hidden="true"
@@ -89,7 +89,7 @@ export function MaintenancePage({
         </div>
 
         <div className="space-y-3" role="status">
-          <h1 className="font-display text-2xl font-semibold sm:text-3xl">เรากำลังปรับปรุงระบบ</h1>
+          <h1 className="font-display text-2xl font-semibold sm:text-3xl">{t("เรากำลังปรับปรุงระบบ")}</h1>
           <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-text-muted sm:text-base">{message}</p>
         </div>
 
@@ -97,8 +97,7 @@ export function MaintenancePage({
           <div className="w-full space-y-2 rounded-card border border-border bg-bg-surface p-4">
             {endMs !== null && (
               <p className="text-sm text-text-muted">
-                คาดว่าจะเปิดให้บริการอีกครั้ง <span className="font-medium text-text">{fmtEnd(endMs)}</span> น. (เวลาไทย)
-              </p>
+                {t("คาดว่าจะเปิดให้บริการอีกครั้ง")}{" "}<span className="font-medium text-text">{fmtEnd(endMs)}</span> {" "}{t("น. (เวลาไทย)")}</p>
             )}
             {config.etaNote.trim() !== "" && <p className="break-words text-sm text-text-muted">{config.etaNote}</p>}
             {remaining !== null && (

@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import type { HeroSummary } from "@/types/hero";
 import type { ItemSummary } from "@/types/item";
 import { HeroIcon } from "@/components/HeroIcon";
+import { t } from "@/i18n";
 
 const SHOWN = 12;
 
@@ -40,7 +41,7 @@ export function ItemUsage({ hero, items }: { hero: HeroSummary; items: ItemSumma
   const head = (
     <div className="flex flex-wrap items-center gap-2">
       <Users className="h-4 w-4 text-accent" />
-      <h3 className="font-display text-sm font-semibold">ไอเทมที่ผู้เล่นใช้จริง: {hero.nameTh}</h3>
+      <h3 className="font-display text-sm font-semibold">{t("ไอเทมที่ผู้เล่นใช้จริง: {nameTh}", { nameTh: hero.nameTh })}</h3>
     </div>
   );
   const box = "space-y-2 rounded-lg border border-border bg-bg-surface p-3";
@@ -51,8 +52,7 @@ export function ItemUsage({ hero, items }: { hero: HeroSummary; items: ItemSumma
       <div className={box}>
         {head}
         <p className="text-xs text-text-muted">
-          <Link to="/login" className="text-accent">เข้าสู่ระบบ</Link> เพื่อดูสถิติไอเทมจากแมตช์ที่ผู้เล่นแชร์
-        </p>
+          <Link to="/login" className="text-accent">{t("เข้าสู่ระบบ")}</Link> {" "}{t("เพื่อดูสถิติไอเทมจากแมตช์ที่ผู้เล่นแชร์")}</p>
       </div>
     );
   }
@@ -62,7 +62,7 @@ export function ItemUsage({ hero, items }: { hero: HeroSummary; items: ItemSumma
   const meta = SCOPES.find((s) => s.id === scope)!;
   const u = q.data[scope];
   const toggle = (
-    <div role="group" aria-label="ชนิดสถิติ" className="flex flex-wrap gap-1.5">
+    <div role="group" aria-label={t("ชนิดสถิติ")} className="flex flex-wrap gap-1.5">
       {SCOPES.map((s) => (
         <button
           key={s.id}
@@ -74,7 +74,7 @@ export function ItemUsage({ hero, items }: { hero: HeroSummary; items: ItemSumma
             s.id === scope ? "border-accent bg-accent/10 text-accent" : "border-border text-text-muted hover:border-accent/40"
           )}
         >
-          {s.label}
+          {t(s.label)}
         </button>
       ))}
     </div>
@@ -86,8 +86,7 @@ export function ItemUsage({ hero, items }: { hero: HeroSummary; items: ItemSumma
         {head}
         {toggle}
         <p className="text-xs text-text-muted">
-          ข้อมูลยังไม่พอ (ต้องมีผู้แชร์อย่างน้อย 5 คน) · ช่วยเพิ่มได้โดยติ๊กแชร์ไอเทมตอนบันทึกแมตช์ในหน้าวิเคราะห์เกม
-        </p>
+          {t("ข้อมูลยังไม่พอ (ต้องมีผู้แชร์อย่างน้อย 5 คน) · ช่วยเพิ่มได้โดยติ๊กแชร์ไอเทมตอนบันทึกแมตช์ในหน้าวิเคราะห์เกม")}</p>
       </div>
     );
   }
@@ -97,8 +96,8 @@ export function ItemUsage({ hero, items }: { hero: HeroSummary; items: ItemSumma
       {head}
       {toggle}
       <p className="text-xs text-text-muted">
-        จากผู้เล่นไม่ซ้ำ {u.users} คน · {u.eligible} {meta.unit}
-        {u.users < SMALL_SAMPLE && <span className="text-accent"> · ตัวอย่างยังน้อย ใช้ดูแนวโน้มเท่านั้น</span>}
+        {t("จากผู้เล่นไม่ซ้ำ")}{" "}{u.users} {" "}{t("คน ·")}{" "}{u.eligible} {t(meta.unit)}
+        {u.users < SMALL_SAMPLE && <span className="text-accent"> {" "}{t("· ตัวอย่างยังน้อย ใช้ดูแนวโน้มเท่านั้น")}</span>}
       </p>
       <ul className="space-y-1.5">
         {u.items.slice(0, SHOWN).map((row) => {
@@ -114,8 +113,7 @@ export function ItemUsage({ hero, items }: { hero: HeroSummary; items: ItemSumma
                 <div className="flex items-baseline justify-between gap-2 text-xs">
                   <span translate="no" className="truncate text-text">{it?.name ?? row.slug}</span>
                   <span className="shrink-0 tabular-nums text-text-muted">
-                    <span className="font-semibold text-accent">{row.pickRate}%</span> · {row.players} จาก {u.users} คน
-                  </span>
+                    <span className="font-semibold text-accent">{row.pickRate}%</span> · {row.players} {" "}{t("จาก")}{" "}{u.users} {" "}{t("คน")}</span>
                 </div>
                 <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-bg-raised">
                   <div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(row.pickRate, 100)}%` }} />
@@ -126,8 +124,7 @@ export function ItemUsage({ hero, items }: { hero: HeroSummary; items: ItemSumma
         })}
       </ul>
       <p className="text-[11px] leading-snug text-text-faint">
-        {meta.note} ข้อมูลมาจากผู้เล่นที่เลือกแชร์เท่านั้น
-      </p>
+        {t(meta.note)} {" "}{t("ข้อมูลมาจากผู้เล่นที่เลือกแชร์เท่านั้น")}</p>
     </div>
   );
 }

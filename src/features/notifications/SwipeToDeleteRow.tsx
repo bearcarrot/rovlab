@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { MoreHorizontal, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { t } from "@/i18n";
 
 const ACTION_W = 88;
 const LOCK_PX = 8;
@@ -14,7 +15,7 @@ export function SwipeToDeleteRow({
   open,
   onOpenChange,
   onDelete,
-  label = "ลบ",
+  label = t("ลบ"),
 }: {
   children: ReactNode;
   open: boolean;
@@ -150,7 +151,7 @@ export function SwipeToDeleteRow({
 
         <button
           type="button"
-          aria-label="ตัวเลือกการแจ้งเตือน"
+          aria-label={t("ตัวเลือกการแจ้งเตือน")}
           aria-expanded={menuOpen}
           onClick={(e) => {
             e.preventDefault();

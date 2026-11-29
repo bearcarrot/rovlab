@@ -33,6 +33,8 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { SITE } from "@/lib/siteConfig";
 import type { HeroSummary, Tier } from "@/types/hero";
+import { locale } from "@/i18n";
+import { t as tr } from "@/i18n";
 
 // ---------------------------------------------------------------------------
 // Every destination below exists in App.tsx. Do not add a link here before the
@@ -103,7 +105,7 @@ export function Home() {
   const curatedLoading = curated.status === "loading";
   const statUpdatedAt = data?.find((hero) => hero.stat.hasStats)?.stat.gameUpdatedAt ?? null;
   const statUpdatedAtLabel = statUpdatedAt
-    ? new Date(`${statUpdatedAt}T00:00:00`).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" })
+    ? new Date(`${statUpdatedAt}T00:00:00`).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" })
     : null;
 
   const meta = useMemo(() => {
@@ -156,7 +158,7 @@ export function Home() {
 
       {/* 2. ทางลัดเครื่องมือ แบ่งหมวดเดียวกับ Sidebar */}
       <section aria-labelledby="tools-heading" className="space-y-6">
-        <SectionHeading id="tools-heading" index="01" title="เครื่องมือ" sub="เครื่องมือสำหรับวางแผนและตัดสินใจในการแข่งขัน" />
+        <SectionHeading id="tools-heading" index="01" title={tr("เครื่องมือ")} sub={tr("เครื่องมือสำหรับวางแผนและตัดสินใจในการแข่งขัน")} />
         {TOOL_GROUPS.map((group) => (
           <div key={group.label} className="space-y-3">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-2">
@@ -180,9 +182,9 @@ export function Home() {
                       <div className="relative min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <p className="font-display text-lg font-semibold leading-tight">{title}</p>
-                          <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent-fg">แนะนำ</span>
+                          <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-accent-fg">{tr("แนะนำ")}</span>
                         </div>
-                        <p className="mt-1 text-sm text-text-muted">{desc}</p>
+                        <p className="mt-1 text-sm text-text-muted">{tr(desc)}</p>
                       </div>
                       <ArrowRight className="relative hidden h-5 w-5 shrink-0 text-accent transition-transform group-hover:translate-x-1 sm:block" />
                     </>
@@ -196,7 +198,7 @@ export function Home() {
                       </div>
                       <div>
                         <p className="font-display text-sm font-semibold leading-tight">{title}</p>
-                        <p className="mt-1 text-xs leading-relaxed text-text-muted">{desc}</p>
+                        <p className="mt-1 text-xs leading-relaxed text-text-muted">{tr(desc)}</p>
                       </div>
                     </>
                   )}
@@ -216,7 +218,7 @@ export function Home() {
           <SectionHeading
             id="draft-heading"
             index="02"
-            title="Draft Assistant ช่วยตัดสินใจอะไรได้บ้าง"
+            title={tr("Draft Assistant ช่วยตัดสินใจอะไรได้บ้าง")}
           />
           <ul className="space-y-3 text-sm text-text-muted">
             {DRAFT_POINTS.map((p) => (
@@ -224,13 +226,12 @@ export function Home() {
                 <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent ring-1 ring-accent/40">
                   <Check className="h-3 w-3" strokeWidth={3} />
                 </span>
-                <span>{p}</span>
+                <span>{tr(p)}</span>
               </li>
             ))}
           </ul>
           <p className="text-xs text-text-faint">
-            * คะแนนคำนวณแบบ Heuristic จาก Role ของฮีโร่ ยังไม่ใช่ข้อมูลระดับสกิล
-          </p>
+            {tr("* คะแนนคำนวณแบบ Heuristic จาก Role ของฮีโร่ ยังไม่ใช่ข้อมูลระดับสกิล")}</p>
           <Link
             to="/draft"
             className={cn(
@@ -238,7 +239,7 @@ export function Home() {
               FOCUS
             )}
           >
-            ลองใช้ Draft Assistant <ArrowRight className="h-4 w-4" />
+            {tr("ลองใช้ Draft Assistant")}{" "}<ArrowRight className="h-4 w-4" />
           </Link>
         </div>
 
@@ -252,15 +253,15 @@ export function Home() {
         <SectionHeading
           id="meta-heading"
           index="03"
-          title="เมต้าตอนนี้"
-          sub="สแนปช็อตจากหน้า Tier List และสถิติฮีโร่"
+          title={tr("เมต้าตอนนี้")}
+          sub={tr("สแนปช็อตจากหน้า Tier List และสถิติฮีโร่")}
           aside={metaLabel ? <MetaPill>{metaLabel}</MetaPill> : null}
         />
 
         {statUpdatedAtLabel && (
           <p className="-mt-3 flex items-center gap-1.5 text-xs text-text-faint">
             <CalendarDays className="h-3.5 w-3.5" />
-            อัปเดตล่าสุด: {statUpdatedAtLabel}
+            {tr("อัปเดตล่าสุด: {statUpdatedAtLabel}", { statUpdatedAtLabel })}
           </p>
         )}
         <TopTierRows
@@ -272,7 +273,7 @@ export function Home() {
 
         <div className="grid gap-4 md:grid-cols-3">
           <StatSnapshot
-            title="Win Rate สูงสุด"
+            title={tr("Win Rate สูงสุด")}
             icon={Trophy}
             state={heroes}
             heroes={meta.topWinRate}
@@ -282,7 +283,7 @@ export function Home() {
             hasRankBaseline={meta.hasWinRateBaseline}
           />
           <StatSnapshot
-            title="Pick Rate สูงสุด"
+            title={tr("Pick Rate สูงสุด")}
             icon={Flame}
             state={heroes}
             heroes={meta.topPickRate}
@@ -291,9 +292,9 @@ export function Home() {
             hasRankBaseline={meta.hasPickRateBaseline}
           />
           <StatSnapshot
-            title="Ban Rate สูงสุด"
+            title={tr("Ban Rate สูงสุด")}
             icon={Ban}
-            hint="ควรแบน"
+            hint={tr("ควรแบน")}
             state={heroes}
             heroes={meta.mostBanned}
             allHeroes={data ?? []}
@@ -304,8 +305,7 @@ export function Home() {
         </div>
         {heroes.status === "success" && meta.topWinRate.length > 0 && (
           <p className="text-[11px] text-text-faint">
-            * Win Rate/Pick Rate/Ban Rate เป็นสถิติภาพรวมของฮีโร่ ไม่ใช่ผลแมตช์ตัวต่อตัว
-          </p>
+            {tr("* Win Rate/Pick Rate/Ban Rate เป็นสถิติภาพรวมของฮีโร่ ไม่ใช่ผลแมตช์ตัวต่อตัว")}</p>
         )}
       </section>
 
@@ -313,22 +313,21 @@ export function Home() {
 
       {/* 6. ปิดท้ายด้วย CTA */}
       <section
-        aria-label="เริ่มใช้งาน"
+        aria-label={tr("เริ่มใช้งาน")}
         className="relative overflow-hidden rounded-3xl border border-accent/30 bg-gradient-to-br from-accent/20 via-bg-surface to-bg-surface p-6 text-center sm:p-10"
       >
         <div className="relative space-y-4">
           <h2 className="font-display text-xl font-semibold sm:text-2xl">
-            ดราฟต์ให้ขาด <span className="home-gold-text">ชนะตั้งแต่ก่อนเริ่มเกม</span>
+            {tr("ดราฟต์ให้ขาด")}{" "}<span className="home-gold-text">{tr("ชนะตั้งแต่ก่อนเริ่มเกม")}</span>
           </h2>
           <p className="mx-auto max-w-md text-sm text-text-muted">
-            จัดทีมใน Draft Assistant เพื่อดูจุดแข็งและสิ่งที่ทีมยังขาด
-          </p>
+            {tr("จัดทีมใน Draft Assistant เพื่อดูจุดแข็งและสิ่งที่ทีมยังขาด")}</p>
           <div className="flex flex-col items-center justify-center gap-2 sm:flex-row">
             <Link
               to="/draft"
               className={cn("home-cta inline-flex min-h-11 items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-semibold text-accent-fg", FOCUS)}
             >
-              เริ่มวิเคราะห์ Draft <ArrowRight className="h-4 w-4" />
+              {tr("เริ่มวิเคราะห์ Draft")}{" "}<ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               to="/heroes"
@@ -337,8 +336,7 @@ export function Home() {
                 FOCUS
               )}
             >
-              ดูฮีโร่ทั้งหมด
-            </Link>
+              {tr("ดูฮีโร่ทั้งหมด")}</Link>
           </div>
         </div>
       </section>
@@ -375,7 +373,7 @@ function Hero({
   rankLabel: string;
 }) {
   // แยกวรรคแรกของสโลแกนเป็นสีขาว ที่เหลือเป็นไล่สีทอง
-  const [first, ...rest] = SITE.taglineTh.split(" ");
+  const [first, ...rest] = tr(SITE.taglineTh).split(" ");
   const restText = rest.join(" ");
 
   return (
@@ -416,8 +414,7 @@ function Hero({
             className="max-w-xl text-base leading-relaxed text-text-muted"
             style={{ animationDelay: "160ms" }}
           >
-            วิเคราะห์องค์ประกอบทีม หาเคาน์เตอร์ และเลือกฮีโร่ให้เข้ากับแผนการเล่น
-          </p>
+            {tr("วิเคราะห์องค์ประกอบทีม หาเคาน์เตอร์ และเลือกฮีโร่ให้เข้ากับแผนการเล่น")}</p>
 
           <div
             className="flex flex-col gap-3 sm:flex-row"
@@ -430,7 +427,7 @@ function Hero({
                 FOCUS
               )}
             >
-              เริ่มวิเคราะห์ Draft <ArrowRight className="h-4 w-4" />
+              {tr("เริ่มวิเคราะห์ Draft")}{" "}<ArrowRight className="h-4 w-4" />
             </Link>
             <Link
               to="/tier-list"
@@ -439,8 +436,7 @@ function Hero({
                 FOCUS
               )}
             >
-              ดู Tier List
-            </Link>
+              {tr("ดู Tier List")}</Link>
           </div>
         </div>
 
@@ -448,11 +444,11 @@ function Hero({
         <dl
           className="grid max-w-md grid-cols-3 gap-2 md:max-w-none md:grid-cols-1 md:gap-3"
           style={{ animationDelay: "320ms" }}
-          aria-label={metaLabel || "ภาพรวมข้อมูล"}
+          aria-label={metaLabel || tr("ภาพรวมข้อมูล")}
         >
-          <HeroStat label="ฮีโร่ในระบบ" value={heroCount} to="/heroes" />
+          <HeroStat label={tr("ฮีโร่ในระบบ")} value={heroCount} to="/heroes" />
           <HeroStat label="Tier S+" value={topTierCount} to="/tier-list" />
-          <HeroStat label={patch ? "Patch" : "ระดับแรงค์"} value={patch ?? rankLabel} text to={patch ? "/patch-notes" : undefined} />
+          <HeroStat label={patch ? "Patch" : tr("ระดับแรงค์")} value={patch ?? rankLabel} text to={patch ? "/patch-notes" : undefined} />
         </dl>
       </div>
     </section>
@@ -547,10 +543,9 @@ function TopTierRows({
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-        <h3 className="font-display text-sm font-medium text-text-muted">ฮีโร่ Tier สูงสุด</h3>
+        <h3 className="font-display text-sm font-medium text-text-muted">{tr("ฮีโร่ Tier สูงสุด")}</h3>
         <span className="text-[11px] text-text-faint">
-          {curated ? "จัดโดยทีมงาน" : "คำนวณจาก Win Rate"} · เรียง A–Z
-        </span>
+          {curated ? tr("จัดโดยทีมงาน") : tr("คำนวณจาก Win Rate")} {" "}{tr("· เรียง A–Z")}</span>
       </div>
 
       {loading || !groups ? (
@@ -577,7 +572,7 @@ function TopTierRows({
                   <Badge tier={tier} className="px-3 py-1 text-sm">
                     {tier}
                   </Badge>
-                  <span className="text-xs text-text-muted">{heroes.length} ฮีโร่</span>
+                  <span className="text-xs text-text-muted">{tr("{length} ฮีโร่", { length: heroes.length })}</span>
                 </div>
                 <div className={TOP_TIER_GRID}>
                   {shown.map((h) => (
@@ -683,9 +678,9 @@ function StatSnapshot({
           ))}
         </div>
       )}
-      {state.status === "error" && <ErrorState message="โหลดข้อมูลฮีโร่ไม่สำเร็จ" onRetry={state.refetch} />}
+      {state.status === "error" && <ErrorState message={tr("โหลดข้อมูลฮีโร่ไม่สำเร็จ")} onRetry={state.refetch} />}
       {state.status === "success" && heroes.length === 0 && (
-        <EmptyState icon={Swords} title="ยังไม่มีข้อมูลสถิติ" description="ข้อมูลจะแสดงเมื่อมีสถิติฮีโร่ในระบบ" />
+        <EmptyState icon={Swords} title={tr("ยังไม่มีข้อมูลสถิติ")} description={tr("ข้อมูลจะแสดงเมื่อมีสถิติฮีโร่ในระบบ")} />
       )}
       {state.status === "success" && heroes.length > 0 && (
         <div className="grid gap-2">

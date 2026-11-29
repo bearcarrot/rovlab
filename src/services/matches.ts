@@ -3,6 +3,7 @@ import { functionErrorMessage } from "@/lib/functionError";
 import { createMatchListCache } from "@/lib/matchListCache";
 import type { draftToRow } from "@/features/matches/scan";
 import type { MatchRecord, ScanBatchResponse, StoredPlayer } from "@/types/match";
+import { t } from "@/i18n";
 
 // Scoreboard OCR (Edge Function `scoreboard-ocr`) and the user's own saved matches (public.match_results, RLS: own rows).
 // Errors thrown here carry a Thai message that is safe to show in a toast; the raw database error goes to the console.
@@ -18,7 +19,7 @@ export const MAX_SCAN_IMAGES = 3;
  */
 export async function scanScoreboards(images: string[]): Promise<ScanBatchResponse> {
   const { data, error } = await supabase.functions.invoke("scoreboard-ocr", { body: { images } });
-  if (error) throw new Error(await functionErrorMessage(error, "วิเคราะห์รูปไม่สำเร็จ ลองใหม่อีกครั้ง"));
+  if (error) throw new Error(await functionErrorMessage(error, t("วิเคราะห์รูปไม่สำเร็จ ลองใหม่อีกครั้ง")));
   return data as ScanBatchResponse;
 }
 
@@ -90,7 +91,7 @@ export async function listMyMatches(limit = 100): Promise<MatchRecord[]> {
     .limit(limit);
   if (error) {
     console.error("listMyMatches", error);
-    throw new Error("โหลดแมตช์ไม่สำเร็จ");
+    throw new Error(t("โหลดแมตช์ไม่สำเร็จ"));
   }
   const rows = (data ?? []).map(toRecord);
   if (userId) listCache.put(userId, limit, rows, started);
@@ -111,7 +112,7 @@ export async function listOlderMatches(
     .limit(limit);
   if (error) {
     console.error("listOlderMatches", error);
-    throw new Error("โหลดแมตช์เก่าไม่สำเร็จ");
+    throw new Error(t("โหลดแมตช์เก่าไม่สำเร็จ"));
   }
   return (data ?? []).map(toRecord);
 }
@@ -128,7 +129,7 @@ export async function findSameSlot(playedAt: string, durationSec: number): Promi
     .eq("duration_sec", durationSec);
   if (error) {
     console.error("findSameSlot", error);
-    throw new Error("ตรวจแมตช์ซ้ำไม่สำเร็จ ยังไม่ได้บันทึก ลองใหม่อีกครั้ง");
+    throw new Error(t("ตรวจแมตช์ซ้ำไม่สำเร็จ ยังไม่ได้บันทึก ลองใหม่อีกครั้ง"));
   }
   return (data ?? []).map(toRecord);
 }
@@ -136,7 +137,7 @@ export async function findSameSlot(playedAt: string, durationSec: number): Promi
 /** Thrown when the database itself rejects the insert: unique (user_id, played_at, duration_sec). Covers races and retries. */
 export class DuplicateMatchError extends Error {
   constructor() {
-    super("บันทึกแมตช์ไม่สำเร็จ: มีแมตช์ที่เวลาและความยาวเกมเท่ากันถูกบันทึกไว้แล้ว");
+    super(t("บันทึกแมตช์ไม่สำเร็จ: มีแมตช์ที่เวลาและความยาวเกมเท่ากันถูกบันทึกไว้แล้ว"));
   }
 }
 
@@ -146,7 +147,7 @@ export async function saveMatch(row: MatchInsert): Promise<void> {
   if (error) {
     if (error.code === "23505") throw new DuplicateMatchError();
     console.error("saveMatch", error);
-    throw new Error("บันทึกแมตช์ไม่สำเร็จ");
+    throw new Error(t("บันทึกแมตช์ไม่สำเร็จ"));
   }
   // The insert has succeeded: nothing below may make this function throw (the user would retry and hit the duplicate guard).
   try {
@@ -162,7 +163,7 @@ export async function deleteMatch(id: string): Promise<void> {
   const { error } = await supabase.from("match_results").delete().eq("id", id);
   if (error) {
     console.error("deleteMatch", error);
-    throw new Error("ลบแมตช์ไม่สำเร็จ");
+    throw new Error(t("ลบแมตช์ไม่สำเร็จ"));
   }
   try {
     const userId = await sessionUserId();

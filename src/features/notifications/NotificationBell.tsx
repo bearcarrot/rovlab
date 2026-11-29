@@ -2,6 +2,7 @@ import { Bell } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useNotifications } from "./NotificationsContext";
+import { t } from "@/i18n";
 
 export function NotificationBell() {
   const { user, isConfigured } = useAuth();
@@ -10,7 +11,7 @@ export function NotificationBell() {
   return (
     <Link
       to="/notifications"
-      aria-label={unread > 0 ? `การแจ้งเตือน ${unread} รายการที่ยังไม่อ่าน` : "การแจ้งเตือน"}
+      aria-label={unread > 0 ? t("การแจ้งเตือน {unread} รายการที่ยังไม่อ่าน", { unread }) : t("การแจ้งเตือน")}
       className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-bg-raised text-text-muted hover:text-text"
     >
       <Bell className="h-4 w-4" />

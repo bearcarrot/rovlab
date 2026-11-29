@@ -7,6 +7,7 @@ import { buildShareUrl, shareOrCopyLink } from "@/features/share/shareLink";
 import { DRAFT_NAME_MAX, saveDraft } from "@/services/draftSeries";
 import { communityDraftIdFor, publishDraftForLink } from "@/services/shareLinks";
 import type { DraftSessionApi } from "./useDraftSession";
+import { t } from "@/i18n";
 
 // "แชร์ลิงก์" ของ Draft: ลิงก์ = /draft/<id ของ Community Draft> ต้องเข้าสู่ระบบ
 // ถ้า Draft ยังไม่ได้บันทึก/ไม่ได้เผยแพร่/มีการแก้ไขหลังเผยแพร่ → ถามยืนยันแล้วบันทึก + เผยแพร่ (หรืออัปเดตเวอร์ชัน) ก่อน
@@ -63,13 +64,13 @@ export function DraftLinkShare({ ds, onNeedLogin }: { ds: DraftSessionApi; onNee
       setDialog(false);
       const link = linkFor(communityId, name);
       const outcome = await shareOrCopyLink(link.url, link.title);
-      if (outcome === "copied") toast.success("เผยแพร่แล้ว และคัดลอกลิงก์แล้ว");
+      if (outcome === "copied") toast.success(t("เผยแพร่แล้ว และคัดลอกลิงก์แล้ว"));
       else if (outcome === "failed") {
-        toast.success("เผยแพร่แล้ว");
-        window.prompt("คัดลอกลิงก์นี้", link.url);
-      } else toast.success("เผยแพร่แล้ว");
+        toast.success(t("เผยแพร่แล้ว"));
+        window.prompt(t("คัดลอกลิงก์นี้"), link.url);
+      } else toast.success(t("เผยแพร่แล้ว"));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "เผยแพร่ไม่สำเร็จ");
+      toast.error(e instanceof Error ? e.message : t("เผยแพร่ไม่สำเร็จ"));
     } finally {
       setBusy(false);
     }

@@ -6,6 +6,7 @@ import { confirmDialog } from "@/features/community/confirm";
 import { Switch } from "@/features/community/Switch";
 import type { DraftSessionApi } from "./useDraftSession";
 import { droppedGameCount, findRestrictionConflicts, isGameEmpty, type SeriesFormat } from "./series";
+import { t } from "@/i18n";
 
 export const FORMAT_LABEL: Record<SeriesFormat, string> = { single: "Single Game", bo3: "BO3", bo5: "BO5", bo7: "BO7" };
 
@@ -24,9 +25,9 @@ export function SeriesBar({ ds, heroName, rank = false }: { ds: DraftSessionApi;
     if (
       dropped > 0 &&
       !(await confirmDialog({
-        title: `เปลี่ยนเป็น ${FORMAT_LABEL[next]}?`,
-        message: `Draft ของ ${dropped} เกมที่เกินจำนวนจะถูกลบ (ย้อนกลับได้ด้วยปุ่มเลิกทำ)`,
-        confirmLabel: "เปลี่ยนรูปแบบ",
+        title: t("เปลี่ยนเป็น {v}?", { v: FORMAT_LABEL[next] }),
+        message: t("Draft ของ {dropped} เกมที่เกินจำนวนจะถูกลบ (ย้อนกลับได้ด้วยปุ่มเลิกทำ)", { dropped }),
+        confirmLabel: t("เปลี่ยนรูปแบบ"),
         danger: true,
       }))
     )
@@ -36,20 +37,20 @@ export function SeriesBar({ ds, heroName, rank = false }: { ds: DraftSessionApi;
 
   async function onResetSeries() {
     const ok = await confirmDialog({
-      title: "รีเซ็ตทุกเกมในซีรีส์นี้?",
-      message: "Pick และ Ban ของทุกเกมจะถูกล้าง (ย้อนกลับได้ด้วยปุ่มเลิกทำ)",
-      confirmLabel: "รีเซ็ตทั้งหมด",
+      title: t("รีเซ็ตทุกเกมในซีรีส์นี้?"),
+      message: t("Pick และ Ban ของทุกเกมจะถูกล้าง (ย้อนกลับได้ด้วยปุ่มเลิกทำ)"),
+      confirmLabel: t("รีเซ็ตทั้งหมด"),
       danger: true,
     });
     if (ok) ds.resetSeries();
   }
 
   return (
-    <section className="space-y-2" aria-label="ตั้งค่าซีรีส์">
+    <section className="space-y-2" aria-label={t("ตั้งค่าซีรีส์")}>
       <div className="flex flex-wrap items-center gap-2">
         {!rank && (
           <div className="w-full min-w-0 sm:w-56">
-            <span className="sr-only" id="draft-format-label">รูปแบบการแข่งขัน</span>
+            <span className="sr-only" id="draft-format-label">{t("รูปแบบการแข่งขัน")}</span>
             <Select
               value={series.format}
               onChange={(event) => void onFormat(event.target.value as SeriesFormat)}
@@ -72,27 +73,26 @@ export function SeriesBar({ ds, heroName, rank = false }: { ds: DraftSessionApi;
         )}
 
         <div className="ml-auto flex items-center gap-1.5">
-          <button type="button" className={iconBtn} disabled={!ds.canUndo} onClick={ds.undo} aria-label="เลิกทำ">
+          <button type="button" className={iconBtn} disabled={!ds.canUndo} onClick={ds.undo} aria-label={t("เลิกทำ")}>
             <Undo2 className="h-3.5 w-3.5" />
           </button>
-          <button type="button" className={iconBtn} disabled={!ds.canRedo} onClick={ds.redo} aria-label="ทำซ้ำ">
+          <button type="button" className={iconBtn} disabled={!ds.canRedo} onClick={ds.redo} aria-label={t("ทำซ้ำ")}>
             <Redo2 className="h-3.5 w-3.5" />
           </button>
           <button type="button" className={iconBtn} onClick={ds.resetGame}>
             <RotateCcw className="h-3.5 w-3.5" />
-            {isSeries ? "รีเซ็ตเกมนี้" : "รีเซ็ต"}
+            {isSeries ? t("รีเซ็ตเกมนี้") : t("รีเซ็ต")}
           </button>
           {isSeries && (
             <button type="button" className={cn(iconBtn, "hover:text-loss")} onClick={() => void onResetSeries()}>
               <Trash2 className="h-3.5 w-3.5" />
-              รีเซ็ตทั้งหมด
-            </button>
+              {t("รีเซ็ตทั้งหมด")}</button>
           )}
         </div>
       </div>
 
       {isSeries && (
-        <div className="flex gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="เกมในซีรีส์">
+        <div className="flex gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label={t("เกมในซีรีส์")}>
           {series.games.map((g) => (
             <button
               key={g.gameNumber}
@@ -114,15 +114,14 @@ export function SeriesBar({ ds, heroName, rank = false }: { ds: DraftSessionApi;
 
       {conflicts.length > 0 && (
         <div role="alert" className="rounded-lg border border-warn/50 bg-warn/10 px-3 py-2 text-xs text-warn">
-          <p className="font-medium">มีการเลือกฮีโร่ซ้ำที่ผิดกฎ Global BP (เพราะแก้เกมก่อนหน้า)</p>
+          <p className="font-medium">{t("มีการเลือกฮีโร่ซ้ำที่ผิดกฎ Global BP (เพราะแก้เกมก่อนหน้า)")}</p>
           <ul className="mt-1 list-disc pl-4">
             {conflicts.slice(0, 3).map((c) => (
               <li key={`${c.gameNumber}-${c.team}-${c.hero}`}>
-                เกม {c.gameNumber}: {c.team === "mine" ? "ทีมคุณ" : "ทีมศัตรู"}เลือก {heroName(c.hero)} ซ้ำ
-              </li>
+                {t("เกม")}{" "}{c.gameNumber}: {c.team === "mine" ? t("ทีมคุณ") : t("ทีมศัตรู")}{t("เลือก")}{" "}{heroName(c.hero)} {" "}{t("ซ้ำ")}</li>
             ))}
           </ul>
-          {conflicts.length > 3 && <p className="mt-1">และอีก {conflicts.length - 3} รายการ</p>}
+          {conflicts.length > 3 && <p className="mt-1">{t("และอีก {v} รายการ", { v: conflicts.length - 3 })}</p>}
         </div>
       )}
     </section>

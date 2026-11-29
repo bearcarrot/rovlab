@@ -17,6 +17,7 @@ import {
   type SelRow,
   type SelectionType,
 } from "@/lib/enchantmentRules";
+import { t as tr } from "@/i18n";
 
 // กระดานเลือกพลังแฝงของบิลด์ (หน้าตาเลียนแบบหน้าพลังแฝงในเกม) — ส่วนแสดงผลและการตรวจกติกา ใช้ร่วมกันทั้งแอดมินและตัวสร้างบิลด์ของผู้ใช้
 //   สายหลัก = ไอคอนสี → โหนด I → II → III (ช่อง n = Tier n)   สายรอง = 2 ช่อง แต่ละช่องมีไอคอนสีของตัวเอง
@@ -46,7 +47,7 @@ function TreeButton({ tree, active, label, onClick }: { tree: EnchTree | null; a
   return (
     <button
       type="button"
-      aria-label={label}
+      aria-label={tr(label)}
       aria-pressed={active}
       onClick={onClick}
       className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-[50%] border-2 bg-black/20 transition hover:brightness-125 sm:h-14 sm:w-14 ${
@@ -83,7 +84,7 @@ function NodeButton({
   return (
     <button
       type="button"
-      aria-label={label}
+      aria-label={tr(label)}
       aria-pressed={active}
       onClick={onClick}
       className={`relative flex h-12 w-12 shrink-0 items-center justify-center transition hover:brightness-125 sm:h-14 sm:w-14 ${locked ? "opacity-40" : ""}`}
@@ -104,7 +105,7 @@ function NodeButton({
         </span>
       )}
       <span className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 rounded-full bg-bg px-1.5 text-[10px] font-semibold leading-4 text-text-muted">{ROMAN[tier]}</span>
-      {opt && !opt.verified && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-accent" title="รอตรวจสอบกับเกมจริง" />}
+      {opt && !opt.verified && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-accent" title={tr("รอตรวจสอบกับเกมจริง")} />}
     </button>
   );
 }
@@ -199,9 +200,9 @@ export function EnchantmentBoard({
       if (treeId === primaryTreeId) return;
       if (rows.some((r) => r.selection_type === "primary")) {
         const yes = await confirmDialog({
-          title: "เปลี่ยนสีสายหลัก?",
-          message: "พลังแฝงสายหลักที่เลือกไว้ในบิลด์นี้จะถูกล้างทั้งหมด",
-          confirmLabel: "เปลี่ยนและล้าง",
+          title: tr("เปลี่ยนสีสายหลัก?"),
+          message: tr("พลังแฝงสายหลักที่เลือกไว้ในบิลด์นี้จะถูกล้างทั้งหมด"),
+          confirmLabel: tr("เปลี่ยนและล้าง"),
           danger: true,
         });
         if (!yes) return;
@@ -241,8 +242,8 @@ export function EnchantmentBoard({
   }
 
   async function clearGroup(type: SelectionType) {
-    const label = type === "primary" ? "สายหลัก" : "สายรอง";
-    const yes = await confirmDialog({ title: `ล้างพลังแฝง${label}?`, message: "พลังแฝงทั้งหมดของสายนี้ในบิลด์นี้จะถูกเอาออก", confirmLabel: "ล้าง", danger: true });
+    const label = type === "primary" ? tr("สายหลัก") : tr("สายรอง");
+    const yes = await confirmDialog({ title: tr("ล้างพลังแฝง{label}?", { label }), message: tr("พลังแฝงทั้งหมดของสายนี้ในบิลด์นี้จะถูกเอาออก"), confirmLabel: tr("ล้าง"), danger: true });
     if (!yes) return;
     if (!(await onClearType(type))) return;
     setOpen(null);
@@ -279,7 +280,7 @@ export function EnchantmentBoard({
     let body: ReactNode;
     let title: string;
     if (kind === "tree") {
-      title = `เลือกสี · ${type === "primary" ? "สายหลัก" : `สายรอง ช่อง ${slot}`}`;
+      title = tr("เลือกสี · {v}", { v: type === "primary" ? tr("สายหลัก") : tr("สายรอง ช่อง {slot}", { slot }) });
       const choices = treeChoices(rows, byId, treeIds, type, slot);
       const current = type === "primary" ? primaryTreeId : secondaryTreeId(slot);
       body = choices.map(({ treeId, check }) => {
@@ -306,7 +307,7 @@ export function EnchantmentBoard({
     } else {
       const tree = type === "primary" ? primaryTreeId : secondaryTreeId(slot);
       const tier = tree ? requiredTier(rows, byId, type, slot, tree) : null;
-      title = `เลือกพลังแฝง · ${treeOf(tree)?.name ?? ""} · Tier ${tier ? ROMAN[tier] : "?"}`;
+      title = tr("เลือกพลังแฝง · {v} · Tier {v2}", { v: treeOf(tree)?.name ?? "", v2: tier ? ROMAN[tier] : "?" });
       const list = tree ? pickerOptions(rows, byId, options, type, slot, tree) : [];
       const currentId = rowAt(type, slot)?.enchantment_id;
       body = (
@@ -328,7 +329,7 @@ export function EnchantmentBoard({
               <span className="w-full truncate text-[10px] leading-tight text-text-faint">{opt.nameTh}</span>
             </button>
           ))}
-          {list.length === 0 && <p className="px-3 py-4 text-sm text-text-muted">ไม่มีพลังแฝงที่เลือกได้ในช่องนี้</p>}
+          {list.length === 0 && <p className="px-3 py-4 text-sm text-text-muted">{tr("ไม่มีพลังแฝงที่เลือกได้ในช่องนี้")}</p>}
           {currentId && (
             <button
               type="button"
@@ -339,7 +340,7 @@ export function EnchantmentBoard({
               <span className="flex h-12 w-12 items-center justify-center rounded-[50%] border-2 border-loss/50">
                 <X className="h-5 w-5" />
               </span>
-              <span className="text-[10px] leading-tight">เอาออก</span>
+              <span className="text-[10px] leading-tight">{tr("เอาออก")}</span>
             </button>
           )}
         </>
@@ -349,7 +350,7 @@ export function EnchantmentBoard({
       <div className={`absolute top-full z-30 mt-2 w-max max-w-[calc(100vw-2.5rem)] rounded-card border border-border bg-bg-surface p-2 shadow-card ${POP_ALIGN[align]}`}>
         <div className="mb-1 flex items-center justify-between gap-3 px-1">
           <p className="text-[11px] font-medium text-text-muted">{title}</p>
-          <button type="button" onClick={() => setOpen(null)} aria-label="ปิด" className="flex h-9 w-9 items-center justify-center rounded-md text-text-muted hover:bg-bg-raised sm:h-6 sm:w-6">
+          <button type="button" onClick={() => setOpen(null)} aria-label={tr("ปิด")} className="flex h-9 w-9 items-center justify-center rounded-md text-text-muted hover:bg-bg-raised sm:h-6 sm:w-6">
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
@@ -371,8 +372,7 @@ export function EnchantmentBoard({
         className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-bg-raised px-3 text-xs text-text-muted hover:border-loss/50 hover:text-loss disabled:pointer-events-none disabled:opacity-40 sm:h-9"
       >
         <Trash2 className="h-3.5 w-3.5" />
-        ล้าง
-      </button>
+        {tr("ล้าง")}</button>
     </div>
   );
 
@@ -386,13 +386,13 @@ export function EnchantmentBoard({
         <div ref={boardRef} className="space-y-6">
           {/* สายหลัก: ไอคอนสี → I → II → III */}
           <div className="space-y-2">
-            {groupHead("สายหลัก", "ถึง Tier III · ทุกโหนดสีเดียวกัน", "primary")}
+            {groupHead(tr("สายหลัก"), tr("ถึง Tier III · ทุกโหนดสีเดียวกัน"), "primary")}
             <div className="relative">
               <div className="flex items-center">
                 <TreeButton
                   tree={treeOf(primaryTreeId)}
                   active={isOpen("primary", 1, "tree")}
-                  label="เลือกสีสายหลัก"
+                  label={tr("เลือกสีสายหลัก")}
                   onClick={() => onTreeClick("primary", 1, "start")}
                 />
                 {[1, 2, 3].map((tier) => (
@@ -404,7 +404,7 @@ export function EnchantmentBoard({
                       diamond={tier === 3}
                       hex={hexOf(primaryTreeId)}
                       active={isOpen("primary", tier, "node")}
-                      label={`พลังแฝงสายหลัก Tier ${ROMAN[tier]}`}
+                      label={tr("พลังแฝงสายหลัก Tier {v}", { v: ROMAN[tier] })}
                       onClick={() => onNodeClick("primary", tier, tier === 1 ? "start" : tier === 2 ? "center" : "end")}
                     />
                   </div>
@@ -416,7 +416,7 @@ export function EnchantmentBoard({
 
           {/* สายรอง: 2 ช่อง แต่ละช่องมีไอคอนสีของตัวเอง */}
           <div className="space-y-2">
-            {groupHead("สายรอง", "ห้ามสีเดียวกับสายหลัก · ช่อง 2 สีเดียวกับช่อง 1 = Tier II, คนละสี = Tier I", "secondary")}
+            {groupHead(tr("สายรอง"), tr("ห้ามสีเดียวกับสายหลัก · ช่อง 2 สีเดียวกับช่อง 1 = Tier II, คนละสี = Tier I"), "secondary")}
             <div className="relative">
               <div className="grid grid-cols-2 gap-2 sm:gap-4">
                 {[1, 2].map((slot) => {
@@ -428,7 +428,7 @@ export function EnchantmentBoard({
                       <TreeButton
                         tree={treeOf(tid)}
                         active={isOpen("secondary", slot, "tree")}
-                        label={`เลือกสีสายรอง ช่อง ${slot}`}
+                        label={tr("เลือกสีสายรอง ช่อง {slot}", { slot })}
                         onClick={() => onTreeClick("secondary", slot, slot === 1 ? "start" : "end")}
                       />
                       <Line hex={hexOf(tid)} dim={!optAt("secondary", slot)} />
@@ -438,7 +438,7 @@ export function EnchantmentBoard({
                         hex={hexOf(tid)}
                         locked={locked}
                         active={isOpen("secondary", slot, "node")}
-                        label={`พลังแฝงสายรอง ช่อง ${slot}`}
+                        label={tr("พลังแฝงสายรอง ช่อง {slot}", { slot })}
                         onClick={() => onNodeClick("secondary", slot, slot === 1 ? "start" : "end")}
                       />
                     </div>
@@ -450,7 +450,7 @@ export function EnchantmentBoard({
           </div>
         </div>
 
-        <p className="text-[11px] text-text-faint">แตะวงสีเพื่อเลือกสาย แล้วแตะโหนดเพื่อเลือกพลังแฝง · จุดทอง = ยังไม่ได้ตรวจกับเกม</p>
+        <p className="text-[11px] text-text-faint">{tr("แตะวงสีเพื่อเลือกสาย แล้วแตะโหนดเพื่อเลือกพลังแฝง · จุดทอง = ยังไม่ได้ตรวจกับเกม")}</p>
 
         {problems.length > 0 && (
           <ul className="space-y-1">

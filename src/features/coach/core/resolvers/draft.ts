@@ -2,6 +2,7 @@ import type { QuickChat } from "@/features/coach/CoachChatContext";
 import { getHeroes } from "@/services/heroes";
 import { getDraftRelations } from "@/services/draft";
 import { registerCoachContextResolver } from "../contextRegistry";
+import { t } from "@/i18n";
 
 const DRAFT_INTENT = /(ดราฟต์|draft|จัดทีม|คอมโพสิชัน|ทีมเรา|ทีมศัตรู|synergy|counter pick|counter|แพ้ทาง|ชนะทาง|matchup|ดวล)/i;
 
@@ -41,8 +42,8 @@ async function resolveDraft(question: string, _activeChats: QuickChat[]): Promis
 
   return [{
     id: "global-draft-relations",
-    label: "ข้อมูล Draft และความสัมพันธ์ฮีโร่",
-    prompt: `วิเคราะห์ความสัมพันธ์ของฮีโร่ที่ถามในบริบท Draft โดยใช้ข้อมูล Counter และ Synergy ที่ให้เท่านั้น แยกข้อมูลจริงออกจากข้อเสนอแนะ และอย่าแต่งความสัมพันธ์ที่ไม่มีในข้อมูล`,
+    label: t("ข้อมูล Draft และความสัมพันธ์ฮีโร่"),
+    prompt: t("วิเคราะห์ความสัมพันธ์ของฮีโร่ที่ถามในบริบท Draft โดยใช้ข้อมูล Counter และ Synergy ที่ให้เท่านั้น แยกข้อมูลจริงออกจากข้อเสนอแนะ และอย่าแต่งความสัมพันธ์ที่ไม่มีในข้อมูล"),
     context: {
       source: "rovlab-draft-relations",
       heroes: mentioned.map((hero) => hero.nameTh),

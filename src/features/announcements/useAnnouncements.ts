@@ -12,6 +12,7 @@ import {
   notifyDismissalsChanged,
   subscribeDismissals,
 } from "./store";
+import { t } from "@/i18n";
 
 // Public announcement data (spec sections 6, 7, 10): schedule-driven items + effective dismissed set, filtered and capped at 3.
 // `ready` = the first fetch has completed, so the popup can decide once whether to open on site load.
@@ -58,8 +59,8 @@ export function useAnnouncements(): {
       notifyDismissalsChanged();
       const result = await pending;
       // No success message (spec section 7); only report what actually failed.
-      if (result.local === "failed" && result.server !== "ok") toast.error("ซ่อนได้เฉพาะรอบนี้");
-      else if (result.server === "failed") toast.error("ยังบันทึกบนบัญชีไม่สำเร็จ จะลองใหม่");
+      if (result.local === "failed" && result.server !== "ok") toast.error(t("ซ่อนได้เฉพาะรอบนี้"));
+      else if (result.server === "failed") toast.error(t("ยังบันทึกบนบัญชีไม่สำเร็จ จะลองใหม่"));
     },
     [uid, toast],
   );

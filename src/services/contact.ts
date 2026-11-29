@@ -1,5 +1,6 @@
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { SPONSORS_ENABLED } from "@/lib/siteConfig";
+import { t as tr } from "@/i18n";
 
 // Contact form (/contact). Guests and members both go through submit_contact_message
 // (validated + rate-limited on the server); the table itself is not readable from the client.
@@ -46,7 +47,7 @@ export async function submitContactMessage(input: ContactInput): Promise<void> {
     p_topic: input.topic,
     p_message: input.message.trim().slice(0, MAX_MESSAGE),
   });
-  if (error) throw new Error(error.message || "ส่งข้อความไม่สำเร็จ");
+  if (error) throw new Error(error.message || tr("ส่งข้อความไม่สำเร็จ"));
 }
 
 // ---------------- admin ----------------
@@ -85,7 +86,7 @@ const num = (v: unknown): number => {
 
 export async function getContactCounts(): Promise<ContactCounts> {
   const { data, error } = await supabase.rpc("admin_contact_counts");
-  if (error) throw new Error(error.message || "โหลดข้อมูลไม่สำเร็จ");
+  if (error) throw new Error(error.message || tr("โหลดข้อมูลไม่สำเร็จ"));
   return { newCount: num(data?.new), total: num(data?.total) };
 }
 
@@ -99,7 +100,7 @@ export async function listContactMessages(opts: {
     p_limit: opts.limit,
     p_offset: opts.offset,
   });
-  if (error) throw new Error(error.message || "โหลดรายการไม่สำเร็จ");
+  if (error) throw new Error(error.message || tr("โหลดรายการไม่สำเร็จ"));
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const rows = ((data ?? []) as any[]).map(
     (r): ContactRow => ({
@@ -128,5 +129,5 @@ export async function updateContactMessage(id: string, status: ContactStatus, no
     p_status: status,
     p_note: note.trim() || null,
   });
-  if (error) throw new Error(error.message || "บันทึกไม่สำเร็จ");
+  if (error) throw new Error(error.message || tr("บันทึกไม่สำเร็จ"));
 }

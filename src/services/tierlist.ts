@@ -4,6 +4,7 @@ import { cached, CACHE_TTL_MS } from "@/lib/ttlCache";
 import { getLatestPatch } from "@/services/meta";
 import type { RankBucket } from "@/lib/rank";
 import type { HeroLane, Tier } from "@/types/hero";
+import { t } from "@/i18n";
 
 // ตารางที่ตั้งค่าแบบ config ในหน้า Admin (tier_lists + tier_list_entries) ไม่อยู่ใน type ของ client จึงใช้แบบ untyped
 const db: any = supabase;
@@ -100,13 +101,13 @@ export async function getCuratedTiers(rank: RankBucket, lane: HeroLane | null): 
  */
 export async function getCuratedTiersStrict(rank: RankBucket, lane: HeroLane | null): Promise<Map<string, Tier> | null> {
   const raw = await loadCached(rank);
-  if (!raw.ok) throw new Error("ไม่สามารถโหลด Tier List ทางการได้");
+  if (!raw.ok) throw new Error(t("ไม่สามารถโหลด Tier List ทางการได้"));
   return build(raw)?.get(lane ?? ALL_LANES) ?? null;
 }
 
 /** ทุกเลนในครั้งเดียว แบบ strict (อ่านไม่ได้ = throw) ใช้ cache entry เดียวกับ getCuratedTiersStrict จึงไม่มีคำขอเพิ่ม */
 export async function getCuratedTierListsStrict(rank: RankBucket): Promise<CuratedTierLists | null> {
   const raw = await loadCached(rank);
-  if (!raw.ok) throw new Error("ไม่สามารถโหลด Tier List ทางการได้");
+  if (!raw.ok) throw new Error(t("ไม่สามารถโหลด Tier List ทางการได้"));
   return build(raw);
 }

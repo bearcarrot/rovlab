@@ -4,6 +4,7 @@ import { HeroIcon } from "@/components/HeroIcon";
 import { SearchField } from "@/components/ui/search-field";
 import { HeroFilterBar, useHeroFilters } from "@/features/heroes/HeroFilterBar";
 import type { HeroSummary } from "@/types/hero";
+import { t } from "@/i18n";
 
 type Props = {
   value: string[]; // hero ids
@@ -54,7 +55,7 @@ export function FavoriteHeroesPicker({ value, onChange, heroes, max = 3 }: Props
                 <button
                   type="button"
                   onClick={() => remove(h.id)}
-                  aria-label={`เอา ${h.nameTh} ออก`}
+                  aria-label={t("เอา {nameTh} ออก", { nameTh: h.nameTh })}
                   className="absolute right-1 top-1 rounded-full bg-bg-surface p-0.5 text-text-faint hover:text-loss"
                 >
                   <X className="h-3.5 w-3.5" />
@@ -70,7 +71,7 @@ export function FavoriteHeroesPicker({ value, onChange, heroes, max = 3 }: Props
               className="flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-border p-2 text-text-faint hover:border-accent/50 hover:text-accent"
             >
               <Plus className="h-5 w-5" />
-              <span className="text-[11px]">เลือกฮีโร่</span>
+              <span className="text-[11px]">{t("เลือกฮีโร่")}</span>
             </button>
           );
         })}
@@ -78,10 +79,10 @@ export function FavoriteHeroesPicker({ value, onChange, heroes, max = 3 }: Props
 
       {open && selectedIds.length < max && (
         <div className="space-y-2 rounded-card border border-border bg-bg p-3">
-          <SearchField value={query} onChange={setQuery} placeholder="ค้นหาฮีโร่..." ariaLabel="ค้นหาฮีโร่" />
+          <SearchField value={query} onChange={setQuery} placeholder={t("ค้นหาฮีโร่...")} ariaLabel={t("ค้นหาฮีโร่")} />
           <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} />
           {pool.length === 0 ? (
-            <p className="text-sm text-text-faint">ไม่พบฮีโร่ที่ตรงกับตัวกรอง</p>
+            <p className="text-sm text-text-faint">{t("ไม่พบฮีโร่ที่ตรงกับตัวกรอง")}</p>
           ) : (
             <div className="grid max-h-64 grid-cols-5 gap-2 overflow-y-auto sm:grid-cols-7">
               {pool.map((h) => (
@@ -98,8 +99,7 @@ export function FavoriteHeroesPicker({ value, onChange, heroes, max = 3 }: Props
             </div>
           )}
           <button type="button" onClick={() => setOpen(false)} className="text-xs text-text-faint hover:text-text">
-            ปิด
-          </button>
+            {t("ปิด")}</button>
         </div>
       )}
     </div>

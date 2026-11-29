@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { HeroHelmetIcon } from "@/components/HeroHelmetIcon";
 import { NO_ADMIN_COUNTS, adminCountParts, adminMenuTotal, type AdminMenuCounts } from "@/features/auth/adminMenuCounts";
+import { t } from "@/i18n";
 
 // เมนูหลักชุดเดียวของทั้งแอป: Sidebar (เดสก์ท็อป) และ MobileDrawer (มือถือ) อ่านจากที่นี่
 // เพิ่ม/ย้าย/เปลี่ยนชื่อเมนูที่ไฟล์นี้ที่เดียว (BottomNav มี 4 ช่องคงที่แยกต่างหาก)
@@ -87,7 +88,7 @@ export function NavItemBadge({ to, patchUnread, admin = NO_ADMIN_COUNTS }: { to:
     return (
       <>
         <span aria-hidden="true" className="ml-auto h-2 w-2 shrink-0 rounded-full bg-loss shadow-[0_0_0_3px_rgb(var(--loss)/0.12)]" />
-        <span className="sr-only">มีแพตช์ใหม่ที่ยังไม่ได้อ่าน</span>
+        <span className="sr-only">{t("มีแพตช์ใหม่ที่ยังไม่ได้อ่าน")}</span>
       </>
     );
   }

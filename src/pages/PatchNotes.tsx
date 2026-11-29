@@ -13,6 +13,7 @@ import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { BalanceIcon, BALANCE_TEXT_CLASS } from "@/features/balance/BalanceIcon";
 import { BALANCE_LABEL, type BalanceKind } from "@/services/balance";
+import { locale, t } from "@/i18n";
 
 type Row = {
   id: string;
@@ -45,14 +46,14 @@ async function loadPatchNotes(): Promise<PatchGroup[]> {
   for (const raw of (data ?? []) as unknown as Row[]) {
     // Imported balance rows can be linked to the currently selected patch even when their
     // change date belongs to an earlier patch. Prefer an exact release-date match.
-    const code = patchByReleaseDate.get(raw.changed_at) || raw.patches?.code || "ไม่ระบุแพตช์";
+    const code = patchByReleaseDate.get(raw.changed_at) || raw.patches?.code || t("ไม่ระบุแพตช์");
     if (!groups.has(code)) groups.set(code, { code, rows: [] });
     groups.get(code)!.rows.push({ ...raw, hero: byId.get(raw.hero_id) ?? null });
   }
   return Array.from(groups.values());
 }
 
-const dateLabel = (value: string) => new Date(value + "T00:00:00").toLocaleDateString("th-TH", {
+const dateLabel = (value: string) => new Date(value + "T00:00:00").toLocaleDateString(locale, {
   day: "numeric", month: "short", year: "numeric",
 });
 
@@ -62,10 +63,10 @@ export function PatchNotes() {
   const [selectedHeroId, setSelectedHeroId] = useState<string | null>(null);
   const notes = useAsync(() => loadPatchNotes(), []);
   useDocumentMeta({
-    title: "Patch Notes — ประวัติการอัปเดต RoV | RoV LAB",
-    description: "รวมประวัติการปรับสมดุลฮีโร่ของ RoV แยกตามแพตช์ พร้อมรายละเอียด Buff, Nerf, Adjust และ Rework",
+    title: t("Patch Notes — ประวัติการอัปเดต RoV | RoV LAB"),
+    description: t("รวมประวัติการปรับสมดุลฮีโร่ของ RoV แยกตามแพตช์ พร้อมรายละเอียด Buff, Nerf, Adjust และ Rework"),
     path: "/patch-notes",
-    breadcrumbs: [{ name: "หน้าแรก", path: "/" }, { name: "Patch Notes", path: "/patch-notes" }],
+    breadcrumbs: [{ name: t("หน้าแรก"), path: "/" }, { name: "Patch Notes", path: "/patch-notes" }],
   });
 
   const groups = useMemo(() => {
@@ -84,21 +85,21 @@ export function PatchNotes() {
     <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
       <header className="space-y-1">
         <h1 className="font-display text-2xl font-semibold">Patch Notes</h1>
-        <p className="mt-1 text-sm text-text-muted">ประวัติการปรับสมดุลฮีโร่ แยกตามแพตช์</p>
+        <p className="mt-1 text-sm text-text-muted">{t("ประวัติการปรับสมดุลฮีโร่ แยกตามแพตช์")}</p>
       </header>
       <div className="rounded-2xl border border-border bg-bg-surface p-3 sm:p-4">
       <SearchField
         value={query}
         onChange={setQuery}
-        placeholder="ค้นหาแพตช์หรือฮีโร่..."
-        ariaLabel="ค้นหาแพตช์หรือฮีโร่"
+        placeholder={t("ค้นหาแพตช์หรือฮีโร่...")}
+        ariaLabel={t("ค้นหาแพตช์หรือฮีโร่")}
         className="w-full"
       />
       </div>
       {notes.status === "loading" ? <Skeleton className="h-48" /> : null}
       {notes.status === "error" ? <ErrorState message={notes.message} onRetry={notes.refetch} /> : null}
       {notes.status === "success" && groups.length === 0 ? (
-        <EmptyState icon={ScrollText} title="ยังไม่พบประวัติแพตช์" description="เมื่อมีการนำเข้าข้อมูลปรับสมดุล รายการจะแสดงที่นี่" />
+        <EmptyState icon={ScrollText} title={t("ยังไม่พบประวัติแพตช์")} description={t("เมื่อมีการนำเข้าข้อมูลปรับสมดุล รายการจะแสดงที่นี่")} />
       ) : null}
       {notes.status === "success" && groups.map((group) => {
         const counts = group.rows.reduce((acc, row) => {
@@ -114,9 +115,9 @@ export function PatchNotes() {
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-display text-lg font-semibold">Patch {group.code}</span>
-                    <span className="text-xs text-text-faint">{group.rows.length} รายการ</span>
+                    <span className="text-xs text-text-faint">{t("{length} รายการ", { length: group.rows.length })}</span>
                   </div>
-                  {latestDate && <p className="mt-0.5 text-xs text-text-faint">อัปเดต {dateLabel(latestDate)}</p>}
+                  {latestDate && <p className="mt-0.5 text-xs text-text-faint">{t("อัปเดต")}{" "}{dateLabel(latestDate)}</p>}
                 </div>
                 <button
                   type="button"
@@ -132,14 +133,14 @@ export function PatchNotes() {
                   }}
                   className="flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-accent hover:bg-bg-raised"
                 >
-                  {expandedPatch === group.code ? "ย่อ" : "ดูรายละเอียด"}
+                  {expandedPatch === group.code ? t("ย่อ") : t("ดูรายละเอียด")}
                   <ChevronDown className={`h-4 w-4 transition-transform ${expandedPatch === group.code ? "rotate-180" : ""}`} />
                 </button>
               </div>
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 {(["buff", "nerf", "adjust", "rework"] as BalanceKind[]).filter((kind) => counts[kind]).map((kind) => (
                   <span key={kind} className={`inline-flex items-center gap-1 text-xs font-medium ${BALANCE_TEXT_CLASS[kind]}`}>
-                    <BalanceIcon kind={kind} className="h-3.5 w-3.5" />{BALANCE_LABEL[kind]} {counts[kind]}
+                    <BalanceIcon kind={kind} className="h-3.5 w-3.5" />{t(BALANCE_LABEL[kind])} {counts[kind]}
                   </span>
                 ))}
               </div>
@@ -149,7 +150,7 @@ export function PatchNotes() {
                     key={row.hero_id}
                     type="button"
                     title={row.hero!.name}
-                    aria-label={`ดูการปรับสมดุล ${row.hero!.name}`}
+                    aria-label={t("ดูการปรับสมดุล {name}", { name: row.hero!.name })}
                     aria-pressed={expandedPatch === group.code && selectedHeroId === row.hero_id}
                     onClick={() => {
                       setExpandedPatch(group.code);
@@ -165,7 +166,7 @@ export function PatchNotes() {
                 ))}
                 
               </div>
-              <p className="mt-2 text-xs text-text-faint">เลือกไอคอนฮีโร่เพื่อดูรายละเอียดของฮีโร่ตัวนั้น</p>
+              <p className="mt-2 text-xs text-text-faint">{t("เลือกไอคอนฮีโร่เพื่อดูรายละเอียดของฮีโร่ตัวนั้น")}</p>
             </div>
             {expandedPatch === group.code && selectedHeroId && (
               <CardContent className="space-y-3 border-t border-border pt-4">
@@ -173,10 +174,10 @@ export function PatchNotes() {
                   <article key={row.id} className="space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
                       {row.hero && <Link to={`/heroes/${row.hero.slug}`} className="font-medium hover:text-accent">{row.hero.name}</Link>}
-                      <span className={`inline-flex items-center gap-1 text-xs font-medium ${BALANCE_TEXT_CLASS[row.kind]}`}><BalanceIcon kind={row.kind} className="h-3.5 w-3.5" />{BALANCE_LABEL[row.kind]}</span>
+                      <span className={`inline-flex items-center gap-1 text-xs font-medium ${BALANCE_TEXT_CLASS[row.kind]}`}><BalanceIcon kind={row.kind} className="h-3.5 w-3.5" />{t(BALANCE_LABEL[row.kind])}</span>
                       <span className="text-xs text-text-faint">{dateLabel(row.changed_at)}</span>
                     </div>
-                    {row.reason && <p className="text-sm text-text-muted">{row.reason}</p>}
+                    {row.reason && <p lang="th" className="text-sm text-text-muted">{row.reason}</p>}
                     {(row.skill_changes ?? []).map((skill, index) => (
                       <div key={index} className="rounded-lg bg-bg-raised p-2 text-sm">
                         <p className={`text-xs font-medium ${BALANCE_TEXT_CLASS[row.kind]}`}>{skill.slot}{skill.name ? ` · ${skill.name}` : ""}</p>
@@ -190,7 +191,7 @@ export function PatchNotes() {
           </Card>
         );
       })}
-      {notes.status === "success" && notes.data.length >= 250 ? <p className="text-center text-xs text-text-faint">แสดง 250 รายการล่าสุด</p> : null}
+      {notes.status === "success" && notes.data.length >= 250 ? <p className="text-center text-xs text-text-faint">{t("แสดง 250 รายการล่าสุด")}</p> : null}
     </div>
   );
 }

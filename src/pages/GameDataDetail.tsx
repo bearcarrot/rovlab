@@ -15,6 +15,7 @@ import { useCatalogNeighbors } from "@/features/gameData/useCatalogNeighbors";
 import { shortStats } from "@/features/gameData/catalogOrder";
 import { ITEM_TYPES, RUNE_COLORS } from "@/lib/catalogAdmin";
 import { useCoachQuickChats } from "@/features/coach/CoachChatContext";
+import { t as tr } from "@/i18n";
 
 // หน้าคลังข้อมูลของแต่ละชิ้น (ไอเทม/รูน/สกิลชาเลนเจอร์/พลังแฝง) — แสดงเฉพาะรายการที่ยืนยันกับเกมแล้ว
 // ปุ่มย้อนกลับ + breadcrumb มาจาก WithNav ที่ระดับ route (App.tsx) จึงไม่ใส่ลิงก์กลับซ้ำในหน้านี้
@@ -66,7 +67,7 @@ export function GameDataDetail() {
   // คำนวณจาก key ใน URL จึงทำงานได้แม้เปิดลิงก์ตรง/รีเฟรช และแสดงทันทีแม้รายการใหม่ยังโหลดอยู่
   const neighbors = useCatalogNeighbors(k, key);
   const pager = neighbors ? (
-    <CatalogPager neighbors={neighbors} caption={`${neighbors.index + 1}/${neighbors.total}${neighbors.filtered ? " · ตามตัวกรอง" : ""}`} />
+    <CatalogPager neighbors={neighbors} caption={`${neighbors.index + 1}/${neighbors.total}${neighbors.filtered ? tr(" · ตามตัวกรอง") : ""}`} />
   ) : null;
 
   const f = q.status === "success" ? q.data : null;
@@ -74,8 +75,8 @@ export function GameDataDetail() {
     f
       ? [{
           id: "game-data-help",
-          label: `ถามเกี่ยวกับ${KIND_LABEL[f.k]}`,
-          prompt: `อธิบายข้อมูล ${f.v.name || ("nameTh" in f.v ? f.v.nameTh : KIND_LABEL[f.k])} จากรายการที่ยืนยันกับเกมแล้ว ว่ามีหน้าที่อย่างไรและเหมาะกับสถานการณ์แบบไหน ใช้เฉพาะข้อมูลที่ให้มา หากรายละเอียดไม่พอให้บอกตรงๆ`,
+          label: tr("ถามเกี่ยวกับ{v}", { v: tr(KIND_LABEL[f.k]) }),
+          prompt: tr("อธิบายข้อมูล {v} จากรายการที่ยืนยันกับเกมแล้ว ว่ามีหน้าที่อย่างไรและเหมาะกับสถานการณ์แบบไหน ใช้เฉพาะข้อมูลที่ให้มา หากรายละเอียดไม่พอให้บอกตรงๆ", { v: f.v.name || ("nameTh" in f.v ? f.v.nameTh : tr(KIND_LABEL[f.k])) }),
           context: {
             category: "game-data",
             kind: f.k,
@@ -90,10 +91,10 @@ export function GameDataDetail() {
   const title = f ? f.v.name || ("nameTh" in f.v ? f.v.nameTh : "") : "";
   const sub = f && "nameTh" in f.v && f.v.nameTh && f.v.nameTh !== f.v.name ? f.v.nameTh : "";
   useDocumentMeta({
-    title: f ? `${title} — ${KIND_LABEL[f.k]} RoV | RoV LAB` : "คลังข้อมูลเกม RoV | RoV LAB",
-    description: f ? `รายละเอียด${KIND_LABEL[f.k]} ${title} ใน RoV` : "คลังข้อมูลเกม RoV",
+    title: f ? `${title} — ${tr(KIND_LABEL[f.k])} RoV | RoV LAB` : tr("คลังข้อมูลเกม RoV | RoV LAB"),
+    description: f ? tr("รายละเอียด{v} {title} ใน RoV", { v: tr(KIND_LABEL[f.k]), title }) : tr("คลังข้อมูลเกม RoV"),
     path: `/game-data/${kind}/${encodeURIComponent(key)}`,
-    breadcrumbs: [{ name: "หน้าแรก", path: "/" }, { name: "คลังข้อมูลเกม", path: "/game-data" }],
+    breadcrumbs: [{ name: tr("หน้าแรก"), path: "/" }, { name: tr("คลังข้อมูลเกม"), path: "/game-data" }],
   });
 
   if (q.status === "loading") {
@@ -106,7 +107,7 @@ export function GameDataDetail() {
   }
   if (q.status === "error") return <ErrorState message={q.message} onRetry={q.refetch} />;
   if (!f) {
-    return <EmptyState icon={Library} title="ไม่พบรายการนี้" description="รายการอาจยังไม่ได้รับการยืนยันกับเกมหรือถูกลบแล้ว" />;
+    return <EmptyState icon={Library} title={tr("ไม่พบรายการนี้")} description={tr("รายการอาจยังไม่ได้รับการยืนยันกับเกมหรือถูกลบแล้ว")} />;
   }
 
   const round = f.k === "runes" || f.k === "spells";
@@ -118,10 +119,10 @@ export function GameDataDetail() {
       {pager}
       <section className="rounded-2xl border border-border bg-gradient-to-br from-bg-surface to-bg-raised p-4 sm:p-5">
         <div className="mb-4 flex items-center justify-between gap-3">
-          <p className="text-xs font-medium text-text-faint">{KIND_LABEL[f.k]}</p>
+          <p className="text-xs font-medium text-text-faint">{tr(KIND_LABEL[f.k])}</p>
           <p className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-accent/30 bg-accent/5 px-2.5 py-1 text-xs text-accent">
             <BadgeCheck aria-hidden className="h-3.5 w-3.5 shrink-0" />
-            <span>ยืนยันกับเกมแล้ว</span>
+            <span>{tr("ยืนยันกับเกมแล้ว")}</span>
           </p>
         </div>
         <div className="flex flex-row items-center gap-3 sm:gap-4">
@@ -133,39 +134,39 @@ export function GameDataDetail() {
         </div>
       </section>
 
-      <section aria-label="ข้อมูลพื้นฐาน" className="rounded-2xl border border-border bg-bg-surface px-4 py-1 sm:px-5">
+      <section aria-label={tr("ข้อมูลพื้นฐาน")} className="rounded-2xl border border-border bg-bg-surface px-4 py-1 sm:px-5">
         {f.k === "items" && (
           <>
-            <Row label="ราคา">
+            <Row label={tr("ราคา")}>
               <span className="inline-flex items-center justify-end gap-1.5">
                 <img src="/gold.svg" alt="gold" className="h-4 w-4 object-contain" />
                 {f.v.cost.toLocaleString()}
               </span>
             </Row>
             {f.v.tier && <Row label="Tier">Tier {f.v.tier}</Row>}
-            {f.v.roleTags.length > 0 && <Row label="ประเภท">{f.v.roleTags.map((t) => ITEM_TYPES.find((o) => o.value === t)?.label ?? t).join(" · ")}</Row>}
+            {f.v.roleTags.length > 0 && <Row label={tr("ประเภท")}>{f.v.roleTags.map((t) => ITEM_TYPES.find((o) => o.value === t)?.label ?? t).join(" · ")}</Row>}
           </>
         )}
-        {f.k === "runes" && <Row label="สี">{RUNE_COLORS.find((c) => c.value === f.v.color)?.label ?? "-"}</Row>}
+        {f.k === "runes" && <Row label={tr("สี")}>{RUNE_COLORS.find((c) => c.value === f.v.color)?.label ?? "-"}</Row>}
         {f.k === "spells" && (
           <>
-            {f.v.cooldownSeconds != null && <Row label="คูลดาวน์">{f.v.cooldownSeconds} วินาที</Row>}
-            {f.v.status === "seasonal" && <Row label="สถานะ">ตามซีซัน</Row>}
+            {f.v.cooldownSeconds != null && <Row label={tr("คูลดาวน์")}>{f.v.cooldownSeconds} {" "}{tr("วินาที")}</Row>}
+            {f.v.status === "seasonal" && <Row label={tr("สถานะ")}>{tr("ตามซีซัน")}</Row>}
           </>
         )}
         {f.k === "enchantments" && (
           <>
-            {f.tree && <Row label="สาย">{f.tree}</Row>}
+            {f.tree && <Row label={tr("สาย")}>{f.tree}</Row>}
             {f.v.tier && <Row label="Tier">Tier {f.v.tier}</Row>}
-            {f.v.category === "keystone" && <Row label="ประเภท">Keystone</Row>}
-            {f.v.status === "seasonal" && <Row label="สถานะ">ตามซีซัน</Row>}
+            {f.v.category === "keystone" && <Row label={tr("ประเภท")}>Keystone</Row>}
+            {f.v.status === "seasonal" && <Row label={tr("สถานะ")}>{tr("ตามซีซัน")}</Row>}
           </>
         )}
       </section>
 
       {stats.length > 0 && (
-        <section aria-label="ค่าสถานะ" className="rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
-          <h2 className="mb-2 text-sm font-semibold">ค่าสถานะ</h2>
+        <section aria-label={tr("ค่าสถานะ")} className="rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
+          <h2 className="mb-2 text-sm font-semibold">{tr("ค่าสถานะ")}</h2>
           <ul className="space-y-2 text-sm text-text-muted">
             {stats.map((s) => <li key={s}>{s}</li>)}
           </ul>
@@ -173,14 +174,14 @@ export function GameDataDetail() {
       )}
       {f.k === "items" && f.v.passive && (
         <section className="rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
-          <h2 className="mb-2 text-sm font-semibold">ความสามารถติดตัว</h2>
-          <p className="whitespace-pre-line text-sm leading-relaxed text-text-muted">{f.v.passive}</p>
+          <h2 className="mb-2 text-sm font-semibold">{tr("ความสามารถติดตัว")}</h2>
+          <p lang="th" className="whitespace-pre-line text-sm leading-relaxed text-text-muted">{f.v.passive}</p>
         </section>
       )}
       {f.k !== "items" && f.v.description && (
         <section className="rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
-          <h2 className="mb-2 text-sm font-semibold">รายละเอียด</h2>
-          <p className="whitespace-pre-line text-sm leading-relaxed text-text-muted">{f.v.description}</p>
+          <h2 className="mb-2 text-sm font-semibold">{tr("รายละเอียด")}</h2>
+          <p lang="th" className="whitespace-pre-line text-sm leading-relaxed text-text-muted">{f.v.description}</p>
         </section>
       )}
     </div>

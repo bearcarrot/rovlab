@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { cn } from "@/lib/utils";
+import { t } from "@/i18n";
 
 type Option = { value: string; label: ReactNode; disabled?: boolean };
 type SelectProps = Omit<
@@ -56,7 +57,7 @@ export const Select = forwardRef<HTMLButtonElement, SelectProps>(
   ({ className, children, value, defaultValue, onChange, disabled, name, required, placeholder, ...triggerProps }, ref) => {
     const options = getOptions(children);
     const emptyOption = options.find((option) => option.value === "");
-    const displayPlaceholder = placeholder ?? (emptyOption ? String(emptyOption.label ?? "") : "เลือก...");
+    const displayPlaceholder = placeholder ?? (emptyOption ? String(emptyOption.label ?? "") : t("เลือก..."));
     const controlledValue = encode(typeof value === "string" || typeof value === "number" ? String(value) : undefined);
     const initialValue = encode(typeof defaultValue === "string" || typeof defaultValue === "number" ? String(defaultValue) : undefined);
 

@@ -13,6 +13,7 @@ import { useAiOpponent } from "./useAiOpponent";
 import type { CurrentTurn } from "./competitive";
 import { getAvailableHeroes, isGlobalRuleActive, type TeamKey } from "./series";
 import type { DraftSessionApi } from "./useDraftSession";
+import { t as tr } from "@/i18n";
 
 type RecCtx = NonNullable<Parameters<typeof recommendPicks>[2]>;
 
@@ -100,7 +101,7 @@ export function AiOpponentPanel(props: Props) {
     );
     if (!d) {
       setFailed(true);
-      toast.error("AI เลือกไม่ได้ ลองเลือกแทนทีมศัตรูเอง");
+      toast.error(tr("AI เลือกไม่ได้ ลองเลือกแทนทีมศัตรูเอง"));
       return;
     }
     setFailed(false);
@@ -131,40 +132,37 @@ export function AiOpponentPanel(props: Props) {
   return (
     <div className="space-y-2 rounded-card border border-border bg-bg-surface p-3">
       <div className="flex flex-wrap items-center gap-3">
-        <Switch checked={aiOn} onChange={setAiOn} label="AI คุมทีมศัตรู" />
+        <Switch checked={aiOn} onChange={setAiOn} label={tr("AI คุมทีมศัตรู")} />
         {aiOn && compOn && thinking && (
           <p role="status" className="flex items-center gap-1.5 text-sm text-text-muted">
             <Bot className="h-4 w-4 animate-pulse text-accent" />
-            AI กำลังคิด…
-          </p>
+            {tr("AI กำลังคิด…")}</p>
         )}
         {aiOn && compOn && waiting && (
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <p className="text-text-muted">AI หยุดรอหลังย้อนกลับ</p>
+            <p className="text-text-muted">{tr("AI หยุดรอหลังย้อนกลับ")}</p>
             <button type="button" onClick={resume} className={btn}>
-              ให้ AI เล่นตานี้
-            </button>
+              {tr("ให้ AI เล่นตานี้")}</button>
           </div>
         )}
         {aiOn && compOn && failed && !thinking && (
           <button type="button" onClick={act} className={btn}>
-            ให้ AI ลองใหม่
-          </button>
+            {tr("ให้ AI ลองใหม่")}</button>
         )}
       </div>
       {aiOn && compOn && move && (
         <p role="status" className="text-sm text-text-muted">
           <span className="font-medium text-text">
-            AI {move.kind === "ban" ? "แบน" : "เลือก"} {move.hero}
+            AI {move.kind === "ban" ? tr("แบน") : tr("เลือก")} {move.hero}
           </span>
           {move.reason ? `: ${move.reason}` : ""}
         </p>
       )}
       {aiOn && !compOn && (
-        <p className="text-sm text-text-muted">เปิด “จับเวลาการแข่งขัน” ก่อน แล้ว AI จะเล่นตามลำดับ Ban/Pick</p>
+        <p className="text-sm text-text-muted">{tr("เปิด “จับเวลาการแข่งขัน” ก่อน แล้ว AI จะเล่นตามลำดับ Ban/Pick")}</p>
       )}
       {aiOn && compOn && (
-        <p className="text-xs text-text-faint">AI เลือกจากสถิติในระบบ ไม่ใช่ข้อมูลจากเกม</p>
+        <p className="text-xs text-text-faint">{tr("AI เลือกจากสถิติในระบบ ไม่ใช่ข้อมูลจากเกม")}</p>
       )}
     </div>
   );

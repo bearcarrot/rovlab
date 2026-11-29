@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Eye, Users } from "lucide-react";
 import { getAccountCount, getVisitorCount } from "@/services/publicStats";
+import { t } from "@/i18n";
 
 // Compact social-proof line under the Hero. The count is the number of registered accounts (not active users), rounded down
 // to hundreds by the server. While loading we reserve one line of height (no layout shift); if there is no valid value the
@@ -32,8 +33,7 @@ export function AccountCountLine() {
           <Users className="h-4 w-4 shrink-0 text-text-faint" aria-hidden="true" />
           <span>
             <span className="font-display font-semibold tabular-nums text-accent">{count.toLocaleString("en-US")}+</span>{" "}
-            บัญชีผู้ใช้
-          </span>
+            {t("บัญชีผู้ใช้")}</span>
           {visitors !== null && (
             <>
               <span aria-hidden="true" className="text-text-faint">
@@ -42,18 +42,17 @@ export function AccountCountLine() {
               <Eye className="h-4 w-4 shrink-0 text-text-faint" aria-hidden="true" />
               <span>
                 <span className="font-display font-semibold tabular-nums text-accent">{visitors.toLocaleString("en-US")}</span>{" "}
-                ผู้เข้าชมวันนี้
-              </span>
+                {t("ผู้เข้าชมวันนี้")}</span>
             </>
           )}
           <span aria-hidden="true" className="text-text-faint">
             ·
           </span>
-          <span>ใช้งานฟรี</span>
+          <span>{t("ใช้งานฟรี")}</span>
           <span aria-hidden="true" className="text-text-faint">
             ·
           </span>
-          <span>พัฒนาเพื่อชุมชน RoV</span>
+          <span>{t("พัฒนาเพื่อชุมชน RoV")}</span>
         </>
       )}
     </p>

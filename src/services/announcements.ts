@@ -4,6 +4,7 @@ import type { Announcement, Status } from "@/features/announcements/types";
 import { ERROR_TH, type SaveInput } from "@/features/announcements/form";
 import { checkImageFile, objectNameFromUrl } from "@/features/announcements/upload";
 import { removeAnnouncementFile, uploadAnnouncementFile } from "@/lib/r2Upload";
+import { t } from "../i18n/t.ts";
 
 // Announcements (spec: docs/superpowers/specs/2026-10-16-announcements-design.md).
 // READS go through the table API with an explicit column list (created_by has no client grant, so select("*") would fail).
@@ -46,8 +47,8 @@ async function fetchPublicSnapshotDirect(): Promise<PublicAnnouncementSnapshot> 
     supabase.from("announcements").select(ANNOUNCEMENT_COLUMNS).order("created_at", { ascending: false }).limit(50),
     supabase.rpc("get_announcement_schedule"),
   ]);
-  if (itemsResult.error) throw toError(itemsResult.error, "โหลดประกาศไม่สำเร็จ");
-  if (scheduleResult.error) throw toError(scheduleResult.error, "โหลดเวลาประกาศไม่สำเร็จ");
+  if (itemsResult.error) throw toError(itemsResult.error, t("โหลดประกาศไม่สำเร็จ"));
+  if (scheduleResult.error) throw toError(scheduleResult.error, t("โหลดเวลาประกาศไม่สำเร็จ"));
   const row = (Array.isArray(scheduleResult.data) ? scheduleResult.data[0] : scheduleResult.data) as
     | { server_now?: string; next_change?: string | null }
     | null
@@ -99,14 +100,14 @@ export async function fetchSchedule(): Promise<{ serverNow: string; nextChange: 
 export async function fetchMyDismissals(): Promise<string[]> {
   ensureConfigured();
   const { data, error } = await supabase.from("announcement_dismissals").select("announcement_id");
-  if (error) throw toError(error, "โหลดประกาศที่ซ่อนไม่สำเร็จ");
+  if (error) throw toError(error, t("โหลดประกาศที่ซ่อนไม่สำเร็จ"));
   return ((data ?? []) as unknown as { announcement_id: string }[]).map((r) => r.announcement_id);
 }
 
 export async function pushDismissals(ids: string[]): Promise<void> {
   ensureConfigured();
   const { error } = await supabase.rpc("dismiss_announcements", { p_ids: ids });
-  if (error) throw toError(error, "บันทึกการซ่อนประกาศไม่สำเร็จ");
+  if (error) throw toError(error, t("บันทึกการซ่อนประกาศไม่สำเร็จ"));
 }
 
 // ---------------- admin ----------------
@@ -119,7 +120,7 @@ export async function listAllAnnouncements(): Promise<Announcement[]> {
     .select(ANNOUNCEMENT_COLUMNS)
     .order("created_at", { ascending: false })
     .limit(500);
-  if (error) throw toError(error, "โหลดรายการประกาศไม่สำเร็จ");
+  if (error) throw toError(error, t("โหลดรายการประกาศไม่สำเร็จ"));
   return (data ?? []) as unknown as Announcement[];
 }
 
@@ -138,21 +139,21 @@ export async function saveAnnouncement(id: string | null, input: SaveInput): Pro
     p_starts_at: input.startsAt,
     p_ends_at: input.endsAt,
   });
-  if (error) throw toError(error, "บันทึกประกาศไม่สำเร็จ");
+  if (error) throw toError(error, t("บันทึกประกาศไม่สำเร็จ"));
   return data as unknown as string;
 }
 
 export async function setAnnouncementStatus(id: string, status: Status): Promise<void> {
   ensureConfigured();
   const { error } = await supabase.rpc("admin_set_announcement_status", { p_id: id, p_status: status });
-  if (error) throw toError(error, "เปลี่ยนสถานะไม่สำเร็จ");
+  if (error) throw toError(error, t("เปลี่ยนสถานะไม่สำเร็จ"));
 }
 
 // Returns the deleted row's media_url so the caller can clean up storage (see features/announcements/cleanup.ts).
 export async function deleteAnnouncement(id: string): Promise<string | null> {
   ensureConfigured();
   const { data, error } = await supabase.rpc("admin_delete_announcement", { p_id: id });
-  if (error) throw toError(error, "ลบประกาศไม่สำเร็จ");
+  if (error) throw toError(error, t("ลบประกาศไม่สำเร็จ"));
   return (data ?? null) as unknown as string | null;
 }
 
@@ -168,7 +169,7 @@ export async function uploadAnnouncementImage(file: File): Promise<string> {
   try {
     return await uploadAnnouncementFile(file);
   } catch {
-    throw new AnnouncementError("UPLOAD_FAILED", "อัปโหลดรูปไม่สำเร็จ");
+    throw new AnnouncementError("UPLOAD_FAILED", t("อัปโหลดรูปไม่สำเร็จ"));
   }
 }
 
@@ -186,6 +187,6 @@ export async function countMediaReferences(url: string, excludeId: string | null
   let query = supabase.from("announcements").select("id", { count: "exact", head: true }).eq("media_url", url);
   if (excludeId !== null) query = query.neq("id", excludeId);
   const { count, error } = await query;
-  if (error) throw toError(error, "ตรวจสอบการใช้รูปไม่สำเร็จ");
+  if (error) throw toError(error, t("ตรวจสอบการใช้รูปไม่สำเร็จ"));
   return count ?? 0;
 }

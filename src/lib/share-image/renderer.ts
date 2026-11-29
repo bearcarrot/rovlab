@@ -2,6 +2,7 @@ import { imageFailure, loadImages } from "./assets";
 import { ensureFonts } from "./fonts";
 import { LOGO_URL } from "./theme";
 import type { ImageStore, ImageTemplate, RenderOptions, RenderResult } from "./types";
+import { t } from "@/i18n";
 
 function canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) => {
@@ -18,7 +19,7 @@ function paint<T>(template: ImageTemplate<T>, data: T, images: ImageStore, scale
   canvas.width = Math.round(template.width * scale);
   canvas.height = Math.round(height * scale);
   const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("เบราว์เซอร์ไม่รองรับ Canvas");
+  if (!ctx) throw new Error(t("เบราว์เซอร์ไม่รองรับ Canvas"));
   ctx.scale(scale, scale);
   ctx.imageSmoothingQuality = "high";
   template.draw({ ctx, width: template.width, height, images }, data);

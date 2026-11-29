@@ -31,6 +31,7 @@ import { EmptyState } from "@/components/layout/EmptyState";
 import { getRankLabel, setRank, useRank } from "@/lib/rank";
 import type { HeroLane, HeroPhase, HeroRole, HeroSummary, Tier } from "@/types/hero";
 import { useCoachQuickChats } from "@/features/coach/CoachChatContext";
+import { t as tr } from "@/i18n";
 
 const TIER_ORDER: Tier[] = TIER_OPTIONS;
 
@@ -80,7 +81,7 @@ export function TierList() {
   useEffect(() => {
     if (!shareId) return;
     if (!sharedUuid) {
-      toast.error("ลิงก์ Tier List ไม่ถูกต้อง");
+      toast.error(tr("ลิงก์ Tier List ไม่ถูกต้อง"));
       navigate("/tier-list", { replace: true });
       return;
     }
@@ -161,8 +162,8 @@ export function TierList() {
   useCoachQuickChats(
     mode === "official" && heroes.status === "success" && lists.status === "success" && totalShown > 0
       ? [{
-          id: "tier-list-analysis", label: "วิเคราะห์ Tier List ทางการ",
-          prompt: "วิเคราะห์ Tier List ทางการตามแรงก์และตัวกรองที่แสดง อธิบายการกระจาย Tier และข้อสังเกต ห้ามสับสนระหว่าง Tier ที่ทีมงานจัดกับ Tier ที่คำนวณจากสถิติ",
+          id: "tier-list-analysis", label: tr("วิเคราะห์ Tier List ทางการ"),
+          prompt: tr("วิเคราะห์ Tier List ทางการตามแรงก์และตัวกรองที่แสดง อธิบายการกระจาย Tier และข้อสังเกต ห้ามสับสนระหว่าง Tier ที่ทีมงานจัดกับ Tier ที่คำนวณจากสถิติ"),
           context: {
             source: isCurated ? "curated-by-rovlab-team" : "derived-from-hero-statistics",
             rank: getRankLabel(rank), patch: patchLabel, filters: { role, lane, phase, tier }, lanes: grid.lanes,
@@ -220,9 +221,9 @@ export function TierList() {
     async () =>
       !editorHasUnsavedWork() ||
       (await confirmDialog({
-        title: "แทนที่ Tier List ปัจจุบัน?",
-        message: "Tier List ปัจจุบันยังไม่ได้บันทึก ถ้าโหลดรายการนี้ การจัดอันดับที่ทำอยู่จะหายไป",
-        confirmLabel: "โหลดแทน",
+        title: tr("แทนที่ Tier List ปัจจุบัน?"),
+        message: tr("Tier List ปัจจุบันยังไม่ได้บันทึก ถ้าโหลดรายการนี้ การจัดอันดับที่ทำอยู่จะหายไป"),
+        confirmLabel: tr("โหลดแทน"),
         danger: true,
       })),
     []
@@ -234,7 +235,7 @@ export function TierList() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h1 className="font-display text-xl font-semibold sm:text-2xl">Tier List</h1>
-            <p className="mt-1 text-sm text-text-muted">เช็กความแข็งแกร่งของฮีโร่ แยกตามเลนและแรงก์</p>
+            <p className="mt-1 text-sm text-text-muted">{tr("เช็กความแข็งแกร่งของฮีโร่ แยกตามเลนและแรงก์")}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex min-h-8 items-center rounded-full border border-border bg-bg-surface px-3 text-xs font-medium text-text-muted">Patch {patchLabel}</span>
@@ -242,21 +243,19 @@ export function TierList() {
             {mode === "mine" && heroes.status === "success" && (
               <button type="button" onClick={tour.show} className="flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 text-sm text-text-muted transition-colors hover:border-accent/40 hover:text-text">
                 <HelpCircle className="h-4 w-4" />
-                วิธีใช้งาน
-              </button>
+                {tr("วิธีใช้งาน")}</button>
             )}
           </div>
         </div>
         {mode === "official" && (
           <p className="text-xs text-text-faint">
-            {isCurated ? "Tier จัดโดยทีมงาน" : "Tier คำนวณจาก Win Rate ของแรงก์ที่เลือก"} · แตะไอคอนเพื่อดูฮีโร่
-          </p>
+            {isCurated ? tr("Tier จัดโดยทีมงาน") : tr("Tier คำนวณจาก Win Rate ของแรงก์ที่เลือก")} {" "}{tr("· แตะไอคอนเพื่อดูฮีโร่")}</p>
         )}
       </header>
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="โหมด Tier List">
-        <Chip active={mode === "official"} onClick={() => changeMode("official")} label="Tier List ทางการ" />
-        <Chip active={mode === "mine"} onClick={() => changeMode("mine")} label="Tier List ของฉัน" />
+      <div className="flex flex-wrap gap-2" role="group" aria-label={tr("โหมด Tier List")}>
+        <Chip active={mode === "official"} onClick={() => changeMode("official")} label={tr("Tier List ทางการ")} />
+        <Chip active={mode === "mine"} onClick={() => changeMode("mine")} label={tr("Tier List ของฉัน")} />
         <Chip active={mode === "community"} onClick={() => changeMode("community")} label="Community" />
       </div>
 
@@ -285,7 +284,7 @@ export function TierList() {
 
       {mode === "official" && (
         <>
-          <section className="rounded-card border border-border bg-bg-surface p-3 sm:p-4" aria-label="ตัวกรอง Tier List">
+          <section className="rounded-card border border-border bg-bg-surface p-3 sm:p-4" aria-label={tr("ตัวกรอง Tier List")}>
             <div className="grid grid-cols-1 gap-3">
               <div className="min-w-0">
                 <RoleFilterRow value={role} onChange={setRole} />
@@ -331,13 +330,13 @@ export function TierList() {
           {heroes.status === "error" && <ErrorState message={heroes.message} onRetry={heroes.refetch} />}
           {/* ข้อความคงที่ ไม่แสดงข้อความ error จาก DB; ผลที่พลาดไม่ถูก cache กดลองใหม่จึงยิงคำขอใหม่จริง */}
           {lists.status === "error" && heroes.status !== "error" && (
-            <ErrorState message="ไม่สามารถโหลด Tier List ทางการได้" onRetry={lists.refetch} />
+            <ErrorState message={tr("ไม่สามารถโหลด Tier List ทางการได้")} onRetry={lists.refetch} />
           )}
           {!loading && heroes.status === "success" && lists.status === "success" && totalShown === 0 && (
             <EmptyState
               icon={BarChart3}
-              title={isCurated || heroes.data.some((h) => h.stat.hasStats) ? "ไม่พบฮีโร่ในหมวดนี้" : "ยังไม่มีข้อมูลสถิติฮีโร่"}
-              description={isCurated || heroes.data.some((h) => h.stat.hasStats) ? "ลองเปลี่ยนตัวกรอง Tier, Role หรือ Lane" : "ยังไม่มีสถิติสำหรับช่วงแรงก์ที่เลือก"}
+              title={isCurated || heroes.data.some((h) => h.stat.hasStats) ? tr("ไม่พบฮีโร่ในหมวดนี้") : tr("ยังไม่มีข้อมูลสถิติฮีโร่")}
+              description={isCurated || heroes.data.some((h) => h.stat.hasStats) ? tr("ลองเปลี่ยนตัวกรอง Tier, Role หรือ Lane") : tr("ยังไม่มีสถิติสำหรับช่วงแรงก์ที่เลือก")}
             />
           )}
           {!loading && grouped && totalShown > 0 && <LaneGrid grid={grid} columns={columns} balanceBadge showDifficulty />}

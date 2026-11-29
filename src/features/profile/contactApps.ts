@@ -1,4 +1,5 @@
 import type { ContactAppId, ContactLink } from "@/types/profile";
+import { t } from "../../i18n/t.ts";
 
 // Preset apps and their OFFICIAL hosts. Keep in sync with public.contact_url_ok() in
 // supabase/migrations/20261005_profile_contact_links.sql — the DB is the final gate.
@@ -71,42 +72,42 @@ export function validateContactUrl(appId: ContactAppId, raw: string): ContactUrl
   const fail = (error: string): ContactUrlResult => ({ ok: false, error });
 
   let s = raw.trim();
-  if (!s) return fail("กรุณาวางลิงก์");
-  if (/\s/.test(s)) return fail("ลิงก์ต้องไม่มีช่องว่าง");
-  if (s.length > CONTACT_URL_MAX) return fail(`ลิงก์ยาวเกิน ${CONTACT_URL_MAX} ตัวอักษร`);
-  if (/^http:\/\//i.test(s)) return fail("ลิงก์ต้องขึ้นต้นด้วย https://");
+  if (!s) return fail(t("กรุณาวางลิงก์"));
+  if (/\s/.test(s)) return fail(t("ลิงก์ต้องไม่มีช่องว่าง"));
+  if (s.length > CONTACT_URL_MAX) return fail(t("ลิงก์ยาวเกิน {CONTACT_URL_MAX} ตัวอักษร", { CONTACT_URL_MAX }));
+  if (/^http:\/\//i.test(s)) return fail(t("ลิงก์ต้องขึ้นต้นด้วย https://"));
   if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = `https://${s}`;
 
   let u: URL;
   try {
     u = new URL(s);
   } catch {
-    return fail("รูปแบบลิงก์ไม่ถูกต้อง");
+    return fail(t("รูปแบบลิงก์ไม่ถูกต้อง"));
   }
 
-  if (u.protocol !== "https:") return fail("ลิงก์ต้องขึ้นต้นด้วย https://");
-  if (u.username || u.password) return fail("ลิงก์ต้องไม่มีชื่อผู้ใช้หรือรหัสผ่านแฝงอยู่");
-  if (u.port) return fail("ลิงก์ต้องไม่ระบุพอร์ต");
+  if (u.protocol !== "https:") return fail(t("ลิงก์ต้องขึ้นต้นด้วย https://"));
+  if (u.username || u.password) return fail(t("ลิงก์ต้องไม่มีชื่อผู้ใช้หรือรหัสผ่านแฝงอยู่"));
+  if (u.port) return fail(t("ลิงก์ต้องไม่ระบุพอร์ต"));
   if (!app.hosts.includes(u.hostname)) {
-    return fail(`ต้องเป็นลิงก์ทางการของ ${app.label} เท่านั้น (${app.hosts.join(", ")})`);
+    return fail(t("ต้องเป็นลิงก์ทางการของ {label} เท่านั้น ({hosts})", { label: app.label, hosts: app.hosts.join(", ") }));
   }
-  if (u.hash) return fail("ลิงก์ต้องไม่มี # ต่อท้าย ให้ตัดส่วนนั้นออก");
+  if (u.hash) return fail(t("ลิงก์ต้องไม่มี # ต่อท้าย ให้ตัดส่วนนั้นออก"));
 
   if (app.id === "facebook" && FB_HOST_RE.test(u.hostname) && u.pathname === "/profile.php") {
     const id = u.searchParams.get("id");
     const keys = Array.from(u.searchParams.keys());
     if (!id || !/^\d{5,25}$/.test(id) || keys.length !== 1) {
-      return fail("ลิงก์โปรไฟล์ Facebook แบบ profile.php ต้องมีเฉพาะ ?id=ตัวเลข");
+      return fail(t("ลิงก์โปรไฟล์ Facebook แบบ profile.php ต้องมีเฉพาะ ?id=ตัวเลข"));
     }
     return { ok: true, url: `https://${u.hostname}/profile.php?id=${id}` };
   }
 
-  if (u.search) return fail("ลิงก์ต้องไม่มี ? และพารามิเตอร์ต่อท้าย ให้ตัดส่วนนั้นออก");
+  if (u.search) return fail(t("ลิงก์ต้องไม่มี ? และพารามิเตอร์ต่อท้าย ให้ตัดส่วนนั้นออก"));
   if (!PATH_RE.test(u.pathname) || !PATH_START_RE.test(u.pathname)) {
-    return fail(`ลิงก์ต้องชี้ไปที่โปรไฟล์หรือห้องของคุณใน ${app.label} ไม่ใช่หน้าแรก`);
+    return fail(t("ลิงก์ต้องชี้ไปที่โปรไฟล์หรือห้องของคุณใน {label} ไม่ใช่หน้าแรก", { label: app.label }));
   }
 
   const url = `https://${u.hostname}${u.pathname}`;
-  if (url.length > CONTACT_URL_MAX) return fail(`ลิงก์ยาวเกิน ${CONTACT_URL_MAX} ตัวอักษร`);
+  if (url.length > CONTACT_URL_MAX) return fail(t("ลิงก์ยาวเกิน {CONTACT_URL_MAX} ตัวอักษร", { CONTACT_URL_MAX }));
   return { ok: true, url };
 }

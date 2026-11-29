@@ -6,6 +6,7 @@ import { PROFILE_LIMITS } from "@/types/profile";
 import type { ContactLink, Profile, PublicProfile } from "@/types/profile";
 import { legacyRolesToLanes } from "@/features/profile/legacyLaneMapping";
 import { readSupporterFlag } from "@/lib/supporter";
+import { t } from "@/i18n";
 
 type ProfileRow = {
   id: string;
@@ -74,15 +75,15 @@ export interface ProfileEdit {
 export async function updateProfile(userId: string, edit: ProfileEdit): Promise<void> {
   const displayName = edit.displayName.trim();
   if (displayName.length < PROFILE_LIMITS.displayNameMin || displayName.length > PROFILE_LIMITS.displayNameMax) {
-    throw new Error(`ชื่อที่แสดงต้องยาว ${PROFILE_LIMITS.displayNameMin}–${PROFILE_LIMITS.displayNameMax} ตัวอักษร`);
+    throw new Error(t("ชื่อที่แสดงต้องยาว {displayNameMin}–{displayNameMax} ตัวอักษร", { displayNameMin: PROFILE_LIMITS.displayNameMin, displayNameMax: PROFILE_LIMITS.displayNameMax }));
   }
-  if (edit.bio.trim().length > PROFILE_LIMITS.bio) throw new Error(`แนะนำตัวได้ไม่เกิน ${PROFILE_LIMITS.bio} ตัวอักษร`);
-  if (edit.gameName.trim().length > PROFILE_LIMITS.gameName) throw new Error(`ชื่อในเกมได้ไม่เกิน ${PROFILE_LIMITS.gameName} ตัวอักษร`);
+  if (edit.bio.trim().length > PROFILE_LIMITS.bio) throw new Error(t("แนะนำตัวได้ไม่เกิน {bio} ตัวอักษร", { bio: PROFILE_LIMITS.bio }));
+  if (edit.gameName.trim().length > PROFILE_LIMITS.gameName) throw new Error(t("ชื่อในเกมได้ไม่เกิน {gameName} ตัวอักษร", { gameName: PROFILE_LIMITS.gameName }));
   const heroes = Array.from(new Set(edit.preferredHeroes));
-  if (heroes.length > PROFILE_LIMITS.favoriteHeroes) throw new Error(`เลือกฮีโร่ที่ถนัดได้สูงสุด ${PROFILE_LIMITS.favoriteHeroes} ตัว`);
+  if (heroes.length > PROFILE_LIMITS.favoriteHeroes) throw new Error(t("เลือกฮีโร่ที่ถนัดได้สูงสุด {favoriteHeroes} ตัว", { favoriteHeroes: PROFILE_LIMITS.favoriteHeroes }));
   const lanes = Array.from(new Set(edit.preferredLanes));
   const allowedLanes = new Set(["slayer", "jungle", "mid", "abyssal", "roaming"]);
-  if (lanes.length > 5 || lanes.some((lane) => !allowedLanes.has(lane))) throw new Error("พบ Lane ที่ไม่ถูกต้อง");
+  if (lanes.length > 5 || lanes.some((lane) => !allowedLanes.has(lane))) throw new Error(t("พบ Lane ที่ไม่ถูกต้อง"));
 
   // Official-URL check again before saving (the database CHECK is the final gate).
   const seen = new Set<string>();
@@ -90,7 +91,7 @@ export async function updateProfile(userId: string, edit: ProfileEdit): Promise<
   for (const l of edit.contactLinks) {
     const r = validateContactUrl(l.app, l.url);
     if (!r.ok) throw new Error(`${getContactApp(l.app).label}: ${r.error}`);
-    if (seen.has(l.app)) throw new Error("เพิ่มแอปเดียวกันซ้ำไม่ได้");
+    if (seen.has(l.app)) throw new Error(t("เพิ่มแอปเดียวกันซ้ำไม่ได้"));
     seen.add(l.app);
     links.push({ app: l.app, url: r.url });
   }
@@ -112,7 +113,7 @@ export async function updateProfile(userId: string, edit: ProfileEdit): Promise<
 // Uploads a (client-resized) JPEG as base64. The Edge Function moderates it before storing; rejected images throw.
 export async function uploadAvatar(base64: string): Promise<string | null> {
   const { data, error } = await supabase.functions.invoke("avatar", { body: { action: "upload", image: base64 } });
-  if (error) throw new Error(await functionErrorMessage(error, "อัปโหลดรูปไม่สำเร็จ"));
+  if (error) throw new Error(await functionErrorMessage(error, t("อัปโหลดรูปไม่สำเร็จ")));
   const url = (data?.avatarUrl as string | null) ?? null;
   setMyAvatar(url); // keep the header photo in sync
   return url;
@@ -120,7 +121,7 @@ export async function uploadAvatar(base64: string): Promise<string | null> {
 
 export async function removeAvatar(): Promise<void> {
   const { error } = await supabase.functions.invoke("avatar", { body: { action: "remove" } });
-  if (error) throw new Error(await functionErrorMessage(error, "ลบรูปไม่สำเร็จ"));
+  if (error) throw new Error(await functionErrorMessage(error, t("ลบรูปไม่สำเร็จ")));
   setMyAvatar(null);
 }
 

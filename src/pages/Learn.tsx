@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/layout/EmptyState";
 import { Badge } from "@/components/ui/badge";
 import { CreatorIdentity } from "@/components/CreatorIdentity";
 import { cn } from "@/lib/utils";
+import { t } from "@/i18n";
 
 const DIFFICULTY_LABEL: Record<string, string> = { easy: "ง่าย", medium: "ปานกลาง", hard: "ยาก" };
 // ลำดับคู่มือ: sort_id ที่แอดมินตั้ง (เล็ก = ก่อน) → ระดับความยากจากง่ายไปยาก (ไม่ระบุไปท้าย) → ใหม่สุดก่อน
@@ -39,8 +40,8 @@ export function Learn() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
       <div>
-        <h1 className="font-display text-xl font-semibold sm:text-2xl">คู่มือ</h1>
-        <p className="mt-1 text-sm text-text-muted">เรียนรู้ Macro, Micro, การเล่นแต่ละเลน, Objective และการดราฟต์</p>
+        <h1 className="font-display text-xl font-semibold sm:text-2xl">{t("คู่มือ")}</h1>
+        <p className="mt-1 text-sm text-text-muted">{t("เรียนรู้ Macro, Micro, การเล่นแต่ละเลน, Objective และการดราฟต์")}</p>
       </div>
 
       <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
@@ -52,15 +53,13 @@ export function Learn() {
             source === "official" ? "border-accent bg-accent text-accent-fg" : "border-border bg-bg-surface text-text-muted"
           )}
         >
-          คู่มือแนะนำ
-        </button>
+          {t("คู่มือแนะนำ")}</button>
         {user && (
           <Link
             to="/learn/my"
             className="inline-flex shrink-0 items-center rounded-full border border-border bg-bg-surface px-3 py-1.5 text-xs font-medium text-text-muted transition hover:border-accent/50 hover:text-text"
           >
-            คู่มือของฉัน
-          </Link>
+            {t("คู่มือของฉัน")}</Link>
         )}
         <button
           type="button"
@@ -83,8 +82,7 @@ export function Learn() {
               category === null ? "border-accent bg-accent text-accent-fg" : "border-border bg-bg-surface text-text-muted"
             )}
           >
-            ทั้งหมด
-          </button>
+            {t("ทั้งหมด")}</button>
           {categories.map((c) => (
             <button
               key={c.slug}
@@ -107,13 +105,13 @@ export function Learn() {
       )}
       {guidesQ.status === "error" && <ErrorState message={guidesQ.message} onRetry={guidesQ.refetch} />}
       {guidesQ.status === "success" && filtered.length === 0 && (
-        <EmptyState icon={BookOpen} title="ยังไม่มีคู่มือในหมวดนี้" description="ลองเลือกหมวดอื่น" />
+        <EmptyState icon={BookOpen} title={t("ยังไม่มีคู่มือในหมวดนี้")} description={t("ลองเลือกหมวดอื่น")} />
       )}
       {guidesQ.status === "success" && filtered.length > 0 && (
         <div className="space-y-3">
         <div className="mb-1 flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold">{source === "official" ? "คู่มือแนะนำ" : "คู่มือจากชุมชน"}</h2>
-          <span className="text-xs text-text-faint">{filtered.length} รายการ</span>
+          <h2 className="text-sm font-semibold">{source === "official" ? t("คู่มือแนะนำ") : t("คู่มือจากชุมชน")}</h2>
+          <span className="text-xs text-text-faint">{t("{length} รายการ", { length: filtered.length })}</span>
         </div>
         <div className="grid gap-3 md:grid-cols-2">
           {filtered.map((g) => (
@@ -126,14 +124,13 @@ export function Learn() {
                 <Link to={`/learn/${g.slug}`} className="font-display text-sm font-semibold leading-snug transition-colors group-hover:text-accent">{g.title}</Link>
                 {g.difficulty && (
                   <Badge difficulty={g.difficulty} className="shrink-0">
-                    {DIFFICULTY_LABEL[g.difficulty]}
+                    {t(DIFFICULTY_LABEL[g.difficulty])}
                   </Badge>
                 )}
               </div>
               <p className="mt-1.5 line-clamp-3 text-sm leading-relaxed text-text-muted">{g.excerpt}</p>
               <p className="mt-2 flex items-center gap-1 text-xs text-text-faint">
-                <Clock className="h-3 w-3" /> อ่าน {g.readingMinutes} นาที
-              </p>
+                <Clock className="h-3 w-3" /> {" "}{t("อ่าน {readingMinutes} นาที", { readingMinutes: g.readingMinutes })}</p>
               {g.source === "community" && g.author && (
                 <CreatorIdentity userId={g.author.id} handle={g.author.handle} name={g.author.displayName} avatarUrl={g.author.avatarUrl} verifiedCategory={g.author.verifiedCategory} isSupporter={g.author.isSupporter} verifiedRank={g.author.verifiedRank} rankCode={g.author.rankCode} compact className="mt-3" />
               )}

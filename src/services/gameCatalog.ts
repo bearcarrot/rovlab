@@ -1,6 +1,7 @@
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { cached, CACHE_TTL_MS } from "@/lib/ttlCache";
 import { toCatalogItems, toCatalogRunes } from "@/lib/catalogRows";
+import { t as tr } from "@/i18n";
 
 // คลังข้อมูลเกมสาธารณะ (อ่านอย่างเดียว): แสดงเฉพาะรายการที่แอดมินยืนยันกับเกมแล้ว (verified_at)
 // สกิล/พลังแฝงเพิ่มเงื่อนไข status active/seasonal — test_server และ inactive ไม่เคยถูกแสดงเป็นข้อมูลเกมจริง
@@ -68,7 +69,7 @@ const db: any = supabase;
 async function rows(table: string, select: string, filter: (q: any) => any, order: string): Promise<Row[]> {
   if (!isSupabaseConfigured) return [];
   const { data, error } = await filter(db.from(table).select(select)).order(order, { ascending: true });
-  if (error || !data) throw new Error(error?.message ?? "โหลดข้อมูลไม่สำเร็จ");
+  if (error || !data) throw new Error(error?.message ?? tr("โหลดข้อมูลไม่สำเร็จ"));
   return data as Row[];
 }
 

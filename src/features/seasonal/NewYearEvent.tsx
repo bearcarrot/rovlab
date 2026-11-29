@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import "./new-year.css";
 import { readActivitySoundsEnabled, readSoundEnabled } from "@/features/settings/preferences";
+import { t as tr } from "@/i18n";
 
 type FireworkShape = "circle" | "heart" | "star" | "smiley" | "spiral" | "flower" | "willow";
 type Burst = {
@@ -296,9 +297,9 @@ export function NewYearEvent({ active, preview = false }: { active: boolean; pre
         onClick={toggleSound}
         aria-pressed={soundEnabled}
         disabled={!soundAllowed}
-        title={!soundAllowed ? "เปิดใช้งานเสียงจากหน้าตั้งค่าก่อน" : undefined}
+        title={!soundAllowed ? tr("เปิดใช้งานเสียงจากหน้าตั้งค่าก่อน") : undefined}
       >
-        {!soundAllowed ? "ปิดเสียงจากตั้งค่า" : soundEnabled ? "ปิดเสียงพลุ" : "เปิดเสียงพลุ"}
+        {!soundAllowed ? tr("ปิดเสียงจากตั้งค่า") : soundEnabled ? tr("ปิดเสียงพลุ") : tr("เปิดเสียงพลุ")}
       </button>
       {countdown !== null && countdown > 0 && (
         <div className="new-year-countdown" key={countdown} aria-hidden="true">

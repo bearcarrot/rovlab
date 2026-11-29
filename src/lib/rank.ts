@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { DEFAULT_PRO_SOURCE_KEY, DEFAULT_PRO_SOURCE_LABEL } from "@/features/proStats/sourceKey";
+import { t } from "@/i18n";
 
 // Global stats-bucket toggle. Matches hero_stats.rank_tier values.
 // "high" = Commander and above (in-game definition); "all" = every rank;
@@ -66,7 +67,7 @@ export function setProSource(sourceKey: string, label: string) {
 }
 
 export function getRankLabel(rank: RankBucket): string {
-  return rank === "pro" ? currentProSourceLabel : RANK_LABEL[rank];
+  return rank === "pro" ? currentProSourceLabel : t(RANK_LABEL[rank]);
 }
 
 export function setRank(next: RankBucket) {

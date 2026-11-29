@@ -3,6 +3,7 @@ import { CalendarDays } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { locale, t } from "@/i18n";
 
 type DatePickerProps = {
   label: string;
@@ -25,8 +26,8 @@ function toISO(date: Date): string {
 
 function formatDate(date: Date | undefined): string {
   return date
-    ? new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", year: "numeric" }).format(date)
-    : "เลือกวันที่";
+    ? new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(date)
+    : t("เลือกวันที่");
 }
 
 /** Date picker built from the shared shadcn-style Calendar and Popover primitives. */
@@ -70,16 +71,14 @@ export function DatePicker({ label, value, onChange, min, max }: DatePickerProps
             disabled={!selected}
             className="min-h-9 px-2 text-xs text-text-muted hover:text-text disabled:opacity-40"
           >
-            ล้างวันที่
-          </button>
+            {t("ล้างวันที่")}</button>
           <button
             type="button"
             onClick={() => { onChange(todayValue); setOpen(false); }}
             disabled={!todayAllowed}
             className="min-h-9 rounded-md px-3 text-xs font-medium text-accent hover:bg-accent/10 disabled:opacity-40"
           >
-            วันนี้
-          </button>
+            {t("วันนี้")}</button>
         </div>
       </div>
     </Popover>

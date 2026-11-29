@@ -1,4 +1,5 @@
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { t } from "@/i18n";
 
 // Coach AI answer feedback. Users go through submit_coach_feedback (own rows only, validated + rate-limited);
 // the admin calls are SECURITY DEFINER RPCs that check is_admin() on the server (non-admins get FORBIDDEN).
@@ -40,7 +41,7 @@ export async function submitCoachFeedback(input: SubmitFeedbackInput): Promise<v
     p_page: (window.location.pathname + window.location.search).slice(0, 300),
     p_context: input.rating === "dislike" ? snapshot(input.context) : null,
   });
-  if (error) throw new Error(error.message || "ส่งรีวิวไม่สำเร็จ");
+  if (error) throw new Error(error.message || t("ส่งรีวิวไม่สำเร็จ"));
 }
 
 // ---------------- admin ----------------
@@ -80,7 +81,7 @@ const num = (v: unknown): number => {
 
 export async function getFeedbackCounts(): Promise<FeedbackCounts> {
   const { data, error } = await supabase.rpc("admin_coach_feedback_counts");
-  if (error) throw new Error(error.message || "โหลดข้อมูลไม่สำเร็จ");
+  if (error) throw new Error(error.message || t("โหลดข้อมูลไม่สำเร็จ"));
   return { likes: num(data?.likes), dislikes: num(data?.dislikes), newReports: num(data?.new_reports) };
 }
 
@@ -96,7 +97,7 @@ export async function listFeedback(opts: {
     p_limit: opts.limit,
     p_offset: opts.offset,
   });
-  if (error) throw new Error(error.message || "โหลดรายการไม่สำเร็จ");
+  if (error) throw new Error(error.message || t("โหลดรายการไม่สำเร็จ"));
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const rows = ((data ?? []) as any[]).map(
     (r): FeedbackRow => ({
@@ -127,5 +128,5 @@ export async function updateFeedback(id: string, status: FeedbackStatus, note: s
     p_status: status,
     p_note: note.trim() || null,
   });
-  if (error) throw new Error(error.message || "บันทึกไม่สำเร็จ");
+  if (error) throw new Error(error.message || t("บันทึกไม่สำเร็จ"));
 }

@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { getRankLabel, useRank } from "@/lib/rank";
 import { useCoachQuickChats } from "@/features/coach/CoachChatContext";
 import type { HeroLane, HeroRole } from "@/types/hero";
+import { locale, t } from "@/i18n";
 
 type Metric = "winRate" | "pickRate" | "banRate";
 
@@ -78,15 +79,15 @@ export function Stats() {
   const activeStat = heroesQ.status === "success" ? heroesQ.data.find((h) => h.stat.hasStats)?.stat : undefined;
   const patchLabel = activeStat?.patch ?? "—";
   const gameUpdatedAtLabel = activeStat?.gameUpdatedAt
-    ? new Date(`${activeStat.gameUpdatedAt}T00:00:00`).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" })
+    ? new Date(`${activeStat.gameUpdatedAt}T00:00:00`).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" })
     : null;
 
   // Coach receives the same filtered and ranked rows as the visible page; no additional data request.
   useCoachQuickChats(
     heroesQ.status === "success"
       ? [{
-          id: "stats-overview", label: "วิเคราะห์สถิติ",
-          prompt: "วิเคราะห์สถิติฮีโร่ตามตัวชี้วัดและตัวกรองที่กำลังแสดง เปรียบเทียบอันดับและอธิบายความหมายของตัวเลข ห้ามคาดเดาหรือสร้างตัวเลขที่ไม่มีในข้อมูล",
+          id: "stats-overview", label: t("วิเคราะห์สถิติ"),
+          prompt: t("วิเคราะห์สถิติฮีโร่ตามตัวชี้วัดและตัวกรองที่กำลังแสดง เปรียบเทียบอันดับและอธิบายความหมายของตัวเลข ห้ามคาดเดาหรือสร้างตัวเลขที่ไม่มีในข้อมูล"),
           context: {
             view: "hero-statistics", metric, metricLabel: METRIC_LABEL[metric], rank: getRankLabel(rank), patch: patchLabel,
             updatedAt: activeStat?.gameUpdatedAt ?? null, filters: { search: query.trim() || null, role, lane },
@@ -106,28 +107,28 @@ export function Stats() {
     <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
       <header className="space-y-1">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="font-display text-xl font-semibold sm:text-2xl">สถิติ</h1>
+          <h1 className="font-display text-xl font-semibold sm:text-2xl">{t("สถิติ")}</h1>
         <span className="text-xs text-text-faint">Patch {patchLabel} · {getRankLabel(rank)}</span>
         </div>
         {gameUpdatedAtLabel && (
         <p className="flex items-center gap-1.5 text-[11px] text-text-faint">
           <CalendarDays className="h-3.5 w-3.5" />
-          อัปเดตล่าสุด: {gameUpdatedAtLabel}
+          {t("อัปเดตล่าสุด: {gameUpdatedAtLabel}", { gameUpdatedAtLabel })}
           </p>
         )}
       </header>
 
-      <section aria-label="ตัวกรองสถิติ" className="space-y-3 rounded-2xl border border-border bg-bg-surface p-3 sm:p-4">
+      <section aria-label={t("ตัวกรองสถิติ")} className="space-y-3 rounded-2xl border border-border bg-bg-surface p-3 sm:p-4">
       <SearchField
         value={query}
         onChange={setQuery}
-        placeholder="ค้นหาชื่อฮีโร่"
-        ariaLabel="ค้นหาชื่อฮีโร่"
+        placeholder={t("ค้นหาชื่อฮีโร่")}
+        ariaLabel={t("ค้นหาชื่อฮีโร่")}
         className="w-full md:max-w-md"
       />
 
       <div className="space-y-2">
-        <p className="text-xs font-medium text-text-faint">ตัวชี้วัด</p>
+        <p className="text-xs font-medium text-text-faint">{t("ตัวชี้วัด")}</p>
         <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
           {(Object.keys(METRIC_LABEL) as Metric[]).map((m) => (
             <button
@@ -159,15 +160,15 @@ export function Stats() {
       {heroesQ.status === "success" && sorted.length === 0 && (
         <EmptyState
           icon={BarChart3}
-          title={heroesQ.data.some((h) => h.stat.hasStats) ? "ไม่พบข้อมูลในหมวดนี้" : "ยังไม่มีข้อมูลสถิติ"}
-          description={heroesQ.data.some((h) => h.stat.hasStats) ? "ลองเปลี่ยนคำค้นหา หรือตัวกรอง Role/Lane" : "ยังไม่มีสถิติสำหรับช่วงแรงก์ที่เลือก"}
+          title={heroesQ.data.some((h) => h.stat.hasStats) ? t("ไม่พบข้อมูลในหมวดนี้") : t("ยังไม่มีข้อมูลสถิติ")}
+          description={heroesQ.data.some((h) => h.stat.hasStats) ? t("ลองเปลี่ยนคำค้นหา หรือตัวกรอง Role/Lane") : t("ยังไม่มีสถิติสำหรับช่วงแรงก์ที่เลือก")}
         />
       )}
       {heroesQ.status === "success" && sorted.length > 0 && (
         <div className="space-y-3">
         <div className="mb-1 flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold">อันดับฮีโร่</h2>
-          <span className="text-xs text-text-faint">{sorted.length} ฮีโร่</span>
+          <h2 className="text-sm font-semibold">{t("อันดับฮีโร่")}</h2>
+          <span className="text-xs text-text-faint">{t("{length} ฮีโร่", { length: sorted.length })}</span>
         </div>
         <div className="grid gap-2 md:grid-cols-2">
           {sorted.map((h) => (
@@ -192,8 +193,7 @@ export function Stats() {
       )}
 
       <p className="pt-1 text-center text-[11px] text-text-faint">
-        * แสดงเฉพาะฮีโร่ที่มีข้อมูลสถิติในช่วงแรงก์ที่เลือก
-      </p>
+        {t("* แสดงเฉพาะฮีโร่ที่มีข้อมูลสถิติในช่วงแรงก์ที่เลือก")}</p>
     </div>
   );
 }

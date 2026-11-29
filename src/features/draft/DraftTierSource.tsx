@@ -7,6 +7,7 @@ import { loadCustom } from "@/features/tierlist/customTierList";
 import { tierHeroCount, type TierData } from "@/features/tierlist/tierData";
 import { listMyTierLists, type MyTierList } from "@/services/userTierLists";
 import { buildCustomTierMap, type CustomTierMap } from "./customTier";
+import { t } from "@/i18n";
 
 const KEY = "rovlab:draft:tierList";
 // ร่าง "Tier List ของฉัน" ที่เก็บในเบราว์เซอร์ (localStorage) — ใช้ได้แม้ไม่ล็อกอิน/ยังไม่ได้กดบันทึก
@@ -44,7 +45,7 @@ export function useDraftTierSource(): DraftTierSource {
 
   const options = useMemo<TierSourceOption[]>(
     () => [
-      ...(local ? [{ id: LOCAL_ID, name: `ร่างในเบราว์เซอร์: ${local.name}` }] : []),
+      ...(local ? [{ id: LOCAL_ID, name: t("ร่างในเบราว์เซอร์: {name}", { name: local.name }) }] : []),
       ...lists.map((l) => ({ id: l.id, name: l.name })),
     ],
     [local, lists]
@@ -67,13 +68,13 @@ export function CustomTierPicker({ source }: { source: DraftTierSource }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
       <label className="flex items-center gap-2 text-sm">
-        <span className="text-text-muted">เทียร์ที่แสดง</span>
+        <span className="text-text-muted">{t("เทียร์ที่แสดง")}</span>
         <Select
           value={source.selected?.id ?? ""}
           onChange={(e) => source.select(e.target.value || null)}
           className="h-10 min-w-0 max-w-full bg-bg px-3 text-sm"
         >
-          <option value="">สถิติ (ค่าเริ่มต้น)</option>
+          <option value="">{t("สถิติ (ค่าเริ่มต้น)")}</option>
           {source.options.map((o) => (
             <option key={o.id} value={o.id}>
               {o.name}
@@ -83,7 +84,7 @@ export function CustomTierPicker({ source }: { source: DraftTierSource }) {
       </label>
       {source.selected && (
         <span className="text-xs text-text-faint">
-          ไม่อยู่ในลิสต์ = —{source.multiTier ? " · อยู่หลาย Tier ใช้แถวบนสุด" : ""}
+          {t("ไม่อยู่ในลิสต์ = —")}{source.multiTier ? t(" · อยู่หลาย Tier ใช้แถวบนสุด") : ""}
         </span>
       )}
     </div>

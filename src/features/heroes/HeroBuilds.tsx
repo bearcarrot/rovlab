@@ -13,8 +13,10 @@ import { useAsync } from "@/hooks/useAsync";
 import { listCommunityBuilds } from "@/services/userBuilds";
 import { Chip } from "./HeroFilters";
 import type { HeroBuildsState } from "./useHeroBuilds";
+import { locale } from "@/i18n";
+import { t as tr } from "@/i18n";
 
-const dateTh = (iso?: string) => (iso ? new Date(iso).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" }) : "");
+const dateTh = (iso?: string) => (iso ? new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "short", year: "2-digit" }) : "");
 
 type BuildTab = "recommended" | "community";
 const BUILD_TABS: [BuildTab, string][] = [
@@ -36,13 +38,13 @@ function HeroCommunityBuilds({ hero }: { hero: BuildHero }) {
           to={`/build/edit/new?hero=${hero.slug}`}
           className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 text-center text-sm font-medium text-accent-fg hover:brightness-110 sm:w-auto"
         >
-          <Plus className="h-4 w-4" />สร้างบิลด์ {hero.nameTh}
+          <Plus className="h-4 w-4" />{tr("สร้างบิลด์ {nameTh}", { nameTh: hero.nameTh })}
         </Link>
       </div>
       {q.status === "loading" && <Skeleton className="h-32" />}
       {q.status === "error" && <ErrorState message={q.message} onRetry={q.refetch} />}
       {q.status === "success" && q.data.length === 0 && (
-        <EmptyState icon={Hammer} title="ยังไม่มี Community Build" description="สร้างบิลด์ของคุณแล้วเผยแพร่เป็นคนแรกของฮีโร่ตัวนี้" />
+        <EmptyState icon={Hammer} title={tr("ยังไม่มี Community Build")} description={tr("สร้างบิลด์ของคุณแล้วเผยแพร่เป็นคนแรกของฮีโร่ตัวนี้")} />
       )}
       {q.status === "success" && q.data.length > 0 && (
         <div className="space-y-3">{q.data.map((b) => <BuildCard key={b.id} b={b} showHero={false} />)}</div>
@@ -63,13 +65,13 @@ export function HeroBuilds({ hero, state }: { hero: BuildHero; state: HeroBuilds
       <CardHeader>
         <div className="flex items-center gap-2">
           <Hammer className="h-4 w-4 text-accent" />
-          <CardTitle>บิลด์ {hero.nameTh}</CardTitle>
+          <CardTitle>{tr("บิลด์ {nameTh}", { nameTh: hero.nameTh })}</CardTitle>
         </div>
       </CardHeader>
       <CardContent className="space-y-3">
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="หมวดบิลด์">
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label={tr("หมวดบิลด์")}>
           {BUILD_TABS.map(([t, label]) => (
-            <Chip key={t} active={tab === t} onClick={() => setTab(t)} label={label} />
+            <Chip key={t} active={tab === t} onClick={() => setTab(t)} label={tr(label)} />
           ))}
         </div>
 
@@ -82,17 +84,17 @@ export function HeroBuilds({ hero, state }: { hero: BuildHero; state: HeroBuilds
 
             {q.status === "success" && data && data.builds.length === 0 && (
               <p className="text-sm text-text-faint">
-                ยังไม่มีบิลด์แนะนำของฮีโร่นี้ในระบบ ·{" "}
-                <button type="button" onClick={() => setTab("community")} className="text-accent hover:underline">ดู Community Build</button>
+                {tr("ยังไม่มีบิลด์แนะนำของฮีโร่นี้ในระบบ ·")}{" "}
+                <button type="button" onClick={() => setTab("community")} className="text-accent hover:underline">{tr("ดู Community Build")}</button>
               </p>
             )}
 
             {q.status === "success" && data && selected && view && (
               <>
                 {data.builds.length > 1 && (
-                  <div className="flex flex-wrap gap-2" role="tablist" aria-label="เลือกบิลด์">
+                  <div className="flex flex-wrap gap-2" role="tablist" aria-label={tr("เลือกบิลด์")}>
                     {data.builds.map((b, i) => (
-                      <Chip key={b.id ?? i} active={i === index} onClick={() => setIndex(i)} label={`บิลด์ ${i + 1} · Patch ${b.patch}`} />
+                      <Chip key={b.id ?? i} active={i === index} onClick={() => setIndex(i)} label={tr("บิลด์ {v} · Patch {patch}", { v: i + 1, patch: b.patch })} />
                     ))}
                   </div>
                 )}
@@ -102,16 +104,16 @@ export function HeroBuilds({ hero, state }: { hero: BuildHero; state: HeroBuilds
                     {buildSourceLabel(selected)}
                   </span>
                   <span className="rounded-full border border-border px-2 py-0.5">Patch {selected.patch}</span>
-                  {selected.createdAt && <span>บันทึกเมื่อ {dateTh(selected.createdAt)}</span>}
+                  {selected.createdAt && <span>{tr("บันทึกเมื่อ {dateTh}", { dateTh: dateTh(selected.createdAt) })}</span>}
                 </div>
 
-                <p className="text-xs text-text-faint">{IN_GAME_TOP_SERVER_NOTE}</p>
+                <p className="text-xs text-text-faint">{tr(IN_GAME_TOP_SERVER_NOTE)}</p>
 
                 {/* ห้ามเรียกบิลด์ที่เก่ากว่าแพตช์ปัจจุบันว่าเมต้าล่าสุด */}
                 {data.latestPatch && selected.patch !== data.latestPatch && (
                   <p className="flex items-start gap-1.5 rounded-lg border border-accent/30 bg-accent/5 px-3 py-2 text-xs text-accent">
                     <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                    <span>บิลด์นี้มาจาก Patch {selected.patch} (ล่าสุด {data.latestPatch}) อาจไม่ตรงเมต้าปัจจุบัน</span>
+                    <span>{tr("บิลด์นี้มาจาก Patch {patch} (ล่าสุด", { patch: selected.patch })}{" "}{data.latestPatch}{tr(") อาจไม่ตรงเมต้าปัจจุบัน")}</span>
                   </p>
                 )}
 

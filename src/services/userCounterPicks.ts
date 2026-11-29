@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase";
 import { cached, clearCache } from "@/lib/ttlCache";
 import type { CounterStrength } from "@/services/draft";
+import { t } from "@/i18n";
 
 // Counter Pick ของฉัน (ตาราง user_counter_picks): ข้อมูลส่วนตัวของบัญชีเดียว
 // สิทธิ์บังคับที่ RLS + trigger ใน DB (ดู supabase/migrations/20261023_user_counter_picks.sql) UI ไม่ได้เป็นด่านป้องกันเอง
@@ -85,12 +86,12 @@ export async function deleteCounterPick(id: string): Promise<void> {
 const KNOWN = new Set(["PROFANITY_BLOCKED", "ACCOUNT_SUSPENDED", "COUNTER_LIMIT", "FORBIDDEN"]);
 
 // แปลง error จาก DB เป็นข้อความไทย (ข้อความจาก trigger เป็นไทยอยู่แล้ว) — error ดิบยังอยู่ที่ตัวที่ throw ไว้สำหรับดีบัก
-export function counterPickError(e: unknown, fallback = "บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง"): string {
+export function counterPickError(e: unknown, fallback = t("บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง")): string {
   const err = e as { message?: string; details?: string; code?: string } | null;
   if (err?.details && KNOWN.has(err.details) && err.message) return err.message;
-  if (err?.code === "42501") return "ต้องเข้าสู่ระบบก่อน";
-  if (err?.code === "23505") return "มี Counter คู่นี้อยู่แล้ว";
-  if (err?.code === "23503") return "ไม่พบฮีโร่ที่เลือก";
-  if (err?.code === "23514") return "ข้อมูล Counter ไม่ถูกต้อง (ฮีโร่ศัตรูกับฮีโร่ที่สู้ต้องไม่ใช่ตัวเดียวกัน)";
+  if (err?.code === "42501") return t("ต้องเข้าสู่ระบบก่อน");
+  if (err?.code === "23505") return t("มี Counter คู่นี้อยู่แล้ว");
+  if (err?.code === "23503") return t("ไม่พบฮีโร่ที่เลือก");
+  if (err?.code === "23514") return t("ข้อมูล Counter ไม่ถูกต้อง (ฮีโร่ศัตรูกับฮีโร่ที่สู้ต้องไม่ใช่ตัวเดียวกัน)");
   return fallback;
 }

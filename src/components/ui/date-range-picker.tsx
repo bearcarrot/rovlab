@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
+import { locale, t } from "@/i18n";
 
 type DateRangePickerProps = {
   from: string;
@@ -24,7 +25,7 @@ function toISODate(date: Date) {
 }
 
 function formatDate(date: Date | undefined, placeholder: string) {
-  return date ? new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", year: "numeric" }).format(date) : placeholder;
+  return date ? new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(date) : placeholder;
 }
 
 /** Responsive shadcn-style date range picker built from shared Calendar and Popover primitives. */
@@ -43,7 +44,7 @@ export function DateRangePicker({ from, to, onFromChange, onToChange, className 
         align={key === "to" ? "end" : "start"}
         trigger={
           <button type="button" className={triggerClass} aria-label={label}>
-            <span className={cn("min-w-0 truncate", !date && "text-text-faint")}>{formatDate(date, "เลือกวันที่")}</span>
+            <span className={cn("min-w-0 truncate", !date && "text-text-faint")}>{formatDate(date, t("เลือกวันที่"))}</span>
             <CalendarDays className="h-4 w-4 shrink-0 text-text-faint" />
           </button>
         }
@@ -71,14 +72,14 @@ export function DateRangePicker({ from, to, onFromChange, onToChange, className 
 
   return (
     <fieldset className={cn("min-w-0 rounded-xl border border-border bg-bg-surface p-2", className)}>
-      <legend className="sr-only">ช่วงวันที่</legend>
+      <legend className="sr-only">{t("ช่วงวันที่")}</legend>
       <div className="mb-1.5 flex items-center gap-1.5 px-1 text-xs font-medium text-text-muted">
         <CalendarDays className="h-3.5 w-3.5 shrink-0" />
-        <span>ช่วงวันที่</span>
+        <span>{t("ช่วงวันที่")}</span>
       </div>
       <div className="grid min-w-0 grid-cols-2 gap-2">
-        {field("from", "ตั้งแต่", fromDate)}
-        {field("to", "ถึง", toDate)}
+        {field("from", t("ตั้งแต่"), fromDate)}
+        {field("to", t("ถึง"), toDate)}
       </div>
     </fieldset>
   );

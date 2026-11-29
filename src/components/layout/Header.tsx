@@ -4,8 +4,10 @@ import { useAuth } from "@/features/auth/AuthContext";
 import { useMyAvatar } from "@/features/profile/useMyAvatar";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
 import { RankToggle } from "@/components/layout/RankToggle";
+import { LanguageToggle } from "@/components/layout/LanguageToggle";
 import { UserAvatar } from "@/components/UserAvatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { t } from "@/i18n";
 
 export function Header({ onOpenDrawer }: { onOpenDrawer: () => void }) {
   const { user, signOut } = useAuth();
@@ -20,12 +22,14 @@ export function Header({ onOpenDrawer }: { onOpenDrawer: () => void }) {
       <button
         onClick={onOpenDrawer}
         className="-ml-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-bg-surface/70 text-text-muted transition hover:border-accent/40 hover:bg-bg-raised hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:hidden"
-        aria-label="เปิดเมนู"
+        aria-label={t("เปิดเมนู")}
       >
         <Menu className="h-5 w-5" />
       </button>
 
       <div className="flex-1" />
+
+      <LanguageToggle />
 
       <RankToggle />
 
@@ -38,31 +42,30 @@ export function Header({ onOpenDrawer }: { onOpenDrawer: () => void }) {
             <button
               type="button"
               className="shrink-0 rounded-full transition hover:ring-2 hover:ring-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              aria-label="เมนูบัญชีผู้ใช้"
+              aria-label={t("เมนูบัญชีผู้ใช้")}
             >
-              <UserAvatar name="โปรไฟล์" url={avatarUrl} fallback={<User className="h-4 w-4" />} className="h-9 w-9 text-text-muted" />
+              <UserAvatar name={t("โปรไฟล์")} url={avatarUrl} fallback={<User className="h-4 w-4" />} className="h-9 w-9 text-text-muted" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" sideOffset={8}>
             <DropdownMenuItem asChild>
-              <Link to="/profile"><UserRound />แก้ไขโปรไฟล์</Link>
+              <Link to="/profile"><UserRound />{t("แก้ไขโปรไฟล์")}</Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               className="text-loss focus:text-loss"
               onSelect={() => { void signOut().then(() => navigate("/")); }}
             >
-              <LogOut />ออกจากระบบ
-            </DropdownMenuItem>
+              <LogOut />{t("ออกจากระบบ")}</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       ) : (
         <Link
           to="/login"
           className="shrink-0 rounded-full transition hover:ring-2 hover:ring-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          aria-label="เข้าสู่ระบบ"
+          aria-label={t("เข้าสู่ระบบ")}
         >
-          <UserAvatar name="เข้าสู่ระบบ" url={null} fallback={<User className="h-4 w-4" />} className="h-9 w-9 text-text-muted" />
+          <UserAvatar name={t("เข้าสู่ระบบ")} url={null} fallback={<User className="h-4 w-4" />} className="h-9 w-9 text-text-muted" />
         </Link>
       )}
     </header>

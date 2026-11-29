@@ -2,6 +2,7 @@ import * as ToastPrimitive from "@radix-ui/react-toast";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { AlertCircle, CheckCircle2, Info, X, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { t } from "@/i18n";
 
 // Toast กลางของทั้งแอป — ผลของการกระทำ (บันทึก/ลบ/ส่ง/คัดลอก หรือพลาดแล้ว revert) ใช้ตัวนี้ตัวเดียว
 // validation ของช่องกรอกและ error ของฟอร์มล็อกอิน/สมัคร ยังเป็น inline ใต้ช่องตามเดิม
@@ -54,7 +55,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   return (
     <Ctx.Provider value={api}>
-      <ToastPrimitive.Provider swipeDirection="right" label="การแจ้งเตือน">
+      <ToastPrimitive.Provider swipeDirection="right" label={t("การแจ้งเตือน")}>
         {children}
         {items.map((it) => {
           const { icon: Icon, iconCls, borderCls } = STYLE[it.variant];
@@ -82,7 +83,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 {it.text}
               </ToastPrimitive.Description>
               <ToastPrimitive.Close
-                aria-label="ปิดการแจ้งเตือน"
+                aria-label={t("ปิดการแจ้งเตือน")}
                 className="shrink-0 rounded p-0.5 text-text-faint hover:text-text"
               >
                 <X className="h-4 w-4" />
@@ -92,7 +93,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         })}
         {/* มือถือ: ลอยเหนือ BottomNav (h-16 + safe-area) จอ lg ขึ้นไป BottomNav ซ่อน จึงชิดล่างปกติ */}
         <ToastPrimitive.Viewport
-          label="การแจ้งเตือน ({hotkey})"
+          label={t("การแจ้งเตือน ({hotkey})")}
           className="fixed inset-x-4 bottom-[calc(4rem+env(safe-area-inset-bottom,0px)+0.75rem)] z-[100] m-0 flex list-none flex-col gap-2 p-0 outline-none sm:inset-x-auto sm:right-6 sm:w-96 lg:bottom-6"
         />
       </ToastPrimitive.Provider>
@@ -102,6 +103,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 export function useToast(): ToastApi {
   const ctx = useContext(Ctx);
-  if (!ctx) throw new Error("useToast ต้องใช้ภายใน <ToastProvider>");
+  if (!ctx) throw new Error(t("useToast ต้องใช้ภายใน <ToastProvider>"));
   return ctx;
 }

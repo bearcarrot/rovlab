@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { Thumb } from "@/features/admin/ImageSelect";
 import { useAsync } from "@/hooks/useAsync";
 import { getCatalogEnchantments, getCatalogRunes } from "@/services/gameCatalog";
+import { t as tr } from "@/i18n";
 
 // พาหนะแสดงบิลด์แบบอ่านอย่างเดียว จัดวางแบบหน้าจอบิลด์ในเกม: ไอเทม / พลังแฝง / รูน / สกิล
 // ReadOnlyBuild = แบบเต็ม (แยกไอเทมตามช่วง) สำหรับหน้ารายละเอียด/บิลด์แนะนำ / CompactBuild = การ์ดกะทัดรัดแบบหน้า Community ในเกม
@@ -129,7 +130,7 @@ type RuneGroup = { k: string; label: string; hex: string; list: ViewRune[] };
 function runeGroups(runes: ViewRune[]): (RuneGroup & { count: number })[] {
   const groups: RuneGroup[] = RUNE_COLOR_VIEW.map((c) => ({ k: c.k, label: c.label, hex: c.hex, list: runes.filter((r) => r.color === c.k) }));
   const other = runes.filter((r) => !r.color || !KNOWN_COLORS.has(r.color));
-  if (other.length > 0) groups.push({ k: "other", label: "อื่น ๆ", hex: "#8b909b", list: other });
+  if (other.length > 0) groups.push({ k: "other", label: tr("อื่น ๆ"), hex: "#8b909b", list: other });
   return groups.map((g) => ({ ...g, count: g.list.reduce((n, r) => n + r.quantity, 0) }));
 }
 
@@ -145,17 +146,17 @@ function RuneDialog({ runes, open, onOpenChange }: { runes: ViewRune[]; open: bo
           <div className="flex items-start justify-between gap-3">
             <div>
               <Dialog.Title className="font-display text-base font-semibold">Runes</Dialog.Title>
-              <Dialog.Description className="text-xs text-text-faint">{totals.count} รูน · เลเวลรวม {totals.level} · จากคลังที่ตรวจสอบแล้ว</Dialog.Description>
+              <Dialog.Description className="text-xs text-text-faint">{tr("{count} รูน · เลเวลรวม {level} · จากคลังที่ตรวจสอบแล้ว", { count: totals.count, level: totals.level })}</Dialog.Description>
             </div>
-            <Dialog.Close className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-text-muted hover:bg-bg-raised" aria-label="ปิด">
+            <Dialog.Close className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-text-muted hover:bg-bg-raised" aria-label={tr("ปิด")}>
               <X className="h-4 w-4" />
             </Dialog.Close>
           </div>
           {groups.map((g) => (
-            <section key={g.k} aria-label={g.label} className="space-y-2">
+            <section key={g.k} aria-label={tr(g.label)} className="space-y-2">
               <p className="flex items-center gap-2 text-xs font-medium text-text-muted">
                 <span className="h-2.5 w-2.5 rounded-full" style={{ background: g.hex }} />
-                {g.label} ×{g.count}
+                {tr(g.label)} ×{g.count}
               </p>
               {g.list.map((r) => (
                 <Link key={r.key} to={catalogPath("runes", r.name)} onClick={() => onOpenChange(false)} className="flex gap-3 rounded-lg border border-border bg-bg-raised p-2.5 hover:border-accent/40">
@@ -253,7 +254,7 @@ export function CompactBuild({ build }: { build: ViewBuild }) {
             </div>
           </div>
           {build.runes.length > 0 && (
-            <button type="button" onClick={() => setRuneOpen(true)} aria-label={`เลเวลรูนรวม ${totals.level} ดูรายละเอียดรูน`} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-accent/60 bg-bg-raised leading-none transition hover:brightness-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            <button type="button" onClick={() => setRuneOpen(true)} aria-label={tr("เลเวลรูนรวม {level} ดูรายละเอียดรูน", { level: totals.level })} className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border-2 border-accent/60 bg-bg-raised leading-none transition hover:brightness-125 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
               <span className="font-display text-base font-semibold">{totals.level}</span>
             </button>
           )}
@@ -278,14 +279,14 @@ export function ReadOnlyBuild({ build }: { build: ViewBuild }) {
 
   return (
     <div className="space-y-3">
-      <Panel title="ไอเทม">
+      <Panel title={tr("ไอเทม")}>
         <div className="space-y-3">
           {PHASES.map(({ k, label }) => {
             const list = build.items.filter((i) => i.phase === k);
             if (list.length === 0) return null;
             return (
               <div key={k}>
-                <p className="mb-1.5 text-xs font-medium text-text-faint">{label}</p>
+                <p className="mb-1.5 text-xs font-medium text-text-faint">{tr(label)}</p>
                 <div className="flex flex-wrap gap-1.5 sm:gap-2">
                   {list.map((i) => (
                     <Link
@@ -307,7 +308,7 @@ export function ReadOnlyBuild({ build }: { build: ViewBuild }) {
           <ul className="mt-3 space-y-1 border-t border-border pt-3 text-sm text-text-muted">
             {reasons.map((i) => (
               <li key={i.slug}>
-                <Link to={catalogPath("items", i.slug)} translate="no" className="font-medium text-text hover:text-accent">{i.name}</Link>: {i.reason}
+                <Link to={catalogPath("items", i.slug)} translate="no" className="font-medium text-text hover:text-accent">{i.name}</Link>: {tr(i.reason ?? "")}
               </li>
             ))}
           </ul>
@@ -315,7 +316,7 @@ export function ReadOnlyBuild({ build }: { build: ViewBuild }) {
       </Panel>
 
       {build.enchantments.length > 0 && (
-        <Panel title="พลังแฝง">
+        <Panel title={tr("พลังแฝง")}>
           <div className="flex w-full items-start sm:w-fit">
             <div className="flex min-w-0 flex-1 items-start sm:flex-none">
               {primary.map((e, i) => (
@@ -340,9 +341,9 @@ export function ReadOnlyBuild({ build }: { build: ViewBuild }) {
       )}
 
       {build.runes.length > 0 && (
-        <Panel title="รูน">
+        <Panel title={tr("รูน")}>
           {/* กดที่รูนเพื่อดูรายละเอียด (Stat) ใน dialog — ไม่แสดงรายการรายละเอียดซ้ำด้านล่าง */}
-          <button type="button" onClick={() => setRuneOpen(true)} aria-label="ดูรายละเอียดรูน" className="block w-full rounded-lg text-left transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+          <button type="button" onClick={() => setRuneOpen(true)} aria-label={tr("ดูรายละเอียดรูน")} className="block w-full rounded-lg text-left transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
             <span className="flex flex-wrap items-start gap-4">
               {orderedRunes.map((r) => (
                 <span key={r.key} className="flex flex-col items-center" title={r.name}>
@@ -357,10 +358,10 @@ export function ReadOnlyBuild({ build }: { build: ViewBuild }) {
               {groups.filter((g) => g.count > 0).map((g) => (
                 <span key={g.k} className="inline-flex items-center gap-1.5">
                   <span className="h-2.5 w-2.5 rounded-full" style={{ background: g.hex }} />
-                  {g.label} {g.count}
+                  {tr(g.label)} {g.count}
                 </span>
               ))}
-              <span className="font-medium text-text">รวม {totals.count} · เลเวลรวม {totals.level}</span>
+              <span className="font-medium text-text">{tr("รวม {count} · เลเวลรวม {level}", { count: totals.count, level: totals.level })}</span>
             </span>
           </button>
           <RuneDialog runes={meta.runes} open={runeOpen} onOpenChange={setRuneOpen} />
@@ -368,7 +369,7 @@ export function ReadOnlyBuild({ build }: { build: ViewBuild }) {
       )}
 
       {build.spell && (
-        <Panel title="สกิล">
+        <Panel title={tr("สกิล")}>
           <Link to={catalogPath("spells", build.spell.slug)} title={build.spell.name} aria-label={build.spell.name} className="inline-flex items-center gap-3 transition hover:brightness-125">
             <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-[50%] border-2 border-border bg-bg-raised">
               <Thumb src={build.spell.icon} label={build.spell.name} round className="h-full w-full" />

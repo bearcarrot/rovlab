@@ -9,6 +9,7 @@ import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { Badge } from "@/components/ui/badge";
 import { GuideContent } from "@/components/guides/GuideContent";
+import { t } from "@/i18n";
 
 const DIFFICULTY_LABEL: Record<string, string> = { easy: "ง่าย", medium: "ปานกลาง", hard: "ยาก" };
 
@@ -22,11 +23,11 @@ export function GuideDetail() {
     loaded
       ? {
           title: `${loaded.title} | RoV LAB`,
-          description: `${loaded.title} — คู่มือ RoV สำหรับผู้เล่น อ่านประมาณ ${loaded.readingMinutes} นาที`,
+          description: t("{title} — คู่มือ RoV สำหรับผู้เล่น อ่านประมาณ {readingMinutes} นาที", { title: loaded.title, readingMinutes: loaded.readingMinutes }),
           path: `/learn/${slug}`,
           breadcrumbs: [
-            { name: "หน้าแรก", path: "/" },
-            { name: "คู่มือ", path: "/learn" },
+            { name: t("หน้าแรก"), path: "/" },
+            { name: t("คู่มือ"), path: "/learn" },
             { name: loaded.title, path: `/learn/${slug}` },
           ],
         }
@@ -43,7 +44,7 @@ export function GuideDetail() {
   }
   if (guide.status === "error") return <ErrorState message={guide.message} onRetry={guide.refetch} />;
   if (guide.status === "success" && !guide.data) {
-    return <EmptyState icon={BookOpen} title="ไม่พบคู่มือนี้" description="ตรวจสอบลิงก์อีกครั้ง หรือกลับไปหน้ารายการคู่มือ" />;
+    return <EmptyState icon={BookOpen} title={t("ไม่พบคู่มือนี้")} description={t("ตรวจสอบลิงก์อีกครั้ง หรือกลับไปหน้ารายการคู่มือ")} />;
   }
   if (guide.status !== "success" || !guide.data) return null;
 
@@ -53,10 +54,9 @@ export function GuideDetail() {
     <div className="space-y-5 pb-4">
       <div className="space-y-2">
         <div className="flex flex-wrap items-center gap-2">
-          {g.difficulty && <Badge difficulty={g.difficulty}>{DIFFICULTY_LABEL[g.difficulty]}</Badge>}
+          {g.difficulty && <Badge difficulty={g.difficulty}>{t(DIFFICULTY_LABEL[g.difficulty])}</Badge>}
           <span className="flex items-center gap-1 text-xs text-text-faint">
-            <Clock className="h-3 w-3" /> อ่าน {g.readingMinutes} นาที
-          </span>
+            <Clock className="h-3 w-3" /> {" "}{t("อ่าน {readingMinutes} นาที", { readingMinutes: g.readingMinutes })}</span>
           {g.source === "community" && <span className="text-xs text-accent">Community</span>}
           {g.patchCode && <span className="text-xs text-text-faint">Patch {g.patchCode}</span>}
         </div>
@@ -81,7 +81,7 @@ export function GuideDetail() {
 
       {g.heroRefs.length > 0 && (
         <div>
-          <p className="mb-2 text-xs font-medium text-text-faint">ฮีโร่ที่เกี่ยวข้อง</p>
+          <p className="mb-2 text-xs font-medium text-text-faint">{t("ฮีโร่ที่เกี่ยวข้อง")}</p>
           <div className="flex flex-wrap gap-2">
             {g.heroRefs.map((slug) => {
               const name = g.heroNames?.[slug];
@@ -98,14 +98,14 @@ export function GuideDetail() {
 
       {g.itemNames && g.itemNames.length > 0 && (
         <div>
-          <p className="mb-2 text-xs font-medium text-text-faint">ไอเทมที่เกี่ยวข้อง</p>
+          <p className="mb-2 text-xs font-medium text-text-faint">{t("ไอเทมที่เกี่ยวข้อง")}</p>
           <div className="flex flex-wrap gap-2">
             {g.itemNames.map((name) => <span key={name} className="rounded-full border border-border bg-bg-surface px-3 py-1.5 text-xs">{name}</span>)}
           </div>
         </div>
       )}
 
-      {g.isMock && <p className="text-[11px] text-text-faint">* เนื้อหาตัวอย่าง ทีมงานกำลังทยอยเพิ่มคู่มือฉบับเต็ม</p>}
+      {g.isMock && <p className="text-[11px] text-text-faint">{t("* เนื้อหาตัวอย่าง ทีมงานกำลังทยอยเพิ่มคู่มือฉบับเต็ม")}</p>}
     </div>
   );
 }

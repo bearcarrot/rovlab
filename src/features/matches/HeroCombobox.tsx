@@ -7,6 +7,7 @@ import { norm } from "@/features/matches/scan";
 import { cn } from "@/lib/utils";
 import type { HeroSummary } from "@/types/hero";
 import { HeroIcon } from "@/components/HeroIcon";
+import { t } from "@/i18n";
 
 // Searchable hero picker (replaces the native <datalist>): icon, English + Thai name and every role the hero has in the database.
 // The list is rendered in a portal because the review table scrolls horizontally and would clip an absolutely positioned popup.
@@ -92,7 +93,7 @@ export function HeroCombobox({
         aria-activedescendant={showList && results[active] ? `${id}-opt-${active}` : undefined}
         autoComplete="off"
         value={value}
-        placeholder="ค้นหาฮีโร่…"
+        placeholder={t("ค้นหาฮีโร่…")}
         onFocus={(e) => {
           e.currentTarget.select();
           setActive(0);
@@ -143,7 +144,7 @@ export function HeroCombobox({
             style={{ position: "fixed", left: pos.left, width: pos.width, top: pos.top, bottom: pos.bottom }}
             className="z-[60] max-h-64 overflow-y-auto rounded-xl border border-border bg-bg-surface p-1.5 shadow-xl"
           >
-            {results.length === 0 && <li className="px-2 py-3 text-center text-xs text-text-muted">ไม่พบฮีโร่ที่ตรงกับคำค้น</li>}
+            {results.length === 0 && <li className="px-2 py-3 text-center text-xs text-text-muted">{t("ไม่พบฮีโร่ที่ตรงกับคำค้น")}</li>}
             {results.map((h, i) => (
               <li
                 key={h.id}

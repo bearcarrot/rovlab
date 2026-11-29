@@ -2,6 +2,7 @@ import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useToast } from "@/components/ui/toast";
 import { addFavorite, getFavoriteHeroSlugs, removeFavorite } from "@/services/favorites";
+import { t } from "@/i18n";
 
 // รายการโปรดเป็น store กลางระดับโมดูล: ทุก FavoriteButton/หน้า Favorites ใช้ข้อมูลชุดเดียวกัน
 // - โหลดครั้งเดียวต่อผู้ใช้ (ไม่ยิงคำขอซ้ำตามจำนวนการ์ดฮีโร่)
@@ -84,7 +85,7 @@ export function useFavorites() {
         else await addFavorite(userId, heroSlug);
       } catch {
         apply(isFav); // revert
-        toast.error(isFav ? "เอาออกจากรายการโปรดไม่สำเร็จ" : "เพิ่มในรายการโปรดไม่สำเร็จ");
+        toast.error(isFav ? t("เอาออกจากรายการโปรดไม่สำเร็จ") : t("เพิ่มในรายการโปรดไม่สำเร็จ"));
       }
     },
     [userId, toast]

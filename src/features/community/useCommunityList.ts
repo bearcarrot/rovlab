@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { t as tr } from "@/i18n";
 
 export const COMMUNITY_PAGE_SIZE = 20;
 
@@ -33,7 +34,7 @@ export function useCommunityList<T extends { id: string }>(
       })
       .catch((e: unknown) => {
         if (mine !== seq.current) return;
-        setError(e instanceof Error ? e.message : "เกิดข้อผิดพลาด");
+        setError(e instanceof Error ? e.message : tr("เกิดข้อผิดพลาด"));
         setStatus("error");
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps

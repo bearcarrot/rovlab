@@ -3,6 +3,7 @@ import { HeroIcon } from "@/components/HeroIcon";
 import type { HeroSummary } from "@/types/hero";
 import { cn } from "@/lib/utils";
 import { MiniHero } from "./MiniHero";
+import { t } from "@/i18n";
 
 export function BanRow({
   label,
@@ -33,7 +34,7 @@ export function BanRow({
           <MiniHero hero={b.hero} fallback={b.slug} showName={false} grayscale size="md" className="bg-transparent pr-1" />
           <button
             type="button"
-            aria-label={`เอาแบน ${b.hero?.nameTh ?? b.slug} ออก`}
+            aria-label={t("เอาแบน {v} ออก", { v: b.hero?.nameTh ?? b.slug })}
             onClick={() => onRemove(b.slug)}
             className="flex h-6 w-6 items-center justify-center rounded text-text-faint hover:text-loss"
           >
@@ -52,18 +53,17 @@ export function BanRow({
         )}
       >
         <Plus className="h-3.5 w-3.5" />
-        แบน
-      </button>
+        {t("แบน")}</button>
       {suggestions && suggestions.length > 0 && (
         <div className="basis-full space-y-1.5 pt-1">
-          <p className="text-xs text-text-muted">แนะนำตัวน่าแบน (แตะเพื่อแบน)</p>
+          <p className="text-xs text-text-muted">{t("แนะนำตัวน่าแบน (แตะเพื่อแบน)")}</p>
           <div className="flex flex-wrap items-center gap-2">
             {suggestions.map((h) => (
               <button
                 key={h.slug}
                 type="button"
                 title={h.nameTh}
-                aria-label={`แบน ${h.nameTh}`}
+                aria-label={t("แบน {nameTh}", { nameTh: h.nameTh })}
                 onClick={() => onSuggestionPick?.(h.slug)}
                 className="overflow-hidden rounded-lg border border-border hover:border-accent/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
               >

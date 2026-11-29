@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Modal } from "./Modal";
+import { t } from "@/i18n";
 
 export interface ConfirmOptions {
   title: string;
@@ -62,7 +63,7 @@ export function ConfirmHost() {
             onClick={() => close(false)}
             className="min-h-11 rounded-lg border border-border px-4 text-sm text-text-muted hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
-            {pending.cancelLabel ?? "ยกเลิก"}
+            {pending.cancelLabel ?? t("ยกเลิก")}
           </button>
           <button
             type="button"
@@ -74,7 +75,7 @@ export function ConfirmHost() {
                 : "min-h-11 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             }
           >
-            {pending.confirmLabel ?? "ยืนยัน"}
+            {pending.confirmLabel ?? t("ยืนยัน")}
           </button>
         </div>
       </div>

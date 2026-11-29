@@ -18,11 +18,11 @@ test("SupporterBadge: interactive badge is a 44px-target button that opens a Pop
   const s = src();
   assert.match(s, /<Popover/);
   assert.match(s, /type="button"/);
-  assert.match(s, /aria-label="ผู้สนับสนุน"/);
+  assert.match(s, /aria-label=\{t\("ผู้สนับสนุน"\)\}/);
   // 44x44 target that reaches only 4px to the left (the row gap), so it never covers the name link before it
   assert.match(s, /before:-inset-y-\[14px\] before:-left-1 before:-right-\[14px\]/);
   assert.doesNotMatch(s, /before:-inset-\[14px\]/);
-  assert.match(s, />ผู้สนับสนุน</);
+  assert.match(s, />\{t\("ผู้สนับสนุน"\)\}</);
   assert.match(s, /src=\{SUPPORTER_BADGE_URL\}/);
   assert.match(s, /width=\{\d+\}/);
   assert.match(s, /height=\{\d+\}/);
@@ -31,7 +31,7 @@ test("SupporterBadge: interactive badge is a 44px-target button that opens a Pop
 test("SupporterBadge: non-interactive variant is a static image for rows that are links", () => {
   const s = src();
   assert.match(s, /role="img"/);
-  assert.match(s, /title="ผู้สนับสนุน"/);
+  assert.match(s, /title=\{t\("ผู้สนับสนุน"\)\}/);
   assert.match(s, /interactive = true/);
 });
 

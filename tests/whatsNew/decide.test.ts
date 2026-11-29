@@ -110,3 +110,7 @@ test("seen becomes the current version, except it never moves backwards (rollbac
   assert.equal(seenAfter("1.4.0", "1.3.0"), null);
   assert.equal(seenAfter(undefined, "1.3.0"), null);
 });
+
+test("language choice alone is not a prior visit", () => {
+  assert.equal(hasPriorVisit(["rovlab:settings:lang"]), false);
+});

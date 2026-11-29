@@ -1,3 +1,4 @@
+import { t as tr } from "@/i18n";
 // Pure helpers for the Admin Game Database Manager (items / rune / challenger_spells / enchantments).
 // No React / Supabase here so validation and payload building stay easy to review and test.
 
@@ -69,35 +70,35 @@ const isInt = (s: string) => /^-?\d+$/.test(s.trim());
 export function validate(kind: CatalogKind, f: Form): Record<string, string> {
   const e: Record<string, string> = {};
   const t = (k: string) => (f[k] ?? "").trim();
-  if (!t("name")) e.name = "ต้องกรอกชื่ออังกฤษ";
-  else if (t("name").length > 100) e.name = "ยาวเกิน 100 ตัวอักษร";
+  if (!t("name")) e.name = tr("ต้องกรอกชื่ออังกฤษ");
+  else if (t("name").length > 100) e.name = tr("ยาวเกิน 100 ตัวอักษร");
   if (kind !== "rune") {
-    if (!t("name_th")) e.name_th = "ต้องกรอกชื่อไทย";
-    else if (t("name_th").length > 100) e.name_th = "ยาวเกิน 100 ตัวอักษร";
-    if (!t("slug")) e.slug = "ต้องกรอก slug";
-    else if (!SLUG.test(t("slug"))) e.slug = "ใช้ได้เฉพาะ a-z, 0-9 และขีดกลาง เช่น seed-of-darkness";
+    if (!t("name_th")) e.name_th = tr("ต้องกรอกชื่อไทย");
+    else if (t("name_th").length > 100) e.name_th = tr("ยาวเกิน 100 ตัวอักษร");
+    if (!t("slug")) e.slug = tr("ต้องกรอก slug");
+    else if (!SLUG.test(t("slug"))) e.slug = tr("ใช้ได้เฉพาะ a-z, 0-9 และขีดกลาง เช่น seed-of-darkness");
   }
-  if (t("icon_url") && !isUrl(t("icon_url"))) e.icon_url = "ต้องเป็น URL ที่ขึ้นต้นด้วย http:// หรือ https://";
-  if (t("source_url") && !isUrl(t("source_url"))) e.source_url = "ต้องเป็น URL ที่ขึ้นต้นด้วย http:// หรือ https://";
-  if (t("description").length > 2000) e.description = "ยาวเกิน 2000 ตัวอักษร";
-  if (t("passive").length > 2000) e.passive = "ยาวเกิน 2000 ตัวอักษร";
+  if (t("icon_url") && !isUrl(t("icon_url"))) e.icon_url = tr("ต้องเป็น URL ที่ขึ้นต้นด้วย http:// หรือ https://");
+  if (t("source_url") && !isUrl(t("source_url"))) e.source_url = tr("ต้องเป็น URL ที่ขึ้นต้นด้วย http:// หรือ https://");
+  if (t("description").length > 2000) e.description = tr("ยาวเกิน 2000 ตัวอักษร");
+  if (t("passive").length > 2000) e.passive = tr("ยาวเกิน 2000 ตัวอักษร");
 
   if (kind === "items") {
-    if (!t("cost") || !isInt(t("cost")) || Number(t("cost")) < 0) e.cost = "ราคาต้องเป็นจำนวนเต็ม ≥ 0";
-    if (t("tier") && !["1", "2", "3"].includes(t("tier"))) e.tier = "Tier ต้องเป็น 1–3";
+    if (!t("cost") || !isInt(t("cost")) || Number(t("cost")) < 0) e.cost = tr("ราคาต้องเป็นจำนวนเต็ม ≥ 0");
+    if (t("tier") && !["1", "2", "3"].includes(t("tier"))) e.tier = tr("Tier ต้องเป็น 1–3");
   }
-  if (kind === "rune" && t("color") && !RUNE_COLORS.some((c) => c.value === t("color"))) e.color = "สีไม่ถูกต้อง";
+  if (kind === "rune" && t("color") && !RUNE_COLORS.some((c) => c.value === t("color"))) e.color = tr("สีไม่ถูกต้อง");
   if (kind === "spells" || kind === "enchantments") {
-    if (!STATUSES.some((s) => s.value === t("status"))) e.status = "เลือกสถานะ";
-    if (t("sort_order") && !isInt(t("sort_order"))) e.sort_order = "ต้องเป็นจำนวนเต็ม";
+    if (!STATUSES.some((s) => s.value === t("status"))) e.status = tr("เลือกสถานะ");
+    if (t("sort_order") && !isInt(t("sort_order"))) e.sort_order = tr("ต้องเป็นจำนวนเต็ม");
   }
   if (kind === "spells" && t("cooldown_seconds") && (!isInt(t("cooldown_seconds")) || Number(t("cooldown_seconds")) < 0)) {
-    e.cooldown_seconds = "คูลดาวน์ต้องเป็นจำนวนเต็ม ≥ 0 (วินาที)";
+    e.cooldown_seconds = tr("คูลดาวน์ต้องเป็นจำนวนเต็ม ≥ 0 (วินาที)");
   }
   if (kind === "enchantments") {
-    if (!t("tree_id")) e.tree_id = "เลือกสาย (Tree)";
-    if (t("tier_level") && !["1", "2", "3"].includes(t("tier_level"))) e.tier_level = "Tier ต้องเป็น 1–3";
-    if (!ENCH_CATEGORIES.some((c) => c.value === t("category"))) e.category = "เลือกประเภท";
+    if (!t("tree_id")) e.tree_id = tr("เลือกสาย (Tree)");
+    if (t("tier_level") && !["1", "2", "3"].includes(t("tier_level"))) e.tier_level = tr("Tier ต้องเป็น 1–3");
+    if (!ENCH_CATEGORIES.some((c) => c.value === t("category"))) e.category = tr("เลือกประเภท");
   }
   return e;
 }
@@ -162,9 +163,9 @@ export function toForm(kind: CatalogKind, row: Record<string, any> | null): Form
 
 // Friendly Thai message for common Postgres / PostgREST errors.
 export function explainDbError(err: { code?: string; message: string }): string {
-  if (err.code === "23505") return "slug นี้ถูกใช้แล้ว เลือก slug อื่น";
-  if (err.code === "42501") return "ไม่มีสิทธิ์ทำรายการนี้ (ต้องเป็นแอดมิน)";
-  if (err.code === "23503") return "ยังมีข้อมูลอื่นอ้างอิงรายการนี้อยู่";
-  if (err.code === "23514") return "ค่าที่กรอกไม่ผ่านเงื่อนไขของฐานข้อมูล";
+  if (err.code === "23505") return tr("slug นี้ถูกใช้แล้ว เลือก slug อื่น");
+  if (err.code === "42501") return tr("ไม่มีสิทธิ์ทำรายการนี้ (ต้องเป็นแอดมิน)");
+  if (err.code === "23503") return tr("ยังมีข้อมูลอื่นอ้างอิงรายการนี้อยู่");
+  if (err.code === "23514") return tr("ค่าที่กรอกไม่ผ่านเงื่อนไขของฐานข้อมูล");
   return err.message;
 }

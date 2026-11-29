@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useToast } from "@/components/ui/toast";
 import { communityError, getFollowerCount, getFollowState, setFollow } from "@/services/community";
+import { t } from "@/i18n";
 
 // Follow / unfollow for the public profile page (/players/:id).
 // The follower count is reported through onFollowersChange so the profile card can show it.
@@ -65,7 +66,7 @@ export function FollowButton({
     } catch (e) {
       setFollowing(!next);
       updateFollowers(before);
-      toast.error(communityError(e, next ? "ติดตามไม่สำเร็จ" : "เลิกติดตามไม่สำเร็จ"));
+      toast.error(communityError(e, next ? t("ติดตามไม่สำเร็จ") : t("เลิกติดตามไม่สำเร็จ")));
     } finally {
       setBusy(false);
     }
@@ -82,7 +83,7 @@ export function FollowButton({
           : "min-h-10 rounded-full bg-accent px-5 py-2 text-sm font-semibold text-accent-fg disabled:opacity-60"
       }
     >
-      {following ? "กำลังติดตาม" : "ติดตาม"}
+      {following ? t("กำลังติดตาม") : t("ติดตาม")}
     </button>
   );
 }

@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { t } from "@/i18n";
 
 // Client side of /api/upload (docs/r2-uploads.md). The server authorises (is_admin), validates and builds the key;
 // this only sends the file with the user's own session token and returns the canonical https://assets.rovlab.app/... URL.
@@ -14,7 +15,7 @@ export class UploadError extends Error {
 async function authHeader(): Promise<string> {
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
-  if (!token) throw new UploadError("UNAUTHENTICATED", "กรุณาเข้าสู่ระบบใหม่");
+  if (!token) throw new UploadError("UNAUTHENTICATED", t("กรุณาเข้าสู่ระบบใหม่"));
   return `Bearer ${token}`;
 }
 
@@ -27,7 +28,7 @@ async function post(kind: "catalog" | "announcement", file: File, folder?: strin
     body: file,
   });
   const j = (await res.json().catch(() => ({}))) as { url?: string; error?: string; message?: string };
-  if (!res.ok || typeof j.url !== "string") throw new UploadError(j.error ?? "UPLOAD_FAILED", j.message ?? "อัปโหลดรูปไม่สำเร็จ");
+  if (!res.ok || typeof j.url !== "string") throw new UploadError(j.error ?? "UPLOAD_FAILED", j.message ?? t("อัปโหลดรูปไม่สำเร็จ"));
   return j.url;
 }
 

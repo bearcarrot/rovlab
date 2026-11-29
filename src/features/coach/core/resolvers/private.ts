@@ -4,6 +4,7 @@ import { listMyDrafts, getMyDraft } from "@/services/draftSeries";
 import { listMyBuilds } from "@/services/userBuilds";
 import { listMyCounterPicks } from "@/services/userCounterPicks";
 import { registerCoachContextResolver } from "../contextRegistry";
+import { t } from "@/i18n";
 
 
 async function resolvePrivate(question: string, _activeChats: QuickChat[], userId?: string): Promise<QuickChat[] | null> {
@@ -22,8 +23,8 @@ async function resolvePrivate(question: string, _activeChats: QuickChat[], userI
       : null;
     return [{
       id: "global-private-drafts",
-      label: "Draft ส่วนตัวของฉัน",
-      prompt: "ตอบโดยใช้ Draft ส่วนตัวของบัญชีนี้เท่านั้น หากมีหลายรายการและยังไม่ชัดว่าหมายถึงรายการใด ให้ถามชื่อ Draft ก่อน ห้ามเปิดเผยหรือสมมติข้อมูลของผู้ใช้อื่น",
+      label: t("Draft ส่วนตัวของฉัน"),
+      prompt: t("ตอบโดยใช้ Draft ส่วนตัวของบัญชีนี้เท่านั้น หากมีหลายรายการและยังไม่ชัดว่าหมายถึงรายการใด ให้ถามชื่อ Draft ก่อน ห้ามเปิดเผยหรือสมมติข้อมูลของผู้ใช้อื่น"),
       context: {
         source: "user-private-drafts",
         drafts: summaries.map((draft) => ({ name: draft.name, description: draft.description, format: draft.format, visibility: draft.visibility, updatedAt: draft.updatedAt })),
@@ -45,8 +46,8 @@ async function resolvePrivate(question: string, _activeChats: QuickChat[], userI
     }));
     return [{
       id: "global-private-builds",
-      label: "Build ส่วนตัวของฉัน",
-      prompt: "วิเคราะห์เฉพาะ Build ที่บัญชีนี้บันทึกไว้ หากไม่มี Build ให้บอกตรงๆ ห้ามเปิดเผยข้อมูลของผู้ใช้อื่น",
+      label: t("Build ส่วนตัวของฉัน"),
+      prompt: t("วิเคราะห์เฉพาะ Build ที่บัญชีนี้บันทึกไว้ หากไม่มี Build ให้บอกตรงๆ ห้ามเปิดเผยข้อมูลของผู้ใช้อื่น"),
       context: { source: "user-private-builds", buildCount: rows.length, builds: rows },
     }];
   }
@@ -58,16 +59,16 @@ async function resolvePrivate(question: string, _activeChats: QuickChat[], userI
     ]);
     const byId = new Map(heroes.map((hero) => [hero.id, hero.nameTh]));
     const rows = picks.map((pick) => ({
-      enemy: byId.get(pick.enemyHeroId) ?? "ไม่พบฮีโร่",
-      counter: byId.get(pick.counterHeroId) ?? "ไม่พบฮีโร่",
+      enemy: byId.get(pick.enemyHeroId) ?? t("ไม่พบฮีโร่"),
+      counter: byId.get(pick.counterHeroId) ?? t("ไม่พบฮีโร่"),
       strength: pick.strength,
       reason: pick.reason,
       updatedAt: pick.updatedAt,
     }));
     return [{
       id: "global-private-counters",
-      label: "Counter ส่วนตัวของฉัน",
-      prompt: "วิเคราะห์เฉพาะ Counter Pick ที่บัญชีนี้บันทึกไว้ หากไม่มีข้อมูลให้บอกตรงๆ ห้ามเปิดเผยข้อมูลของผู้ใช้อื่น",
+      label: t("Counter ส่วนตัวของฉัน"),
+      prompt: t("วิเคราะห์เฉพาะ Counter Pick ที่บัญชีนี้บันทึกไว้ หากไม่มีข้อมูลให้บอกตรงๆ ห้ามเปิดเผยข้อมูลของผู้ใช้อื่น"),
       context: { source: "user-private-counter-picks", count: rows.length, entries: rows },
     }];
   }

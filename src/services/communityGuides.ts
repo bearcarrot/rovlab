@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import { cached, CACHE_TTL_MS } from "@/lib/ttlCache";
+import { t } from "@/i18n";
 
 export type CommunityGuideStatus = "draft" | "published" | "hidden";
 
@@ -113,16 +114,16 @@ export async function saveCommunityGuide(input: CommunityGuideInput, userId: str
   const title = input.title.trim();
   const excerpt = input.excerpt.trim();
   const content = input.content.trim();
-  if (title.length < 4 || title.length > 100) throw new Error("ชื่อคู่มือต้องยาว 4–100 ตัวอักษร");
-  if (excerpt.length > 240) throw new Error("คำโปรยต้องไม่เกิน 240 ตัวอักษร");
-  if (!content) throw new Error("กรุณาเพิ่มเนื้อหาคู่มือ");
-  if (content.length > MAX_CONTENT_LENGTH) throw new Error("เนื้อหายาวเกิน 20,000 ตัวอักษร");
+  if (title.length < 4 || title.length > 100) throw new Error(t("ชื่อคู่มือต้องยาว 4–100 ตัวอักษร"));
+  if (excerpt.length > 240) throw new Error(t("คำโปรยต้องไม่เกิน 240 ตัวอักษร"));
+  if (!content) throw new Error(t("กรุณาเพิ่มเนื้อหาคู่มือ"));
+  if (content.length > MAX_CONTENT_LENGTH) throw new Error(t("เนื้อหายาวเกิน 20,000 ตัวอักษร"));
   let coverUrl: string | null = input.coverUrl?.trim() || null;
   if (coverUrl) {
     let url: URL;
-    try { url = new URL(coverUrl); } catch { throw new Error("URL รูปปกไม่ถูกต้อง"); }
+    try { url = new URL(coverUrl); } catch { throw new Error(t("URL รูปปกไม่ถูกต้อง")); }
     if (url.origin !== "https://assets.rovlab.app" || url.username || url.password) {
-      throw new Error("รูปปกต้องเป็น HTTPS จาก assets.rovlab.app เท่านั้น");
+      throw new Error(t("รูปปกต้องเป็น HTTPS จาก assets.rovlab.app เท่านั้น"));
     }
     coverUrl = url.toString();
   }
@@ -155,7 +156,7 @@ export async function saveCommunityGuide(input: CommunityGuideInput, userId: str
       .select("id, slug")
       .maybeSingle();
     if (error) throw new Error(error.message);
-    if (!data) throw new Error("บันทึกไม่สำเร็จ อาจถูกซ่อนโดยทีมงานหรือไม่มีสิทธิ์แก้ไข");
+    if (!data) throw new Error(t("บันทึกไม่สำเร็จ อาจถูกซ่อนโดยทีมงานหรือไม่มีสิทธิ์แก้ไข"));
     return data;
   }
 
@@ -177,5 +178,5 @@ export async function deleteMyGuide(id: string, userId: string): Promise<void> {
     .select("id")
     .maybeSingle();
   if (error) throw new Error(error.message);
-  if (!data) throw new Error("ลบไม่สำเร็จ ไม่พบคู่มือหรือไม่มีสิทธิ์");
+  if (!data) throw new Error(t("ลบไม่สำเร็จ ไม่พบคู่มือหรือไม่มีสิทธิ์"));
 }

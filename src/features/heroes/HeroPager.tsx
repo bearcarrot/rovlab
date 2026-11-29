@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { HeroNeighbors } from "@/features/heroes/useHeroNeighbors";
+import { t as tr } from "@/i18n";
 
 const linkClass =
   "flex min-w-0 items-center gap-1 rounded-lg border border-border bg-bg-surface px-2 py-1.5 text-sm text-text-muted hover:bg-bg-raised hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
@@ -26,11 +27,11 @@ export function HeroPager({ neighbors, caption }: { neighbors: HeroNeighbors; ca
   }, [navigate, prev.slug, next.slug]);
 
   return (
-    <nav aria-label="เปลี่ยนฮีโร่" className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+    <nav aria-label={tr("เปลี่ยนฮีโร่")} className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
       <Link
         to={`/heroes/${prev.slug}`}
         replace
-        aria-label={`ฮีโร่ก่อนหน้า: ${prev.nameTh}`}
+        aria-label={tr("ฮีโร่ก่อนหน้า: {nameTh}", { nameTh: prev.nameTh })}
         className={`${linkClass} justify-self-start`}
       >
         <ChevronLeft aria-hidden className="h-4 w-4 shrink-0" />
@@ -40,7 +41,7 @@ export function HeroPager({ neighbors, caption }: { neighbors: HeroNeighbors; ca
       <Link
         to={`/heroes/${next.slug}`}
         replace
-        aria-label={`ฮีโร่ถัดไป: ${next.nameTh}`}
+        aria-label={tr("ฮีโร่ถัดไป: {nameTh}", { nameTh: next.nameTh })}
         className={`${linkClass} justify-self-end`}
       >
         <span translate="no" className="max-w-[6.5rem] truncate sm:max-w-[12rem]">{next.nameTh}</span>

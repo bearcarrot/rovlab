@@ -17,6 +17,7 @@ import {
   topicFromParam,
   type ContactTopic,
 } from "@/services/contact";
+import { t as tr } from "@/i18n";
 
 const labelCls = "block space-y-2 text-sm font-medium text-text";
 const inlineLink = "underline underline-offset-4 hover:text-text";
@@ -49,10 +50,10 @@ export function Contact() {
     e.preventDefault();
     if (busy || cooldown.remaining > 0) return;
     setError(null);
-    if (!name.trim()) return setError("กรุณากรอกชื่อ");
+    if (!name.trim()) return setError(tr("กรุณากรอกชื่อ"));
     const emailErr = validateEmail(email);
     if (emailErr) return setError(emailErr);
-    if (message.trim().length < MIN_MESSAGE) return setError(`ข้อความต้องยาวอย่างน้อย ${MIN_MESSAGE} ตัวอักษร`);
+    if (message.trim().length < MIN_MESSAGE) return setError(tr("ข้อความต้องยาวอย่างน้อย {MIN_MESSAGE} ตัวอักษร", { MIN_MESSAGE }));
     if (website) {
       setSent(true);
       return;
@@ -64,7 +65,7 @@ export function Contact() {
       setMessage("");
       setSent(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "ส่งข้อความไม่สำเร็จ");
+      setError(err instanceof Error ? err.message : tr("ส่งข้อความไม่สำเร็จ"));
     } finally {
       setBusy(false);
     }
@@ -73,10 +74,9 @@ export function Contact() {
   return (
     <div className="mx-auto max-w-3xl space-y-6 sm:space-y-7">
       <header className="space-y-3 rounded-2xl border border-border bg-bg-surface p-5 shadow-[0_12px_36px_rgba(0,0,0,0.10)] sm:p-7">
-        <h1 className="font-display text-2xl font-semibold sm:text-3xl">ติดต่อเรา</h1>
+        <h1 className="font-display text-2xl font-semibold sm:text-3xl">{tr("ติดต่อเรา")}</h1>
         <p className="max-w-2xl text-sm leading-7 text-text-muted">
-          ส่งคำถาม ข้อเสนอแนะ หรือแจ้งปัญหาถึงทีมงาน {SITE.name} เราจะตอบกลับทางอีเมลที่คุณกรอก
-        </p>
+          {tr("ส่งคำถาม ข้อเสนอแนะ หรือแจ้งปัญหาถึงทีมงาน {name} เราจะตอบกลับทางอีเมลที่คุณกรอก", { name: SITE.name })}</p>
       </header>
 
       {sent ? (
@@ -85,19 +85,17 @@ export function Contact() {
           className="space-y-3 rounded-2xl border border-border bg-bg-surface p-6 text-center shadow-[0_8px_24px_rgba(0,0,0,0.08)] sm:p-8"
         >
           <CheckCircle2 className="mx-auto h-9 w-9 text-accent" aria-hidden="true" />
-          <h2 className="font-display text-base font-semibold">ส่งข้อความเรียบร้อยแล้ว</h2>
-          <p className="text-sm text-text-muted">ขอบคุณที่ติดต่อมา เราจะตอบกลับทางอีเมลโดยเร็วที่สุด</p>
+          <h2 className="font-display text-base font-semibold">{tr("ส่งข้อความเรียบร้อยแล้ว")}</h2>
+          <p className="text-sm text-text-muted">{tr("ขอบคุณที่ติดต่อมา เราจะตอบกลับทางอีเมลโดยเร็วที่สุด")}</p>
           <button type="button" onClick={() => setSent(false)} className={`${outlineBtnCls} mx-auto max-w-xs`}>
-            ส่งข้อความอีกครั้ง
-          </button>
+            {tr("ส่งข้อความอีกครั้ง")}</button>
         </section>
       ) : !isConfigured ? (
         <section className="rounded-2xl border border-border bg-bg-surface p-5 text-sm leading-7 text-text-muted shadow-[0_8px_24px_rgba(0,0,0,0.08)]">
-          ฟอร์มยังไม่พร้อมใช้งานในขณะนี้
-          {SITE.contactEmail && (
+          {tr("ฟอร์มยังไม่พร้อมใช้งานในขณะนี้")}{SITE.contactEmail && (
             <>
               {" "}
-              ส่งอีเมลหาเราได้ที่{" "}
+              {tr("ส่งอีเมลหาเราได้ที่")}{" "}
               <a className={inlineLink} href={`mailto:${SITE.contactEmail}`}>
                 {SITE.contactEmail}
               </a>
@@ -111,7 +109,7 @@ export function Contact() {
           className="space-y-5 rounded-2xl border border-border bg-bg-surface p-5 shadow-[0_12px_36px_rgba(0,0,0,0.10)] sm:p-7"
         >
           <label className={labelCls}>
-            <span>ชื่อ</span>
+            <span>{tr("ชื่อ")}</span>
             <Input
               type="text"
               autoComplete="name"
@@ -123,7 +121,7 @@ export function Contact() {
           </label>
 
           <label className={labelCls}>
-            <span>อีเมลสำหรับตอบกลับ</span>
+            <span>{tr("อีเมลสำหรับตอบกลับ")}</span>
             <Input
               type="email"
               inputMode="email"
@@ -137,24 +135,24 @@ export function Contact() {
           </label>
 
           <label className={labelCls}>
-            <span>หัวข้อ</span>
+            <span>{tr("หัวข้อ")}</span>
             <Select value={topic} onChange={(e) => setTopic(e.target.value as ContactTopic)} className={inputCls}>
               {VISIBLE_CONTACT_TOPICS.map((t) => (
                 <option key={t.value} value={t.value}>
-                  {t.label}
+                  {tr(t.label)}
                 </option>
               ))}
             </Select>
           </label>
 
           <label className={labelCls}>
-            <span>ข้อความ</span>
+            <span>{tr("ข้อความ")}</span>
             <textarea
               rows={6}
               maxLength={MAX_MESSAGE}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder={topic === "advertising" ? "แนะนำแบรนด์ รูปแบบที่สนใจ และช่วงเวลาที่ต้องการ" : undefined}
+              placeholder={topic === "advertising" ? tr("แนะนำแบรนด์ รูปแบบที่สนใจ และช่วงเวลาที่ต้องการ") : undefined}
               className={`${inputCls} min-h-[140px] resize-y`}
             />
             <span className="block text-right text-xs font-normal text-text-faint">
@@ -185,14 +183,14 @@ export function Contact() {
           <button type="submit" disabled={busy || cooldown.remaining > 0} className={primaryBtnCls}>
             <Send className="h-4 w-4" aria-hidden="true" />
             {busy
-              ? "กำลังส่ง…"
+              ? tr("กำลังส่ง…")
               : cooldown.remaining > 0
-                ? `ส่งอีกครั้งได้ใน ${cooldown.remaining} วินาที`
-                : "ส่งข้อความ"}
+                ? tr("ส่งอีกครั้งได้ใน {remaining} วินาที", { remaining: cooldown.remaining })
+                : tr("ส่งข้อความ")}
           </button>
 
           <p className="text-xs leading-relaxed text-text-faint">
-            เราใช้ชื่อ อีเมล และข้อความของคุณเพื่อตอบกลับเท่านั้น ดูรายละเอียดที่{" "}
+            {tr("เราใช้ชื่อ อีเมล และข้อความของคุณเพื่อตอบกลับเท่านั้น ดูรายละเอียดที่")}{" "}
             <Link className={inlineLink} to="/privacy">
               Privacy Policy
             </Link>
@@ -203,7 +201,7 @@ export function Contact() {
       {SITE.contactEmail && (
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border border-border bg-bg-surface px-4 py-3 text-sm text-text-muted">
           <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />
-          หรือส่งอีเมลหาเราโดยตรงที่{" "}
+          {tr("หรือส่งอีเมลหาเราโดยตรงที่")}{" "}
           <a className={`${inlineLink} break-all`} href={`mailto:${SITE.contactEmail}`}>
             {SITE.contactEmail}
           </a>

@@ -3,6 +3,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { ThumbsDown, ThumbsUp, X } from "lucide-react";
 import { MAX_COMMENT, MIN_COMMENT, submitCoachFeedback, type FeedbackRating } from "@/services/coachFeedback";
 import { cn } from "@/lib/utils";
+import { t } from "@/i18n";
 
 type Props = {
   /** คำถามที่ผู้ใช้กด (label ของ Quick Chat หรือ prompt) */
@@ -35,7 +36,7 @@ export function CoachFeedback({ question, answer, context, className, children }
       setSent(rating);
       setFormOpen(false);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "ส่งรีวิวไม่สำเร็จ ลองใหม่อีกครั้ง");
+      setError(e instanceof Error ? e.message : t("ส่งรีวิวไม่สำเร็จ ลองใหม่อีกครั้ง"));
     } finally {
       setPending(null);
     }
@@ -53,9 +54,9 @@ export function CoachFeedback({ question, answer, context, className, children }
         type="button"
         onClick={() => void send("like")}
         disabled={!!pending || !!sent}
-        aria-label="ถูกต้อง"
+        aria-label={t("ถูกต้อง")}
         aria-pressed={sent === "like"}
-        title="ถูกต้อง"
+        title={t("ถูกต้อง")}
         className={cn(ICON_BTN, sent === "like" && "text-text disabled:opacity-100")}
       >
         <ThumbsUp className={cn("h-4 w-4", sent === "like" && "fill-current")} aria-hidden />
@@ -73,9 +74,9 @@ export function CoachFeedback({ question, answer, context, className, children }
           <button
             type="button"
             disabled={!!pending || !!sent}
-            aria-label="ไม่ถูก"
+            aria-label={t("ไม่ถูก")}
             aria-pressed={sent === "dislike"}
-            title="ไม่ถูก"
+            title={t("ไม่ถูก")}
             className={cn(ICON_BTN, sent === "dislike" && "text-text disabled:opacity-100")}
           >
             <ThumbsDown className={cn("h-4 w-4", sent === "dislike" && "fill-current")} aria-hidden />
@@ -89,30 +90,28 @@ export function CoachFeedback({ question, answer, context, className, children }
           >
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <Dialog.Title className="font-display text-base font-semibold">ผิดตรงไหน?</Dialog.Title>
+                <Dialog.Title className="font-display text-base font-semibold">{t("ผิดตรงไหน?")}</Dialog.Title>
                 <Dialog.Description className="mt-0.5 text-xs text-text-faint">
-                  บอกเราว่าคำตอบนี้ไม่ถูกตรงไหน ทีมงานจะตรวจสอบและแก้ไข
-                </Dialog.Description>
+                  {t("บอกเราว่าคำตอบนี้ไม่ถูกตรงไหน ทีมงานจะตรวจสอบและแก้ไข")}</Dialog.Description>
               </div>
-              <Dialog.Close aria-label="ปิด" className="rounded-lg p-1.5 text-text-muted hover:bg-bg-raised hover:text-text">
+              <Dialog.Close aria-label={t("ปิด")} className="rounded-lg p-1.5 text-text-muted hover:bg-bg-raised hover:text-text">
                 <X className="h-5 w-5" />
               </Dialog.Close>
             </div>
 
             <label htmlFor={fieldId} className="sr-only">
-              ผิดตรงไหน
-            </label>
+              {t("ผิดตรงไหน")}</label>
             <textarea
               id={fieldId}
               value={comment}
               onChange={(e) => setComment(e.target.value)}
               maxLength={MAX_COMMENT}
               rows={4}
-              placeholder="เช่น บอกว่าสกิล 2 ทำสตัน แต่จริงๆ เป็นแค่ชะลอ"
+              placeholder={t("เช่น บอกว่าสกิล 2 ทำสตัน แต่จริงๆ เป็นแค่ชะลอ")}
               className="w-full resize-none rounded-lg border border-border bg-bg-raised px-3 py-2 text-base outline-none placeholder:text-text-faint focus:border-accent sm:text-sm"
             />
             <div className="flex items-center justify-between gap-2 text-[11px] text-text-faint">
-              <span>อย่าใส่ข้อมูลส่วนตัว</span>
+              <span>{t("อย่าใส่ข้อมูลส่วนตัว")}</span>
               <span aria-hidden>
                 {comment.length}/{MAX_COMMENT}
               </span>
@@ -127,15 +126,14 @@ export function CoachFeedback({ question, answer, context, className, children }
                 disabled={!!pending}
                 className="inline-flex h-10 items-center rounded-lg border border-border bg-bg-raised px-4 text-sm text-text transition hover:border-text-faint disabled:opacity-50"
               >
-                ยกเลิก
-              </Dialog.Close>
+                {t("ยกเลิก")}</Dialog.Close>
               <button
                 type="button"
                 onClick={() => void send("dislike")}
                 disabled={!canSend}
                 className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg transition hover:brightness-110 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50"
               >
-                {pending === "dislike" ? "กำลังส่ง..." : "ส่งรายงาน"}
+                {pending === "dislike" ? t("กำลังส่ง...") : t("ส่งรายงาน")}
               </button>
             </div>
           </Dialog.Content>
@@ -146,7 +144,7 @@ export function CoachFeedback({ question, answer, context, className, children }
 
       {sent && (
         <span role="status" className="ml-1.5 text-xs text-text-faint">
-          {sent === "like" ? "ขอบคุณสำหรับรีวิว" : "ส่งให้ทีมงานตรวจสอบแล้ว"}
+          {sent === "like" ? t("ขอบคุณสำหรับรีวิว") : t("ส่งให้ทีมงานตรวจสอบแล้ว")}
         </span>
       )}
       {!formOpen && error && (

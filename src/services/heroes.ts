@@ -9,6 +9,7 @@ import { relationsForHero } from "@/lib/heroRelations";
 import { peekDraftRelations } from "@/services/draft";
 import { getLatestPatch } from "@/services/meta";
 import { ALL_LANES, getCuratedTierLists, type CuratedTierLists } from "@/services/tierlist";
+import { t as tr } from "../i18n/t.ts";
 
 // Live Supabase data. hero_stats is read for the latest patch (patches.released_at)
 // and the selected rank bucket ("all" | "high"); a hero with no row for that bucket
@@ -96,7 +97,7 @@ async function fetchStatsByHeroId(heroIds: string[] | null, rank: RankBucket, st
   const map = new Map<string, HeroSummary["stat"]>();
   if (heroIds && heroIds.length === 0) return map;
   const patch = await getLatestPatch();
-  if (strict && !patch) throw new Error("โหลดสถิติฮีโร่ไม่สำเร็จ");
+  if (strict && !patch) throw new Error(tr("โหลดสถิติฮีโร่ไม่สำเร็จ"));
   const sourceKey = rank === "pro" ? getProSource() : "ranked";
   // Keep the legacy rank_tier='pro' rows exclusive to RPL so older app versions still read RPL safely.
   const dbRank = rank === "pro" ? proDbRank(sourceKey) : rank;
@@ -144,7 +145,7 @@ async function loadHeroListRows(): Promise<DbHeroListRow[]> {
   const snap = await loadSnapshotRows<DbHeroListRow>("heroes");
   if (snap) return snap;
   const { data, error } = await supabase.from("heroes").select(HERO_LIST_COLS).order("name", { ascending: true });
-  if (error || !data) throw new Error(error?.message ?? "โหลดรายชื่อฮีโร่ไม่สำเร็จ");
+  if (error || !data) throw new Error(error?.message ?? tr("โหลดรายชื่อฮีโร่ไม่สำเร็จ"));
   return data as unknown as DbHeroListRow[];
 }
 

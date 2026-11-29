@@ -3,6 +3,7 @@ import { drawLogo } from "../logo";
 import { COLORS, CREDIT_TH, DISCLAIMER_TH, SITE_LABEL, SITE_URL } from "../theme";
 import type { ImageTemplate, ShareHero } from "../types";
 import { DRAFT_SHARE_HEIGHT, DRAFT_SHARE_WIDTH, draftShareHeight } from "./draftLayout";
+import { t as tr } from "@/i18n";
 
 export interface DraftImageData {
   mine: (ShareHero | null)[];
@@ -54,7 +55,7 @@ function drawTeam(ctx: CanvasRenderingContext2D, images: Parameters<typeof drawH
       text(ctx, hero.name, sx + size / 2, sy + size + 22, { font: font(500, 15), color: COLORS.text, align: "center", maxWidth: slotW - 2 });
     } else {
       drawEmptySlot(ctx, sx, sy, size);
-      text(ctx, `ช่อง ${i + 1}`, sx + size / 2, sy + size + 22, { font: font(400, 14), color: COLORS.faint, align: "center" });
+      text(ctx, tr("ช่อง {v}", { v: i + 1 }), sx + size / 2, sy + size + 22, { font: font(400, 14), color: COLORS.faint, align: "center" });
     }
   });
 }
@@ -74,18 +75,18 @@ export const draftAssistantTemplate: ImageTemplate<DraftImageData> = {
     text(ctx, d.contextLabel, W - PAD, 58, { font: font(600, 20, "display"), color: COLORS.accent, align: "right" });
 
     const top = 126;
-    drawTeam(ctx, images, "ทีมของคุณ", COLORS.win, d.mine, PAD, top);
-    drawTeam(ctx, images, "ทีมศัตรู", COLORS.loss, d.enemy, PAD + TEAM_CARD_W + GAP, top);
+    drawTeam(ctx, images, tr("ทีมของคุณ"), COLORS.win, d.mine, PAD, top);
+    drawTeam(ctx, images, tr("ทีมศัตรู"), COLORS.loss, d.enemy, PAD + TEAM_CARD_W + GAP, top);
 
     const ax = RIGHT_X, ay = top;
     fillRound(ctx, ax, ay, RIGHT_W, 424, 16, COLORS.surface, COLORS.border);
     text(ctx, "TEAM ANALYSIS", ax + 20, ay + 30, { font: font(700, 22, "display"), color: COLORS.accent });
-    text(ctx, d.winProbability !== null ? `ประเมินความได้เปรียบทีมคุณ ${d.winProbability}%` : "เลือกฮีโร่ให้ครบทั้งสองทีมเพื่อประเมินความได้เปรียบ", ax + RIGHT_W - 20, ay + 30, {
+    text(ctx, d.winProbability !== null ? tr("ประเมินความได้เปรียบทีมคุณ {winProbability}%", { winProbability: d.winProbability }) : tr("เลือกฮีโร่ให้ครบทั้งสองทีมเพื่อประเมินความได้เปรียบ"), ax + RIGHT_W - 20, ay + 30, {
       font: font(d.winProbability !== null ? 600 : 400, 16), color: d.winProbability !== null ? COLORS.text : COLORS.muted, align: "right",
     });
 
     const damageY = ay + 66;
-    text(ctx, "สัดส่วนดาเมจ", ax + 20, damageY, { font: font(600, 16), color: COLORS.text });
+    text(ctx, tr("สัดส่วนดาเมจ"), ax + 20, damageY, { font: font(600, 16), color: COLORS.text });
     const damageW = RIGHT_W - 150;
     const drawDamage = (label: string, physical: number, magic: number, y: number) => {
       text(ctx, label, ax + 20, y + 10, { font: font(400, 14), color: COLORS.muted });
@@ -95,8 +96,8 @@ export const draftAssistantTemplate: ImageTemplate<DraftImageData> = {
       ctx.fillStyle = COLORS.rift; ctx.fillRect(ax + 112, y, pw, 9);
       ctx.fillStyle = COLORS.accent; ctx.fillRect(ax + 112 + pw, y, damageW - pw, 9); ctx.restore();
     };
-    drawDamage("ทีมคุณ", d.damage.physical, d.damage.magic, damageY + 10);
-    drawDamage("ศัตรู", d.damage.enemyPhysical, d.damage.enemyMagic, damageY + 31);
+    drawDamage(tr("ทีมคุณ"), d.damage.physical, d.damage.magic, damageY + 10);
+    drawDamage(tr("ศัตรู"), d.damage.enemyPhysical, d.damage.enemyMagic, damageY + 31);
 
     const meterTop = ay + 124, meterStep = 31;
     d.meters.slice(0, 7).forEach((m, i) => {
@@ -106,26 +107,26 @@ export const draftAssistantTemplate: ImageTemplate<DraftImageData> = {
       bar(ctx, x, y + 1, w, 6, m.value, COLORS.accent);
       bar(ctx, x, y + 11, w, 6, m.enemyValue, COLORS.faint);
     });
-    text(ctx, "ทีมคุณ", ax + 20, ay + 354, { font: font(400, 13), color: COLORS.accent });
-    text(ctx, "ศัตรู", ax + 90, ay + 354, { font: font(400, 13), color: COLORS.faint });
-    text(ctx, HEURISTIC_NOTE, ax + 20, ay + 382, { font: font(400, 13), color: COLORS.faint, maxWidth: RIGHT_W - 40 });
+    text(ctx, tr("ทีมคุณ"), ax + 20, ay + 354, { font: font(400, 13), color: COLORS.accent });
+    text(ctx, tr("ศัตรู"), ax + 90, ay + 354, { font: font(400, 13), color: COLORS.faint });
+    text(ctx, tr(HEURISTIC_NOTE), ax + 20, ay + 382, { font: font(400, 13), color: COLORS.faint, maxWidth: RIGHT_W - 40 });
     if (d.gaps.length > 0) {
-      text(ctx, `ทีมคุณยังขาด: ${d.gaps.map((g) => g.label).join(" · ")}`, ax + 20, ay + 410, { font: font(500, 13), color: COLORS.accent, maxWidth: RIGHT_W - 40 });
+      text(ctx, tr("ทีมคุณยังขาด: {join}", { join: d.gaps.map((g) => tr(g.label)).join(" · ") }), ax + 20, ay + 410, { font: font(500, 13), color: COLORS.accent, maxWidth: RIGHT_W - 40 });
     } else if (d.mine.some(Boolean)) {
-      text(ctx, "องค์ประกอบหลักของทีมคุณครบตามเกณฑ์", ax + 20, ay + 410, { font: font(500, 13), color: COLORS.win, maxWidth: RIGHT_W - 40 });
+      text(ctx, tr("องค์ประกอบหลักของทีมคุณครบตามเกณฑ์"), ax + 20, ay + 410, { font: font(500, 13), color: COLORS.win, maxWidth: RIGHT_W - 40 });
     }
 
     const recY = 340;
     fillRound(ctx, PAD, recY, LEFT_W, 196, 16, COLORS.surface, COLORS.border);
     text(ctx, "NEXT PICK RECOMMENDATIONS", PAD + 18, recY + 30, { font: font(700, 20, "display"), color: COLORS.accent });
-    if (d.recs.length === 0) text(ctx, "ทีมคุณเลือกครบแล้ว หรือยังไม่มีคำแนะนำในตอนนี้", PAD + 20, recY + 82, { font: font(400, 17), color: COLORS.faint });
+    if (d.recs.length === 0) text(ctx, tr("ทีมคุณเลือกครบแล้ว หรือยังไม่มีคำแนะนำในตอนนี้"), PAD + 20, recY + 82, { font: font(400, 17), color: COLORS.faint });
     const recW = (LEFT_W - 36) / 5;
     d.recs.slice(0, 5).forEach((r, i) => {
       const x = PAD + 18 + i * recW, size = 52;
       drawHeroIcon(ctx, images, r.hero, x + (recW - size) / 2, recY + 44, size);
       text(ctx, r.hero.name, x + recW / 2, recY + 116, { font: font(600, 15), color: COLORS.text, align: "center", maxWidth: recW - 8 });
       drawStars(ctx, x + recW / 2 - 32, recY + 136, r.stars, 5, 5);
-      const tag = r.tags.map((t) => TAG_TH[t] ?? t)[0];
+      const tag = r.tags.map((t) => tr(TAG_TH[t] ?? t))[0];
       if (tag) text(ctx, tag, x + recW / 2, recY + 166, { font: font(400, 13), color: COLORS.muted, align: "center", maxWidth: recW - 8 });
     });
 
@@ -144,8 +145,8 @@ export const draftAssistantTemplate: ImageTemplate<DraftImageData> = {
         text(ctx, h.name, x + 42, y + 17, { font: font(400, 14), color: COLORS.muted, maxWidth: 58 });
       });
     };
-    drawBans("ทีมคุณ", d.bans.mine, banY + 68, COLORS.win);
-    drawBans("ศัตรู", d.bans.enemy, banY + 124, COLORS.loss);
+    drawBans(tr("ทีมคุณ"), d.bans.mine, banY + 68, COLORS.win);
+    drawBans(tr("ศัตรู"), d.bans.enemy, banY + 124, COLORS.loss);
 
     const relY = 570;
     fillRound(ctx, RIGHT_X, relY, RIGHT_W, 176, 16, COLORS.surface, COLORS.border);
@@ -161,8 +162,8 @@ export const draftAssistantTemplate: ImageTemplate<DraftImageData> = {
     };
     d.combos.slice(0, 2).forEach((c, i) => drawRelation(c.heroes.join(" + "), c.reason, comboX, relY + 54 + i * 55, half));
     d.matchups.slice(0, 2).forEach((m, i) => drawRelation(`${m.winner} > ${m.loser} · ${m.level}`, m.reason || m.laneTip, counterX, relY + 54 + i * 55, half));
-    if (!d.combos.length) text(ctx, "ยังไม่มีคอมโบที่เกิดขึ้น", comboX, relY + 58, { font: font(400, 13), color: COLORS.faint });
-    if (!d.matchups.length) text(ctx, "ยังไม่มีข้อมูลชนะทาง", counterX, relY + 58, { font: font(400, 13), color: COLORS.faint });
+    if (!d.combos.length) text(ctx, tr("ยังไม่มีคอมโบที่เกิดขึ้น"), comboX, relY + 58, { font: font(400, 13), color: COLORS.faint });
+    if (!d.matchups.length) text(ctx, tr("ยังไม่มีข้อมูลชนะทาง"), counterX, relY + 58, { font: font(400, 13), color: COLORS.faint });
 
     if (d.aiCoach) {
       const y = 756;
@@ -176,7 +177,7 @@ export const draftAssistantTemplate: ImageTemplate<DraftImageData> = {
     const footerY = height - 28;
     ctx.fillStyle = COLORS.border; ctx.fillRect(PAD, footerY - 30, W - PAD * 2, 1.5);
     text(ctx, `${SITE_LABEL} · ${SITE_URL}`, PAD, footerY - 8, { font: font(600, 16, "display"), color: COLORS.text });
-    text(ctx, `${DISCLAIMER_TH} · ${CREDIT_TH} · ${d.generatedDate}`, W - PAD, footerY - 8, {
+    text(ctx, `${tr(DISCLAIMER_TH)} · ${tr(CREDIT_TH)} · ${d.generatedDate}`, W - PAD, footerY - 8, {
       font: font(400, 13), color: COLORS.faint, align: "right", maxWidth: W - PAD * 2,
     });
   },

@@ -1,10 +1,11 @@
 import { useEffect } from "react";
-import { setRank, useRank, RANK_LABEL, type RankBucket, setProSource, getRankLabel } from "@/lib/rank";
+import { setRank, useRank, type RankBucket, setProSource, getRankLabel } from "@/lib/rank";
 import { getProSources } from "@/services/proSources";
 import { useProSourcesVersion } from "@/lib/proSourcesStore";
 import { useAsync } from "@/hooks/useAsync";
 import { cn } from "@/lib/utils";
 import { Select } from "@/components/ui/select";
+import { t } from "@/i18n";
 
 const OPTIONS: { value: RankBucket; label: string }[] = [
   { value: "all", label: "ทั้งหมด" },
@@ -28,15 +29,15 @@ export function RankToggle({ className }: { className?: string }) {
   return (
     <div className={cn("flex min-w-0 shrink-0 items-center", className)}>
       <Select
-        aria-label="ช่วงแรงก์ของสถิติ"
+        aria-label={t("ช่วงแรงก์ของสถิติ")}
         value={rank}
         onChange={(event) => setRank(event.target.value as RankBucket)}
-        title={rank === "pro" ? getRankLabel("pro") : RANK_LABEL[rank]}
+        title={getRankLabel(rank)}
         className="h-9 w-auto min-w-[7.25rem] max-w-[10rem] px-2.5 text-xs sm:min-w-[8.5rem]"
       >
         {OPTIONS.map((option) => (
           <option key={option.value} value={option.value}>
-            {option.label}
+            {t(option.label)}
           </option>
         ))}
       </Select>

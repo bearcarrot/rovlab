@@ -1,8 +1,9 @@
+import { t } from "@/i18n";
 export function PageLoadingState() {
   return (
     <div
       role="status"
-      aria-label="กำลังโหลดหน้า"
+      aria-label={t("กำลังโหลดหน้า")}
       aria-busy="true"
       className="min-h-[50vh] space-y-5"
     >

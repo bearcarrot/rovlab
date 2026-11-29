@@ -12,6 +12,11 @@ export type Release = { version: string; date: string; items: ReleaseItem[] };
 
 export const RELEASES: Release[] = [
   {
+    version: "1.4.0",
+    date: "2026-11-29",
+    items: [{ text: "เลือกภาษาอังกฤษได้แล้ว กดปุ่ม EN ด้านบน หรือในหน้าตั้งค่า" }],
+  },
+  {
     version: "1.3.0",
     date: "2026-11-28",
     items: [

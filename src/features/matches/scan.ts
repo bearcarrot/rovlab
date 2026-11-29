@@ -1,5 +1,6 @@
 import type { HeroSummary } from "@/types/hero";
 import type { MatchOutcome, ScanPlayer, ScanResult } from "@/types/match";
+import { t } from "../../i18n/t.ts";
 
 // Pure helpers for the scoreboard review flow (no React, no network).
 
@@ -152,39 +153,39 @@ export function checkDraft(d: ScanDraft, heroes: HeroSummary[] = []): Issue[] {
   const red = d.players.filter((p) => p.team === "red");
 
   if (blue.length !== 5 || red.length !== 5) {
-    issues.push({ code: "player_count", message: `อ่านผู้เล่นได้ ${blue.length} + ${red.length} คน (ต้องเป็น 5 + 5) ลองถ่ายรูปใหม่ให้เห็นครบทั้งสองทีม`, blocking: true });
+    issues.push({ code: "player_count", message: t("อ่านผู้เล่นได้ {length} + {length2} คน (ต้องเป็น 5 + 5) ลองถ่ายรูปใหม่ให้เห็นครบทั้งสองทีม", { length: blue.length, length2: red.length }), blocking: true });
   }
   const mine = d.players.filter((p) => p.isMe);
   if (mine.length !== 1) {
-    issues.push({ code: "me", message: "เลือกแถวของคุณ (วงกลมหน้าชื่อฮีโร่)", blocking: true });
+    issues.push({ code: "me", message: t("เลือกแถวของคุณ (วงกลมหน้าชื่อฮีโร่)"), blocking: true });
   } else if (heroes.length === 0) {
     // An empty catalogue means it failed to load (a real one is never empty): without it my_hero_id would be saved as null.
-    issues.push({ code: "heroes_unavailable", message: "โหลดรายชื่อฮีโร่ไม่สำเร็จ รีเฟรชหน้าแล้วลองใหม่ ยังบันทึกไม่ได้", blocking: true });
+    issues.push({ code: "heroes_unavailable", message: t("โหลดรายชื่อฮีโร่ไม่สำเร็จ รีเฟรชหน้าแล้วลองใหม่ ยังบันทึกไม่ได้"), blocking: true });
   } else {
     // Only the user's own hero must be exact: it drives the hero stats. Other rows may stay as typed.
     const m = matchHeroInTeam(d.players.indexOf(mine[0]), d.players, heroes);
     if (m.kind === "ambiguous") {
       issues.push({
         code: "hero_ambiguous",
-        message: `ฮีโร่ของคุณมีหลายตำแหน่ง กรุณาเลือกให้ตรงกับที่ใช้ (${m.heroes.map((h) => h.name).join(" / ")})`,
+        message: t("ฮีโร่ของคุณมีหลายตำแหน่ง กรุณาเลือกให้ตรงกับที่ใช้ ({join})", { join: m.heroes.map((h) => h.name).join(" / ") }),
         blocking: true,
       });
     } else if (m.kind === "none" && mine[0].hero.trim()) {
       // an empty name is reported by hero_empty below
-      issues.push({ code: "hero_unmatched", message: "ไม่พบฮีโร่ของคุณในระบบ กรุณาเลือกฮีโร่จากรายการ", blocking: true });
+      issues.push({ code: "hero_unmatched", message: t("ไม่พบฮีโร่ของคุณในระบบ กรุณาเลือกฮีโร่จากรายการ"), blocking: true });
     }
   }
   if (d.players.some((p) => !p.hero.trim())) {
-    issues.push({ code: "hero_empty", message: "มีแถวที่ยังไม่ได้ใส่ชื่อฮีโร่", blocking: true });
+    issues.push({ code: "hero_empty", message: t("มีแถวที่ยังไม่ได้ใส่ชื่อฮีโร่"), blocking: true });
   }
-  if (!d.result) issues.push({ code: "result", message: "เลือกผล ชนะ/แพ้", blocking: true });
+  if (!d.result) issues.push({ code: "result", message: t("เลือกผล ชนะ/แพ้"), blocking: true });
 
   const sec = parseDuration(d.duration);
   if (sec === null || sec < 30 || sec > 7200) {
-    issues.push({ code: "duration", message: "เวลาเกมต้องอยู่ในรูปแบบ นาที:วินาที เช่น 13:49", blocking: true });
+    issues.push({ code: "duration", message: t("เวลาเกมต้องอยู่ในรูปแบบ นาที:วินาที เช่น 13:49"), blocking: true });
   }
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(d.playedAt) || Number.isNaN(Date.parse(d.playedAt))) {
-    issues.push({ code: "date", message: "วันที่/เวลาของแมตช์ไม่ถูกต้อง", blocking: true });
+    issues.push({ code: "date", message: t("วันที่/เวลาของแมตช์ไม่ถูกต้อง"), blocking: true });
   }
   if (
     badNumber(d.scoreBlue, 200) ||
@@ -195,15 +196,15 @@ export function checkDraft(d: ScanDraft, heroes: HeroSummary[] = []): Issue[] {
         badNumber(p.gold, 100000) || badNumber(p.rating, 30),
     )
   ) {
-    issues.push({ code: "numbers", message: "มีตัวเลขที่ผิดปกติ (ติดลบหรือสูงเกินจริง)", blocking: true });
+    issues.push({ code: "numbers", message: t("มีตัวเลขที่ผิดปกติ (ติดลบหรือสูงเกินจริง)"), blocking: true });
   }
 
   const sum = (ps: ScanPlayer[]) => ps.reduce((a, p) => a + p.kills, 0);
   if (blue.length === 5 && sum(blue) !== d.scoreBlue) {
-    issues.push({ code: "kills_blue", message: `Kill รวมทีมฟ้า (${sum(blue)}) ไม่ตรงกับสกอร์ (${d.scoreBlue}) อาจอ่านตัวเลขผิด ตรวจกับรูปอีกครั้ง`, blocking: false });
+    issues.push({ code: "kills_blue", message: t("Kill รวมทีมฟ้า ({sum}) ไม่ตรงกับสกอร์ ({scoreBlue}) อาจอ่านตัวเลขผิด ตรวจกับรูปอีกครั้ง", { sum: sum(blue), scoreBlue: d.scoreBlue }), blocking: false });
   }
   if (red.length === 5 && sum(red) !== d.scoreRed) {
-    issues.push({ code: "kills_red", message: `Kill รวมทีมแดง (${sum(red)}) ไม่ตรงกับสกอร์ (${d.scoreRed}) อาจอ่านตัวเลขผิด ตรวจกับรูปอีกครั้ง`, blocking: false });
+    issues.push({ code: "kills_red", message: t("Kill รวมทีมแดง ({sum}) ไม่ตรงกับสกอร์ ({scoreRed}) อาจอ่านตัวเลขผิด ตรวจกับรูปอีกครั้ง", { sum: sum(red), scoreRed: d.scoreRed }), blocking: false });
   }
   return issues;
 }
@@ -212,7 +213,7 @@ export function checkDraft(d: ScanDraft, heroes: HeroSummary[] = []): Issue[] {
 export function draftToRow(d: ScanDraft, heroes: HeroSummary[], userId: string, edited: boolean) {
   const me = d.players.find((p) => p.isMe);
   const sec = parseDuration(d.duration);
-  if (!me || sec === null || !d.result) throw new Error("ข้อมูลยังไม่ครบ");
+  if (!me || sec === null || !d.result) throw new Error(t("ข้อมูลยังไม่ครบ"));
 
   const players = d.players.map((p, i) => {
     const m = matchHeroInTeam(i, d.players, heroes);

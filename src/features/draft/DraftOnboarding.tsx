@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { GripVertical } from "lucide-react";
+import { t } from "@/i18n";
 
 // แฟลกเดียวใน localStorage (ไม่เก็บ Draft/ข้อมูลผู้ใช้) — เก็บไม่ได้ = ไม่เปิดอัตโนมัติ ผู้ใช้ยังกด "วิธีใช้งาน" เองได้
 const KEY = "rovlab:draft:onboarding:v2";
@@ -82,9 +83,7 @@ const DEFAULT_STEPS: Step[] = [
     title: "Draft Assistant คืออะไร?",
     body: () => (
       <p>
-        ช่วยดูว่าทีมขาดอะไร ใครชนะทางใคร และควรเลือกตัวไหนต่อ
-        ผลเป็นการประเมินจากสถิติในระบบ ใช้ประกอบการตัดสินใจ ไม่ใช่คำตอบตายตัว
-      </p>
+        {t("ช่วยดูว่าทีมขาดอะไร ใครชนะทางใคร และควรเลือกตัวไหนต่อ ผลเป็นการประเมินจากสถิติในระบบ ใช้ประกอบการตัดสินใจ ไม่ใช่คำตอบตายตัว")}</p>
     ),
   },
   {
@@ -92,9 +91,7 @@ const DEFAULT_STEPS: Step[] = [
     title: "เลือกรูปแบบดราฟต์",
     body: () => (
       <p>
-        แรงก์ = ลำดับ Ban/Pick แบบแรงก์ · การแข่งขัน = จัดอิสระและตั้งซีรีส์ได้
-        สลับโหมดได้ตลอด
-      </p>
+        {t("แรงก์ = ลำดับ Ban/Pick แบบแรงก์ · การแข่งขัน = จัดอิสระและตั้งซีรีส์ได้ สลับโหมดได้ตลอด")}</p>
     ),
   },
   {
@@ -104,8 +101,8 @@ const DEFAULT_STEPS: Step[] = [
     body: (found) => (
       <p>
         {found
-          ? "เปิดหรือข้ามช่วงแบนได้จากสวิตช์นี้ ถ้าเปิด ระบบจะแนะนำตัวน่าแบนให้"
-          : "ในโหมดแรงก์ เปิดหรือข้ามช่วงแบนได้ และระบบจะแนะนำตัวน่าแบนให้"}
+          ? t("เปิดหรือข้ามช่วงแบนได้จากสวิตช์นี้ ถ้าเปิด ระบบจะแนะนำตัวน่าแบนให้")
+          : t("ในโหมดแรงก์ เปิดหรือข้ามช่วงแบนได้ และระบบจะแนะนำตัวน่าแบนให้")}
       </p>
     ),
   },
@@ -114,8 +111,7 @@ const DEFAULT_STEPS: Step[] = [
     title: "ช่องทีมของคุณ",
     body: () => (
       <p>
-        แตะช่อง + เพื่อใส่ฮีโร่ แตะช่องที่มีฮีโร่เพื่อเปลี่ยนตัว กด × เพื่อเอาออก
-      </p>
+        {t("แตะช่อง + เพื่อใส่ฮีโร่ แตะช่องที่มีฮีโร่เพื่อเปลี่ยนตัว กด × เพื่อเอาออก")}</p>
     ),
   },
   {
@@ -123,8 +119,7 @@ const DEFAULT_STEPS: Step[] = [
     title: "ช่องทีมศัตรู",
     body: () => (
       <p>
-        ใส่ฮีโร่ที่ศัตรูเลือก ระบบจะหาตัวที่ชนะทางให้ และเตือนตัวที่โดนชนะทาง
-      </p>
+        {t("ใส่ฮีโร่ที่ศัตรูเลือก ระบบจะหาตัวที่ชนะทางให้ และเตือนตัวที่โดนชนะทาง")}</p>
     ),
   },
   {
@@ -134,8 +129,8 @@ const DEFAULT_STEPS: Step[] = [
     body: (found) => (
       <p>
         {found
-          ? "แตะฮีโร่เพื่อใส่ช่องที่เลือกอยู่ ค้นหาชื่อหรือกรองตามบทบาท/เลน/ช่วงเกมได้ ตัวที่ใช้หรือแบนไปแล้วจะไม่แสดง"
-          : "แตะช่องในทีมก่อน รายการฮีโร่จะเปิดขึ้น แล้วแตะฮีโร่เพื่อใส่ช่องนั้น"}
+          ? t("แตะฮีโร่เพื่อใส่ช่องที่เลือกอยู่ ค้นหาชื่อหรือกรองตามบทบาท/เลน/ช่วงเกมได้ ตัวที่ใช้หรือแบนไปแล้วจะไม่แสดง")
+          : t("แตะช่องในทีมก่อน รายการฮีโร่จะเปิดขึ้น แล้วแตะฮีโร่เพื่อใส่ช่องนั้น")}
       </p>
     ),
   },
@@ -148,12 +143,11 @@ const DEFAULT_STEPS: Step[] = [
         {!found && <SwapDemo />}
         <p>
           {found
-            ? "ลากไอคอนจุดนี้ไปวางบนช่องอื่นในทีมเดียวกัน เพื่อสลับหรือย้ายตำแหน่ง"
-            : "ช่องที่มีฮีโร่จะมีไอคอนจุดที่มุมซ้ายล่าง ลากไปวางบนช่องอื่นในทีมเดียวกันเพื่อสลับหรือย้ายตำแหน่ง"}
+            ? t("ลากไอคอนจุดนี้ไปวางบนช่องอื่นในทีมเดียวกัน เพื่อสลับหรือย้ายตำแหน่ง")
+            : t("ช่องที่มีฮีโร่จะมีไอคอนจุดที่มุมซ้ายล่าง ลากไปวางบนช่องอื่นในทีมเดียวกันเพื่อสลับหรือย้ายตำแหน่ง")}
         </p>
         <p className="text-text-muted">
-          บนมือถือใช้ปุ่มลูกศรซ้าย/ขวาใต้ช่องแทนได้ · ลากข้ามทีมไม่ได้
-        </p>
+          {t("บนมือถือใช้ปุ่มลูกศรซ้าย/ขวาใต้ช่องแทนได้ · ลากข้ามทีมไม่ได้")}</p>
       </div>
     ),
   },
@@ -164,12 +158,9 @@ const DEFAULT_STEPS: Step[] = [
     body: () => (
       <div className="space-y-2">
         <p>
-          ยิ่งแถบเต็ม ทีมยิ่งมีด้านนั้นมาก เช่น แนวหน้า CC ความคล่องตัว (ค่าประเมิน ไม่ใช่สถิติจริง)
-          ส่วน “ทีมยังขาด” บอกว่าควรเติมอะไร
-        </p>
+          {t("ยิ่งแถบเต็ม ทีมยิ่งมีด้านนั้นมาก เช่น แนวหน้า CC ความคล่องตัว (ค่าประเมิน ไม่ใช่สถิติจริง) ส่วน “ทีมยังขาด” บอกว่าควรเติมอะไร")}</p>
         <p className="text-text-muted">
-          ใส่ทีมศัตรู 3 ตัวขึ้นไป จะมีแถบสีเทาของศัตรูให้เทียบ
-        </p>
+          {t("ใส่ทีมศัตรู 3 ตัวขึ้นไป จะมีแถบสีเทาของศัตรูให้เทียบ")}</p>
       </div>
     ),
   },
@@ -180,12 +171,9 @@ const DEFAULT_STEPS: Step[] = [
     body: () => (
       <div className="space-y-2">
         <p>
-          ดาวยิ่งมากยิ่งเหมาะกับดราฟต์นี้ ข้อความสีเหลืองคือคำเตือน เช่น ศัตรูชนะทางตัวนี้
-          กด “เลือกฮีโร่นี้” เพื่อใส่ช่องว่างแรกของทีมคุณ
-        </p>
+          {t("ดาวยิ่งมากยิ่งเหมาะกับดราฟต์นี้ ข้อความสีเหลืองคือคำเตือน เช่น ศัตรูชนะทางตัวนี้ กด “เลือกฮีโร่นี้” เพื่อใส่ช่องว่างแรกของทีมคุณ")}</p>
         <p className="text-text-muted">
-          ใส่ทีมศัตรูแล้วจะมีหัวข้อ “ชนะทางศัตรู” และ “คอมโบกับทีมของคุณ” เพิ่ม
-        </p>
+          {t("ใส่ทีมศัตรูแล้วจะมีหัวข้อ “ชนะทางศัตรู” และ “คอมโบกับทีมของคุณ” เพิ่ม")}</p>
       </div>
     ),
   },
@@ -195,8 +183,7 @@ const DEFAULT_STEPS: Step[] = [
     title: "แชร์ Draft",
     body: () => (
       <p>
-        รูป = เกมที่เปิดอยู่ · ลิงก์ = ทั้งซีรีส์ (ต้องเข้าสู่ระบบ แต่ผู้รับไม่ต้อง)
-      </p>
+        {t("รูป = เกมที่เปิดอยู่ · ลิงก์ = ทั้งซีรีส์ (ต้องเข้าสู่ระบบ แต่ผู้รับไม่ต้อง)")}</p>
     ),
   },
   {
@@ -204,8 +191,7 @@ const DEFAULT_STEPS: Step[] = [
     title: "บันทึก Draft",
     body: () => (
       <p>
-        เก็บ Draft ไว้ในแท็บ “Draft ของฉัน” (ต้องเข้าสู่ระบบ) · เปิดคู่มือนี้อีกครั้งได้ที่ปุ่ม “วิธีใช้งาน”
-      </p>
+        {t("เก็บ Draft ไว้ในแท็บ “Draft ของฉัน” (ต้องเข้าสู่ระบบ) · เปิดคู่มือนี้อีกครั้งได้ที่ปุ่ม “วิธีใช้งาน”")}</p>
     ),
   },
 ];
@@ -283,7 +269,7 @@ export function DraftOnboarding({ onClose, steps: STEPS = DEFAULT_STEPS }: { onC
     : { top: "50%", transform: "translateY(-50%)" };
 
   return (
-    <div className="fixed inset-0 z-[90]" role="dialog" aria-modal="true" aria-label={step.title}>
+    <div className="fixed inset-0 z-[90]" role="dialog" aria-modal="true" aria-label={t(step.title)}>
       {rect ? (
         <div
           aria-hidden
@@ -305,7 +291,7 @@ export function DraftOnboarding({ onClose, steps: STEPS = DEFAULT_STEPS }: { onC
         style={cardPos}
       >
         <div className="mb-2 flex items-center justify-between gap-2">
-          <h2 className="min-w-0 font-display text-base font-semibold">{step.title}</h2>
+          <h2 className="min-w-0 font-display text-base font-semibold">{t(step.title)}</h2>
           <span className="shrink-0 text-xs text-text-faint">
             {i + 1}/{STEPS.length}
           </span>
@@ -313,15 +299,14 @@ export function DraftOnboarding({ onClose, steps: STEPS = DEFAULT_STEPS }: { onC
 
         <div className="text-sm leading-relaxed">{step.body(found)}</div>
 
-        <p className="sr-only" aria-live="polite">{`ขั้นที่ ${i + 1} จาก ${STEPS.length}`}</p>
+        <p className="sr-only" aria-live="polite">{t("ขั้นที่ {v} จาก {length}", { v: i + 1, length: STEPS.length })}</p>
 
         <div className="mt-4 flex items-center justify-between gap-2">
           {last ? (
             <span />
           ) : (
             <button type="button" onClick={onClose} className="rounded-lg px-3 py-2 text-sm text-text-muted hover:text-text">
-              ข้าม
-            </button>
+              {t("ข้าม")}</button>
           )}
           <div className="flex gap-2">
             {i > 0 && (
@@ -330,8 +315,7 @@ export function DraftOnboarding({ onClose, steps: STEPS = DEFAULT_STEPS }: { onC
                 onClick={() => setI(i - 1)}
                 className="rounded-lg border border-border px-3 py-2 text-sm text-text-muted hover:text-text"
               >
-                ย้อนกลับ
-              </button>
+                {t("ย้อนกลับ")}</button>
             )}
             <button
               ref={nextRef}
@@ -339,7 +323,7 @@ export function DraftOnboarding({ onClose, steps: STEPS = DEFAULT_STEPS }: { onC
               onClick={() => (last ? onClose() : setI(i + 1))}
               className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg"
             >
-              {last ? "เสร็จสิ้น" : "ถัดไป"}
+              {last ? t("เสร็จสิ้น") : t("ถัดไป")}
             </button>
           </div>
         </div>

@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import type { ActivityEventType } from "@/services/activity";
+import { t as tr } from "@/i18n";
 
 // Admin Dashboard data. Every RPC checks is_admin() on the server; non-admins get a FORBIDDEN error.
 
@@ -53,7 +54,7 @@ const toWindow = (w: any): ActivityWindow => ({
 
 export async function getActivitySummary(): Promise<ActivitySummary> {
   const { data, error } = await supabase.rpc("admin_activity_summary");
-  if (error) throw new Error(error.message || "โหลดข้อมูลไม่สำเร็จ");
+  if (error) throw new Error(error.message || tr("โหลดข้อมูลไม่สำเร็จ"));
   return {
     today: toWindow(data?.today),
     d7: toWindow(data?.d7),
@@ -70,7 +71,7 @@ export async function getActivitySummary(): Promise<ActivitySummary> {
 
 export async function getRecentActivity(limit = 30): Promise<RecentActivity[]> {
   const { data, error } = await supabase.rpc("admin_recent_activity", { p_limit: limit });
-  if (error) throw new Error(error.message || "โหลดกิจกรรมล่าสุดไม่สำเร็จ");
+  if (error) throw new Error(error.message || tr("โหลดกิจกรรมล่าสุดไม่สำเร็จ"));
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return ((data ?? []) as any[]).map((r) => ({
     id: r.id,
@@ -158,7 +159,7 @@ export async function getDashboardExtras(): Promise<DashboardExtras> {
   const { data, error } = await (
     supabase as unknown as { rpc: (f: string) => PromiseLike<{ data: unknown; error: { message: string } | null }> }
   ).rpc("admin_dashboard_extras");
-  if (error) throw new Error(error.message || "โหลดข้อมูลเพิ่มเติมไม่สำเร็จ");
+  if (error) throw new Error(error.message || tr("โหลดข้อมูลเพิ่มเติมไม่สำเร็จ"));
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const d = (data ?? {}) as any;
   const t = d.totals ?? {};

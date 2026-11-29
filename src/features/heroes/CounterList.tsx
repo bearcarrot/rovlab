@@ -4,6 +4,7 @@ import { HeroIcon } from "@/components/HeroIcon";
 import type { CounterEntry } from "@/types/hero";
 import { cn } from "@/lib/utils";
 import { MATCHUP_STARS, StarRating } from "./MatchupStars";
+import { t } from "@/i18n";
 
 const STRENGTH_LABEL: Record<CounterEntry["strength"], string> = {
   best: "ชนะทางได้ดีที่สุด",
@@ -56,11 +57,11 @@ export function CounterList({ entries, emptyText, icons, grid = false, stars = f
                 {stars && MATCHUP_STARS[c.strength] ? (
                   <StarRating {...MATCHUP_STARS[c.strength]} />
                 ) : (
-                  <Badge>{STRENGTH_LABEL[c.strength]}</Badge>
+                  <Badge>{t(STRENGTH_LABEL[c.strength])}</Badge>
                 )}
               </div>
-              <p className="mt-1.5 text-sm text-text-muted">{c.reason}</p>
-              {c.laneTip.trim() && <p className="mt-1 text-xs text-text-faint">เลน: {c.laneTip}</p>}
+              <p lang="th" className="mt-1.5 text-sm text-text-muted">{c.reason}</p>
+              {c.laneTip.trim() && <p className="mt-1 text-xs text-text-faint">{t("เลน:")}{" "}{c.laneTip}</p>}
             </div>
           </div>
         );

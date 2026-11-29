@@ -1,5 +1,6 @@
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import type { FetchResult, SaveInput } from "@/features/maintenance/schedule";
+import { t } from "@/i18n";
 
 // Full Maintenance Mode. READ: public RPC (config + server clock). WRITES: SECURITY DEFINER RPCs that check is_admin() on the server.
 
@@ -41,7 +42,7 @@ type Row = {
 export async function fetchMaintenance(): Promise<FetchResult> {
   ensureConfigured();
   const { data, error } = await supabase.rpc("get_maintenance");
-  if (error) throw toError(error, "โหลดสถานะการปรับปรุงระบบไม่สำเร็จ");
+  if (error) throw toError(error, t("โหลดสถานะการปรับปรุงระบบไม่สำเร็จ"));
   const row = (Array.isArray(data) ? data[0] : data) as Row | null | undefined;
   if (!row || typeof row.server_now !== "string") throw new Error("invalid maintenance response");
   return {
@@ -65,11 +66,11 @@ export async function saveMaintenance(input: SaveInput): Promise<void> {
     p_message: input.message,
     p_eta_note: input.etaNote,
   });
-  if (error) throw toError(error, "บันทึกไม่สำเร็จ");
+  if (error) throw toError(error, t("บันทึกไม่สำเร็จ"));
 }
 
 export async function disableMaintenance(): Promise<void> {
   ensureConfigured();
   const { error } = await supabase.rpc("admin_disable_maintenance");
-  if (error) throw toError(error, "ปิดกำหนดการไม่สำเร็จ");
+  if (error) throw toError(error, t("ปิดกำหนดการไม่สำเร็จ"));
 }

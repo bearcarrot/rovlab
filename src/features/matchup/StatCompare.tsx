@@ -1,6 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import type { HeroSummary } from "@/types/hero";
+import { t } from "@/i18n";
 
 // เทียบสถิติสองตัวด้วยแถบความคืบหน้าแบบแบ่งสองฝั่ง: ความยาวของแต่ละฝั่ง = สัดส่วนของค่าตัวนั้นจากผลรวมสองตัว
 // (Win Rate ใกล้กัน แถบก็จะเกือบครึ่งต่อครึ่ง = ใกล้เคียงกันจริง / Ban Rate ต่างกันมากแถบก็เอียงชัด)
@@ -21,12 +22,12 @@ function CompareRow({ label, a, b, aName, bName }: { label: string; a: number; b
     <div>
       <div className="flex items-baseline justify-between text-xs">
         <span className={cn("font-semibold tabular-nums", aLead ? "text-accent" : "text-text-muted")}>{a.toFixed(1)}%</span>
-        <span className="text-text-faint">{label}</span>
+        <span className="text-text-faint">{t(label)}</span>
         <span className={cn("font-semibold tabular-nums", bLead ? "text-tier-c" : "text-text-muted")}>{b.toFixed(1)}%</span>
       </div>
       <div
         role="img"
-        aria-label={`${label}: ${aName} ${a.toFixed(1)}% เทียบกับ ${bName} ${b.toFixed(1)}%`}
+        aria-label={t("{label}: {aName} {a}% เทียบกับ {bName} {b}%", { label, aName, a: a.toFixed(1), bName, b: b.toFixed(1) })}
         className="mt-1 flex h-2 gap-0.5 overflow-hidden rounded-full bg-bg-raised"
       >
         <div className={cn("h-full rounded-l-full bg-accent", !aLead && "opacity-50")} style={{ width: `${aPct}%` }} />
@@ -56,7 +57,7 @@ export function StatCompare({ a, b }: { a: HeroSummary; b: HeroSummary }) {
       {METRICS.map((m) => (
         <CompareRow
           key={m.key}
-          label={m.label}
+          label={t(m.label)}
           a={Number(a.stat[m.key]) || 0}
           b={Number(b.stat[m.key]) || 0}
           aName={a.nameTh}
@@ -64,7 +65,7 @@ export function StatCompare({ a, b }: { a: HeroSummary; b: HeroSummary }) {
         />
       ))}
 
-      <p className="text-[11px] text-text-faint">แพตช์ {a.stat.patch} · สถิติรวมของแต่ละตัว ไม่ใช่ผลที่เจอกันโดยตรง</p>
+      <p className="text-[11px] text-text-faint">{t("แพตช์ {patch} · สถิติรวมของแต่ละตัว ไม่ใช่ผลที่เจอกันโดยตรง", { patch: a.stat.patch })}</p>
     </div>
   );
 }

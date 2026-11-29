@@ -8,6 +8,7 @@ import { ErrorState } from "@/components/layout/ErrorState";
 import { LazySection } from "@/components/LazySection";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ComboCard } from "./ComboCard";
+import { t } from "@/i18n";
 
 type CoachCombo = { name: string; note: string; heroes: string[] };
 
@@ -36,7 +37,7 @@ function HeroCombosCard({ heroId, heroName, onData }: { heroId: string; heroName
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Combo ของ {heroName}</CardTitle>
+        <CardTitle>{t("Combo ของ {heroName}", { heroName })}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         {(combos.status === "loading" || heroes.status === "loading") && <Skeleton className="h-40" />}
@@ -45,14 +46,14 @@ function HeroCombosCard({ heroId, heroName, onData }: { heroId: string; heroName
         {combos.status !== "error" && heroes.status === "error" && <ErrorState message={heroes.message} onRetry={heroes.refetch} />}
         {combos.status === "success" && heroes.status === "success" && (
           combos.data.length === 0 ? (
-            <p className="text-sm text-text-faint">ยังไม่มี Combo แนะนำของฮีโร่นี้</p>
+            <p className="text-sm text-text-faint">{t("ยังไม่มี Combo แนะนำของฮีโร่นี้")}</p>
           ) : (
             <div className="grid gap-3 md:grid-cols-2 md:items-start">
               {combos.data.map((c) => <ComboCard key={c.id} combo={c} heroes={byId} featured />)}
             </div>
           )
         )}
-        <Link to="/combo" className="inline-block text-sm text-accent">ดู Combo ทั้งหมด →</Link>
+        <Link to="/combo" className="inline-block text-sm text-accent">{t("ดู Combo ทั้งหมด →")}</Link>
       </CardContent>
     </Card>
   );

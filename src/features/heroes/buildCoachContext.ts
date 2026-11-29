@@ -1,4 +1,5 @@
 import type { HeroBuild, ItemSummary } from "@/types/item";
+import { t as tr } from "../../i18n/t.ts";
 
 // context ฝั่ง Coach AI: บิลด์ที่เลือกบนหน้า Hero Detail (ข้อมูลจริงจาก DB เท่านั้น ไม่แต่งเพิ่ม)
 // ชื่อไอเทม/รูน/พลังแฝง/สกิลชาเลนเจอร์ ส่งเป็นภาษาอังกฤษตรงกับในเกม (คอลัมน์ name); ส่วนคำอธิบายยังเป็นไทยตามข้อมูลใน DB
@@ -22,11 +23,11 @@ function block(build: HeroBuild, items: ItemSummary[], latestPatch: string | nul
   const bySlug = new Map(items.map((i) => [i.slug, i]));
   return {
     // บอก AI ว่าข้อมูลก้อนนี้คือข้อเท็จจริงจากฐานข้อมูล ส่วนคำแนะนำเชิงกลยุทธ์เป็นของ AI
-    dataSource: "ฐานข้อมูล RoV LAB (ข้อเท็จจริง ไม่ใช่การประเมินของ AI)",
+    dataSource: tr("ฐานข้อมูล RoV LAB (ข้อเท็จจริง ไม่ใช่การประเมินของ AI)"),
     buildId: build.id ?? null,
     kind: build.source === "curated" ? "curated" : "heuristic",
     // บิลด์นี้เป็นของ RoV LAB ไม่ใช่ Top Server — ให้แนะนำผู้ใช้ดูบิลด์ Top 10 Server ในเกมควบคู่
-    note: "บิลด์นี้เป็นของ RoV LAB อาจอัปเดตไม่เท่าในเกม ไม่ใช่ข้อมูล Top Server",
+    note: tr("บิลด์นี้เป็นของ RoV LAB อาจอัปเดตไม่เท่าในเกม ไม่ใช่ข้อมูล Top Server"),
     patch: build.patch,
     latestPatch,
     // null = ไม่ทราบแพตช์ล่าสุด; false = บิลด์เก่ากว่าแพตช์ปัจจุบัน ห้ามเรียกว่าเมต้าล่าสุด
@@ -71,5 +72,5 @@ export function buildForCoach(build: HeroBuild, items: ItemSummary[], latestPatc
 
 /** ฮีโร่นี้ไม่มีบิลด์ในระบบ: บอก AI ตรงๆ เพื่อไม่ให้แต่งไอเทมเอง */
 export function noBuildForCoach(base: Record<string, unknown>) {
-  return { ...base, build: { available: false, note: "ยังไม่มีบิลด์แนะนำของฮีโร่นี้ในฐานข้อมูล ห้ามแต่งชื่อไอเทมหรือรูนขึ้นเอง" } };
+  return { ...base, build: { available: false, note: tr("ยังไม่มีบิลด์แนะนำของฮีโร่นี้ในฐานข้อมูล ห้ามแต่งชื่อไอเทมหรือรูนขึ้นเอง") } };
 }

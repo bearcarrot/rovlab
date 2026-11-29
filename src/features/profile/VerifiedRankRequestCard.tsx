@@ -7,6 +7,7 @@ import { fileToRankProfileBase64 } from "@/lib/image";
 import { getMyRankRequest, submitRankRequest, type MyRankRequest, type VerifiedRank } from "@/services/verifiedRank";
 import { getMyRankCode, listRankAssets, requiresRankVerification, setMyRankCode, type RankAsset } from "@/services/rankAssets";
 import { Input } from "@/components/ui/input";
+import { locale, t } from "@/i18n";
 
 const STATUS: Record<string, { label: string; className: string }> = {
   pending: { label: "รอตรวจสอบ", className: "border-accent/40 bg-accent/10 text-accent" },
@@ -44,7 +45,7 @@ export function VerifiedRankRequestCard({ onRankChange }: { onRankChange?: (rank
       const initial = currentRank ?? nextRequest?.requestedRank ?? available.find((item) => !requiresRankVerification(item))?.rankCode ?? "";
       setRank((current) => current && available.some((item) => item.rankCode === current) ? current : initial);
     } catch {
-      toast.error("โหลดข้อมูลแรงค์ไม่สำเร็จ");
+      toast.error(t("โหลดข้อมูลแรงค์ไม่สำเร็จ"));
     } finally {
       setLoaded(true);
     }
@@ -62,9 +63,9 @@ export function VerifiedRankRequestCard({ onRankChange }: { onRankChange?: (rank
     try {
       await setMyRankCode(next.rankCode);
       onRankChange?.(next.rankCode);
-      toast.success("ตั้งแรงค์แล้ว แสดงในโปรไฟล์และ Community ทันที");
+      toast.success(t("ตั้งแรงค์แล้ว แสดงในโปรไฟล์และ Community ทันที"));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "ตั้งแรงค์ไม่สำเร็จ");
+      toast.error(e instanceof Error ? e.message : t("ตั้งแรงค์ไม่สำเร็จ"));
       await refresh();
     } finally {
       setSavingRank(false);
@@ -79,15 +80,15 @@ export function VerifiedRankRequestCard({ onRankChange }: { onRankChange?: (rank
       const result = await submitRankRequest({ openid, rank, image });
       setFile(null);
       setOpenid("");
-      toast.success("ส่งคำขอแล้ว รอแอดมินตรวจสอบ");
+      toast.success(t("ส่งคำขอแล้ว รอแอดมินตรวจสอบ"));
       await refresh();
       if (result.analysis.recommendation === "mismatch") {
-        toast.info("ระบบอ่านข้อมูลพบจุดที่ไม่ตรงกัน แอดมินจะตรวจหลักฐานอีกครั้ง");
+        toast.info(t("ระบบอ่านข้อมูลพบจุดที่ไม่ตรงกัน แอดมินจะตรวจหลักฐานอีกครั้ง"));
       } else if (result.analysis.recommendation === "manual_review") {
-        toast.info("ระบบอ่านข้อมูลได้ไม่ครบ คำขอจะเข้าสู่การตรวจสอบด้วยตนเอง");
+        toast.info(t("ระบบอ่านข้อมูลได้ไม่ครบ คำขอจะเข้าสู่การตรวจสอบด้วยตนเอง"));
       }
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "ส่งคำขอไม่สำเร็จ");
+      toast.error(e instanceof Error ? e.message : t("ส่งคำขอไม่สำเร็จ"));
     } finally {
       setBusy(false);
     }
@@ -100,23 +101,23 @@ export function VerifiedRankRequestCard({ onRankChange }: { onRankChange?: (rank
   return (
     <section className="space-y-3">
       <div>
-        <label className="text-sm font-medium">แรงค์ของคุณ</label>
+        <label className="text-sm font-medium">{t("แรงค์ของคุณ")}</label>
       </div>
 
       {loaded && request && status && (
         <div className="space-y-1 rounded-lg border border-border bg-bg-raised p-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className={`rounded-full border px-2 py-0.5 text-xs ${status.className}`}>{status.label}</span>
+            <span className={`rounded-full border px-2 py-0.5 text-xs ${status.className}`}>{t(status.label)}</span>
             <span className="text-xs text-text-muted">{requestedRankName}</span>
-            <span className="ml-auto text-[11px] text-text-faint">{new Date(request.createdAt).toLocaleDateString("th-TH")}</span>
+            <span className="ml-auto text-[11px] text-text-faint">{new Date(request.createdAt).toLocaleDateString(locale)}</span>
           </div>
           {request.decisionReason && <p className="text-xs text-text-muted">{request.decisionReason}</p>}
-          {pending && <p className="text-xs text-text-muted">คำขอแรงค์สูงกำลังรอตรวจสอบ คุณยังเลือกแรงค์ระดับทั่วไปได้</p>}
+          {pending && <p className="text-xs text-text-muted">{t("คำขอแรงค์สูงกำลังรอตรวจสอบ คุณยังเลือกแรงค์ระดับทั่วไปได้")}</p>}
         </div>
       )}
 
       <div className="space-y-2">
-        <span className="sr-only" id="rank-select-label">แรงค์ของคุณ</span>
+        <span className="sr-only" id="rank-select-label">{t("แรงค์ของคุณ")}</span>
         <div className="relative">
           <button
             type="button"
@@ -129,8 +130,8 @@ export function VerifiedRankRequestCard({ onRankChange }: { onRankChange?: (rank
           >
             <span className="flex min-w-0 items-center gap-2">
               {selectedRank && <RankBadge rank={selectedRank.rankCode} className="h-6 w-6" />}
-              <span className="truncate">{selectedRank?.name ?? (loaded ? "เลือกแรงค์" : "กำลังโหลดแรงค์...")}</span>
-              {selectedRank && <span className="text-[10px] text-text-faint">{needsVerification ? "ต้องยืนยัน" : "เลือกได้ทันที"}</span>}
+              <span className="truncate">{selectedRank?.name ?? (loaded ? t("เลือกแรงค์") : t("กำลังโหลดแรงค์..."))}</span>
+              {selectedRank && <span className="text-[10px] text-text-faint">{needsVerification ? t("ต้องยืนยัน") : t("เลือกได้ทันที")}</span>}
             </span>
             <ChevronDown className="h-4 w-4 shrink-0 text-text-muted" />
           </button>
@@ -150,12 +151,12 @@ export function VerifiedRankRequestCard({ onRankChange }: { onRankChange?: (rank
                   >
                     <RankBadge rank={item.rankCode} className="h-5 w-5" />
                     <span className="min-w-0 flex-1 truncate">{item.name}</span>
-                    <span className="text-[10px] text-text-faint">{high ? "แนบหลักฐาน" : "เลือกได้เลย"}</span>
+                    <span className="text-[10px] text-text-faint">{high ? t("แนบหลักฐาน") : t("เลือกได้เลย")}</span>
                     {selected && <Check className="h-4 w-4 text-accent" />}
                   </button>
                 );
               })}
-              {activeRanks.length === 0 && <p className="px-3 py-3 text-xs text-text-faint">ยังไม่มีแรงค์ที่เปิดใช้งาน</p>}
+              {activeRanks.length === 0 && <p className="px-3 py-3 text-xs text-text-faint">{t("ยังไม่มีแรงค์ที่เปิดใช้งาน")}</p>}
             </div>
           )}
         </div>
@@ -163,9 +164,8 @@ export function VerifiedRankRequestCard({ onRankChange }: { onRankChange?: (rank
           <>
             <div className="flex items-center gap-2 rounded-lg border border-accent/30 bg-accent/5 p-3 text-xs text-text-muted">
               <ShieldCheck className="h-4 w-4 shrink-0 text-accent" />
-              แรงค์นี้ต้องยืนยันด้วยภาพหน้าโปรไฟล์ในเกม และรอแอดมินอนุมัติก่อนแสดงเป็นแรงค์ที่ยืนยันแล้ว
-            </div>
-            <label className="block text-xs font-medium text-text-muted" htmlFor="verified-rank-openid">UID (OpenID) ในเกม</label>
+              {t("แรงค์นี้ต้องยืนยันด้วยภาพหน้าโปรไฟล์ในเกม และรอแอดมินอนุมัติก่อนแสดงเป็นแรงค์ที่ยืนยันแล้ว")}</div>
+            <label className="block text-xs font-medium text-text-muted" htmlFor="verified-rank-openid">{t("UID (OpenID) ในเกม")}</label>
             <Input
               id="verified-rank-openid"
               value={openid}
@@ -173,13 +173,13 @@ export function VerifiedRankRequestCard({ onRankChange }: { onRankChange?: (rank
               maxLength={128}
               autoComplete="off"
               disabled={pending || busy}
-              placeholder="กรอก UID ตามที่แสดงที่ขอบล่างของหน้าแรงค์"
+              placeholder={t("กรอก UID ตามที่แสดงที่ขอบล่างของหน้าแรงค์")}
               className="bg-bg"
             />
-            <label className="block text-xs font-medium text-text-muted" htmlFor="verified-rank-image">ภาพหน้าโปรไฟล์ในเกม</label>
+            <label className="block text-xs font-medium text-text-muted" htmlFor="verified-rank-image">{t("ภาพหน้าโปรไฟล์ในเกม")}</label>
             <label htmlFor="verified-rank-image" className="flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-border bg-bg px-3 py-3 text-sm text-text-muted hover:border-accent/50">
               <Upload className="h-4 w-4" />
-              <span className="min-w-0 flex-1 truncate">{file ? file.name : "เลือกภาพหลักฐาน"}</span>
+              <span className="min-w-0 flex-1 truncate">{file ? file.name : t("เลือกภาพหลักฐาน")}</span>
               {file && <span className="text-[10px] text-text-faint">{(file.size / 1024).toFixed(0)} KB</span>}
             </label>
             <input
@@ -191,8 +191,7 @@ export function VerifiedRankRequestCard({ onRankChange }: { onRankChange?: (rank
               className="sr-only"
             />
             <p className="text-[11px] leading-relaxed text-text-faint">
-              ใช้ภาพเต็มหน้าที่เห็นชื่อแรงค์และ UID บริเวณด้านล่างชัดเจน อย่าตัดขอบล่างหรือปิดทับข้อมูล ระบบจะอ่านข้อมูลเพื่อช่วยจัดคิวเท่านั้น แอดมินเป็นผู้ตัดสินทุกคำขอ
-            </p>
+              {t("ใช้ภาพเต็มหน้าที่เห็นชื่อแรงค์และ UID บริเวณด้านล่างชัดเจน อย่าตัดขอบล่างหรือปิดทับข้อมูล ระบบจะอ่านข้อมูลเพื่อช่วยจัดคิวเท่านั้น แอดมินเป็นผู้ตัดสินทุกคำขอ")}</p>
             <RankProofExample />
             <button
               type="button"
@@ -200,9 +199,9 @@ export function VerifiedRankRequestCard({ onRankChange }: { onRankChange?: (rank
               disabled={busy || pending || savingRank || !openid.trim() || openid.trim().length > 128 || !file}
               className="min-h-10 w-full rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg disabled:opacity-50"
             >
-              {busy ? "กำลังส่งและตรวจภาพ..." : "ส่งภาพยืนยันแรงค์"}
+              {busy ? t("กำลังส่งและตรวจภาพ...") : t("ส่งภาพยืนยันแรงค์")}
             </button>
-            <p className="text-[11px] text-text-faint">หลักฐานจะถูกเก็บเป็นไฟล์ส่วนตัว เฉพาะผู้ดูแลที่มีสิทธิ์เท่านั้นที่เปิดดูได้</p>
+            <p className="text-[11px] text-text-faint">{t("หลักฐานจะถูกเก็บเป็นไฟล์ส่วนตัว เฉพาะผู้ดูแลที่มีสิทธิ์เท่านั้นที่เปิดดูได้")}</p>
           </>
         )}
       </div>

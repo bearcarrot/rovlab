@@ -1,6 +1,7 @@
 import { Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
+import { t } from "@/i18n";
 
 type SearchFieldProps = {
   value: string;
@@ -19,8 +20,8 @@ export function SearchClearButton({ onClear, className }: { onClear: () => void;
     <button
       type="button"
       onClick={onClear}
-      aria-label="ล้างคำค้นหา"
-      title="ล้างคำค้นหา"
+      aria-label={t("ล้างคำค้นหา")}
+      title={t("ล้างคำค้นหา")}
       className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-text-faint transition-colors hover:bg-bg-raised hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent", className)}
     >
       <X aria-hidden="true" className="h-4 w-4" />

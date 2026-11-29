@@ -4,6 +4,7 @@ import { ChevronDown, ChevronUp, X } from "lucide-react";
 import { AnnouncementCard } from "./AnnouncementCard";
 import { useAnnouncements } from "./useAnnouncements";
 import { setAnnouncementPopupBusy } from "./popupGate";
+import { t } from "@/i18n";
 
 // Fail closed and silent: a popup problem must never replace the page with an error card (the shared ErrorBoundary would).
 class SilentBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -64,9 +65,9 @@ function Popup() {
           className="fixed left-1/2 top-1/2 z-50 flex max-h-[90dvh] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 -translate-y-1/2 flex-col rounded-card border border-border bg-bg-surface shadow-card focus:outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 lg:max-w-2xl 2xl:max-w-3xl"
         >
           <div className="flex items-center justify-between gap-2 border-b border-border py-1 pl-4 pr-1 lg:pl-6 lg:pr-2">
-            <Dialog.Title className="font-display text-base font-semibold text-text lg:text-lg">ประกาศ</Dialog.Title>
+            <Dialog.Title className="font-display text-base font-semibold text-text lg:text-lg">{t("ประกาศ")}</Dialog.Title>
             <Dialog.Close
-              aria-label="ปิด"
+              aria-label={t("ปิด")}
               className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-text-muted hover:text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
               <X className="h-5 w-5 lg:h-6 lg:w-6" aria-hidden="true" />
@@ -84,7 +85,7 @@ function Popup() {
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-bg-raised px-3 text-sm text-text-muted hover:text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
               >
                 {expanded ? <ChevronUp className="h-4 w-4" aria-hidden="true" /> : <ChevronDown className="h-4 w-4" aria-hidden="true" />}
-                {expanded ? "ซ่อนประกาศอื่น" : `ดูประกาศอื่นอีก ${more.length} รายการ`}
+                {expanded ? t("ซ่อนประกาศอื่น") : t("ดูประกาศอื่นอีก {length} รายการ", { length: more.length })}
               </button>
             )}
           </div>

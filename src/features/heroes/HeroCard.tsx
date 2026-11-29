@@ -8,6 +8,7 @@ import { HeroBalanceBadge } from "@/features/balance/HeroBalanceBadge";
 import { useFilterLabels } from "@/features/heroes/HeroFilters";
 import { heroRoles } from "@/lib/heroPositions";
 import type { HeroSummary } from "@/types/hero";
+import { t } from "@/i18n";
 
 export function HeroCard({
   hero,
@@ -82,7 +83,7 @@ export function HeroCard({
                 ? metric === "banRate"
                   ? `BR ${hero.stat.banRate.toFixed(1)}%`
                   : `WR ${hero.stat.winRate.toFixed(1)}%`
-                : "ยังไม่มีสถิติ"}
+                : t("ยังไม่มีสถิติ")}
             </p>
           </div>
         )}

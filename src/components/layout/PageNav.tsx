@@ -1,5 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { t } from "@/i18n";
 
 export type Crumb = { label: string; to?: string };
 
@@ -17,7 +18,7 @@ export function PageNav({ crumbs, fallback = "/" }: { crumbs: Crumb[]; fallback?
       <button
         type="button"
         onClick={goBack}
-        aria-label="ย้อนกลับ"
+        aria-label={t("ย้อนกลับ")}
         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-bg-surface text-text-muted transition-colors hover:border-accent/40 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
       >
         <ChevronLeft className="h-4 w-4" />
@@ -32,11 +33,11 @@ export function PageNav({ crumbs, fallback = "/" }: { crumbs: Crumb[]; fallback?
                 {i > 0 && <ChevronRight aria-hidden="true" className="h-3 w-3 shrink-0" />}
                 {c.to && !last ? (
                   <Link to={c.to} className="rounded-sm transition-colors hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-                    {c.label}
+                    {t(c.label)}
                   </Link>
                 ) : (
                   <span aria-current={last ? "page" : undefined} className={last ? "max-w-[50vw] truncate text-text-muted" : ""}>
-                    {c.label}
+                    {t(c.label)}
                   </span>
                 )}
               </li>

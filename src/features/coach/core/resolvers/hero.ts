@@ -1,6 +1,7 @@
 import type { QuickChat } from "@/features/coach/CoachChatContext";
 import { getHeroes, getHeroBySlug } from "@/services/heroes";
 import { registerCoachContextResolver } from "../contextRegistry";
+import { t } from "@/i18n";
 
 const HERO_INTENT = /(สถิติ|win\s?rate|pick\s?rate|ban\s?rate|winrate|pickrate|banrate|แพ้ทาง|ชนะทาง|เคาน์เตอร์|counter|matchup|ดวล|สกิล|จุดแข็ง|จุดอ่อน|เล่นยังไง|tier|แรงก์)/i;
 
@@ -33,8 +34,8 @@ async function resolveHero(question: string, activeChats: QuickChat[]): Promise<
     }));
     return [{
       id: "global-hero-stats",
-      label: "สถิติฮีโร่",
-      prompt: `วิเคราะห์สถิติของ ${rows.map((row) => row.hero).join(" และ ")} จากข้อมูลจริงที่ให้ โดยระบุ Patch และแรงก์ ห้ามแต่งตัวเลข`,
+      label: t("สถิติฮีโร่"),
+      prompt: t("วิเคราะห์สถิติของ {heroes} จากข้อมูลจริงที่ให้ โดยระบุ Patch และแรงก์ ห้ามแต่งตัวเลข", { heroes: rows.map((row) => row.hero).join(t(" และ ")) }),
       context: { source: "rovlab-hero-stats", heroes: rows },
     }];
   }
@@ -60,8 +61,8 @@ async function resolveHero(question: string, activeChats: QuickChat[]): Promise<
   if (rows.length === 0) return null;
   return [{
     id: "global-hero-detail",
-    label: "ข้อมูลฮีโร่",
-    prompt: `ตอบคำถามเกี่ยวกับ ${rows.map((row) => row.hero).join(" และ ")} โดยอ้างอิงข้อมูลฮีโร่ที่ให้เท่านั้น หากข้อมูลไม่ครอบคลุมให้บอกตรงๆ`,
+    label: t("ข้อมูลฮีโร่"),
+    prompt: t("ตอบคำถามเกี่ยวกับ {heroes} โดยอ้างอิงข้อมูลฮีโร่ที่ให้เท่านั้น หากข้อมูลไม่ครอบคลุมให้บอกตรงๆ", { heroes: rows.map((row) => row.hero).join(t(" และ ")) }),
     context: { source: "rovlab-hero-detail", heroes: rows },
   }];
 }

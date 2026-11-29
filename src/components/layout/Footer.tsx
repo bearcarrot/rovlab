@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { SITE, LEGAL_LINKS, LOGO_64_URL, copyrightYears } from "@/lib/siteConfig";
 import { SocialLinks } from "@/components/layout/SocialLinks";
+import { t } from "@/i18n";
 
 const linkCls =
   "inline-flex min-h-9 items-center rounded-lg px-2 text-sm text-text-muted underline-offset-4 transition-colors hover:bg-bg-raised hover:text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
@@ -21,13 +22,11 @@ export function Footer() {
                 <h2 id="footer-about" translate="no" className="font-display text-lg font-semibold leading-tight">
                   {SITE.name}
                 </h2>
-                <p className="text-xs font-medium text-accent">{SITE.taglineTh}</p>
+                <p className="text-xs font-medium text-accent">{t(SITE.taglineTh)}</p>
               </div>
             </div>
             <p className="max-w-xl text-sm leading-7 text-text-muted">
-              เว็บไซต์ชุมชนและเครื่องมือช่วยวิเคราะห์ข้อมูลสำหรับเกม RoV (Arena of Valor)
-              ใช้ประกอบการตัดสินใจเท่านั้น ข้อมูลอาจเปลี่ยนแปลงตามการอัปเดตของเกม
-            </p>
+              {t("เว็บไซต์ชุมชนและเครื่องมือช่วยวิเคราะห์ข้อมูลสำหรับเกม RoV (Arena of Valor) ใช้ประกอบการตัดสินใจเท่านั้น ข้อมูลอาจเปลี่ยนแปลงตามการอัปเดตของเกม")}</p>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/70 pt-4">
               <h3 id="footer-follow" className="text-xs font-semibold tracking-wide text-text">
                 Follow {SITE.name}
@@ -36,8 +35,8 @@ export function Footer() {
             </div>
           </section>
 
-          <nav aria-label="ข้อมูลและนโยบาย" className="space-y-3 md:col-span-6">
-            <h3 className="px-2 text-xs font-semibold tracking-wide text-text">ข้อมูลและนโยบาย</h3>
+          <nav aria-label={t("ข้อมูลและนโยบาย")} className="space-y-3 md:col-span-6">
+            <h3 className="px-2 text-xs font-semibold tracking-wide text-text">{t("ข้อมูลและนโยบาย")}</h3>
             <ul className="grid grid-cols-2 gap-x-2 gap-y-1 sm:grid-cols-3 md:grid-cols-2">
               {LEGAL_LINKS.map(({ to, label }) => (
                 <li key={to}>
@@ -51,10 +50,7 @@ export function Footer() {
         </div>
 
         <p className="mt-8 border-t border-border/70 pt-5 text-xs leading-relaxed text-text-muted">
-          © {copyrightYears()} {SITE.name}. Independent community project — not affiliated with or
-          endorsed by Garena or the respective copyright and trademark owners. ข้อมูลเป็นการวิเคราะห์
-          ไม่รับประกันความถูกต้องหรือผลการแข่งขัน
-        </p>
+          © {copyrightYears()} {t("{name}. Independent community project — not affiliated with or endorsed by Garena or the respective copyright and trademark owners. ข้อมูลเป็นการวิเคราะห์ ไม่รับประกันความถูกต้องหรือผลการแข่งขัน", { name: SITE.name })}</p>
       </div>
     </footer>
   );

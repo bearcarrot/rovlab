@@ -1,5 +1,5 @@
 import { withCors } from "../_shared/cors.ts";
-import { COACH_SYSTEM_PROMPT } from "./prompt.ts";
+import { coachSystemPrompt } from "./prompt.ts";
 import { runGeminiLiveDraft } from "./liveDraft.ts";
 import { runGeminiLiveCoach } from "./liveCoach.ts";
 import { acquireLiveAdmission, liveAdmissionSnapshot } from "./liveAdmission.ts";
@@ -27,7 +27,6 @@ const json = (body: unknown, status = 200) =>
     headers: { ...CORS, "Content-Type": "application/json" },
   });
 
-const SYSTEM = COACH_SYSTEM_PROMPT;
 
 // เพดานขนาด context (ตัวอักษรของ JSON) ฝั่ง client เผื่อไว้ที่ 7200 (ดู coachContext.ts)
 const CONTEXT_LIMIT = 8000;
@@ -197,8 +196,10 @@ Deno.serve(withCors(async (req) => {
   }
 
   try {
-    // อ่านเฉพาะ prompt/context/action: field "model" หรือ flag ความซับซ้อนจาก client ถูกมองข้ามเสมอ
-    const { prompt, context, action } = await req.json();
+    // อ่านเฉพาะ prompt/context/action/lang: field "model" หรือ flag ความซับซ้อนจาก client ถูกมองข้ามเสมอ
+    const { prompt, context, action, lang } = await req.json();
+    // ภาษาคำตอบตาม UI ของผู้เล่น: ค่าอื่นทั้งหมดถือเป็นไทย (prompt ต่างกัน = cache key ต่างกันเอง)
+    const system = coachSystemPrompt(lang === "en" ? "en" : "th");
     if (typeof prompt !== "string" || !prompt.trim() || prompt.length > 2000) {
       return done(json({ error: "invalid prompt" }, 400), "invalid_prompt");
     }
@@ -263,7 +264,7 @@ Deno.serve(withCors(async (req) => {
           continue;
         }
         const payload = JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM }] },
+          systemInstruction: { parts: [{ text: system }] },
           contents: [{ role: "user", parts: [{ text: userText }] }],
           generationConfig: { temperature: TEMPERATURE, maxOutputTokens: MAX_OUTPUT_TOKENS, ...thinkingFor(step.tier) },
         });
@@ -340,7 +341,7 @@ Deno.serve(withCors(async (req) => {
                   prompt: text,
                   context: context && typeof context === "object" ? context : {},
                 })
-              : await runGeminiLiveCoach({ apiKey: key!, model: liveModel, prompt: text, systemPrompt: SYSTEM });
+              : await runGeminiLiveCoach({ apiKey: key!, model: liveModel, prompt: text, systemPrompt: system });
             log.calls.push({
               model: liveModel,
               protocol: "live_websocket",
@@ -425,7 +426,7 @@ Deno.serve(withCors(async (req) => {
     }
 
     // key รวม: schema + system prompt (เปลี่ยน prompt = key เปลี่ยนเอง) + tier + prompt + context ทั้งหมด (ข้อมูลฮีโร่/สกิล/บิลด์/แพตช์อยู่ใน context)
-    const k = await cacheKey([CACHE_SCHEMA, SYSTEM, route.tier, useLiveCoach ? liveModel : "legacy", text]);
+    const k = await cacheKey([CACHE_SCHEMA, system, route.tier, useLiveCoach ? liveModel : "legacy", text]);
     const { result, source } = await answers.getOrCompute(k, compute);
     log.cache = source; // hit = ไม่เรียก Gemini; joined = รวมกับคำขอเหมือนกันที่กำลังเรียกอยู่
 

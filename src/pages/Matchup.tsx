@@ -20,6 +20,7 @@ import { heroLanes } from "@/lib/heroPositions";
 import type { HeroDetail, HeroSummary } from "@/types/hero";
 import type { MatchupDetail } from "@/types/matchup";
 import { cn } from "@/lib/utils";
+import { t as tr } from "@/i18n";
 
 type Slot = "a" | "b";
 
@@ -39,12 +40,12 @@ function HeroSlot({ label, hero, active, onSelect, onClear }: { label: string; h
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-dashed border-border font-display text-text-faint">?</div>
         )}
         <span className="min-w-0">
-          <span className={cn("block text-[11px]", active ? "text-accent" : "text-text-faint")}>{label}</span>
-          <span translate={hero ? "no" : undefined} className="block truncate text-sm">{hero ? hero.nameTh : "แตะเพื่อเลือก"}</span>
+          <span className={cn("block text-[11px]", active ? "text-accent" : "text-text-faint")}>{tr(label)}</span>
+          <span translate={hero ? "no" : undefined} className="block truncate text-sm">{hero ? hero.nameTh : tr("แตะเพื่อเลือก")}</span>
         </span>
       </button>
       {hero && (
-        <button type="button" onClick={onClear} aria-label={`ล้าง${label}`} className="shrink-0 rounded p-1 text-text-faint hover:text-text">
+        <button type="button" onClick={onClear} aria-label={tr("ล้าง{label}", { label })} className="shrink-0 rounded p-1 text-text-faint hover:text-text">
           <X className="h-4 w-4" />
         </button>
       )}
@@ -60,13 +61,13 @@ function HeroGrid({ heroes, slot, current, exclude, onPick }: { heroes: HeroSumm
     <div className="min-w-0 space-y-3">
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs font-medium text-text-faint">
-          กำลังเลือก: <span className="text-accent">{slot === "a" ? "ฮีโร่ของคุณ" : "ฮีโร่ศัตรู"}</span>
+          {tr("กำลังเลือก:")}{" "}<span className="text-accent">{slot === "a" ? tr("ฮีโร่ของคุณ") : tr("ฮีโร่ศัตรู")}</span>
         </p>
-        <span className="text-[11px] tabular-nums text-text-faint">{list.length} ฮีโร่</span>
+        <span className="text-[11px] tabular-nums text-text-faint">{tr("{length} ฮีโร่", { length: list.length })}</span>
       </div>
       <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} />
       {list.length === 0 ? (
-        <p className="text-sm text-text-faint">ไม่พบฮีโร่ที่ตรงกับตัวกรอง</p>
+        <p className="text-sm text-text-faint">{tr("ไม่พบฮีโร่ที่ตรงกับตัวกรอง")}</p>
       ) : (
         // จำกัดความสูงให้เลื่อนในกรอบ เพื่อให้ช่องเลือกและตัวกรองยังอยู่ในสายตา หน้าไม่ยาวตามจำนวนฮีโร่
         <div className="max-h-[52vh] overflow-y-auto overscroll-contain pr-1">
@@ -101,7 +102,7 @@ function Section({ title, text }: { title: string; text: string }) {
   return (
     <div>
       <p className="font-medium text-text">{title}</p>
-      <p className="whitespace-pre-line text-text-muted">{text}</p>
+      <p lang="th" className="whitespace-pre-line text-text-muted">{text}</p>
     </div>
   );
 }
@@ -153,11 +154,11 @@ function MatchupResult({ a, b, m, coachReady, detailA, detailB }: { a: HeroSumma
   const matchupContext = {
     source:
       m.source !== "curated"
-        ? "ยังไม่มีแผนเล่นเจาะจงคู่นี้ (มีเฉพาะข้อมูลสถิติด้านล่าง)"
+        ? tr("ยังไม่มีแผนเล่นเจาะจงคู่นี้ (มีเฉพาะข้อมูลสถิติด้านล่าง)")
         : reversedPlan
-          ? `แผนเล่นที่ทีมงานเขียนไว้สำหรับฝั่ง ${b.nameTh} (ศัตรูของผู้เล่น) เมื่อเจอ ${a.nameTh} ไม่ใช่แผนของผู้เล่น`
-          : "แผนเล่นที่ทีมงานเขียนไว้",
-    lane: noSharedLane ? "ไม่มีเลนร่วมกัน (ปกติไม่ได้เจอกันในเลนเดียว)" : lane,
+          ? tr("แผนเล่นที่ทีมงานเขียนไว้สำหรับฝั่ง {nameTh} (ศัตรูของผู้เล่น) เมื่อเจอ {nameTh2} ไม่ใช่แผนของผู้เล่น", { nameTh: b.nameTh, nameTh2: a.nameTh })
+          : tr("แผนเล่นที่ทีมงานเขียนไว้"),
+    lane: noSharedLane ? tr("ไม่มีเลนร่วมกัน (ปกติไม่ได้เจอกันในเลนเดียว)") : lane,
     difficulty: m.difficulty,
     ...(m.early ? { early: m.early } : {}),
     ...(m.mid ? { mid: m.mid } : {}),
@@ -174,8 +175,8 @@ function MatchupResult({ a, b, m, coachReady, detailA, detailB }: { a: HeroSumma
       ? [
           {
             id: "matchup-plan",
-            label: "แผนเล่นคู่นี้",
-            prompt: `ผู้เล่นใช้ ${a.nameTh} เจอ ${b.nameTh} สรุปแผนเล่นที่ควรทำ 3-4 ประโยค อ้างอิงจากสกิล สถิติ และข้อมูลชนะทางที่ให้เท่านั้น ถ้าข้อมูลส่วนไหนไม่พอให้บอกตรงๆ`,
+            label: tr("แผนเล่นคู่นี้"),
+            prompt: tr("ผู้เล่นใช้ {nameTh} เจอ {nameTh2} สรุปแผนเล่นที่ควรทำ 3-4 ประโยค อ้างอิงจากสกิล สถิติ และข้อมูลชนะทางที่ให้เท่านั้น ถ้าข้อมูลส่วนไหนไม่พอให้บอกตรงๆ", { nameTh: a.nameTh, nameTh2: b.nameTh }),
             context: { me: heroContext(a, detailA, laneLabel), enemy: heroContext(b, detailB, laneLabel), matchup: matchupContext },
           },
         ]
@@ -187,40 +188,38 @@ function MatchupResult({ a, b, m, coachReady, detailA, detailB }: { a: HeroSumma
     <div className="space-y-3">
       {m.source === "heuristic" && (
         <p className="rounded-lg border border-accent/30 bg-accent/5 px-3 py-2 text-xs text-accent">
-          * ยังไม่มีแผนเล่นของคู่นี้ แสดงเฉพาะสถิติ · ถาม Coach AI ให้สรุปจากสกิลและสถิติได้
-        </p>
+          {tr("* ยังไม่มีแผนเล่นของคู่นี้ แสดงเฉพาะสถิติ · ถาม Coach AI ให้สรุปจากสกิลและสถิติได้")}</p>
       )}
       {noSharedLane && (
         <p className="rounded-lg border border-accent/30 bg-accent/5 px-3 py-2 text-xs text-accent">
-          * {a.nameTh} กับ {b.nameTh} ปกติไม่ได้อยู่เลนเดียวกัน ด้านล่างเป็นการเทียบสถิติ ไม่ใช่แมตช์อัปในเลน
-        </p>
+          {tr("* {nameTh} กับ {nameTh2} ปกติไม่ได้อยู่เลนเดียวกัน ด้านล่างเป็นการเทียบสถิติ ไม่ใช่แมตช์อัปในเลน", { nameTh: a.nameTh, nameTh2: b.nameTh })}</p>
       )}
       {reversedPlan && (
         <p className="rounded-lg border border-accent/30 bg-accent/5 px-3 py-2 text-xs text-accent">
-          * แผนด้านล่างเขียนจากฝั่ง {b.nameTh} (ศัตรู) ใช้ดูว่าศัตรูจะเล่นอย่างไร ไม่ใช่แผนของ {a.nameTh}
+          {tr("* แผนด้านล่างเขียนจากฝั่ง {nameTh} (ศัตรู) ใช้ดูว่าศัตรูจะเล่นอย่างไร ไม่ใช่แผนของ {nameTh2}", { nameTh: b.nameTh, nameTh2: a.nameTh })}
         </p>
       )}
       <div className="space-y-4 rounded-card border border-border bg-bg-surface p-4 text-sm">
         <p>
           {!noSharedLane && (
             <>
-              <span className="font-medium text-text">เลน: </span>
+              <span className="font-medium text-text">{tr("เลน:")}{" "}</span>
               <span className="text-text-muted">{lane}</span> ·{" "}
             </>
           )}
-          <span className="font-medium text-text">ความยาก: </span>
-          <span className="text-text-muted">{m.difficulty}</span>
+          <span className="font-medium text-text">{tr("ความยาก:")}{" "}</span>
+          <span className="text-text-muted">{tr(m.difficulty)}</span>
         </p>
 
         {showBars && <StatCompare a={a} b={b} />}
 
         {notes.length > 0 && (
           <div>
-            <p className="font-medium text-text">ชนะทางกันตามสถิติแรงค์จริง</p>
+            <p className="font-medium text-text">{tr("ชนะทางกันตามสถิติแรงค์จริง")}</p>
             <ul className="mt-1 space-y-1 text-text-muted">
               {notes.map((n, i) => (
                 <li key={i}>
-                  <span className="text-text">{nameOf(n.winner)}</span> ชนะทาง <span className="text-text">{nameOf(n.loser)}</span>
+                  <span className="text-text">{nameOf(n.winner)}</span> {" "}{tr("ชนะทาง")}{" "}<span className="text-text">{nameOf(n.loser)}</span>
                   {n.reason ? ` — ${n.reason}` : ""}
                   {n.laneTip ? ` · ${n.laneTip}` : ""}
                 </li>
@@ -228,14 +227,14 @@ function MatchupResult({ a, b, m, coachReady, detailA, detailB }: { a: HeroSumma
             </ul>
           </div>
         )}
-        {!showBars && <Section title="สถิติรวม" text={m.summary ?? ""} />}
-        <Section title="ช่วงต้นเกม" text={m.early} />
-        <Section title="ช่วงกลางเกม" text={m.mid} />
-        <Section title="ช่วงปลายเกม" text={m.late} />
-        <Section title="เงื่อนไขชนะ" text={m.winCondition} />
-        <Section title="เคล็ดลับ" text={m.tips} />
+        {!showBars && <Section title={tr("สถิติรวม")} text={m.summary ?? ""} />}
+        <Section title={tr("ช่วงต้นเกม")} text={m.early} />
+        <Section title={tr("ช่วงกลางเกม")} text={m.mid} />
+        <Section title={tr("ช่วงปลายเกม")} text={m.late} />
+        <Section title={tr("เงื่อนไขชนะ")} text={m.winCondition} />
+        <Section title={tr("เคล็ดลับ")} text={m.tips} />
 
-        {!hasAnything && <p className="text-text-muted">ยังไม่มีข้อมูลเฉพาะคู่นี้ในระบบ</p>}
+        {!hasAnything && <p className="text-text-muted">{tr("ยังไม่มีข้อมูลเฉพาะคู่นี้ในระบบ")}</p>}
       </div>
     </div>
   );
@@ -330,7 +329,7 @@ export function Matchup() {
     setSlot("a");
     setEditing(false);
     setConfirmReset(false);
-    toast.success("รีเซ็ต Matchup แล้ว");
+    toast.success(tr("รีเซ็ต Matchup แล้ว"));
   }
 
   return (
@@ -338,33 +337,32 @@ export function Matchup() {
       <header>
         <div className="min-w-0">
           <h1 className="font-display text-xl font-semibold sm:text-2xl">Matchup</h1>
-          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-text-muted">เทียบฮีโร่สองตัว ดูว่าใครได้เปรียบ และควรเล่นอย่างไร</p>
+          <p className="mt-1 max-w-2xl text-sm leading-relaxed text-text-muted">{tr("เทียบฮีโร่สองตัว ดูว่าใครได้เปรียบ และควรเล่นอย่างไร")}</p>
         </div>
       </header>
 
       {heroesQ.status === "loading" && <Skeleton className="h-48" />}
       {heroesQ.status === "error" && <ErrorState message={heroesQ.message} onRetry={heroesQ.refetch} />}
       {heroesQ.status === "success" && (
-        <section aria-label="เลือกฮีโร่เพื่อเปรียบเทียบ" className="space-y-3 rounded-xl border border-border bg-bg-surface p-3 sm:p-4">
+        <section aria-label={tr("เลือกฮีโร่เพื่อเปรียบเทียบ")} className="space-y-3 rounded-xl border border-border bg-bg-surface p-3 sm:p-4">
           <div className="flex items-center gap-2">
-            <HeroSlot label="ฮีโร่ของคุณ" hero={a} active={showGrid && activeSlot === "a"} onSelect={() => selectSlot("a")} onClear={() => clearSlot("a")} />
+            <HeroSlot label={tr("ฮีโร่ของคุณ")} hero={a} active={showGrid && activeSlot === "a"} onSelect={() => selectSlot("a")} onClear={() => clearSlot("a")} />
             <button
               type="button"
               onClick={swap}
               disabled={!a || !b}
-              aria-label="สลับฮีโร่ของคุณกับฮีโร่ศัตรู"
+              aria-label={tr("สลับฮีโร่ของคุณกับฮีโร่ศัตรู")}
               className="shrink-0 rounded-lg border border-border bg-bg-surface p-2 text-text-faint hover:text-text disabled:opacity-40"
             >
               <ArrowLeftRight className="h-4 w-4" />
             </button>
-            <HeroSlot label="ฮีโร่ศัตรู" hero={b} active={showGrid && activeSlot === "b"} onSelect={() => selectSlot("b")} onClear={() => clearSlot("b")} />
+            <HeroSlot label={tr("ฮีโร่ศัตรู")} hero={b} active={showGrid && activeSlot === "b"} onSelect={() => selectSlot("b")} onClear={() => clearSlot("b")} />
           </div>
           {(a || b) && (
             <div className="flex items-center justify-between gap-2">
               {!showGrid ? (
                 <button type="button" onClick={() => setEditing(true)} className="text-xs text-accent hover:underline">
-                  เปลี่ยนฮีโร่
-                </button>
+                  {tr("เปลี่ยนฮีโร่")}</button>
               ) : (
                 <span />
               )}
@@ -377,7 +375,7 @@ export function Matchup() {
                 )}
               >
                 <RotateCcw className="h-4 w-4" />
-                {confirmReset ? "ยืนยันรีเซ็ต?" : "รีเซ็ต"}
+                {confirmReset ? tr("ยืนยันรีเซ็ต?") : tr("รีเซ็ต")}
               </button>
             </div>
           )}
@@ -390,10 +388,10 @@ export function Matchup() {
       )}
 
       {a && b && (
-        <section ref={resultRef} aria-label="ผลการเปรียบเทียบ Matchup" className="scroll-mt-20 space-y-4 rounded-xl border border-border bg-bg-surface p-3 sm:p-4">
+        <section ref={resultRef} aria-label={tr("ผลการเปรียบเทียบ Matchup")} className="scroll-mt-20 space-y-4 rounded-xl border border-border bg-bg-surface p-3 sm:p-4">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-semibold uppercase tracking-[0.12em] text-text-faint">Matchup analysis</p>
-            <span className="rounded-full border border-accent/25 bg-accent/10 px-2.5 py-1 text-[11px] font-medium text-accent">ผลเปรียบเทียบ</span>
+            <span className="rounded-full border border-accent/25 bg-accent/10 px-2.5 py-1 text-[11px] font-medium text-accent">{tr("ผลเปรียบเทียบ")}</span>
           </div>
           <div className="flex items-center justify-center gap-4 text-center">
             <MatchupHeroIcon hero={a} />
@@ -417,7 +415,7 @@ export function Matchup() {
       )}
 
       {(!a || !b) && heroesQ.status === "success" && (
-        <EmptyState icon={GitCompareArrows} title="เลือกฮีโร่ 2 ตัวเพื่อเทียบ" description="เลือกฮีโร่ของคุณและฮีโร่ศัตรูจากกริดด้านบน" />
+        <EmptyState icon={GitCompareArrows} title={tr("เลือกฮีโร่ 2 ตัวเพื่อเทียบ")} description={tr("เลือกฮีโร่ของคุณและฮีโร่ศัตรูจากกริดด้านบน")} />
       )}
     </div>
   );

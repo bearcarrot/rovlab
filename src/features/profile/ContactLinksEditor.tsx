@@ -5,6 +5,7 @@ import { CONTACT_APPS, getContactApp, validateContactUrl } from "@/features/prof
 import { cn } from "@/lib/utils";
 import type { ContactAppId, ContactLink } from "@/types/profile";
 import { Input } from "@/components/ui/input";
+import { t } from "@/i18n";
 
 // Shared Input (16px on phones so iOS does not zoom); bg-bg keeps contrast inside the surface card.
 const INPUT_CLASS = "bg-bg";
@@ -26,7 +27,7 @@ export function ContactLinksEditor({ value, onChange }: { value: ContactLink[]; 
   }
 
   function add() {
-    if (!appId) return setError("เลือกแอปก่อน");
+    if (!appId) return setError(t("เลือกแอปก่อน"));
     const r = validateContactUrl(appId, url);
     if (!r.ok) return setError(r.error);
     onChange([...value, { app: appId, url: r.url }]);
@@ -49,7 +50,7 @@ export function ContactLinksEditor({ value, onChange }: { value: ContactLink[]; 
                 <button
                   type="button"
                   onClick={() => onChange(value.filter((v) => v.app !== l.app))}
-                  aria-label={`ลบ ${app.label}`}
+                  aria-label={t("ลบ {label}", { label: app.label })}
                   className="shrink-0 p-1.5 text-text-faint hover:text-loss"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -62,7 +63,7 @@ export function ContactLinksEditor({ value, onChange }: { value: ContactLink[]; 
 
       {adding ? (
         <div className="space-y-3 rounded-lg border border-border bg-bg p-3">
-          <p className="text-xs font-medium text-text-muted">เลือกแอป</p>
+          <p className="text-xs font-medium text-text-muted">{t("เลือกแอป")}</p>
           <div className="grid grid-cols-4 gap-2 sm:grid-cols-5">
             {available.map((a) => (
               <button
@@ -103,12 +104,11 @@ export function ContactLinksEditor({ value, onChange }: { value: ContactLink[]; 
                 autoCorrect="off"
                 spellCheck={false}
                 maxLength={300}
-                placeholder={selected.placeholder}
+                placeholder={t(selected.placeholder)}
                 className={INPUT_CLASS}
               />
               <p className="text-[11px] text-text-faint">
-                วางลิงก์ทางการของ {selected.label} เท่านั้น ({selected.hosts.join(", ")}) ลิงก์ของเว็บอื่นจะถูกปฏิเสธ
-              </p>
+                {t("วางลิงก์ทางการของ {label} เท่านั้น ({hosts}) ลิงก์ของเว็บอื่นจะถูกปฏิเสธ", { label: selected.label, hosts: selected.hosts.join(", ") })}</p>
             </div>
           )}
 
@@ -120,16 +120,14 @@ export function ContactLinksEditor({ value, onChange }: { value: ContactLink[]; 
               onClick={reset}
               className="flex-1 rounded-lg border border-border py-2 text-sm text-text-muted hover:text-text"
             >
-              ยกเลิก
-            </button>
+              {t("ยกเลิก")}</button>
             <button
               type="button"
               onClick={add}
               disabled={!appId || !url.trim()}
               className="flex-1 rounded-lg bg-accent py-2 text-sm font-medium text-accent-fg disabled:opacity-50"
             >
-              เพิ่ม
-            </button>
+              {t("เพิ่ม")}</button>
           </div>
         </div>
       ) : available.length > 0 ? (
@@ -139,10 +137,9 @@ export function ContactLinksEditor({ value, onChange }: { value: ContactLink[]; 
           className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-border py-2.5 text-sm text-text-muted hover:text-text"
         >
           <Plus className="h-4 w-4" />
-          เพิ่มช่องทางติดต่อ
-        </button>
+          {t("เพิ่มช่องทางติดต่อ")}</button>
       ) : (
-        <p className="text-xs text-text-faint">เพิ่มครบทุกแอปแล้ว</p>
+        <p className="text-xs text-text-faint">{t("เพิ่มครบทุกแอปแล้ว")}</p>
       )}
     </div>
   );

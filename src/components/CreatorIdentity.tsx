@@ -4,6 +4,7 @@ import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { SupporterBadge } from "@/components/SupporterBadge";
 import { RankBadge } from "@/components/RankBadge";
 import { profilePathForHandle } from "@/lib/profileUrl";
+import { t } from "@/i18n";
 
 export interface CreatorIdentityProps {
   userId?: string | null;
@@ -31,7 +32,7 @@ export function CreatorIdentity({
   compact = false,
   className = "",
 }: CreatorIdentityProps) {
-  const displayName = name?.trim() || "ผู้เล่นนิรนาม";
+  const displayName = name?.trim() || t("ผู้เล่นนิรนาม");
   const profilePath = profilePathForHandle(handle) ?? (userId ? `/players/${userId}` : null);
   const rank = verifiedRank || rankCode || null;
   const avatar = (
@@ -45,7 +46,7 @@ export function CreatorIdentity({
   return (
     <div className={`flex min-w-0 items-center gap-1.5 ${className}`}>
       {profilePath ? (
-        <Link to={profilePath} aria-label={`ดูโปรไฟล์ ${displayName}`} className="shrink-0 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+        <Link to={profilePath} aria-label={t("ดูโปรไฟล์ {displayName}", { displayName })} className="shrink-0 rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
           {avatar}
         </Link>
       ) : avatar}

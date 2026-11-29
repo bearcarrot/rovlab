@@ -12,6 +12,7 @@ import type { LaneAssign } from "./tierData";
 import { OTHER_LANE, buildAssignedLaneGrid, buildLaneGrid, laneCodesWith, orderLanes, type GridRowIn, type LaneGrid as LaneGridData } from "./laneGrid";
 import { emptyTierData, type TierData } from "./tierData";
 import { TierLabel } from "./TierRows";
+import { t } from "@/i18n";
 
 // Official Tier names -> the same colors as the official badges (tierData's default rows). Unknown names get a neutral color.
 const OFFICIAL_TIER_COLOR = new Map(emptyTierData().map((r) => [r.label, r.color]));
@@ -97,7 +98,7 @@ export function LaneGrid({
   const recentBalance = useRecentBalance();
   const meta = new Map(columns.map((c) => [c.code, c]));
   const all: LaneColumn[] = grid.lanes.map((code) => meta.get(code) ?? { code, label: code });
-  if (grid.hasUnassigned) all.push({ code: OTHER_LANE, label: "อื่นๆ" });
+  if (grid.hasUnassigned) all.push({ code: OTHER_LANE, label: t("อื่นๆ") });
   // a stale pick (that lane is no longer a column) falls back to all lanes
   const cols = laneChips && picked ? all.filter((c) => c.code === picked) : all;
   const shown = cols.length > 0 ? cols : all;
@@ -108,8 +109,8 @@ export function LaneGrid({
   return (
     <div className="space-y-2">
       {laneChips && all.length > 1 && (
-        <div role="group" aria-label="เลือกเลนที่จะดู (ดูอย่างเดียว)" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
-          {[{ code: null as string | null, label: "ทุกเลน", icon: undefined as string | undefined }, ...all].map((c) => {
+        <div role="group" aria-label={t("เลือกเลนที่จะดู (ดูอย่างเดียว)")} className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+          {[{ code: null as string | null, label: t("ทุกเลน"), icon: undefined as string | undefined }, ...all].map((c) => {
             const active = (c.code ?? null) === (shown === all ? null : picked);
             return (
               <button
@@ -130,12 +131,12 @@ export function LaneGrid({
         </div>
       )}
       {showDifficulty && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-faint" aria-label="สีกรอบ = ความยากของฮีโร่">
-          <span>กรอบสี:</span>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-text-faint" aria-label={t("สีกรอบ = ความยากของฮีโร่")}>
+          <span>{t("กรอบสี:")}</span>
           {(["easy", "medium", "hard"] as const).map((d) => (
             <span key={d} className="flex items-center gap-1">
               <span className={cn("h-2.5 w-2.5 rounded-sm", DIFFICULTY_LOOK[d].dot)} aria-hidden />
-              {DIFFICULTY_LOOK[d].label}
+              {t(DIFFICULTY_LOOK[d].label)}
             </span>
           ))}
         </div>
@@ -165,7 +166,7 @@ export function LaneGrid({
                   <div key={c.code} className="flex min-h-[3.5rem] flex-wrap content-start gap-1 rounded-lg bg-bg-surface p-1.5">
                     {heroes.map((h) => {
                       const diff = showDifficulty ? DIFFICULTY_LOOK[h.difficulty] : undefined;
-                      const label = diff ? `${h.nameTh} · ${diff.label}` : h.nameTh;
+                      const label = diff ? `${h.nameTh} · ${t(diff.label)}` : h.nameTh;
                       return (
                         <Link
                           key={h.id}
@@ -196,6 +197,6 @@ export function LaneGrid({
 /** Community snapshot / any saved list: the lane grid (with its own view-only lane picker), or the same empty message TierRows used. */
 export function TierLaneView({ data, byId, lanes = null }: { data: TierData; byId: Map<string, HeroSummary>; lanes?: LaneAssign | null }) {
   const { grid, columns, placed } = useTierLaneGrid(data, byId, lanes);
-  if (placed === 0) return <p className="text-xs text-text-faint">ยังไม่มีฮีโร่ใน Tier List นี้</p>;
+  if (placed === 0) return <p className="text-xs text-text-faint">{t("ยังไม่มีฮีโร่ใน Tier List นี้")}</p>;
   return <LaneGrid grid={grid} columns={columns} laneChips />;
 }

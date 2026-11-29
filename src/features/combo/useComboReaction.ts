@@ -3,6 +3,7 @@ import { useAuth } from "@/features/auth/AuthContext";
 import { useToast } from "@/components/ui/toast";
 import { applyReaction, type Reaction } from "@/features/community/reactions";
 import { reactToCombo } from "@/services/combos";
+import { t } from "@/i18n";
 
 // ถูกใจ / ไม่ถูกใจ ของ Combo — optimistic update + revert เมื่อบันทึกไม่สำเร็จ (เหมือน useBuildReaction)
 export function useComboReaction(c: { id: string; likes: number; dislikes: number; myValue: Reaction }) {
@@ -17,7 +18,7 @@ export function useComboReaction(c: { id: string; likes: number; dislikes: numbe
 
   async function react(next: Reaction) {
     if (!user) {
-      toast.info("เข้าสู่ระบบเพื่อกด ถูกใจ / ไม่ถูกใจ");
+      toast.info(t("เข้าสู่ระบบเพื่อกด ถูกใจ / ไม่ถูกใจ"));
       return;
     }
     const prev = s;
@@ -27,7 +28,7 @@ export function useComboReaction(c: { id: string; likes: number; dislikes: numbe
       await reactToCombo(c.id, user.id, next);
     } catch {
       setS(prev); // revert
-      toast.error("บันทึกการกดไม่สำเร็จ");
+      toast.error(t("บันทึกการกดไม่สำเร็จ"));
     } finally {
       setPending(false);
     }

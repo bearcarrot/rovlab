@@ -5,6 +5,7 @@ import { copyName } from "@/features/community/format";
 import { toReaction, type Reaction } from "@/features/community/reactions";
 import { createSeries, legacyTeams, parseSeries, type DraftSeries, type SeriesFormat } from "@/features/draft/series";
 import { trackActivity } from "@/services/activity";
+import { t } from "@/i18n";
 
 // My Drafts (public.saved_drafts, own rows only via RLS) and Community Drafts
 // (public.community_drafts snapshots, read through the list_community_drafts RPC).
@@ -52,7 +53,7 @@ export interface CommunityDraftSummary {
 export type CommunitySort = "new" | "popular" | "liked";
 
 function check(error: { message?: string } | null): void {
-  if (error) throw new Error(error.message || "เกิดข้อผิดพลาด");
+  if (error) throw new Error(error.message || t("เกิดข้อผิดพลาด"));
 }
 
 const FORMATS: SeriesFormat[] = ["single", "bo3", "bo5", "bo7"];
@@ -208,7 +209,7 @@ export async function getCommunityDraft(id: string): Promise<CommunityDraftSumma
   const { data, error } = await supabase.rpc("list_community_drafts", { p_only_id: id, p_limit: 1 });
   check(error);
   const row = data?.[0];
-  if (!row) throw new Error("ไม่พบ Draft นี้ (อาจถูกเอาออกจาก Community แล้ว)");
+  if (!row) throw new Error(t("ไม่พบ Draft นี้ (อาจถูกเอาออกจาก Community แล้ว)"));
   return { ...toCommunity(row), series: parseSeries(row.series) ?? createSeries("single") };
 }
 

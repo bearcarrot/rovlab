@@ -23,6 +23,7 @@ import { TierLabel } from "./TierRows";
 import { OfficialTierListPiP } from "./OfficialTierListPiP";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { t } from "@/i18n";
 
 const DRAG_TYPE = "text/rovlab-lane-hero";
 const NEUTRAL = "#64748B";
@@ -77,7 +78,7 @@ export function MyLaneView({
 
   function move(id: string, from: string | null, lane: string, rowId: string, index?: number) {
     apply((cur) => moveLaneHero(cur, rowIds, id, from, lane, rowId, index));
-    setNote(`${byId.get(id)?.nameTh ?? id} อยู่ที่ ${laneName(lane)} · ${tierName(rowId)}`);
+    setNote(t("{v} อยู่ที่ {laneName} · {tierName}", { v: byId.get(id)?.nameTh ?? id, laneName: laneName(lane), tierName: tierName(rowId) }));
     setSel(null);
   }
 
@@ -102,7 +103,7 @@ export function MyLaneView({
     const data: TierLaneGridImageData = {
       title: name,
       patch: patch || list.patch || "—",
-      filterLabel: "จัดเอง · ตามเลน",
+      filterLabel: t("จัดเอง · ตามเลน"),
       lanes: columns,
       tiers: toShareTiers(grid, recentBalance ?? undefined),
       generatedDate: formatGeneratedDate(),
@@ -113,16 +114,15 @@ export function MyLaneView({
 
   return (
     <>
-      <OfficialTierListPiP grid={grid} columns={columns} patch={patch} rankLabel="ของฉัน" title={name.trim() || "Tier List ของฉัน"} />
-      <section aria-label="จัดอันดับตามเลน" className="min-w-0 space-y-3 rounded-card border border-border bg-bg-surface p-3">
+      <OfficialTierListPiP grid={grid} columns={columns} patch={patch} rankLabel={t("ของฉัน")} title={name.trim() || t("Tier List ของฉัน")} />
+      <section aria-label={t("จัดอันดับตามเลน")} className="min-w-0 space-y-3 rounded-card border border-border bg-bg-surface p-3">
         {laneSwitch}
-      <h2 className="font-display text-sm font-semibold">จัดอันดับตามเลน</h2>
+      <h2 className="font-display text-sm font-semibold">{t("จัดอันดับตามเลน")}</h2>
       <p className="text-xs text-text-faint">
-        แต่ละเลนมี Tier ของตัวเอง · มือถือ: แตะฮีโร่ แล้วแตะ “วางที่นี่” · คอม: ลากวาง · ไม่กระทบเลนอื่น
-      </p>
+        {t("แต่ละเลนมี Tier ของตัวเอง · มือถือ: แตะฮีโร่ แล้วแตะ “วางที่นี่” · คอม: ลากวาง · ไม่กระทบเลนอื่น")}</p>
 
-      <div role="group" aria-label="กรองเลน" className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
-        {[{ code: null as string | null, label: "ทุกเลน", icon: undefined as string | undefined }, ...columns].map((c) => {
+      <div role="group" aria-label={t("กรองเลน")} className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1">
+        {[{ code: null as string | null, label: t("ทุกเลน"), icon: undefined as string | undefined }, ...columns].map((c) => {
           const on = c.code === only;
           return (
             <button
@@ -205,22 +205,21 @@ export function MyLaneView({
                         </button>
                       );
                     })}
-                    {over === key && <span aria-hidden="true" className="self-center text-[10px] font-medium text-accent">วางที่ {c.label} · {r.label}</span>}
+                    {over === key && <span aria-hidden="true" className="self-center text-[10px] font-medium text-accent">{t("วางที่ {label} · {label2}", { label: c.label, label2: r.label })}</span>}
                     {sel && selHero && !here ? (
                       <button
                         type="button"
                         onClick={() => move(sel.id, sel.lane, c.code, r.id)}
-                        aria-label={`วาง ${selHero.nameTh} ที่ ${c.label} · ${r.label}`}
+                        aria-label={t("วาง {nameTh} ที่ {label} · {label2}", { nameTh: selHero.nameTh, label: c.label, label2: r.label })}
                         className="flex h-10 min-w-10 items-center justify-center rounded-lg border border-dashed border-accent px-2 text-xs text-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                       >
-                        วางที่นี่
-                      </button>
+                        {t("วางที่นี่")}</button>
                     ) : (
                       !sel && (
                         <button
                           type="button"
                           onClick={() => setAdding({ lane: c.code, rowId: r.id })}
-                          aria-label={`เพิ่มฮีโร่ใน ${c.label} · ${r.label}`}
+                          aria-label={t("เพิ่มฮีโร่ใน {label} · {label2}", { label: c.label, label2: r.label })}
                           className="flex h-10 w-10 items-center justify-center rounded-lg border border-dashed border-border text-text-faint hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                         >
                           <Plus className="h-4 w-4" aria-hidden="true" />
@@ -242,20 +241,18 @@ export function MyLaneView({
       {sel && selHero && (
         <div className="sticky bottom-20 z-10 flex flex-wrap items-center gap-2 rounded-card border border-accent/50 bg-bg-surface p-3 shadow-card md:bottom-4">
           <p className="min-w-0 flex-1 truncate text-sm font-medium">
-            {selHero.nameTh} · {laneName(sel.lane)} · {tierName(laneTierOf(list.lanes ?? seed(), sel.lane, sel.id) ?? "")} — แตะ “วางที่นี่” ในช่องที่ต้องการ
-          </p>
+            {t("{nameTh} · {laneName} · {tierName} — แตะ “วางที่นี่” ในช่องที่ต้องการ", { nameTh: selHero.nameTh, laneName: laneName(sel.lane), tierName: tierName(laneTierOf(list.lanes ?? seed(), sel.lane, sel.id) ?? "") })}</p>
           <button
             type="button"
             onClick={() => {
               apply((cur) => removeLaneHero(cur, sel.lane, sel.id));
-              setNote(`เอา ${selHero.nameTh} ออกจากเลน ${laneName(sel.lane)} แล้ว`);
+              setNote(t("เอา {nameTh} ออกจากเลน {laneName} แล้ว", { nameTh: selHero.nameTh, laneName: laneName(sel.lane) }));
               setSel(null);
             }}
             className="min-h-10 rounded-lg border border-border px-3 text-sm text-loss-fg hover:bg-bg-raised"
           >
-            เอาออกจากเลนนี้
-          </button>
-          <button type="button" aria-label="ยกเลิกการเลือก" onClick={() => setSel(null)} className="flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-border">
+            {t("เอาออกจากเลนนี้")}</button>
+          <button type="button" aria-label={t("ยกเลิกการเลือก")} onClick={() => setSel(null)} className="flex min-h-10 min-w-10 items-center justify-center rounded-lg border border-border">
             <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
@@ -310,12 +307,11 @@ function AddHeroModal({
   const shown = useMemo(() => heroes.filter((h) => filters.match(h) && heroMatchesQuery(h, query)), [heroes, filters.match, query]);
   const labelOf = (id: string | null) => tiers.find((r) => r.id === id)?.label;
   return (
-    <Modal title={`เพิ่มฮีโร่ในเลน ${laneLabel}`} onClose={onClose} wide>
+    <Modal title={t("เพิ่มฮีโร่ในเลน {laneLabel}", { laneLabel })} onClose={onClose} wide>
       <div className="space-y-3">
         <div className="flex flex-wrap items-end gap-2">
           <label className="text-xs text-text-faint">
-            ใส่ใน Tier
-            <Select value={rowId} onChange={(e) => setRowId(e.target.value)} className="mt-1 h-10 w-auto min-w-[6rem]">
+            {t("ใส่ใน Tier")}<Select value={rowId} onChange={(e) => setRowId(e.target.value)} className="mt-1 h-10 w-auto min-w-[6rem]">
               {tiers.map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.label}
@@ -324,8 +320,7 @@ function AddHeroModal({
             </Select>
           </label>
           <label className="min-w-[10rem] flex-1 text-xs text-text-faint">
-            ค้นหาฮีโร่
-            <Input value={query} onChange={(e) => setQuery(e.target.value)} className="mt-1" />
+            {t("ค้นหาฮีโร่")}<Input value={query} onChange={(e) => setQuery(e.target.value)} className="mt-1" />
           </label>
         </div>
         <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} />
@@ -337,7 +332,7 @@ function AddHeroModal({
                 key={h.id}
                 type="button"
                 onClick={() => onPick(h.id, rowId)}
-                aria-label={cur ? `${h.nameTh} (อยู่ ${cur} ในเลนนี้) ย้ายไป ${labelOf(rowId)}` : `${h.nameTh} ใส่ ${labelOf(rowId)}`}
+                aria-label={cur ? t("{nameTh} (อยู่ {cur} ในเลนนี้) ย้ายไป {labelOf}", { nameTh: h.nameTh, cur, labelOf: labelOf(rowId) }) : t("{nameTh} ใส่ {labelOf}", { nameTh: h.nameTh, labelOf: labelOf(rowId) })}
                 className="relative flex min-h-12 flex-col items-center gap-0.5 rounded-lg p-1 hover:bg-bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <span className={cn("relative block h-10 w-10 rounded-lg border", h.difficulty === "easy" ? "border-win" : h.difficulty === "medium" ? "border-tier-a" : "border-loss")}>
@@ -352,8 +347,7 @@ function AddHeroModal({
         </div>
         <button type="button" onClick={onClose} className="flex min-h-10 items-center gap-1.5 rounded-lg border border-border px-3 text-sm">
           <X className="h-4 w-4" aria-hidden="true" />
-          เสร็จ
-        </button>
+          {t("เสร็จ")}</button>
       </div>
     </Modal>
   );

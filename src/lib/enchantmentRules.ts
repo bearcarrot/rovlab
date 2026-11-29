@@ -1,3 +1,4 @@
+import { t as tr } from "@/i18n";
 // กติกาการเลือก "พลังแฝง" (enchantment) ในบิลด์ — ฟังก์ชันล้วน ไม่แตะ React / Supabase เพื่อให้ทดสอบและรีวิวง่าย
 // (หน้าตาในแอดมินเลียนแบบหน้าพลังแฝงในเกม: สีหลัก → โหนด I / II / III, สีรอง 2 ช่อง)
 //
@@ -64,20 +65,20 @@ export function validateSelection(rows: readonly SelRow[], byId: ById): string[]
   const secondary = rows.filter((r) => r.selection_type === "secondary");
   const opt = (r: SelRow) => byId.get(r.enchantment_id);
 
-  if (primary.length > PRIMARY_SLOTS) problems.push(`สายหลักเลือกได้ไม่เกิน ${PRIMARY_SLOTS} ช่อง`);
-  if (secondary.length > SECONDARY_SLOTS) problems.push(`สายรองเลือกได้ไม่เกิน ${SECONDARY_SLOTS} ช่อง`);
+  if (primary.length > PRIMARY_SLOTS) problems.push(tr("สายหลักเลือกได้ไม่เกิน {PRIMARY_SLOTS} ช่อง", { PRIMARY_SLOTS }));
+  if (secondary.length > SECONDARY_SLOTS) problems.push(tr("สายรองเลือกได้ไม่เกิน {SECONDARY_SLOTS} ช่อง", { SECONDARY_SLOTS }));
 
   const seenSlot = new Set<string>();
   for (const r of rows) {
     const key = `${r.selection_type}:${r.sort_order}`;
-    if (seenSlot.has(key)) problems.push("มีสองรายการอยู่ในช่องเดียวกัน");
+    if (seenSlot.has(key)) problems.push(tr("มีสองรายการอยู่ในช่องเดียวกัน"));
     seenSlot.add(key);
-    if (r.sort_order < 1 || r.sort_order > slotsOf(r.selection_type)) problems.push("หมายเลขช่องไม่ถูกต้อง");
-    if (!opt(r)) problems.push("มีพลังแฝงที่ไม่พบในฐานข้อมูล");
+    if (r.sort_order < 1 || r.sort_order > slotsOf(r.selection_type)) problems.push(tr("หมายเลขช่องไม่ถูกต้อง"));
+    if (!opt(r)) problems.push(tr("มีพลังแฝงที่ไม่พบในฐานข้อมูล"));
   }
 
   const ids = rows.map((r) => r.enchantment_id);
-  if (new Set(ids).size !== ids.length) problems.push("เลือกพลังแฝงตัวเดียวกันซ้ำไม่ได้");
+  if (new Set(ids).size !== ids.length) problems.push(tr("เลือกพลังแฝงตัวเดียวกันซ้ำไม่ได้"));
 
   // สายหลัก: ช่อง n ต้องเป็น Tier n และอยู่สายเดียวกันทั้งหมด
   const pTrees = new Set<string>();
@@ -85,25 +86,25 @@ export function validateSelection(rows: readonly SelRow[], byId: ById): string[]
     const o = opt(r);
     if (!o) continue;
     pTrees.add(o.treeId);
-    if (o.tier !== r.sort_order) problems.push(`ช่องสายหลัก Tier ${r.sort_order} ต้องเป็นพลังแฝง Tier ${r.sort_order}`);
+    if (o.tier !== r.sort_order) problems.push(tr("ช่องสายหลัก Tier {sort_order} ต้องเป็นพลังแฝง Tier {sort_order2}", { sort_order: r.sort_order, sort_order2: r.sort_order }));
   }
-  if (pTrees.size > 1) problems.push("พลังแฝงสายหลักต้องมาจากสีเดียวกันทั้งหมด");
+  if (pTrees.size > 1) problems.push(tr("พลังแฝงสายหลักต้องมาจากสีเดียวกันทั้งหมด"));
 
   // สายรอง: ห้ามสีเดียวกับสายหลัก / ช่อง 1 = Tier 1 / ช่อง 2: คนละสีกับช่อง 1 = Tier 1, สีเดียวกัน = Tier 2
   const pTree = pTrees.size === 1 ? [...pTrees][0] : null;
   for (const r of secondary) {
     const o = opt(r);
-    if (o && pTree && o.treeId === pTree) problems.push("สายรองต้องไม่ใช่สีเดียวกับสายหลัก");
+    if (o && pTree && o.treeId === pTree) problems.push(tr("สายรองต้องไม่ใช่สีเดียวกับสายหลัก"));
   }
   const s1 = secondary.find((r) => r.sort_order === 1);
   const s2 = secondary.find((r) => r.sort_order === 2);
   const o1 = s1 && opt(s1);
   const o2 = s2 && opt(s2);
-  if (o1 && o1.tier !== 1) problems.push("ช่อง 1 ของสายรองต้องเป็น Tier 1");
-  if (s2 && !s1) problems.push("ต้องเลือกช่อง 1 ของสายรองก่อนช่อง 2");
+  if (o1 && o1.tier !== 1) problems.push(tr("ช่อง 1 ของสายรองต้องเป็น Tier 1"));
+  if (s2 && !s1) problems.push(tr("ต้องเลือกช่อง 1 ของสายรองก่อนช่อง 2"));
   if (o1 && o2) {
-    if (o1.treeId === o2.treeId && o2.tier !== 2) problems.push("ช่อง 2 สีเดียวกับช่อง 1 ต้องเป็น Tier 2");
-    if (o1.treeId !== o2.treeId && o2.tier !== 1) problems.push("ช่อง 2 คนละสีกับช่อง 1 ต้องเป็น Tier 1 (Tier 2 ต้องสีเดียวกับช่อง 1)");
+    if (o1.treeId === o2.treeId && o2.tier !== 2) problems.push(tr("ช่อง 2 สีเดียวกับช่อง 1 ต้องเป็น Tier 2"));
+    if (o1.treeId !== o2.treeId && o2.tier !== 1) problems.push(tr("ช่อง 2 คนละสีกับช่อง 1 ต้องเป็น Tier 1 (Tier 2 ต้องสีเดียวกับช่อง 1)"));
   }
 
   return [...new Set(problems)];
@@ -120,8 +121,8 @@ export function requiredTier(rows: readonly SelRow[], byId: ById, type: Selectio
 
 // ช่องนี้เปิดให้เลือกได้หรือยัง (สายรองช่อง 2 ต้องเลือกช่อง 1 ก่อน)
 export function slotAvailable(rows: readonly SelRow[], byId: ById, type: SelectionType, slot: number): Check {
-  if (slot < 1 || slot > slotsOf(type)) return no("ไม่มีช่องนี้");
-  if (type === "secondary" && slot === 2 && !treeAt(rows, byId, "secondary", 1)) return no("เลือกช่อง 1 ของสายรองก่อน");
+  if (slot < 1 || slot > slotsOf(type)) return no(tr("ไม่มีช่องนี้"));
+  if (type === "secondary" && slot === 2 && !treeAt(rows, byId, "secondary", 1)) return no(tr("เลือกช่อง 1 ของสายรองก่อน"));
   return ok;
 }
 
@@ -134,7 +135,7 @@ const newProblem = (prev: readonly SelRow[], next: readonly SelRow[], byId: ById
 // เลือก `cand` ลงช่อง `slot` ของสาย `type` ได้หรือไม่ (ถ้าช่องนั้นมีของเดิมอยู่ = แทนที่)
 // คืนเหตุผลภาษาไทยเมื่อไม่ได้ เพื่อแสดงให้แอดมินเห็นว่าทำไมตัวเลือกถูกปิด
 export function canPick(rows: readonly SelRow[], byId: ById, type: SelectionType, slot: number, cand: EnchOpt): Check {
-  if (!isPickable(cand)) return no("พลังแฝงนี้ยังไม่เปิดใช้ในเกมจริง (inactive / Test Server)");
+  if (!isPickable(cand)) return no(tr("พลังแฝงนี้ยังไม่เปิดใช้ในเกมจริง (inactive / Test Server)"));
   const avail = slotAvailable(rows, byId, type, slot);
   if (!avail.ok) return avail;
   const rest = rows.filter((r) => !(r.selection_type === type && r.sort_order === slot));
@@ -146,7 +147,7 @@ export function canPick(rows: readonly SelRow[], byId: ById, type: SelectionType
 // เอาพลังแฝงออกจากช่องนี้ได้หรือไม่ (สายรอง: ลบช่อง 1 ไม่ได้ถ้าช่อง 2 ยังมีอยู่ ต้องลบช่อง 2 ก่อน)
 export function canRemove(rows: readonly SelRow[], byId: ById, type: SelectionType, slot: number): Check {
   if (!rowAt(rows, type, slot)) return ok;
-  if (type === "secondary" && slot === 1 && rowAt(rows, "secondary", 2)) return no("ลบช่อง 2 ของสายรองก่อน แล้วค่อยลบช่อง 1");
+  if (type === "secondary" && slot === 1 && rowAt(rows, "secondary", 2)) return no(tr("ลบช่อง 2 ของสายรองก่อน แล้วค่อยลบช่อง 1"));
   return ok;
 }
 
@@ -163,11 +164,11 @@ export function treeChoices(rows: readonly SelRow[], byId: ById, treeIds: readon
   return treeIds.map((treeId) => {
     if (!avail.ok) return { treeId, check: avail };
     if (type === "primary") {
-      if (treeId !== pTree && secondaryTrees.has(treeId)) return { treeId, check: no("สีนี้ถูกใช้เป็นสายรองอยู่ ลบสายรองสีนั้นก่อน") };
+      if (treeId !== pTree && secondaryTrees.has(treeId)) return { treeId, check: no(tr("สีนี้ถูกใช้เป็นสายรองอยู่ ลบสายรองสีนั้นก่อน")) };
       return { treeId, check: ok };
     }
-    if (pTree && treeId === pTree) return { treeId, check: no("เป็นสีของสายหลักอยู่แล้ว") };
-    if (slot === 1 && rowAt(rows, "secondary", 2) && own && treeId !== own) return { treeId, check: no("ลบช่อง 2 ของสายรองก่อน จึงจะเปลี่ยนสีช่อง 1 ได้") };
+    if (pTree && treeId === pTree) return { treeId, check: no(tr("เป็นสีของสายหลักอยู่แล้ว")) };
+    if (slot === 1 && rowAt(rows, "secondary", 2) && own && treeId !== own) return { treeId, check: no(tr("ลบช่อง 2 ของสายรองก่อน จึงจะเปลี่ยนสีช่อง 1 ได้")) };
     return { treeId, check: ok };
   });
 }

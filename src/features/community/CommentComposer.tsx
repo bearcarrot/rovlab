@@ -6,6 +6,7 @@ import { useToast } from "@/components/ui/toast";
 import { COMMENT_MAX_LENGTH } from "@/services/comments";
 import { communityError, searchHandles } from "@/services/community";
 import type { HandleSuggestion } from "@/types/community";
+import { t as tr } from "@/i18n";
 
 interface Props {
   placeholder?: string;
@@ -23,7 +24,7 @@ function detectToken(text: string, caret: number): { start: number; query: strin
   return { start: caret - m[2].length - 1, query: m[2] };
 }
 
-export function CommentComposer({ placeholder, initialValue = "", submitLabel = "ส่ง", autoFocus, onSubmit, onCancel }: Props) {
+export function CommentComposer({ placeholder, initialValue = "", submitLabel = tr("ส่ง"), autoFocus, onSubmit, onCancel }: Props) {
   const toast = useToast();
   const [value, setValue] = useState(initialValue);
   const [busy, setBusy] = useState(false);
@@ -78,7 +79,7 @@ export function CommentComposer({ placeholder, initialValue = "", submitLabel = 
       await onSubmit(body);
       setValue("");
     } catch (e) {
-      toast.error(communityError(e, "ส่งความคิดเห็นไม่สำเร็จ"));
+      toast.error(communityError(e, tr("ส่งความคิดเห็นไม่สำเร็จ")));
     } finally {
       setBusy(false);
     }
@@ -93,8 +94,8 @@ export function CommentComposer({ placeholder, initialValue = "", submitLabel = 
           value={value}
           maxLength={COMMENT_MAX_LENGTH}
           rows={1}
-          aria-label={placeholder ?? "เขียนความคิดเห็น"}
-          placeholder={placeholder ?? "แชร์เคล็ดลับหรือประสบการณ์... พิมพ์ @ เพื่อแท็กผู้ใช้"}
+          aria-label={placeholder ?? tr("เขียนความคิดเห็น")}
+          placeholder={placeholder ?? tr("แชร์เคล็ดลับหรือประสบการณ์... พิมพ์ @ เพื่อแท็กผู้ใช้")}
           onChange={(e) => {
             setValue(e.target.value);
             setToken(detectToken(e.target.value, e.target.selectionStart));
@@ -112,7 +113,7 @@ export function CommentComposer({ placeholder, initialValue = "", submitLabel = 
           type="button"
           onClick={() => void submit()}
           disabled={busy || value.trim() === ""}
-          aria-label={busy ? "กำลังส่ง..." : submitLabel}
+          aria-label={busy ? tr("กำลังส่ง...") : submitLabel}
           title={submitLabel}
           className="absolute right-1.5 top-0 bottom-0 my-auto flex h-8 w-8 items-center justify-center rounded-full bg-accent text-accent-fg transition-opacity hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
         >
@@ -147,8 +148,7 @@ export function CommentComposer({ placeholder, initialValue = "", submitLabel = 
         <div className="flex gap-2">
           {onCancel && (
             <button type="button" onClick={onCancel} className="rounded-lg border border-border px-3 py-1.5 text-sm text-text-muted hover:text-text">
-              ยกเลิก
-            </button>
+              {tr("ยกเลิก")}</button>
           )}
         </div>
       </div>

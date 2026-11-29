@@ -9,6 +9,7 @@ import { getCommunityGuideEditorOptions, getCommunityGuideForEdit, saveCommunity
 import type { CommunityGuideEditRow, GuideEditorOptions } from "@/services/communityGuides";
 import { useToast } from "@/components/ui/toast";
 import { Skeleton } from "@/components/layout/Skeleton";
+import { t } from "@/i18n";
 
 type BlockType = "heading" | "paragraph" | "list" | "quote";
 type EditorBlock = { id: string; type: BlockType; text: string };
@@ -105,7 +106,7 @@ export function GuideEditor() {
       if (!active) return;
       setOptions(editorOptions);
       if (id && !row) {
-        setError("ไม่พบคู่มือนี้ หรือคุณไม่มีสิทธิ์แก้ไข");
+        setError(t("ไม่พบคู่มือนี้ หรือคุณไม่มีสิทธิ์แก้ไข"));
         return;
       }
       if (row) {
@@ -126,7 +127,7 @@ export function GuideEditor() {
         setPatchId(editorOptions.patches[0]?.id ?? "");
       }
     }).catch((e) => {
-      if (active) setError(e instanceof Error ? e.message : "โหลดคู่มือไม่สำเร็จ");
+      if (active) setError(e instanceof Error ? e.message : t("โหลดคู่มือไม่สำเร็จ"));
     }).finally(() => {
       if (active) setLoading(false);
     });
@@ -139,7 +140,7 @@ export function GuideEditor() {
       return;
     }
     if (current.length >= max) {
-      toast.info(`เลือกได้ไม่เกิน ${max} รายการ`);
+      toast.info(t("เลือกได้ไม่เกิน {max} รายการ", { max }));
       return;
     }
     setter([...current, value]);
@@ -162,11 +163,11 @@ export function GuideEditor() {
   async function uploadCover(file: File) {
     if (!user || hidden) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      toast.error("รองรับเฉพาะไฟล์ JPEG, PNG หรือ WebP");
+      toast.error(t("รองรับเฉพาะไฟล์ JPEG, PNG หรือ WebP"));
       return;
     }
     if (file.size === 0 || file.size > 2 * 1024 * 1024) {
-      toast.error("รูปภาพต้องมีขนาดไม่เกิน 2 MB");
+      toast.error(t("รูปภาพต้องมีขนาดไม่เกิน 2 MB"));
       return;
     }
     setUploadingCover(true);
@@ -174,18 +175,18 @@ export function GuideEditor() {
       const { data, error } = await supabase.auth.getSession();
       if (error) throw error;
       const token = data.session?.access_token;
-      if (!token) throw new Error("กรุณาเข้าสู่ระบบใหม่");
+      if (!token) throw new Error(t("กรุณาเข้าสู่ระบบใหม่"));
       const response = await fetch("/api/guide-upload", {
         method: "POST",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": file.type },
         body: file,
       });
       const result = await response.json().catch(() => ({})) as { url?: string; message?: string };
-      if (!response.ok || !result.url) throw new Error(result.message || "อัปโหลดรูปไม่สำเร็จ");
+      if (!response.ok || !result.url) throw new Error(result.message || t("อัปโหลดรูปไม่สำเร็จ"));
       setCoverUrl(result.url);
-      toast.success("อัปโหลดรูปปกไปยัง R2 แล้ว");
+      toast.success(t("อัปโหลดรูปปกไปยัง R2 แล้ว"));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "อัปโหลดรูปไม่สำเร็จ");
+      toast.error(e instanceof Error ? e.message : t("อัปโหลดรูปไม่สำเร็จ"));
     } finally {
       setUploadingCover(false);
     }
@@ -194,7 +195,7 @@ export function GuideEditor() {
   async function save(status: "draft" | "published") {
     if (!user) return;
     if (hidden) {
-      toast.error("คู่มือนี้ถูกซ่อนโดยทีมงาน จึงยังแก้ไขหรือเผยแพร่ไม่ได้");
+      toast.error(t("คู่มือนี้ถูกซ่อนโดยทีมงาน จึงยังแก้ไขหรือเผยแพร่ไม่ได้"));
       return;
     }
     const content = serializeContent(blocks);
@@ -215,87 +216,87 @@ export function GuideEditor() {
         status,
         publishedAt,
       }, user.id);
-      toast.success(status === "published" ? "เผยแพร่คู่มือแล้ว" : "บันทึกฉบับร่างแล้ว");
+      toast.success(status === "published" ? t("เผยแพร่คู่มือแล้ว") : t("บันทึกฉบับร่างแล้ว"));
       navigate(status === "published" ? `/learn/${result.slug}` : "/learn/my");
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "บันทึกคู่มือไม่สำเร็จ");
+      toast.error(e instanceof Error ? e.message : t("บันทึกคู่มือไม่สำเร็จ"));
     } finally {
       setSaving(false);
     }
   }
 
   if (authLoading) return <div className="space-y-3"><Skeleton className="h-8 w-2/3" /><Skeleton className="h-48" /></div>;
-  if (!user) return <p>กรุณาเข้าสู่ระบบก่อนเขียนคู่มือ</p>;
+  if (!user) return <p>{t("กรุณาเข้าสู่ระบบก่อนเขียนคู่มือ")}</p>;
   if (loading) return <div className="space-y-3"><Skeleton className="h-8 w-2/3" /><Skeleton className="h-48" /></div>;
-  if (error) return <div className="space-y-3"><p className="text-sm text-loss">{error}</p><Link to="/learn/my" className="text-sm text-accent underline">กลับไปคู่มือของฉัน</Link></div>;
+  if (error) return <div className="space-y-3"><p className="text-sm text-loss">{error}</p><Link to="/learn/my" className="text-sm text-accent underline">{t("กลับไปคู่มือของฉัน")}</Link></div>;
 
   return (
     <div className="space-y-5 pb-6">
       <div className="space-y-1">
-        <h1 className="font-display text-xl font-semibold">{id ? "แก้ไขคู่มือ" : "เขียนคู่มือ"}</h1>
-        <p className="text-xs text-text-muted">เผยแพร่ได้ทันที ทีมงานจะตรวจสอบและอาจซ่อนเนื้อหาที่ผิดกติกาภายหลัง</p>
+        <h1 className="font-display text-xl font-semibold">{id ? t("แก้ไขคู่มือ") : t("เขียนคู่มือ")}</h1>
+        <p className="text-xs text-text-muted">{t("เผยแพร่ได้ทันที ทีมงานจะตรวจสอบและอาจซ่อนเนื้อหาที่ผิดกติกาภายหลัง")}</p>
       </div>
 
-      {hidden && <p className="rounded-lg border border-loss/30 bg-loss/5 p-3 text-sm text-loss">คู่มือนี้ถูกซ่อนโดยทีมงาน คุณไม่สามารถแก้ไขหรือเผยแพร่ซ้ำได้</p>}
+      {hidden && <p className="rounded-lg border border-loss/30 bg-loss/5 p-3 text-sm text-loss">{t("คู่มือนี้ถูกซ่อนโดยทีมงาน คุณไม่สามารถแก้ไขหรือเผยแพร่ซ้ำได้")}</p>}
 
       <section className="space-y-3 rounded-card border border-border bg-bg-surface p-4">
-        <h2 className="font-medium">ข้อมูลคู่มือ</h2>
-        <label className="block space-y-1.5"><span className="text-xs text-text-muted">ชื่อคู่มือ</span><Input className={INPUT} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} placeholder="เช่น วิธีอ่านแผนที่และคุม Objective" /></label>
-        <label className="block space-y-1.5"><span className="text-xs text-text-muted">คำโปรย (ไม่เกิน 240 ตัวอักษร)</span><textarea className={INPUT} rows={2} value={excerpt} onChange={(e) => setExcerpt(e.target.value)} maxLength={240} /></label>
+        <h2 className="font-medium">{t("ข้อมูลคู่มือ")}</h2>
+        <label className="block space-y-1.5"><span className="text-xs text-text-muted">{t("ชื่อคู่มือ")}</span><Input className={INPUT} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} placeholder={t("เช่น วิธีอ่านแผนที่และคุม Objective")} /></label>
+        <label className="block space-y-1.5"><span className="text-xs text-text-muted">{t("คำโปรย (ไม่เกิน 240 ตัวอักษร)")}</span><textarea className={INPUT} rows={2} value={excerpt} onChange={(e) => setExcerpt(e.target.value)} maxLength={240} /></label>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="space-y-1.5"><span className="block text-xs text-text-muted">หมวดหมู่</span><Select className={INPUT} value={categoryId} onChange={(e) => setCategoryId(e.target.value)}><option value="">ไม่ระบุ</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name_th}</option>)}</Select></label>
-          <label className="space-y-1.5"><span className="block text-xs text-text-muted">ความยาก</span><Select className={INPUT} value={difficulty} onChange={(e) => setDifficulty(e.target.value)}><option value="">ไม่ระบุ</option><option value="easy">ง่าย</option><option value="medium">ปานกลาง</option><option value="hard">ยาก</option></Select></label>
-          <label className="space-y-1.5"><span className="block text-xs text-text-muted">แพตช์ (เลือกได้เฉพาะแพตช์ล่าสุด)</span><Select className={INPUT} value={patchId} onChange={(e) => setPatchId(e.target.value)}><option value="">ไม่ระบุ</option>{patches.map((p) => <option key={p.id} value={p.id}>{p.code}</option>)}{patchId && !patches.some((p) => p.id === patchId) && <option value={patchId} disabled>แพตช์เดิม (ไม่สามารถเลือกใหม่)</option>}</Select></label>
+          <label className="space-y-1.5"><span className="block text-xs text-text-muted">{t("หมวดหมู่")}</span><Select className={INPUT} value={categoryId} onChange={(e) => setCategoryId(e.target.value)}><option value="">{t("ไม่ระบุ")}</option>{categories.map((c) => <option key={c.id} value={c.id}>{c.name_th}</option>)}</Select></label>
+          <label className="space-y-1.5"><span className="block text-xs text-text-muted">{t("ความยาก")}</span><Select className={INPUT} value={difficulty} onChange={(e) => setDifficulty(e.target.value)}><option value="">{t("ไม่ระบุ")}</option><option value="easy">{t("ง่าย")}</option><option value="medium">{t("ปานกลาง")}</option><option value="hard">{t("ยาก")}</option></Select></label>
+          <label className="space-y-1.5"><span className="block text-xs text-text-muted">{t("แพตช์ (เลือกได้เฉพาะแพตช์ล่าสุด)")}</span><Select className={INPUT} value={patchId} onChange={(e) => setPatchId(e.target.value)}><option value="">{t("ไม่ระบุ")}</option>{patches.map((p) => <option key={p.id} value={p.id}>{p.code}</option>)}{patchId && !patches.some((p) => p.id === patchId) && <option value={patchId} disabled>{t("แพตช์เดิม (ไม่สามารถเลือกใหม่)")}</option>}</Select></label>
           <div className="space-y-1.5">
-            <span className="block text-xs text-text-muted">รูปปกคู่มือ</span>
+            <span className="block text-xs text-text-muted">{t("รูปปกคู่มือ")}</span>
             <div className="flex flex-wrap items-center gap-2">
               <label className={`${BUTTON} cursor-pointer ${uploadingCover || hidden ? "pointer-events-none opacity-50" : ""}`}>
-                <ImagePlus className="h-4 w-4" />{uploadingCover ? "กำลังอัปโหลด..." : "อัปโหลดรูป"}
+                <ImagePlus className="h-4 w-4" />{uploadingCover ? t("กำลังอัปโหลด...") : t("อัปโหลดรูป")}
                 <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={uploadingCover || hidden} onChange={(e) => { const file = e.currentTarget.files?.[0]; e.currentTarget.value = ""; if (file) void uploadCover(file); }} />
               </label>
-              <span className="text-[11px] text-text-faint">JPEG / PNG / WebP · ไม่เกิน 2 MB</span>
+              <span className="text-[11px] text-text-faint">{t("JPEG / PNG / WebP · ไม่เกิน 2 MB")}</span>
             </div>
             <Input className={INPUT} value={coverUrl} onChange={(e) => setCoverUrl(e.target.value)} placeholder="https://assets.rovlab.app/..." />
-            {coverUrl && <img src={coverUrl} alt="ตัวอย่างรูปปกคู่มือ" className="max-h-36 max-w-full rounded-lg border border-border object-contain" />}
+            {coverUrl && <img src={coverUrl} alt={t("ตัวอย่างรูปปกคู่มือ")} className="max-h-36 max-w-full rounded-lg border border-border object-contain" />}
           </div>
         </div>
       </section>
 
       <section className="space-y-3 rounded-card border border-border bg-bg-surface p-4">
-        <h2 className="font-medium">ฮีโร่ที่เกี่ยวข้อง <span className="text-xs text-text-faint">สูงสุด 10</span></h2>
+        <h2 className="font-medium">{t("ฮีโร่ที่เกี่ยวข้อง")}{" "}<span className="text-xs text-text-faint">{t("สูงสุด 10")}</span></h2>
         <div className="grid max-h-52 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
           {heroes.map((hero) => <label key={hero.id} className="flex items-center gap-2 text-xs"><input type="checkbox" checked={heroRefs.includes(hero.id)} onChange={() => toggleRef(hero.id, heroRefs, setHeroRefs, 10)} />{hero.name}</label>)}
         </div>
       </section>
 
       <section className="space-y-3 rounded-card border border-border bg-bg-surface p-4">
-        <h2 className="font-medium">ไอเทมที่เกี่ยวข้อง <span className="text-xs text-text-faint">สูงสุด 15</span></h2>
+        <h2 className="font-medium">{t("ไอเทมที่เกี่ยวข้อง")}{" "}<span className="text-xs text-text-faint">{t("สูงสุด 15")}</span></h2>
         <div className="grid max-h-52 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
           {items.map((item) => <label key={item.id} className="flex items-center gap-2 text-xs"><input type="checkbox" checked={itemRefs.includes(item.id)} onChange={() => toggleRef(item.id, itemRefs, setItemRefs, 15)} />{item.name}</label>)}
         </div>
       </section>
 
       <section className="space-y-3 rounded-card border border-border bg-bg-surface p-4">
-        <div className="flex items-center justify-between gap-2"><h2 className="font-medium">เนื้อหา</h2><span className="text-[11px] text-text-faint">{serializeContent(blocks).length.toLocaleString()} / 20,000</span></div>
+        <div className="flex items-center justify-between gap-2"><h2 className="font-medium">{t("เนื้อหา")}</h2><span className="text-[11px] text-text-faint">{serializeContent(blocks).length.toLocaleString()} / 20,000</span></div>
         {blocks.map((block, index) => (
           <div key={block.id} className="space-y-2 rounded-lg border border-border p-3">
             <div className="flex items-center gap-2">
               <Select className={INPUT} value={block.type} onChange={(e) => updateBlock(index, { type: e.target.value as BlockType })}>
-                <option value="heading">หัวข้อ</option><option value="paragraph">ย่อหน้า</option><option value="list">รายการ</option><option value="quote">ข้อความเน้น</option>
+                <option value="heading">{t("หัวข้อ")}</option><option value="paragraph">{t("ย่อหน้า")}</option><option value="list">{t("รายการ")}</option><option value="quote">{t("ข้อความเน้น")}</option>
               </Select>
-              <button type="button" aria-label="เลื่อนขึ้น" className={BUTTON} disabled={index === 0} onClick={() => moveBlock(index, -1)}><ArrowUp className="h-4 w-4" /></button>
-              <button type="button" aria-label="เลื่อนลง" className={BUTTON} disabled={index === blocks.length - 1} onClick={() => moveBlock(index, 1)}><ArrowDown className="h-4 w-4" /></button>
-              <button type="button" aria-label="ลบบล็อก" className={BUTTON} disabled={blocks.length === 1} onClick={() => setBlocks((current) => current.filter((_, i) => i !== index))}><Trash2 className="h-4 w-4" /></button>
+              <button type="button" aria-label={t("เลื่อนขึ้น")} className={BUTTON} disabled={index === 0} onClick={() => moveBlock(index, -1)}><ArrowUp className="h-4 w-4" /></button>
+              <button type="button" aria-label={t("เลื่อนลง")} className={BUTTON} disabled={index === blocks.length - 1} onClick={() => moveBlock(index, 1)}><ArrowDown className="h-4 w-4" /></button>
+              <button type="button" aria-label={t("ลบบล็อก")} className={BUTTON} disabled={blocks.length === 1} onClick={() => setBlocks((current) => current.filter((_, i) => i !== index))}><Trash2 className="h-4 w-4" /></button>
             </div>
-            <textarea className={INPUT} rows={block.type === "paragraph" ? 4 : 3} value={block.text} onChange={(e) => updateBlock(index, { text: e.target.value })} placeholder={block.type === "heading" ? "หัวข้อส่วนนี้" : block.type === "list" ? "หนึ่งรายการต่อหนึ่งบรรทัด" : "เขียนเนื้อหาที่นี่"} />
+            <textarea className={INPUT} rows={block.type === "paragraph" ? 4 : 3} value={block.text} onChange={(e) => updateBlock(index, { text: e.target.value })} placeholder={block.type === "heading" ? t("หัวข้อส่วนนี้") : block.type === "list" ? t("หนึ่งรายการต่อหนึ่งบรรทัด") : t("เขียนเนื้อหาที่นี่")} />
           </div>
         ))}
-        <button type="button" className={BUTTON} onClick={() => setBlocks((current) => [...current, newBlock()])}><Plus className="h-4 w-4" /> เพิ่มส่วนเนื้อหา</button>
+        <button type="button" className={BUTTON} onClick={() => setBlocks((current) => [...current, newBlock()])}><Plus className="h-4 w-4" /> {" "}{t("เพิ่มส่วนเนื้อหา")}</button>
       </section>
 
       <div className="sticky bottom-2 z-10 flex flex-wrap gap-2 rounded-xl border border-border bg-bg-surface/95 p-2 shadow-lg backdrop-blur">
-        <button type="button" disabled={saving || hidden} onClick={() => void save("draft")} className={BUTTON}>{saving ? "กำลังบันทึก..." : "บันทึกฉบับร่าง"}</button>
-        <button type="button" disabled={saving || hidden} onClick={() => void save("published")} className="min-h-10 flex-1 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-fg disabled:opacity-50">{saving ? "กำลังบันทึก..." : "เผยแพร่ทันที"}</button>
+        <button type="button" disabled={saving || hidden} onClick={() => void save("draft")} className={BUTTON}>{saving ? t("กำลังบันทึก...") : t("บันทึกฉบับร่าง")}</button>
+        <button type="button" disabled={saving || hidden} onClick={() => void save("published")} className="min-h-10 flex-1 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-fg disabled:opacity-50">{saving ? t("กำลังบันทึก...") : t("เผยแพร่ทันที")}</button>
       </div>
     </div>
   );

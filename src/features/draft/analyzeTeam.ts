@@ -3,6 +3,7 @@ import type { CounterStrength, DraftRelations } from "@/services/draft";
 import { ROLE_TAGS } from "./heroTags";
 import { buildMetaScorer, metaPickBonus, META_PICK_POINTS } from "./metaPriority";
 import { damageSplit, heroCc, type KitsByHero } from "./skillTags";
+import { t as tr } from "@/i18n";
 
 export interface TeamAnalysis {
   physicalDamage: number;
@@ -271,10 +272,10 @@ export function recommendPicks(
         const info = rel.counterOf.get(`${e.id}>${h.id}`);
         if (!info) continue;
         counterScore += COUNTER_POINTS[info.strength];
-        reasons.push(`ชนะทาง ${e.nameTh} (ระดับ${LEVEL_TH[info.strength]})`);
-        counters.push({ enemy: e.nameTh, direction: "wins", strength: info.strength, level: LEVEL_TH[info.strength], reason: info.reason, laneTip: info.laneTip });
-        if (info.reason) explain.push(`${h.nameTh} ชนะทาง ${e.nameTh}: ${info.reason}`);
-        if (info.laneTip) explain.push(`ทิปเลนสู้ ${e.nameTh}: ${info.laneTip}`);
+        reasons.push(tr("ชนะทาง {nameTh} (ระดับ{v})", { nameTh: e.nameTh, v: tr(LEVEL_TH[info.strength]) }));
+        counters.push({ enemy: e.nameTh, direction: "wins", strength: info.strength, level: tr(LEVEL_TH[info.strength]), reason: info.reason, laneTip: info.laneTip });
+        if (info.reason) explain.push(tr("{nameTh} ชนะทาง {nameTh2}: {reason}", { nameTh: h.nameTh, nameTh2: e.nameTh, reason: info.reason }));
+        if (info.laneTip) explain.push(tr("ทิปเลนสู้ {nameTh}: {laneTip}", { nameTh: e.nameTh, laneTip: info.laneTip }));
       }
       if (counterScore > 0) {
         score += Math.min(counterScore, COUNTER_CAP);
@@ -287,8 +288,8 @@ export function recommendPicks(
         const info = rel.counterOf.get(`${h.id}>${e.id}`);
         if (!info) continue;
         exposureScore += COUNTER_POINTS[info.strength];
-        warnings.push(`${e.nameTh} ชนะทางตัวนี้ (ระดับ${LEVEL_TH[info.strength]})${info.reason ? `: ${info.reason}` : ""}`);
-        counters.push({ enemy: e.nameTh, direction: "loses", strength: info.strength, level: LEVEL_TH[info.strength], reason: info.reason, laneTip: info.laneTip });
+        warnings.push(tr("{nameTh} ชนะทางตัวนี้ (ระดับ{v}){v2}", { nameTh: e.nameTh, v: tr(LEVEL_TH[info.strength]), v2: info.reason ? `: ${info.reason}` : "" }));
+        counters.push({ enemy: e.nameTh, direction: "loses", strength: info.strength, level: tr(LEVEL_TH[info.strength]), reason: info.reason, laneTip: info.laneTip });
       }
       score -= Math.min(exposureScore, COUNTER_CAP);
 
@@ -298,7 +299,7 @@ export function recommendPicks(
         if (fw !== null && fw > 0) {
           const penalty = Math.min(FUTURE_PENALTY_CAP, fw * FUTURE_PENALTY_PER_POINT) * oppLeftScale;
           score -= penalty;
-          if (penalty >= 0.5) warnings.push("ศัตรูยังเลือกตัวที่ชนะทางตัวนี้ได้อีก");
+          if (penalty >= 0.5) warnings.push(tr("ศัตรูยังเลือกตัวที่ชนะทางตัวนี้ได้อีก"));
         }
       }
 
@@ -308,7 +309,7 @@ export function recommendPicks(
         if (!rel.synergy.has(key)) continue;
         const reason = rel.synergy.get(key) ?? "";
         score += SYNERGY_POINTS;
-        reasons.push(`คอมโบกับ ${t.nameTh}`);
+        reasons.push(tr("คอมโบกับ {nameTh}", { nameTh: t.nameTh }));
         combos.push({ partner: t.nameTh, reason });
         if (reason) explain.push(`${h.nameTh} + ${t.nameTh}: ${reason}`);
         if (!tags.includes("synergy")) tags.push("synergy");
@@ -318,32 +319,32 @@ export function recommendPicks(
       if (mode !== "firstPick") {
         if (analysis.frontline < 3 && tag.frontline >= 2) {
           reasons.push(
-            mine.length === 0 ? "ฮีโร่นี้เป็นสายแนวหน้า ช่วยเปิด/รับหน้าไฟต์ได้" : "ทีมยังขาดแนวหน้า ฮีโร่นี้ช่วยเปิด/รับหน้าไฟต์ได้"
+            mine.length === 0 ? tr("ฮีโร่นี้เป็นสายแนวหน้า ช่วยเปิด/รับหน้าไฟต์ได้") : tr("ทีมยังขาดแนวหน้า ฮีโร่นี้ช่วยเปิด/รับหน้าไฟต์ได้")
           );
           score += 2 * compScale;
         }
         if (analysis.cc < 3 && heroCc(h.role, kitH) >= 2) {
           reasons.push(
-            mine.length === 0 ? "ฮีโร่นี้มี CC ช่วยล็อกเป้าได้" : "ทีมมี CC น้อย ฮีโร่นี้เพิ่มการล็อกเป้าได้"
+            mine.length === 0 ? tr("ฮีโร่นี้มี CC ช่วยล็อกเป้าได้") : tr("ทีมมี CC น้อย ฮีโร่นี้เพิ่มการล็อกเป้าได้")
           );
           score += 2 * compScale;
         }
         // ฮีล/โล่ จากแท็กสกิลในเกม: นับเฉพาะตอนทีมเรามีคนแล้ว และทุกคนในทีมมีแท็กครบ (ไม่งั้น 0 อาจแค่ "ยังไม่มีข้อมูล") และทีมยังไม่มีใครมีฮีล/โล่เลย
         if (kitH && teamKitsComplete && analysis.healShield === 0 && (kitH.heal || kitH.shield)) {
-          const what = kitH.heal && kitH.shield ? "ฮีลและโล่" : kitH.heal ? "ฮีล" : "โล่";
-          reasons.push(`ทีมยังไม่มีฮีล/โล่ สกิลของฮีโร่นี้มี${what}`);
+          const what = kitH.heal && kitH.shield ? tr("ฮีลและโล่") : kitH.heal ? tr("ฮีล") : tr("โล่");
+          reasons.push(tr("ทีมยังไม่มีฮีล/โล่ สกิลของฮีโร่นี้มี{what}", { what }));
           score += HEAL_SHIELD_POINTS * compScale;
         }
         // ดาเมจทีมเอนเอียง — ใช้เกณฑ์เดียวกับแผงจุดทีมขาด (damageGap) ทั้งกรณีไม่มีเลยและมีน้อยมาก
         if (dmgGap) {
           const fills = dmgGap.lacking === "magic" ? dmgH.magic : dmgH.physical;
           if (fills >= 1) {
-            const lackTh = dmgGap.lacking === "magic" ? "เวท" : "กายภาพ";
-            const otherTh = dmgGap.lacking === "magic" ? "กายภาพ" : "เวท";
+            const lackTh = dmgGap.lacking === "magic" ? tr("เวท") : tr("กายภาพ");
+            const otherTh = dmgGap.lacking === "magic" ? tr("กายภาพ") : tr("เวท");
             reasons.push(
               dmgGap.none
-                ? `ทีมมีแต่ดาเมจ${otherTh} ฮีโร่นี้ช่วยให้เจาะเกราะ${lackTh}ได้`
-                : `ดาเมจ${lackTh}ของทีมยังน้อย ฮีโร่นี้ช่วยเพิ่มดาเมจ${lackTh}ได้`
+                ? tr("ทีมมีแต่ดาเมจ{otherTh} ฮีโร่นี้ช่วยให้เจาะเกราะ{lackTh}ได้", { otherTh, lackTh })
+                : tr("ดาเมจ{lackTh}ของทีมยังน้อย ฮีโร่นี้ช่วยเพิ่มดาเมจ{lackTh2}ได้", { lackTh, lackTh2: lackTh })
             );
             score += 1.5;
           }
@@ -358,29 +359,29 @@ export function recommendPicks(
         tags.push("firstPick");
         if (stat.hasStats) {
           // อัตราแบนไม่ถูกนำมาคิด: ตอนเลือกตัว ช่วงแบนจบแล้ว ตัวที่ถูกแบนไม่อยู่ในพูล
-          reasons.push(`First Pick: Tier ${stat.tier} · Win Rate ${stat.winRate.toFixed(1)}% (แพตช์ ${stat.patch})`);
+          reasons.push(tr("First Pick: Tier {tier} · Win Rate {winRate}% (แพตช์ {patch})", { tier: stat.tier, winRate: stat.winRate.toFixed(1), patch: stat.patch }));
           score += TIER_POINTS[stat.tier];
           if (reliable) {
             if (stat.winRate > 0) score += clamp((stat.winRate - 50) * 0.5, -1, 1.5);
           } else {
-            reasons.push(`ตัวอย่างแมตช์ยังน้อย (${stat.matches}) จึงยังไม่นับ Win Rate`);
+            reasons.push(tr("ตัวอย่างแมตช์ยังน้อย ({matches}) จึงยังไม่นับ Win Rate", { matches: stat.matches }));
           }
         } else {
-          reasons.push("ยังไม่มีสถิติแพตช์นี้ ประเมินจากบทบาทเท่านั้น");
+          reasons.push(tr("ยังไม่มีสถิติแพตช์นี้ ประเมินจากบทบาทเท่านั้น"));
           score += 0.5;
         }
         // ยังไม่เห็นทีมศัตรู → ตัวที่โดนแก้ง่ายเสี่ยงกว่า (ถ้าส่ง opponentPool มา นับเฉพาะตัวที่ศัตรูเลือกได้จริง)
         const exposure = futureExposure(h) ?? rel.exposure.get(h.id) ?? 0;
         const penalty = Math.min(EXPOSURE_PENALTY_CAP, exposure * EXPOSURE_PENALTY_PER_POINT);
         score -= penalty;
-        if (penalty >= 1) warnings.push("โดนเคาน์เตอร์ได้ง่าย เสี่ยงถ้าเลือกก่อนเห็นทีมศัตรู");
+        if (penalty >= 1) warnings.push(tr("โดนเคาน์เตอร์ได้ง่าย เสี่ยงถ้าเลือกก่อนเห็นทีมศัตรู"));
       } else if (stat.tier === "S" || stat.tier === "S+") {
-        reasons.push(`อยู่ใน Tier ${stat.tier} ของแพตช์นี้ Win Rate ${stat.winRate.toFixed(1)}%`);
+        reasons.push(tr("อยู่ใน Tier {tier} ของแพตช์นี้ Win Rate {winRate}%", { tier: stat.tier, winRate: stat.winRate.toFixed(1) }));
         score += 1;
       }
 
       if (reasons.length === 0) {
-        reasons.push("เติมความหลากหลายให้คอมโพสิชันโดยรวม");
+        reasons.push(tr("เติมความหลากหลายให้คอมโพสิชันโดยรวม"));
         score += 0.5;
       }
 
@@ -391,12 +392,12 @@ export function recommendPicks(
       if (metaBonus > 0) {
         score += metaBonus;
         if (metaBonus >= META_PICK_POINTS * META_REASON_AT) {
-          reasons.push(`เมตาสูง: ถูกแบน/ถูกเลือกบ่อยในแพตช์นี้ (แบน ${stat.banRate.toFixed(1)}% · เลือก ${stat.pickRate.toFixed(1)}%)`);
+          reasons.push(tr("เมตาสูง: ถูกแบน/ถูกเลือกบ่อยในแพตช์นี้ (แบน {banRate}% · เลือก {pickRate}%)", { banRate: stat.banRate.toFixed(1), pickRate: stat.pickRate.toFixed(1) }));
         }
       }
 
       const stars = clamp(Math.round(score * 0.75), 1, 5);
-      const risk: RiskLabel = h.difficulty === "hard" ? "สูง" : h.difficulty === "medium" ? "กลาง" : "ต่ำ";
+      const risk: RiskLabel = h.difficulty === "hard" ? "สูง" : h.difficulty === "medium" ? "กลาง" : "ต่ำ"; // i18n-ignore: typed data value (RiskLabel), shown through DIFFICULTY_LABEL
       return { hero: h, score, stars, reasons, explain, warnings, tags, risk, details: { combos, counters }, metaBonus };
     });
 
@@ -431,11 +432,11 @@ export function describeDraft(
     for (const e of enemies) {
       const mineWins = rel.counterOf.get(`${e.id}>${m.id}`); // ศัตรูเป็นฝ่ายโดน, ฮีโร่เราชนะทาง
       if (mineWins) {
-        matchups.push({ winner: m.nameTh, loser: e.nameTh, level: LEVEL_TH[mineWins.strength], reason: mineWins.reason, laneTip: mineWins.laneTip });
+        matchups.push({ winner: m.nameTh, loser: e.nameTh, level: tr(LEVEL_TH[mineWins.strength]), reason: mineWins.reason, laneTip: mineWins.laneTip });
       }
       const enemyWins = rel.counterOf.get(`${m.id}>${e.id}`);
       if (enemyWins) {
-        matchups.push({ winner: e.nameTh, loser: m.nameTh, level: LEVEL_TH[enemyWins.strength], reason: enemyWins.reason, laneTip: enemyWins.laneTip });
+        matchups.push({ winner: e.nameTh, loser: m.nameTh, level: tr(LEVEL_TH[enemyWins.strength]), reason: enemyWins.reason, laneTip: enemyWins.laneTip });
       }
     }
   }
