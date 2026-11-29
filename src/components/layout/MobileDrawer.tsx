@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { LOGO_64_URL } from "@/lib/siteConfig";
 import { useIsAdmin } from "@/features/auth/useIsAdmin";
 import { useAdminContactCount } from "@/features/auth/useAdminContactCount";
+import { useAdminPendingRankCount } from "@/features/auth/useAdminQueueCounts";
 import { InstallAppButton } from "@/features/pwa/InstallApp";
 import { WhatsNewButton } from "@/features/whatsNew/WhatsNewButton";
 import { usePatchUnread } from "@/hooks/usePatchUnread";
@@ -13,6 +14,7 @@ import { navGroupsFor, NavItemBadge, SETTINGS_PATH } from "@/components/layout/n
 export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { isAdmin } = useIsAdmin();
   const contactNew = useAdminContactCount();
+  const rankPending = useAdminPendingRankCount();
   const patchUnread = usePatchUnread();
 
   const groups = navGroupsFor(isAdmin);
@@ -78,7 +80,7 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
                   >
                     <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.9} />
                     {label}
-                    <NavItemBadge to={to} patchUnread={patchUnread} contactNew={contactNew} />
+                    <NavItemBadge to={to} patchUnread={patchUnread} contactNew={contactNew} rankPending={rankPending} />
                   </NavLink>
                   {to === SETTINGS_PATH && <WhatsNewButton onClose={onClose} />}
                   </Fragment>

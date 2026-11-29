@@ -81,7 +81,7 @@ export function navGroupsFor(isAdmin: boolean): NavGroup[] {
 }
 
 /** ป้ายท้ายเมนู: จุดแดงแพตช์ใหม่ (/patch-notes) และตัวนับข้อความติดต่อใหม่ (/admin) */
-export function NavItemBadge({ to, patchUnread, contactNew }: { to: string; patchUnread: boolean; contactNew: number }) {
+export function NavItemBadge({ to, patchUnread, contactNew, rankPending = 0 }: { to: string; patchUnread: boolean; contactNew: number; rankPending?: number }) {
   if (to === "/patch-notes" && patchUnread) {
     return (
       <>
@@ -90,16 +90,21 @@ export function NavItemBadge({ to, patchUnread, contactNew }: { to: string; patc
       </>
     );
   }
-  if (to === "/admin" && contactNew > 0) {
+  // แอดมิน: ข้อความติดต่อใหม่ + คำขอ Verified Rank รอตรวจ (แยกรายละเอียดอยู่ที่แท็บในหน้า /admin)
+  const adminCount = contactNew + rankPending;
+  if (to === "/admin" && adminCount > 0) {
     return (
       <>
         <span
           aria-hidden="true"
           className="ml-auto flex h-4 min-w-4 items-center justify-center rounded-full bg-loss px-1 text-[10px] font-semibold leading-none text-white"
         >
-          {contactNew > 99 ? "99+" : contactNew}
+          {adminCount > 99 ? "99+" : adminCount}
         </span>
-        <span className="sr-only">มีข้อความติดต่อใหม่ {contactNew} รายการ</span>
+        <span className="sr-only">
+          {contactNew > 0 && <>มีข้อความติดต่อใหม่ {contactNew} รายการ </>}
+          {rankPending > 0 && <>คำขอ Verified Rank รอตรวจ {rankPending} รายการ</>}
+        </span>
       </>
     );
   }
