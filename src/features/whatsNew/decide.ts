@@ -4,8 +4,9 @@ import type { Release } from "./releases";
 // No runtime imports, no network: the notes ship in the bundle and "seen" lives in localStorage only.
 
 export const SEEN_KEY = "rovlab:whats-new:seen:v1";
-// index.html writes this on every visit before the app runs, so it is not evidence of an earlier visit.
-const IGNORED_KEYS = new Set([SEEN_KEY, "rovlab:settings:theme"]);
+// index.html writes the theme key on every visit before the app runs, so it is not evidence of an earlier visit.
+// The language key is written when someone taps TH/EN, which reloads the page: it must not turn a first visit into a "prior" one.
+const IGNORED_KEYS = new Set([SEEN_KEY, "rovlab:settings:theme", "rovlab:settings:lang"]);
 
 export type StorageLike = {
   getItem(key: string): string | null;
