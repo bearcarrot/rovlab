@@ -16,7 +16,7 @@ test("ai-coach uses the per-request prompt for both models and the cache key", (
   assert.doesNotMatch(index, /const SYSTEM = /, "the module-level SYSTEM constant is gone");
   assert.doesNotMatch(index, /\bSYSTEM\b/);
   assert.match(index, /systemInstruction: \{ parts: \[\{ text: system \}\] \}/);
-  assert.match(index, /runGeminiLiveCoach\(\{[^}]*systemPrompt: system \}\)/);
+  assert.match(index, /runGeminiLiveCoach\(\{[^}]*systemPrompt: system,[\s\S]*?lang: lang === "en" \? "en" : "th"/);
   assert.match(index, /cacheKey\(\[CACHE_SCHEMA, system, /);
 });
 
