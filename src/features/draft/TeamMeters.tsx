@@ -1,6 +1,7 @@
 import { Progress } from "@/components/ui/progress";
 import { DraftWinProbability } from "./DraftWinProbability";
 import type { TeamAnalysis } from "./analyzeTeam";
+import { t } from "@/i18n";
 
 const MAX = 10; // heuristic ceiling per dimension, for bar scaling only
 
@@ -38,38 +39,35 @@ export function TeamMeters({ analysis, enemy, winProbability }: { analysis: Team
       )}
       <div>
         <div className="mb-1 flex justify-between text-xs text-text-muted">
-          <span>ดาเมจกายภาพ</span>
-          <span>ดาเมจเวท</span>
+          <span>{t("ดาเมจกายภาพ")}</span>
+          <span>{t("ดาเมจเวท")}</span>
         </div>
         <div className="space-y-1">
-          <DamageBar a={analysis} tag={enemy ? "ทีมคุณ" : undefined} />
-          {enemy && <DamageBar a={enemy} tag="ศัตรู" />}
+          <DamageBar a={analysis} tag={enemy ? t("ทีมคุณ") : undefined} />
+          {enemy && <DamageBar a={enemy} tag={t("ศัตรู")} />}
         </div>
       </div>
       {enemy && (
         <div className="flex items-center gap-3 text-[11px] text-text-faint">
           <span className="flex items-center gap-1">
             <span className="h-2 w-2 rounded-full bg-accent" />
-            ทีมคุณ
-          </span>
+            {t("ทีมคุณ")}</span>
           <span className="flex items-center gap-1">
             <span className="h-2 w-2 rounded-full bg-text-faint" />
-            ศัตรู
-          </span>
+            {t("ศัตรู")}</span>
         </div>
       )}
       {ROWS.map((r) => (
         <div key={r.key}>
           <div className="mb-1 flex justify-between text-xs text-text-muted">
-            <span>{r.label}</span>
+            <span>{t(r.label)}</span>
           </div>
           <Progress value={(Number(analysis[r.key] ?? 0) / MAX) * 100} />
           {enemy && <Progress className="mt-1" barClassName="bg-text-faint" value={(Number(enemy[r.key] ?? 0) / MAX) * 100} />}
         </div>
       ))}
       <p className="pt-1 text-[11px] text-text-faint">
-        * ประเมินจาก Role ของฮีโร่ (Heuristic) ไม่ใช่ข้อมูลระดับสกิล
-        {phaseHeroes > 0 && ` · ช่วงเกม: ทีมงานกำหนด ${phaseHeroes}/${analysis.filledSlots} ตัว ที่เหลือดูจาก Role`}
+        {t("* ประเมินจาก Role ของฮีโร่ (Heuristic) ไม่ใช่ข้อมูลระดับสกิล")}{phaseHeroes > 0 && t(" · ช่วงเกม: ทีมงานกำหนด {phaseHeroes}/{filledSlots} ตัว ที่เหลือดูจาก Role", { phaseHeroes, filledSlots: analysis.filledSlots })}
       </p>
     </div>
   );

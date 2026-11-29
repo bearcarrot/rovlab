@@ -8,6 +8,7 @@
 // the legal pools in, so Global BP state is never re-implemented here.
 import type { HeroLane, HeroSummary, Tier } from "@/types/hero";
 import { buildMetaScorer } from "./metaPriority.ts";
+import { t as tr } from "../../i18n/t.ts";
 
 type Slot = HeroSummary | null;
 /** metaBonus = meta-demand points (ban/pick rate) already inside `score`; ban threat subtracts it so the rates are not counted twice. */
@@ -323,8 +324,8 @@ export function decide(c: AiContext, d: AiDeps): AiDecision | null {
       const w = tied[0];
       const why =
         w.pts !== null
-          ? `อัตราแบน ${w.h.stat.banRate.toFixed(1)}% (สถิติที่เลือก) · อัตราเลือก ${w.h.stat.pickRate.toFixed(1)}%`
-          : "ไม่มีสถิติ ประเมินจากความเสี่ยงต่อทีมเรา";
+          ? tr("อัตราแบน {banRate}% (สถิติที่เลือก) · อัตราเลือก {pickRate}%", { banRate: w.h.stat.banRate.toFixed(1), pickRate: w.h.stat.pickRate.toFixed(1) })
+          : tr("ไม่มีสถิติ ประเมินจากความเสี่ยงต่อทีมเรา");
       const alternatives = c.banAlternatives
         ? [w, ...rows.filter((r) => r.h.slug !== w.h.slug).sort((a, b) => (b.pts ?? 0) - (a.pts ?? 0) || b.t - a.t || bySlug(a.h, b.h))]
             .slice(0, Math.max(1, Math.trunc(c.banAlternatives)))
@@ -333,8 +334,8 @@ export function decide(c: AiContext, d: AiDeps): AiDecision | null {
               kind: "ban" as const,
               score: (r.pts ?? 0) + 0.1 * r.t,
               reason: r.pts !== null
-                ? `อัตราแบน ${r.h.stat.banRate.toFixed(1)}% (สถิติที่เลือก) · อัตราเลือก ${r.h.stat.pickRate.toFixed(1)}%`
-                : "ไม่มีสถิติ ประเมินจากความเสี่ยงต่อทีมเรา",
+                ? tr("อัตราแบน {banRate}% (สถิติที่เลือก) · อัตราเลือก {pickRate}%", { banRate: r.h.stat.banRate.toFixed(1), pickRate: r.h.stat.pickRate.toFixed(1) })
+                : tr("ไม่มีสถิติ ประเมินจากความเสี่ยงต่อทีมเรา"),
             }))
         : undefined;
       return { slug: w.h.slug, kind: "ban", score: (w.pts ?? 0) + 0.1 * w.t, reason: why, calls, ...(alternatives ? { alternatives } : {}) };
@@ -376,8 +377,8 @@ export function decide(c: AiContext, d: AiDeps): AiDecision | null {
         const pts = banRatePts(h, minMatches) ?? 0;
         const t = threat.get(h.slug) ?? 0;
         const ip = intentPts(h);
-        const base = hits.length > 0 ? "ตัวที่ทีมศัตรูใช้เติมเลนที่ยังขาด/ชนะทางทีมเรา" : "ตัวที่ชนะทางหรือเข้าคอมโบกับทีมศัตรูมากที่สุด";
-        consider(h, t + laneVal + 0.5 * pts + ip, ip >= 0.3 ? `${base} · อาจตรงกับแผนที่ผู้เล่นน่าจะเลือก` : base);
+        const base = hits.length > 0 ? tr("ตัวที่ทีมศัตรูใช้เติมเลนที่ยังขาด/ชนะทางทีมเรา") : tr("ตัวที่ชนะทางหรือเข้าคอมโบกับทีมศัตรูมากที่สุด");
+        consider(h, t + laneVal + 0.5 * pts + ip, ip >= 0.3 ? tr("{base} · อาจตรงกับแผนที่ผู้เล่นน่าจะเลือก", { base }) : base);
       }
     }
     const b = best as { h: HeroSummary; score: number; why: string } | null;
@@ -463,6 +464,6 @@ export function decide(c: AiContext, d: AiDeps): AiDecision | null {
     if (!pick || total > pick.total || (total === pick.total && x.r.hero.slug < pick.r.hero.slug)) pick = { r: x.r, total };
   }
   if (!pick) return null;
-  const why = pick.r.reasons?.slice(0, 2).join(" · ") || "คะแนนรวมสูงสุดเมื่อมองล่วงหน้า";
+  const why = pick.r.reasons?.slice(0, 2).join(" · ") || tr("คะแนนรวมสูงสุดเมื่อมองล่วงหน้า");
   return { slug: pick.r.hero.slug, kind: "pick", score: pick.total, reason: why, calls };
 }

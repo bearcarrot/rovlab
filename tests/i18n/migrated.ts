@@ -9,4 +9,6 @@ export const MIGRATED: string[] = [
   // Task 8: heroes, game data, stats
   "src/pages/Heroes.tsx", "src/pages/HeroDetail.tsx", "src/pages/GameData.tsx", "src/pages/GameDataDetail.tsx", "src/pages/PatchNotes.tsx",
   "src/pages/Stats.tsx", "src/features/heroes/", "src/features/gameData/", "src/features/stats/", "src/features/proStats/",
+  // Task 9: Draft Assistant
+  "src/pages/DraftAssistant.tsx", "src/features/draft/",
 ];

@@ -1,5 +1,6 @@
 import { TeamAnalysisPanel } from "@/features/draft/TeamAnalysisPanel";
 import type { TeamAnalysis } from "@/features/draft/analyzeTeam";
+import { t } from "@/i18n";
 
 // ค่าตัวอย่างสำหรับภาพ Preview เท่านั้น — ใช้ TeamMeters ตัวเดียวกับหน้า Draft Assistant
 // เพื่อให้รายการมิเตอร์และรูปแบบการแสดงผลตรงกัน โดยไม่ต้องยิง request เพิ่ม
@@ -27,7 +28,7 @@ export function DraftPreviewPanel() {
       className="min-h-[208px] rounded-card border border-border bg-bg-surface p-4"
     >
       <TeamAnalysisPanel analysis={PREVIEW_ANALYSIS} showGaps={false} />
-      <p className="pt-2 text-[11px] text-text-faint">ภาพประกอบเพื่ออธิบายหน้าตา ไม่ใช่ผลวิเคราะห์จริง</p>
+      <p className="pt-2 text-[11px] text-text-faint">{t("ภาพประกอบเพื่ออธิบายหน้าตา ไม่ใช่ผลวิเคราะห์จริง")}</p>
     </div>
   );
 }

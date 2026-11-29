@@ -1,6 +1,7 @@
 import { cn } from "@/lib/utils";
 import { RANK_BANS, RANK_BANS_PER_TEAM, type RankTurn } from "./rank";
 import type { TeamKey } from "./series";
+import { t as tr } from "@/i18n";
 
 // Rank (แรงค์) status: First Pick selector and the current ban / pick turn. Display only; the turn comes from rank.ts.
 // Bans are shown in each team's own ban row (5 per team), not here.
@@ -26,7 +27,7 @@ export function RankPanel({
   const showBanControl = turn?.kind === "ban" && madeBans < RANK_BANS;
 
   return (
-    <section className="space-y-2 rounded-card border border-border bg-bg-surface p-3" aria-label="โหมดแรงค์">
+    <section className="space-y-2 rounded-card border border-border bg-bg-surface p-3" aria-label={tr("โหมดแรงค์")}>
       <div className="flex flex-wrap items-center gap-1.5 text-xs text-text-faint" role="group" aria-label="First Pick">
         <span>First Pick:</span>
         {(["mine", "enemy"] as const).map((t) => (
@@ -52,7 +53,7 @@ export function RankPanel({
               type="button"
               role="switch"
               aria-checked={banEnabled}
-              aria-label="เปิดช่วงแบน"
+              aria-label={tr("เปิดช่วงแบน")}
               onClick={() => onBanEnabledChange(!banEnabled)}
               className={cn(
                 "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg-surface",
@@ -69,28 +70,25 @@ export function RankPanel({
             <p className="font-medium">
               {banEnabled ? (
                 <>
-                  แบนฮีโร่ {madeBans}/{RANK_BANS} ตัว
-                  <span className="text-text-muted"> · ทีมละ {RANK_BANS_PER_TEAM} ตัว แบนฝั่งไหนก่อนก็ได้</span>
+                  {tr("แบนฮีโร่")}{" "}{madeBans}/{RANK_BANS} {" "}{tr("ตัว")}<span className="text-text-muted"> {" "}{tr("· ทีมละ")}{" "}{RANK_BANS_PER_TEAM} {" "}{tr("ตัว แบนฝั่งไหนก่อนก็ได้")}</span>
                 </>
               ) : (
-                "ข้ามช่วงแบน"
+                tr("ข้ามช่วงแบน")
               )}
             </p>
           </div>
         ) : turn === null ? (
           <div className="flex flex-wrap items-center gap-2">
-            <p className="font-medium text-accent">ดราฟต์เสร็จสมบูรณ์</p>
+            <p className="font-medium text-accent">{tr("ดราฟต์เสร็จสมบูรณ์")}</p>
             <button type="button" onClick={onNew} className="rounded-lg border border-border px-3 py-1.5 text-text-muted hover:text-text">
-              เริ่มดราฟต์ใหม่
-            </button>
+              {tr("เริ่มดราฟต์ใหม่")}</button>
           </div>
         ) : turn?.kind === "pick" ? (
           <p className="font-medium">
-            {teamLabel[turn.team]} ({turn.side === "first" ? "First Pick" : "Second Pick"}) กำลังเลือกฮีโร่
-            <span className="text-text-muted"> · เหลืออีก {turn.left} ตัว</span>
+            {teamLabel[turn.team]} ({turn.side === "first" ? "First Pick" : "Second Pick"}{tr(") กำลังเลือกฮีโร่")}<span className="text-text-muted"> {" "}{tr("· เหลืออีก {left} ตัว", { left: turn.left })}</span>
           </p>
         ) : (
-          <p className="font-medium text-text-muted">กำลังจัดการช่วงแบน</p>
+          <p className="font-medium text-text-muted">{tr("กำลังจัดการช่วงแบน")}</p>
         )}
       </div>
     </section>

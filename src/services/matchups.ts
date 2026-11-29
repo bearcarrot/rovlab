@@ -40,7 +40,7 @@ function heuristicMatchup(a: HeroSummary, b: HeroSummary, counterNotes: MatchupC
     heroA: a.slug,
     heroB: b.slug,
     lane: sharedLanes.join("/"),
-    difficulty: a.difficulty === "hard" || b.difficulty === "hard" ? t("ยาก") : a.difficulty === "medium" || b.difficulty === "medium" ? t("ปานกลาง") : t("ง่าย"),
+    difficulty: a.difficulty === "hard" || b.difficulty === "hard" ? "ยาก" : a.difficulty === "medium" || b.difficulty === "medium" ? "ปานกลาง" : "ง่าย", // i18n-ignore: typed data value, translated where shown
     early: "",
     mid: "",
     late: "",

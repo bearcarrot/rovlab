@@ -7,6 +7,7 @@ import { usePersistedState } from "@/hooks/usePersistedState";
 import { listMyCombos, type Combo } from "@/services/combos";
 import { listMyCounterPicks, type UserCounterPick } from "@/services/userCounterPicks";
 import { parseSource, SOURCE_OPTIONS, type DraftSource } from "./draftSources";
+import { t } from "@/i18n";
 
 // Two independent persisted choices (sessionStorage, like the Tier List choice). Separate keys: changing one never touches the other,
 // and neither touches the draft session (useDraftSession) or the Tier List choice (rovlab:draft:tierList).
@@ -71,7 +72,7 @@ function SourceSelect({ label, value, onChange }: { label: string; value: DraftS
       >
         {SOURCE_OPTIONS.map((o) => (
           <option key={o.value} value={o.value}>
-            {o.label}
+            {t(o.label)}
           </option>
         ))}
       </Select>
@@ -85,13 +86,12 @@ export function DraftDataSourcePicker({ src }: { src: DraftDataSources }) {
   return (
     <div className="space-y-1">
       <div className="flex flex-wrap gap-x-6 gap-y-2">
-        <SourceSelect label="ข้อมูล Counter" value={src.counterSource} onChange={src.setCounterSource} />
-        <SourceSelect label="ข้อมูล Combo" value={src.comboSource} onChange={src.setComboSource} />
+        <SourceSelect label={t("ข้อมูล Counter")} value={src.counterSource} onChange={src.setCounterSource} />
+        <SourceSelect label={t("ข้อมูล Combo")} value={src.comboSource} onChange={src.setComboSource} />
       </div>
       {anyAll && (
         <p className="text-xs text-text-faint">
-          ทั้งหมด = ของระบบรวมกับของคุณ (คู่ซ้ำใช้ของคุณ) · ไม่ได้ล็อกอินใช้ของระบบอย่างเดียว
-        </p>
+          {t("ทั้งหมด = ของระบบรวมกับของคุณ (คู่ซ้ำใช้ของคุณ) · ไม่ได้ล็อกอินใช้ของระบบอย่างเดียว")}</p>
       )}
     </div>
   );
@@ -112,24 +112,22 @@ export function MineNotice({
 }) {
   if (mine.state === "off") return null;
   const box = "rounded-lg border border-dashed border-border px-3 py-2 text-sm text-text-muted";
-  if (mine.state === "auth-loading" || mine.state === "loading") return <p className={box}>กำลังโหลดข้อมูลของคุณ...</p>;
+  if (mine.state === "auth-loading" || mine.state === "loading") return <p className={box}>{t("กำลังโหลดข้อมูลของคุณ...")}</p>;
   if (mine.state === "guest") {
     return (
       <div className={`${box} flex flex-wrap items-center gap-2`}>
-        <span className="min-w-0 flex-1">เข้าสู่ระบบเพื่อใช้ข้อมูลของฉัน</span>
+        <span className="min-w-0 flex-1">{t("เข้าสู่ระบบเพื่อใช้ข้อมูลของฉัน")}</span>
         <Link to={withNext("/login", "/draft")} className="rounded-lg bg-accent px-3 py-1.5 font-semibold text-accent-fg">
-          เข้าสู่ระบบ
-        </Link>
+          {t("เข้าสู่ระบบ")}</Link>
       </div>
     );
   }
   if (mine.state === "error") {
     return (
       <div className={`${box} flex flex-wrap items-center gap-2`}>
-        <span className="min-w-0 flex-1">โหลดข้อมูลของคุณไม่สำเร็จ</span>
+        <span className="min-w-0 flex-1">{t("โหลดข้อมูลของคุณไม่สำเร็จ")}</span>
         <button type="button" onClick={mine.retry} className="rounded-lg border border-border px-3 py-1.5 hover:text-text">
-          ลองใหม่
-        </button>
+          {t("ลองใหม่")}</button>
       </div>
     );
   }

@@ -373,7 +373,7 @@ function Hero({
   rankLabel: string;
 }) {
   // แยกวรรคแรกของสโลแกนเป็นสีขาว ที่เหลือเป็นไล่สีทอง
-  const [first, ...rest] = t(SITE.taglineTh).split(" ");
+  const [first, ...rest] = tr(SITE.taglineTh).split(" ");
   const restText = rest.join(" ");
 
   return (

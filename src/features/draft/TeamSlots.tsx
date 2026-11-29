@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, GripVertical, Plus, X } from "lucide-react";
 import type { HeroSummary } from "@/types/hero";
 import { cn } from "@/lib/utils";
 import { HeroIcon } from "@/components/HeroIcon";
+import { t } from "@/i18n";
 
 // ไอคอนเต็มช่อง (ช่องเป็นสี่เหลี่ยมจัตุรัสไล่ตามความกว้างจอ) ไม่แสดงชื่อในช่อง — ใช้ HeroIcon กลางเพื่อให้ใช้แคชรูปเดียวกับทุกหน้า
 function HeroSlotIcon({ hero }: { hero: HeroSummary }) {
@@ -70,7 +71,7 @@ export function TeamSlots({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setDrag(null);
-        setNotice("ยกเลิกการลากแล้ว");
+        setNotice(t("ยกเลิกการลากแล้ว"));
       }
     };
     window.addEventListener("keydown", onKey);
@@ -99,15 +100,15 @@ export function TeamSlots({
     if (!d || !d.moving) return;
     const over = overAt(e.clientX, e.clientY, d.from);
     if (over === null) {
-      setNotice("ยกเลิกการลากแล้ว");
+      setNotice(t("ยกเลิกการลากแล้ว"));
       return;
     }
     onMove(d.from, over);
-    setNotice(`ย้ายฮีโร่ไปช่อง ${over + 1} แล้ว`);
+    setNotice(t("ย้ายฮีโร่ไปช่อง {v} แล้ว", { v: over + 1 }));
   }
 
   function onPointerCancel() {
-    if (drag?.moving) setNotice("ยกเลิกการลากแล้ว");
+    if (drag?.moving) setNotice(t("ยกเลิกการลากแล้ว"));
     setDrag(null);
   }
 
@@ -116,7 +117,7 @@ export function TeamSlots({
     if (to === null || to < 0 || to >= team.length) return;
     e.preventDefault();
     onMove(i, to);
-    setNotice(`ย้ายฮีโร่ไปช่อง ${to + 1} แล้ว`);
+    setNotice(t("ย้ายฮีโร่ไปช่อง {v} แล้ว", { v: to + 1 }));
     requestAnimationFrame(() => handleRefs.current[to]?.focus());
   }
 
@@ -151,7 +152,7 @@ export function TeamSlots({
                 type="button"
                 onClick={() => onSelectSlot(i)}
                 title={hero?.nameTh}
-                aria-label={hero ? hero.nameTh : `ช่อง ${i + 1} ว่าง`}
+                aria-label={hero ? hero.nameTh : t("ช่อง {v} ว่าง", { v: i + 1 })}
                 aria-pressed={activeIndex === i}
                 className="absolute inset-0 flex items-center justify-center"
               >
@@ -163,7 +164,7 @@ export function TeamSlots({
                   <button
                     type="button"
                     onClick={() => onClearSlot(i)}
-                    aria-label={`เอา ${hero.nameTh} ออก`}
+                    aria-label={t("เอา {nameTh} ออก", { nameTh: hero.nameTh })}
                     className="absolute right-0 top-0 z-10 flex h-7 w-7 items-center justify-center"
                   >
                     <span className="flex h-5 w-5 items-center justify-center rounded-full bg-loss text-white">
@@ -176,8 +177,8 @@ export function TeamSlots({
                     ref={(el) => {
                       handleRefs.current[i] = el;
                     }}
-                    title="ลากเพื่อสลับตำแหน่ง"
-                    aria-label={`ลากเพื่อสลับตำแหน่ง ${hero.nameTh} หรือกดลูกศรซ้าย/ขวาเพื่อย้าย`}
+                    title={t("ลากเพื่อสลับตำแหน่ง")}
+                    aria-label={t("ลากเพื่อสลับตำแหน่ง {nameTh} หรือกดลูกศรซ้าย/ขวาเพื่อย้าย", { nameTh: hero.nameTh })}
                     onPointerDown={(e) => onPointerDown(e, i)}
                     onPointerMove={onPointerMove}
                     onPointerUp={onPointerUp}
@@ -198,14 +199,14 @@ export function TeamSlots({
 
       {filledCount > 0 && (
         <div className="mt-2 flex items-center gap-2 text-xs text-text-faint">
-          <p className="min-w-0 flex-1">ลากฮีโร่เพื่อสลับตำแหน่ง</p>
+          <p className="min-w-0 flex-1">{t("ลากฮีโร่เพื่อสลับตำแหน่ง")}</p>
           {activeHero && activeIndex !== null && (
             <div className="flex shrink-0 gap-1.5">
               <button
                 type="button"
                 disabled={activeIndex === 0}
                 onClick={() => onMove(activeIndex, activeIndex - 1)}
-                aria-label="ย้ายฮีโร่ที่เลือกไปทางซ้าย"
+                aria-label={t("ย้ายฮีโร่ที่เลือกไปทางซ้าย")}
                 className="flex h-10 w-10 items-center justify-center rounded border border-border text-text-muted hover:text-text disabled:opacity-40"
               >
                 <ArrowLeft className="h-4 w-4" />
@@ -214,7 +215,7 @@ export function TeamSlots({
                 type="button"
                 disabled={activeIndex === team.length - 1}
                 onClick={() => onMove(activeIndex, activeIndex + 1)}
-                aria-label="ย้ายฮีโร่ที่เลือกไปทางขวา"
+                aria-label={t("ย้ายฮีโร่ที่เลือกไปทางขวา")}
                 className="flex h-10 w-10 items-center justify-center rounded border border-border text-text-muted hover:text-text disabled:opacity-40"
               >
                 <ArrowRight className="h-4 w-4" />
@@ -222,12 +223,11 @@ export function TeamSlots({
               <button
                 type="button"
                 onClick={() => onClearSlot(activeIndex)}
-                aria-label={`เอา ${activeHero.nameTh} ออก`}
+                aria-label={t("เอา {nameTh} ออก", { nameTh: activeHero.nameTh })}
                 className="flex h-10 items-center gap-1 rounded border border-border px-3 text-sm text-text-muted hover:text-text"
               >
                 <X className="h-4 w-4" />
-                เอาออก
-              </button>
+                {t("เอาออก")}</button>
             </div>
           )}
         </div>

@@ -1,5 +1,6 @@
 import { HeroIcon } from "@/components/HeroIcon";
 import type { HeroSummary } from "@/types/hero";
+import { t } from "@/i18n";
 
 /** Heroes one team picked in a single earlier game (one row in the panel). */
 export type RestrictedByGame = { gameNumber: number; heroes: HeroSummary[] };
@@ -12,9 +13,9 @@ function GameRows({ rows }: { rows: RestrictedByGame[] }) {
     <div className="space-y-2">
       {rows.map((r) => (
         <div key={r.gameNumber} className="flex items-center gap-2">
-          <span className="w-12 shrink-0 text-xs font-medium text-text-muted">เกม {r.gameNumber}</span>
+          <span className="w-12 shrink-0 text-xs font-medium text-text-muted">{t("เกม")}{" "}{r.gameNumber}</span>
           {r.heroes.length === 0 ? (
-            <span className="text-xs text-text-faint">ยังไม่ได้เลือก</span>
+            <span className="text-xs text-text-faint">{t("ยังไม่ได้เลือก")}</span>
           ) : (
             <div className="grid max-w-72 flex-1 grid-cols-5 gap-1.5">
               {r.heroes.map((h) => (
@@ -45,26 +46,24 @@ export function GlobalRestrictionPanel({
   return (
     <section className="space-y-2 rounded-card border border-warn/40 bg-warn/5 p-3" aria-label="Global Ban Pick">
       <div>
-        <h3 className="font-display text-sm font-semibold">Global Ban — ทีมคุณ</h3>
-        <p className="text-xs text-text-faint">ทีมคุณใช้ไปแล้วในเกมก่อน เลือกซ้ำไม่ได้</p>
+        <h3 className="font-display text-sm font-semibold">{t("Global Ban — ทีมคุณ")}</h3>
+        <p className="text-xs text-text-faint">{t("ทีมคุณใช้ไปแล้วในเกมก่อน เลือกซ้ำไม่ได้")}</p>
       </div>
       <details className="text-xs text-text-muted" open>
         <summary className="cursor-pointer">
-          ทีมคุณ ({mine.reduce((n, r) => n + r.heroes.length, 0)}) — เลือกซ้ำไม่ได้
-        </summary>
+          {t("ทีมคุณ (")}{mine.reduce((n, r) => n + r.heroes.length, 0)}{t(") — เลือกซ้ำไม่ได้")}</summary>
         <div className="mt-2">
           {hasHeroes(mine) ? (
             <GameRows rows={mine} />
           ) : (
-            <p className="text-xs text-text-faint">ทีมคุณยังไม่มีฮีโร่ที่ถูกห้ามซ้ำ</p>
+            <p className="text-xs text-text-faint">{t("ทีมคุณยังไม่มีฮีโร่ที่ถูกห้ามซ้ำ")}</p>
           )}
         </div>
       </details>
       {hasHeroes(enemy) && (
         <details className="text-xs text-text-muted">
           <summary className="cursor-pointer">
-            ทีมศัตรู ({enemy.reduce((n, r) => n + r.heroes.length, 0)}) — ทีมคุณยังเลือกได้ตามปกติ
-          </summary>
+            {t("ทีมศัตรู (")}{enemy.reduce((n, r) => n + r.heroes.length, 0)}{t(") — ทีมคุณยังเลือกได้ตามปกติ")}</summary>
           <div className="mt-2">
             <GameRows rows={enemy} />
           </div>

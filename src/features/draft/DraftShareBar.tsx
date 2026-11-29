@@ -8,6 +8,7 @@ import {
 import type { HeroSummary } from "@/types/hero";
 import type { DraftMode, Recommendation, TeamAnalysis } from "./analyzeTeam";
 import type { TeamGap } from "./teamGaps";
+import { t } from "@/i18n";
 
 const MAX = 10;
 const METERS: { key: keyof TeamAnalysis; label: string }[] = [
@@ -57,7 +58,7 @@ export function DraftShareBar({
       enemy: enemyTeam.map(toShare),
       recs: recs.slice(0, 5).map((r) => ({ hero: toShare(r.hero)!, stars: r.stars, tags: r.tags })),
       meters: METERS.map((m) => ({
-        label: m.label, value: Number(analysis[m.key]) / MAX, enemyValue: Number(enemyAnalysis[m.key]) / MAX,
+        label: t(m.label), value: Number(analysis[m.key]) / MAX, enemyValue: Number(enemyAnalysis[m.key]) / MAX,
       })),
       damage: {
         physical: analysis.physicalDamage, magic: analysis.magicDamage,
@@ -68,7 +69,7 @@ export function DraftShareBar({
       combos: combos.slice(0, 4),
       matchups: matchups.slice(0, 4),
       bans: { mine: myBans.map((h) => toShare(h)!), enemy: enemyBans.map((h) => toShare(h)!) },
-      modeLabel: MODE_LABEL[mode], contextLabel,
+      modeLabel: t(MODE_LABEL[mode]), contextLabel,
       aiCoach: includeAi && hasCoach ? coachText : null,
       generatedDate: formatGeneratedDate(),
     };
@@ -89,10 +90,9 @@ export function DraftShareBar({
       {hasCoach && (
         <label className="flex items-center gap-2 text-xs text-text-muted">
           <input type="checkbox" checked={includeAi} onChange={(e) => setIncludeAi(e.target.checked)} className="h-4 w-4 accent-accent" />
-          ใส่ผล Coach AI ในรูป
-        </label>
+          {t("ใส่ผล Coach AI ในรูป")}</label>
       )}
-      <p className="text-[11px] text-text-faint">รูป = ผลวิเคราะห์เกมนี้ (มีป้าย HEURISTIC) · ลิงก์ = ทั้งซีรีส์ เปิดดูได้โดยไม่ต้องล็อกอิน</p>
+      <p className="text-[11px] text-text-faint">{t("รูป = ผลวิเคราะห์เกมนี้ (มีป้าย HEURISTIC) · ลิงก์ = ทั้งซีรีส์ เปิดดูได้โดยไม่ต้องล็อกอิน")}</p>
     </div>
   );
 }

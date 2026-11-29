@@ -18,6 +18,7 @@ import { CreatorIdentity } from "@/components/CreatorIdentity";
 import { cn } from "@/lib/utils";
 import type { HeroSummary } from "@/types/hero";
 import { locale } from "@/i18n";
+import { t as tr } from "@/i18n";
 
 const FOCUS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
@@ -201,26 +202,26 @@ export default function CommunityDraftSpotlight({ heroes }: { heroes: HeroSummar
   return (
     <section className="flex flex-col gap-3 rounded-card border border-border bg-bg-surface p-4">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-medium text-accent">ดราฟต์ยอดนิยมจากชุมชน</p>
+        <p className="text-xs font-medium text-accent">{tr("ดราฟต์ยอดนิยมจากชุมชน")}</p>
         <span className="flex items-center gap-1 text-xs text-text-muted">
           <ThumbsUp className="h-3.5 w-3.5" aria-hidden="true" />
-          <span aria-label={`${top.likes} ถูกใจ`}>{top.likes.toLocaleString(locale)}</span>
+          <span aria-label={tr("{likes} ถูกใจ", { likes: top.likes })}>{top.likes.toLocaleString(locale)}</span>
         </span>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <Link to={`/draft/${top.id}`} className={cn("truncate font-display text-sm font-medium hover:text-accent", FOCUS)}>{top.title || "ดราฟต์ไม่มีชื่อ"}</Link>
-          <p className="truncate text-[11px] text-text-faint">{FORMAT_LABEL[top.format]} · เกมที่ 1</p>
+          <Link to={`/draft/${top.id}`} className={cn("truncate font-display text-sm font-medium hover:text-accent", FOCUS)}>{top.title || tr("ดราฟต์ไม่มีชื่อ")}</Link>
+          <p className="truncate text-[11px] text-text-faint">{tr(FORMAT_LABEL[top.format])} {" "}{tr("· เกมที่ 1")}</p>
         </div>
         <CreatorIdentity userId={top.ownerId} handle={top.handle} name={top.author} avatarUrl={top.avatarUrl} verifiedCategory={top.verifiedCategory} isSupporter={top.isSupporter} verifiedRank={top.verifiedRank} rankCode={top.rankCode} compact />
       </div>
       <div className="space-y-2">
-        <TeamRow label="ทีมเรา" slugs={top.mine} bySlug={bySlug} />
-        {top.enemy.length > 0 && <TeamRow label="ทีมศัตรู" slugs={top.enemy} bySlug={bySlug} />}
+        <TeamRow label={tr("ทีมเรา")} slugs={top.mine} bySlug={bySlug} />
+        {top.enemy.length > 0 && <TeamRow label={tr("ทีมศัตรู")} slugs={top.enemy} bySlug={bySlug} />}
       </div>
       {teamStats && (
         <div className="border-t border-border pt-3">
-          <p className="mb-2 text-xs font-medium text-text-muted">ภาพรวมทีม</p>
+          <p className="mb-2 text-xs font-medium text-text-muted">{tr("ภาพรวมทีม")}</p>
           <TeamAnalysisPanel
             analysis={teamStats.analysis}
             gaps={teamStats.gaps}

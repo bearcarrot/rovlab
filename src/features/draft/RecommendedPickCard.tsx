@@ -8,12 +8,16 @@ import type { HeroSummary } from "@/types/hero";
 import type { Recommendation, RecommendTag, RiskLabel } from "./analyzeTeam";
 import type { CustomTierMap } from "./customTier";
 import { CustomTierChip } from "./CustomTierChip";
+import { t as tr } from "@/i18n";
 
 const TAG_LABEL: Record<RecommendTag, string> = {
   firstPick: "First Pick",
   counter: "ชนะทางศัตรู",
   synergy: "คอมโบ",
 };
+
+// The same text analyzeTeam puts in rec.reasons ("ชนะทาง X (ระดับ…)"), up to the level, in the current language.
+const winPrefix = (enemy: string) => tr("ชนะทาง {nameTh} (ระดับ{v})", { nameTh: enemy, v: "\u0000" }).split("\u0000")[0];
 
 // rec.risk มาจากระดับความยากของฮีโร่ (hero.difficulty) ไม่ใช่ความเสี่ยงของดราฟต์ — ความเสี่ยงจริงอยู่ที่ warnings
 // จึงแสดงเป็น "ความยากในการเล่น" เพื่อไม่ให้ขัดกับคำเตือนที่ขึ้นในการ์ดเดียวกัน
@@ -45,7 +49,7 @@ export function RecommendedPickCard({
   const byName = (name: string) => heroes?.find((h) => h.nameTh === name);
   // บรรทัด "ชนะทาง X (ระดับ…)" / "คอมโบกับ X" ซ้ำกับแถวไอคอนด้านล่าง จึงไม่แสดงซ้ำ (reasons เดิมยังอยู่ใน rec สำหรับที่อื่น)
   const reasons = rec.reasons.filter(
-    (r) => !wins.some((c) => r.startsWith(`ชนะทาง ${c.enemy} (`)) && !combos.some((c) => r === `คอมโบกับ ${c.partner}`)
+    (r) => !wins.some((c) => r.startsWith(winPrefix(c.enemy))) && !combos.some((c) => r === tr("คอมโบกับ {nameTh}", { nameTh: c.partner }))
   );
   const shownReasons = reasons.slice(0, VISIBLE_REASONS);
   const moreReasons = reasons.slice(VISIBLE_REASONS);
@@ -76,8 +80,8 @@ export function RecommendedPickCard({
         {/* 1–5 ดาวบนขวา = คะแนนแนะนำภาพรวมเสมอ (คนละความหมายกับระดับชนะทางในแถวด้านล่าง ซึ่งมีป้ายข้อความกำกับ) */}
         <div
           role="img"
-          aria-label={`คะแนนแนะนำภาพรวม ${rec.stars} จาก 5`}
-          title="คะแนนแนะนำภาพรวม (ไม่ใช่ระดับการชนะทาง)"
+          aria-label={tr("คะแนนแนะนำภาพรวม {stars} จาก 5", { stars: rec.stars })}
+          title={tr("คะแนนแนะนำภาพรวม (ไม่ใช่ระดับการชนะทาง)")}
           className="flex shrink-0"
         >
           {Array.from({ length: 5 }).map((_, i) => (
@@ -93,7 +97,7 @@ export function RecommendedPickCard({
                 key={t}
                 className="rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-xs font-medium text-accent"
               >
-                {TAG_LABEL[t]}
+                {tr(TAG_LABEL[t])}
               </span>
             ))}
           </div>
@@ -113,7 +117,7 @@ export function RecommendedPickCard({
 
         {wins.length > 0 && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-text-muted">
-            <span>ชนะทาง</span>
+            <span>{tr("ชนะทาง")}</span>
             {wins.map((c) => {
               const m = MATCHUP_STARS[c.strength];
               const e = byName(c.enemy);
@@ -139,7 +143,7 @@ export function RecommendedPickCard({
         )}
         {combos.length > 0 && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-text-muted">
-            <span>คอมโบกับ</span>
+            <span>{tr("คอมโบกับ")}</span>
             {combos.map((c) => {
               const p = byName(c.partner);
               return (
@@ -157,7 +161,7 @@ export function RecommendedPickCard({
             })}
           </div>
         )}
-        <p className="text-xs text-text-muted">ความยากในการเล่น: {DIFFICULTY_LABEL[rec.risk]}</p>
+        <p className="text-xs text-text-muted">{tr("ความยากในการเล่น:")}{" "}{tr(DIFFICULTY_LABEL[rec.risk])}</p>
         <ul className="space-y-1 text-sm text-text-muted">
           {shownReasons.map((r) => <li key={r}>• {r}</li>)}
         </ul>
@@ -166,8 +170,7 @@ export function RecommendedPickCard({
         {hasMore && (
           <details className="group rounded-lg border border-border bg-bg-raised text-xs">
             <summary className="flex min-h-11 cursor-pointer list-none items-center px-2 font-medium text-text-muted">
-              ดูเหตุผลเพิ่มเติม
-            </summary>
+              {tr("ดูเหตุผลเพิ่มเติม")}</summary>
             <div className="space-y-2 px-2 pb-2 leading-relaxed text-text">
               {moreReasons.length > 0 && (
                 <ul className="space-y-1 text-text-muted">
@@ -176,14 +179,13 @@ export function RecommendedPickCard({
               )}
               {hasMechanism && (
                 <div className="space-y-1">
-                  <p className="font-medium text-text-muted">ทำงานยังไง</p>
+                  <p className="font-medium text-text-muted">{tr("ทำงานยังไง")}</p>
                   {rec.explain.map((line, i) => (
                     <p key={i}>{line}</p>
                   ))}
                   {missingCombos.map((c) => (
                     <p key={c.partner} className="text-text-faint">
-                      {rec.hero.nameTh} + {c.partner}: ยังไม่มีคำอธิบายกลไกในระบบ
-                    </p>
+                      {rec.hero.nameTh} + {c.partner}{tr(": ยังไม่มีคำอธิบายกลไกในระบบ")}</p>
                   ))}
                 </div>
               )}
@@ -196,8 +198,7 @@ export function RecommendedPickCard({
           onClick={onPick}
           className="min-h-11 w-full rounded-lg bg-accent text-sm font-semibold text-accent-fg hover:bg-accent/90"
         >
-          เลือกฮีโร่นี้
-        </button>
+          {tr("เลือกฮีโร่นี้")}</button>
       </CardContent>
     </Card>
   );
