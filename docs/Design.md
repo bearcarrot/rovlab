@@ -203,7 +203,7 @@ Import alias: `@/` = `src/`
 
 - **Breadcrumb / ปุ่มย้อนกลับ**: หน้าลูกหรือหน้านอกเมนูหลักห่อด้วย `<WithNav crumbs={[HOME, …]} fallback="/parent">` ที่ระดับ route ใน `App.tsx` (ใช้ `PageNav` ข้างใน) **ไม่ต้องใส่ breadcrumb ในไฟล์หน้า**
 - **เมนูมีที่เดียว**: `src/components/layout/nav.tsx` (`navGroupsFor(isAdmin)` + `NavItemBadge`) ทั้ง Sidebar และ MobileDrawer อ่านจากไฟล์นี้ (V1.1.6) BottomNav fix ไว้ 4 ช่อง + เพิ่มเติม (ไม่เพิ่มช่อง)
-- **มีอะไรใหม่** (`src/features/whatsNew/`): popup เด้งเองครั้งเดียวต่อเวอร์ชัน (คนที่เปิดเว็บครั้งแรกไม่เห็น) และเปิดย้อนหลังได้จากปุ่ม “มีอะไรใหม่” ใต้เมนูใน Sidebar และ MobileDrawer (เหนือปุ่มติดตั้ง) · ไม่มี request: โน้ตอยู่ใน `releases.ts` จำเวอร์ชันที่เห็นแล้วใน `localStorage` · popup ที่เด้งตอนเปิดเว็บต้องรอ `popupGate` (ประกาศตัดสินใจและปิดแล้ว) ห้ามเด้งซ้อนกัน · ข้อความเรื่องบริจาคใส่ `hideInAndroidApp: true`
+- **มีอะไรใหม่** (`src/features/whatsNew/`): popup เด้งเองครั้งเดียวต่อเวอร์ชัน (คนที่เปิดเว็บครั้งแรกไม่เห็น) และเปิดย้อนหลังได้จากปุ่ม “มีอะไรใหม่” ต่อจาก “ตั้งค่า” ในกลุ่มของฉัน (Sidebar และ MobileDrawer) · ไม่มี request: โน้ตอยู่ใน `releases.ts` จำเวอร์ชันที่เห็นแล้วใน `localStorage` · popup ที่เด้งตอนเปิดเว็บต้องรอ `popupGate` (ประกาศตัดสินใจและปิดแล้ว) ห้ามเด้งซ้อนกัน · ข้อความเรื่องบริจาคใส่ `hideInAndroidApp: true`
 - Active state ของเมนู: `border-l-2 border-l-accent bg-accent/10 font-medium text-accent` (Sidebar) / `border-t-2 border-accent text-accent` (BottomNav)
 - **Rank bucket** (`src/lib/rank.ts`): `all` = ทุกแรงก์, `high` = Commander ขึ้นไป, `pro` = แหล่ง Pro ล่าสุด (Liquipedia) อ่านค่าด้วย `useRank()` และใส่ `?rank=` ใน URL แชร์ได้
 - Safe area: `body` และ BottomNav ใช้ `env(safe-area-inset-*)` แล้ว ถ้าทำแถบ fixed ใหม่ต้องเว้น safe area เอง

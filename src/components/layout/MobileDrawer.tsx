@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { NavLink } from "react-router-dom";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -7,7 +8,7 @@ import { useAdminContactCount } from "@/features/auth/useAdminContactCount";
 import { InstallAppButton } from "@/features/pwa/InstallApp";
 import { WhatsNewButton } from "@/features/whatsNew/WhatsNewButton";
 import { usePatchUnread } from "@/hooks/usePatchUnread";
-import { navGroupsFor, NavItemBadge } from "@/components/layout/nav";
+import { navGroupsFor, NavItemBadge, SETTINGS_PATH } from "@/components/layout/nav";
 
 export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { isAdmin } = useIsAdmin();
@@ -63,8 +64,8 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
               )}
               <div className="space-y-1">
                 {group.items.map(({ to, label, icon: Icon, end }) => (
+                  <Fragment key={to}>
                   <NavLink
-                    key={to}
                     to={to}
                     end={end}
                     onClick={onClose}
@@ -79,13 +80,14 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
                     {label}
                     <NavItemBadge to={to} patchUnread={patchUnread} contactNew={contactNew} />
                   </NavLink>
+                  {to === SETTINGS_PATH && <WhatsNewButton onClose={onClose} />}
+                  </Fragment>
                 ))}
               </div>
             </section>
           ))}
 
         </nav>
-        <WhatsNewButton onClose={onClose} />
         {/* ติดตั้งเป็นแอป: แยกจากเมนูนำทางด้วยเส้นคั่น; ซ่อนเองเมื่อติดตั้งแล้ว (standalone) */}
         <InstallAppButton onClose={onClose} />
       </div>

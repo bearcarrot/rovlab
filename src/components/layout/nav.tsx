@@ -67,7 +67,8 @@ const NAV_GROUPS: NavGroup[] = [
   },
 ];
 
-const SETTINGS_ITEM: NavItem = { to: "/settings", label: "ตั้งค่า", icon: SettingsIcon };
+export const SETTINGS_PATH = "/settings";
+const SETTINGS_ITEM: NavItem = { to: SETTINGS_PATH, label: "ตั้งค่า", icon: SettingsIcon };
 const ADMIN_ITEM: NavItem = { to: "/admin", label: "แอดมิน", icon: ShieldCheck };
 
 /** รายการโปรด / ตั้งค่า / แอดมิน อยู่กลุ่ม "ของฉัน" ติดกัน (แอดมินเห็นเฉพาะผู้มีสิทธิ์ — สิทธิ์จริงตรวจที่ DB) */

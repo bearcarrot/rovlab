@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { NavLink } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { LOGO_64_URL } from "@/lib/siteConfig";
@@ -6,7 +7,7 @@ import { useAdminContactCount } from "@/features/auth/useAdminContactCount";
 import { InstallAppButton } from "@/features/pwa/InstallApp";
 import { WhatsNewButton } from "@/features/whatsNew/WhatsNewButton";
 import { usePatchUnread } from "@/hooks/usePatchUnread";
-import { navGroupsFor, NavItemBadge } from "@/components/layout/nav";
+import { navGroupsFor, NavItemBadge, SETTINGS_PATH } from "@/components/layout/nav";
 
 export function Sidebar() {
   const { isAdmin } = useIsAdmin();
@@ -30,7 +31,8 @@ export function Sidebar() {
             )}
             <ul className="space-y-1">
               {group.items.map(({ to, label, icon: Icon, end }) => (
-                <li key={to}>
+                <Fragment key={to}>
+                <li>
                   <NavLink
                     to={to}
                     end={end}
@@ -46,12 +48,17 @@ export function Sidebar() {
                     <NavItemBadge to={to} patchUnread={patchUnread} contactNew={contactNew} />
                   </NavLink>
                 </li>
+                {to === SETTINGS_PATH && (
+                  <li>
+                    <WhatsNewButton />
+                  </li>
+                )}
+                </Fragment>
               ))}
             </ul>
           </section>
         ))}
       </nav>
-      <WhatsNewButton />
       <InstallAppButton />
     </aside>
   );

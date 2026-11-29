@@ -62,7 +62,13 @@ test("the popup waits for the gate and decides once", () => {
   assert.match(s, /isAndroidApp\(\)/);
 });
 
-test("menu entry sits above the install button in the Sidebar and the drawer", () => {
-  assert.match(read("src/components/layout/Sidebar.tsx"), /<WhatsNewButton \/>\s*<InstallAppButton \/>/);
-  assert.match(read("src/components/layout/MobileDrawer.tsx"), /<WhatsNewButton onClose=\{onClose\} \/>\s*(\{\/\*[\s\S]*?\*\/\}\s*)?<InstallAppButton onClose=\{onClose\} \/>/);
+test("menu entry sits right after ตั้งค่า in the Sidebar and the drawer", () => {
+  const side = read("src/components/layout/Sidebar.tsx");
+  assert.match(side, /\{to === SETTINGS_PATH && \(\s*<li>\s*<WhatsNewButton \/>\s*<\/li>\s*\)\}/);
+  assert.match(read("src/components/layout/MobileDrawer.tsx"), /\{to === SETTINGS_PATH && <WhatsNewButton onClose=\{onClose\} \/>\}/);
+  assert.match(read("src/components/layout/nav.tsx"), /export const SETTINGS_PATH = "\/settings";/);
+  for (const f of ["Sidebar", "MobileDrawer"]) {
+    const n = (read(`src/components/layout/${f}.tsx`).match(/<WhatsNewButton/g) ?? []).length;
+    assert.equal(n, 1, `${f}: one entry only`);
+  }
 });
