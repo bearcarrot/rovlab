@@ -424,7 +424,7 @@ export function getThings(): Promise<Thing[]> {
 
 - ไม่ยิง request ซ้ำ: ใช้ cache และส่ง data ที่โหลดแล้วลงไปให้ลูก แทนการให้ลูกโหลดซ้ำ
 - section ใต้ fold → `LazySection` · ลิสต์ยาว → pagination หรือ “ดูเพิ่ม” · รายละเอียดหนักให้ render เมื่อผู้ใช้เปิด (เช่น MatchCard แสดง 10 ผู้เล่นตอนกางเท่านั้น)
-- ห้าม polling ถี่ (notification poll ทุก 5 นาที ใช้เป็นเพดาน)
+- ห้าม polling ถี่ (notification poll ทุก 15 นาทีเฉพาะตอนแท็บเปิดอยู่ ใช้เป็นเพดาน)
 - **รูปทั้งหมดอยู่บน R2** (`assets.rovlab.app`, `immutable`) ห้ามใช้ `supabase.storage` หรือ `/img/` (มีเทสต์ `tests/security/cacheHeaders.test.ts`) อัปโหลดของแอดมินผ่าน `/api/upload` (`lib/r2Upload.ts`) · รูปเดียวกันต้องใช้ URL เดียวกัน (ผ่าน `HeroIcon`) · ข้อยกเว้น: โลโก้ Ko-fi / Easy Donate บนปุ่มบริจาค hotlink จาก CDN ของผู้ให้บริการ (`KOFI_LOGO_URL`, `EASYDONATE_LOGO_URL`) วางตรงบนปุ่มขอบทองตามธีม (โลโก้โปร่งใสแต่ส่วนสีเข้มจะจมพื้นมืด จึงใช้ CSS filter: Ko-fi กลับสีเข้มเป็นสว่าง, Easy Donate เป็นสีขาวล้วน) `loading="lazy"` + `referrerPolicy="no-referrer"` และขึ้นชื่อแทนถ้าโหลดรูปไม่ได้
 - asset แบรนด์ใน `/v1/*` เป็น versioned ห้ามแก้ไฟล์เดิม ให้เพิ่มไฟล์ใหม่หรือขึ้น `/v2/`
 - Route ใหม่โหลดแบบ lazy เสมอ (`lazyNamed`) ยกเว้น Home
