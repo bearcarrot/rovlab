@@ -43,9 +43,9 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
         style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}
       >
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-border/70 px-4">
-          <div className="flex items-center gap-2.5">
+          <div translate="no" className="flex items-center gap-2.5">
             <img src={LOGO_64_URL} alt="RoV LAB" width={32} height={32} className="h-8 w-8 shrink-0" />
-            <span translate="no" className="block font-display text-base font-semibold">RoV LAB</span>
+            <span className="block font-display text-base font-semibold">RoV LAB</span>
           </div>
           <button
             onClick={onClose}

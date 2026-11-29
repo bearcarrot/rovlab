@@ -18,7 +18,7 @@ export function Footer() {
             <div className="flex items-center gap-3">
               <img src={LOGO_64_URL} alt="" width={36} height={36} loading="lazy" decoding="async" className="h-9 w-9 shrink-0" />
               <div>
-                <h2 id="footer-about" className="font-display text-lg font-semibold leading-tight">
+                <h2 id="footer-about" translate="no" className="font-display text-lg font-semibold leading-tight">
                   {SITE.name}
                 </h2>
                 <p className="text-xs font-medium text-accent">{SITE.taglineTh}</p>
