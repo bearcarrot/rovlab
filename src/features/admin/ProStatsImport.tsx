@@ -9,6 +9,7 @@ import { useAsync } from "@/hooks/useAsync";
 import { useToast } from "@/components/ui/toast";
 import { Select } from "@/components/ui/select";
 import { confirmDialog } from "@/features/community/confirm";
+import { cn } from "@/lib/utils";
 
 const db: any = supabase;
 const URL_PREFIX = "https://liquipedia.net/honorofkings/";
@@ -19,6 +20,8 @@ type Result = { stats: number; unmatched: string[]; source_label?: string };
 const ctl = "block h-11 w-full rounded-lg border border-border bg-bg-raised px-3 text-base text-text outline-none transition focus:border-accent focus:ring-1 focus:ring-accent sm:text-sm";
 const btn = "inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 text-sm font-medium transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50";
 const card = "space-y-3 rounded-card border border-border bg-bg-surface p-4 shadow-card";
+// Edit / delete side by side: equal halves of the row; a long label wraps inside the button instead of overflowing on a phone.
+const pairBtn = "h-auto min-h-11 w-full whitespace-normal px-3 text-center leading-tight";
 
 async function fnError(error: any): Promise<string> {
   try { return (await error.context.json()).error ?? error.message; } catch { return error.message; }
@@ -224,12 +227,12 @@ export function ProStatsImport() {
           <option value="__new__">+ เพิ่มรายการแข่งขันใหม่</option>
         </Select>
         {selectedSource && !newSource && !editingSource && (
-          <div className="flex flex-wrap gap-2">
-            <button type="button" disabled={busy} onClick={() => { setEditLabel(selectedSource.displayName); setEditPage(selectedSource.liquipediaPage); setEditingSource(true); setRows(null); setPreviewSource(null); }} className={`${btn} border border-border bg-bg-raised hover:border-text-faint`}>
-              <Pencil className="h-4 w-4" /> แก้ไขรายการ
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" disabled={busy} onClick={() => { setEditLabel(selectedSource.displayName); setEditPage(selectedSource.liquipediaPage); setEditingSource(true); setRows(null); setPreviewSource(null); }} className={cn(btn, pairBtn, "border border-border bg-bg-raised hover:border-text-faint")}>
+              <Pencil className="h-4 w-4 shrink-0" /> แก้ไขรายการ
             </button>
-            <button type="button" disabled={busy} onClick={() => void deleteSource()} className={`${btn} border border-loss/30 text-loss hover:bg-loss/10`}>
-              <Trash2 className="h-4 w-4" /> ลบรายการและสถิติ
+            <button type="button" disabled={busy} onClick={() => void deleteSource()} className={cn(btn, pairBtn, "border border-loss/30 text-loss hover:bg-loss/10")}>
+              <Trash2 className="h-4 w-4 shrink-0" /> ลบรายการและสถิติ
             </button>
           </div>
         )}

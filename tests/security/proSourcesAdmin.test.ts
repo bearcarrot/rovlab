@@ -24,3 +24,12 @@ test("Pro source management requires an explicit delete confirmation in the Admi
   assert.match(ui, /p_action: "delete"/);
   assert.match(ui, /refreshProSources\(\)/);
 });
+
+test("edit and delete buttons share the row equally (two columns, full width, wrap instead of overflowing)", async () => {
+  const ui = await read("../../src/features/admin/ProStatsImport.tsx");
+  assert.match(ui, /const pairBtn = "h-auto min-h-11 w-full whitespace-normal px-3 text-center leading-tight";/);
+  const row = ui.slice(ui.indexOf("{selectedSource && !newSource && !editingSource && ("), ui.indexOf("{editingSource && selectedSource && ("));
+  assert.match(row, /<div className="grid grid-cols-2 gap-2">/);
+  assert.match(row, /className=\{cn\(btn, pairBtn, "border border-border bg-bg-raised hover:border-text-faint"\)\}[\s\S]*?แก้ไขรายการ/);
+  assert.match(row, /className=\{cn\(btn, pairBtn, "border border-loss\/30 text-loss hover:bg-loss\/10"\)\}[\s\S]*?ลบรายการและสถิติ/);
+});
