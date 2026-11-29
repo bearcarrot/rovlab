@@ -14,9 +14,9 @@ test("the header shows the language switch before the rank switch", () => {
   assert.ok(a > 0 && b > a, "LanguageToggle renders before RankToggle");
 });
 
-test("the switch is a 44px dropdown with flags in the button and the menu, never translated", () => {
+test("the switch is a dropdown the same height as the rank select with flags in the button and the menu, never translated", () => {
   const toggle = read("src/components/layout/LanguageToggle.tsx");
-  for (const s of ['translate="no"', "aria-label", "h-11", "min-w-11", "DropdownMenu", "DropdownMenuTrigger", "DropdownMenuItem", "<Flag", '"English"', '"ไทย"', "setLang(", "aria-checked"]) {
+  for (const s of ['translate="no"', "aria-label", "h-9", "DropdownMenu", "DropdownMenuTrigger", "DropdownMenuItem", "<Flag", '"English"', '"ไทย"', "setLang(", "aria-checked"]) {
     assert.ok(toggle.includes(s), s);
   }
   // Flags are inline SVG: Windows doesn't draw flag emoji.

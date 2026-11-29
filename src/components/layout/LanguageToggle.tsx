@@ -4,7 +4,7 @@ import { lang, setLang, t, type Lang } from "@/i18n";
 
 // Language dropdown in the header (spec §6.3): the button shows the current language's flag, the menu lists both
 // languages with flags, each named in its own language. Picking the other one saves it and reloads the page.
-// Never translated by the browser.
+// Same height and look as the rank select next to it (h-9). Never translated by the browser.
 
 const OPTIONS: { value: Lang; label: string; short: string }[] = [
   { value: "th", label: "ไทย", short: "TH" }, // i18n-ignore: each language is named in itself
@@ -46,11 +46,11 @@ export function LanguageToggle() {
           type="button"
           translate="no"
           aria-label={t("ภาษา: {label}", { label: current.label })}
-          className="flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-xl border border-border/70 bg-bg-surface/70 px-2 text-sm font-semibold text-text-muted transition hover:border-accent/40 hover:bg-bg-raised hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="flex h-9 shrink-0 items-center gap-2 rounded-lg border border-border bg-bg-surface px-2.5 text-xs text-text outline-none transition-colors hover:border-accent/40 focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/20"
         >
           <Flag lang={lang} />
           <span className="hidden sm:inline">{current.short}</span>
-          <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 opacity-70" />
+          <ChevronDown aria-hidden="true" className="h-4 w-4 shrink-0 text-text-faint" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={8} translate="no" className="min-w-40">
