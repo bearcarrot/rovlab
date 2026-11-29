@@ -1,3 +1,4 @@
+import { t as tr } from "../i18n/t.ts";
 // แปลงผลตอบกลับ API สกิล (data.skillList) → แถว hero_abilities — พอร์ตจาก parse_skills / การ upsert ใน index.php เดิม
 // ไม่ผูกกับ DOM/React เพื่อให้เทสต์ด้วย node ได้ (tests/game-fetch/skills.test.ts)
 
@@ -86,9 +87,9 @@ export function parseSkillsMap(text: string): Map<number, Skill[]> {
   try {
     json = JSON.parse(text.replace(/^\uFEFF/, ""));
   } catch {
-    throw new Error("อ่านไฟล์ไม่ได้ ต้องเป็น JSON");
+    throw new Error(tr("อ่านไฟล์ไม่ได้ ต้องเป็น JSON"));
   }
-  if (!isObj(json) || Array.isArray(json)) throw new Error("รูปแบบไม่ถูกต้อง ต้องเป็น { hero_id: ... }");
+  if (!isObj(json) || Array.isArray(json)) throw new Error(tr("รูปแบบไม่ถูกต้อง ต้องเป็น { hero_id: ... }"));
   const out = new Map<number, Skill[]>();
   for (const [k, v] of Object.entries(json)) {
     const gid = Number(k);
@@ -109,7 +110,7 @@ export function parseSkillsMap(text: string): Map<number, Skill[]> {
     }
     if (skills.length > 0) out.set(gid, skills);
   }
-  if (out.size === 0) throw new Error("ไม่พบสกิลในข้อมูล");
+  if (out.size === 0) throw new Error(tr("ไม่พบสกิลในข้อมูล"));
   return out;
 }
 

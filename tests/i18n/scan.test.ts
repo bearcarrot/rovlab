@@ -16,6 +16,7 @@ test("JSX text, attributes, templates and t() keys are classified", () => {
   assert.equal(byKey.get("เอา {0} ออก"), "template");
   assert.equal(byKey.get("total::ทั้งหมด"), "t-arg");
   assert.equal(byKey.get("ปิด"), "t-arg");
+  assert.equal(byKey.get("ปุ่ม"), "t-arg", "tr is the alias used where a file already binds t");
   assert.equal(byKey.get("ข้อมูล"), "literal");
 });
 

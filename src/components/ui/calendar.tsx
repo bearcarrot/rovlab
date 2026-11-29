@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
-import { locale } from "@/i18n";
+import { locale, t } from "@/i18n";
 
 type CalendarProps = {
   selected?: Date;
@@ -53,16 +53,16 @@ export function Calendar({
   return (
     <div className={cn("w-[min(19rem,calc(100vw-2.5rem))] select-none rounded-xl bg-bg-surface p-3 text-text", className)}>
       <div className="mb-3 flex items-center justify-between">
-        <button type="button" aria-label="เดือนก่อนหน้า" onClick={() => setVisibleMonth((value) => new Date(value.getFullYear(), value.getMonth() - 1, 1))} className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-text-muted hover:bg-bg-raised hover:text-text">
+        <button type="button" aria-label={t("เดือนก่อนหน้า")} onClick={() => setVisibleMonth((value) => new Date(value.getFullYear(), value.getMonth() - 1, 1))} className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-text-muted hover:bg-bg-raised hover:text-text">
           <ChevronLeft className="h-4 w-4" />
         </button>
         <div className="text-sm font-semibold">{monthFormatter.format(visibleMonth)}</div>
-        <button type="button" aria-label="เดือนถัดไป" onClick={() => setVisibleMonth((value) => new Date(value.getFullYear(), value.getMonth() + 1, 1))} className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-text-muted hover:bg-bg-raised hover:text-text">
+        <button type="button" aria-label={t("เดือนถัดไป")} onClick={() => setVisibleMonth((value) => new Date(value.getFullYear(), value.getMonth() + 1, 1))} className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-text-muted hover:bg-bg-raised hover:text-text">
           <ChevronRight className="h-4 w-4" />
         </button>
       </div>
       <div className="grid grid-cols-7 gap-x-0 gap-y-1">
-        {weekdayLabels.map((label) => <div key={label} className="flex h-8 items-center justify-center text-[11px] font-medium text-text-faint">{label}</div>)}
+        {weekdayLabels.map((label) => <div key={label} className="flex h-8 items-center justify-center text-[11px] font-medium text-text-faint">{t(label)}</div>)}
         {days.map((date) => {
           const time = startOfDay(date).getTime();
           const inMonth = date.getMonth() === visibleMonth.getMonth();

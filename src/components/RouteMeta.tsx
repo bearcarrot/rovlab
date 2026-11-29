@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { applyDocumentMeta } from "@/hooks/useDocumentMeta";
+import { t } from "@/i18n";
 
 interface PageMeta {
   title: string;
@@ -158,15 +159,16 @@ export function RouteMeta() {
     if (isDynamicDetail) return; // detail pages set their own title after loading content
     if (isEditorDetail) {
       applyDocumentMeta({
-        title: path.startsWith("/build/") ? "แก้ไข Item Build — RoV LAB" : "แก้ไขคู่มือ RoV — RoV LAB",
-        description: "แก้ไขเนื้อหาที่คุณสร้างไว้บน RoV LAB",
+        title: path.startsWith("/build/") ? t("แก้ไข Item Build — RoV LAB") : t("แก้ไขคู่มือ RoV — RoV LAB"),
+        description: t("แก้ไขเนื้อหาที่คุณสร้างไว้บน RoV LAB"),
         path,
       });
       return;
     }
     // /draft/<id>: api/share-meta ใส่ meta ของรายการที่แชร์ลง HTML แล้ว (และใส่ marker ไว้) จึงไม่ทับด้วยค่า default
     if (isShareDetail && document.head.querySelector('meta[name="share-meta"]')?.getAttribute("content") === path) return;
-    applyDocumentMeta({ ...(PAGES[path] ?? DEFAULT), path });
+    const meta = PAGES[path] ?? DEFAULT;
+    applyDocumentMeta({ ...meta, title: t(meta.title), description: t(meta.description), path });
   }, [path, isDynamicDetail, isShareDetail, isEditorDetail]);
 
   return null;

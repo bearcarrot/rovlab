@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase";
 import type { SystemRole } from "@/lib/creator";
 import { readSupporterFlag } from "@/lib/supporter";
+import { t } from "../i18n/t.ts";
 
 // Admin user management. Every call goes through a SECURITY DEFINER RPC that checks the caller's role on the server
 // (is_admin() / is_super_admin(); others get FORBIDDEN). The UI hides controls too, but the database is the real gate.
@@ -197,14 +198,14 @@ export async function listUsers(args: {
     p_status: args.status || null,
     p_sort: args.sort ?? "newest",
   });
-  if (error) throw new Error(error.message || "โหลดรายชื่อผู้ใช้ไม่สำเร็จ");
+  if (error) throw new Error(error.message || t("โหลดรายชื่อผู้ใช้ไม่สำเร็จ"));
   const rows = (data ?? []) as any[];
   return { rows: rows.map(toRow), total: rows.length > 0 ? num(rows[0].total_count) : 0 };
 }
 
 export async function getUserStats(): Promise<AdminUserStats> {
   const { data, error } = await rpc("admin_user_stats");
-  if (error) throw new Error(error.message || "โหลดสถิติไม่สำเร็จ");
+  if (error) throw new Error(error.message || t("โหลดสถิติไม่สำเร็จ"));
   const d = (data ?? {}) as any;
   return {
     total: num(d.total),
@@ -225,7 +226,7 @@ export async function amISuperAdmin(): Promise<boolean> {
 
 export async function getUserDetail(id: string): Promise<AdminUserDetail> {
   const { data, error } = await rpc("admin_user_detail", { p_id: id });
-  if (error) throw new Error(error.message || "โหลดข้อมูลผู้ใช้ไม่สำเร็จ");
+  if (error) throw new Error(error.message || t("โหลดข้อมูลผู้ใช้ไม่สำเร็จ"));
   const d = data as any;
   const c = d?.counts ?? {};
   const v = d?.verification;
@@ -315,7 +316,7 @@ export async function getUserDetail(id: string): Promise<AdminUserDetail> {
 
 export async function getAudit(userId: string): Promise<AuditEntry[]> {
   const { data, error } = await rpc("admin_audit_recent", { p_user: userId, p_limit: 20 });
-  if (error) throw new Error(error.message || "โหลดประวัติไม่สำเร็จ");
+  if (error) throw new Error(error.message || t("โหลดประวัติไม่สำเร็จ"));
   return ((data ?? []) as any[]).map((r) => {
     const m = r.meta && typeof r.meta === "object" ? r.meta : {};
     return {
@@ -334,13 +335,13 @@ export async function getAudit(userId: string): Promise<AuditEntry[]> {
 
 export async function setUserAdmin(id: string, value: boolean): Promise<void> {
   const { error } = await rpc("admin_set_admin", { p_id: id, p_value: value });
-  if (error) throw new Error(error.message || "ทำรายการไม่สำเร็จ");
+  if (error) throw new Error(error.message || t("ทำรายการไม่สำเร็จ"));
 }
 
 // Super Admin เท่านั้น (ตรวจที่ DB): member | moderator | admin | super_admin
 export async function setUserRole(id: string, value: SystemRole): Promise<void> {
   const { error } = await rpc("admin_set_role", { p_id: id, p_role: value });
-  if (error) throw new Error(error.message || "ทำรายการไม่สำเร็จ");
+  if (error) throw new Error(error.message || t("ทำรายการไม่สำเร็จ"));
 }
 
 // category = null → ถอดป้าย; ต้องมีเหตุผลทั้งสองกรณี
@@ -358,22 +359,22 @@ export async function setVerification(
     p_links: links,
     p_evidence: evidence,
   });
-  if (error) throw new Error(error.message || "ทำรายการไม่สำเร็จ");
+  if (error) throw new Error(error.message || t("ทำรายการไม่สำเร็จ"));
 }
 
 // Donor badge: any amount, no perks. The note (e.g. "Ko-fi 28 พ.ย.") goes to the audit log only.
 export async function setSupporter(id: string, on: boolean, note: string): Promise<void> {
   const { error } = await rpc("admin_set_supporter", { p_id: id, p_on: on, p_note: note });
-  if (error) throw new Error(error.message || "ทำรายการไม่สำเร็จ");
+  if (error) throw new Error(error.message || t("ทำรายการไม่สำเร็จ"));
 }
 
 export async function setAccountStatus(id: string, value: AccountStatus, reason: string): Promise<void> {
   const { error } = await rpc("admin_set_account_status", { p_id: id, p_status: value, p_reason: reason });
-  if (error) throw new Error(error.message || "ทำรายการไม่สำเร็จ");
+  if (error) throw new Error(error.message || t("ทำรายการไม่สำเร็จ"));
 }
 
 export async function moderateUser(id: string, action: ModerateAction): Promise<number> {
   const { data, error } = await rpc("admin_moderate_user", { p_id: id, p_action: action });
-  if (error) throw new Error(error.message || "ทำรายการไม่สำเร็จ");
+  if (error) throw new Error(error.message || t("ทำรายการไม่สำเร็จ"));
   return num(data);
 }

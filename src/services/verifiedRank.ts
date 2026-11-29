@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import { functionErrorMessage } from "@/lib/functionError";
+import { t } from "@/i18n";
 
 export type VerifiedRank = string;
 export type RankRequestStatus = "pending" | "approved" | "rejected" | "revoked";
@@ -37,7 +38,7 @@ export interface AdminRankRequest extends MyRankRequest {
 
 export async function getMyRankRequest(): Promise<MyRankRequest | null> {
   const { data, error } = await supabase.rpc("get_my_rank_request");
-  if (error) throw new Error(error.message || "โหลดสถานะคำขอไม่สำเร็จ");
+  if (error) throw new Error(error.message || t("โหลดสถานะคำขอไม่สำเร็จ"));
   const row = data?.[0];
   if (!row) return null;
   return {
@@ -58,8 +59,8 @@ export async function submitRankRequest(input: {
   const { data, error } = await supabase.functions.invoke("rank-verification-submit", {
     body: { openid: input.openid.trim(), rank: input.rank, image: input.image },
   });
-  if (error) throw new Error(await functionErrorMessage(error, "ส่งคำขอยืนยันแรงค์ไม่สำเร็จ"));
-  if (!data?.id) throw new Error("ระบบไม่ได้รับคำยืนยัน กรุณาลองใหม่");
+  if (error) throw new Error(await functionErrorMessage(error, t("ส่งคำขอยืนยันแรงค์ไม่สำเร็จ")));
+  if (!data?.id) throw new Error(t("ระบบไม่ได้รับคำยืนยัน กรุณาลองใหม่"));
   return data;
 }
 
@@ -69,7 +70,7 @@ export async function listAdminRankRequests(status: RankRequestStatus | "all" = 
     p_limit: limit,
     p_offset: offset,
   });
-  if (error) throw new Error(error.message || "โหลดคำขอยืนยันแรงค์ไม่สำเร็จ");
+  if (error) throw new Error(error.message || t("โหลดคำขอยืนยันแรงค์ไม่สำเร็จ"));
   const rows = (data ?? []).map((r: any): AdminRankRequest => ({
     id: r.id,
     userId: r.user_id,
@@ -101,12 +102,12 @@ export async function reviewRankRequest(input: {
     p_reason: input.reason?.trim() || null,
     p_expires_at: input.expiresAt ?? null,
   });
-  if (error) throw new Error(error.message || "บันทึกผลตรวจสอบไม่สำเร็จ");
+  if (error) throw new Error(error.message || t("บันทึกผลตรวจสอบไม่สำเร็จ"));
 }
 
 export async function revokeVerifiedRank(userId: string, reason: string): Promise<void> {
   const { error } = await supabase.rpc("admin_revoke_rank", { p_user: userId, p_reason: reason.trim() });
-  if (error) throw new Error(error.message || "ถอดป้ายไม่สำเร็จ");
+  if (error) throw new Error(error.message || t("ถอดป้ายไม่สำเร็จ"));
 }
 
 export async function setVerifiedRankExpiry(userId: string, expiresAt: string, reason: string): Promise<void> {
@@ -115,22 +116,22 @@ export async function setVerifiedRankExpiry(userId: string, expiresAt: string, r
     p_expires_at: expiresAt,
     p_reason: reason.trim(),
   });
-  if (error) throw new Error(error.message || "แก้วันหมดอายุไม่สำเร็จ");
+  if (error) throw new Error(error.message || t("แก้วันหมดอายุไม่สำเร็จ"));
 }
 
 // Evidence is streamed by an admin-only Edge Function. Never create a public or long-lived object URL.
 export async function getRankEvidenceObjectUrl(requestId: string): Promise<string> {
   const baseUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.replace(/\/+$/, "");
   const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined;
-  if (!baseUrl || !anonKey) throw new Error("Supabase ยังไม่พร้อมใช้งาน");
+  if (!baseUrl || !anonKey) throw new Error(t("Supabase ยังไม่พร้อมใช้งาน"));
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
-  if (!token) throw new Error("กรุณาเข้าสู่ระบบใหม่");
+  if (!token) throw new Error(t("กรุณาเข้าสู่ระบบใหม่"));
   const response = await fetch(`${baseUrl}/functions/v1/rank-verification-evidence?id=${encodeURIComponent(requestId)}`, {
     method: "GET",
     headers: { apikey: anonKey, Authorization: `Bearer ${token}` },
     cache: "no-store",
   });
-  if (!response.ok) throw new Error(response.status === 403 ? "ไม่มีสิทธิ์ดูหลักฐาน" : "โหลดหลักฐานไม่สำเร็จ");
+  if (!response.ok) throw new Error(response.status === 403 ? t("ไม่มีสิทธิ์ดูหลักฐาน") : t("โหลดหลักฐานไม่สำเร็จ"));
   return URL.createObjectURL(await response.blob());
 }

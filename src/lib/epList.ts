@@ -1,3 +1,4 @@
+import { t } from "../i18n/t.ts";
 // รายการ Encodeparam ฝั่งหน้า admin — สำเนาของ supabase/functions/game-fetch/eplist.ts (แก้สองที่ให้ตรงกัน)
 // รองรับ ["ค่า1","ค่า2"] | [{"label","value","at"?,"itop"?}] | {"A":"...","B":"..."} เหมือน index.php เดิม
 // itop = Msdk-Itopencodeparam ของเซสชันเดียวกับ EP นั้น (ไม่บังคับ)
@@ -38,10 +39,10 @@ export function parseEpText(text: string, now: number = Date.now()): StoredEp[] 
   try {
     json = JSON.parse(text.replace(/^\uFEFF/, ""));
   } catch {
-    throw new Error("อ่านไฟล์ไม่ได้ ต้องเป็น JSON");
+    throw new Error(t("อ่านไฟล์ไม่ได้ ต้องเป็น JSON"));
   }
   const items = parseEpList(json);
-  if (items.length === 0) throw new Error("ไม่พบ Encodeparam ในไฟล์");
+  if (items.length === 0) throw new Error(t("ไม่พบ Encodeparam ในไฟล์"));
   return items.map((it) => {
     const o: StoredEp = { label: it.label, value: it.value, at: it.at ?? now };
     if (it.at == null) o.est = true;
@@ -56,7 +57,7 @@ export const epTail = (value: string): string => value.trim().slice(-6);
 // "x นาที" / "x.y ชม." (เหมือนตัวสลับใน index.php)
 export function epAge(at: number, now: number = Date.now()): string {
   const m = Math.max(0, Math.round((now - at) / 60000));
-  return m < 60 ? `${m} นาที` : `${Math.round(m / 6) / 10} ชม.`;
+  return m < 60 ? t("{m} นาที", { m }) : t("{v} ชม.", { v: Math.round(m / 6) / 10 });
 }
 
 export const epExpired = (at: number, now: number = Date.now()): boolean => now - at > EP_MAX_AGE_MS;

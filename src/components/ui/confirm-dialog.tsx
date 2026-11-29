@@ -2,6 +2,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { useRef, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { t } from "@/i18n";
 
 // กล่องยืนยันก่อนทำสิ่งที่กู้คืนไม่ได้ (แทน window.confirm) — ผลลัพธ์ของการกระทำแจ้งทาง Toast (components/ui/toast.tsx)
 // ใช้ Radix Dialog: จับ focus ในกล่อง, กด Esc ปิดได้, โฟกัสไปที่ปุ่ม "ยกเลิก" ก่อน (กันกด Enter ลบโดยพลาด)
@@ -11,8 +12,8 @@ export function ConfirmDialog({
   onOpenChange,
   title,
   description,
-  confirmLabel = "ยืนยัน",
-  cancelLabel = "ยกเลิก",
+  confirmLabel = t("ยืนยัน"),
+  cancelLabel = t("ยกเลิก"),
   destructive = false,
   busy = false,
   onConfirm,

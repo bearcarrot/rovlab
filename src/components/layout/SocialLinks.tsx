@@ -1,6 +1,7 @@
 import { ContactAppIcon } from "@/features/profile/ContactAppIcon";
 import { SITE, SOCIAL_LINKS } from "@/lib/siteConfig";
 import { cn } from "@/lib/utils";
+import { t } from "@/i18n";
 
 const focusCls =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg-surface";
@@ -16,7 +17,7 @@ export function SocialLinks({ variant = "icons", className }: { variant?: "icons
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={`${SITE.name} บน ${label} (เปิดในแท็บใหม่)`}
+            aria-label={t("{name} บน {label} (เปิดในแท็บใหม่)", { name: SITE.name, label })}
             title={label}
             className={cn(
               "group flex items-center gap-2 rounded-xl p-1 text-sm text-text-muted transition-colors hover:text-text",

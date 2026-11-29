@@ -25,7 +25,7 @@ function parse(path: string, source: string): ts.SourceFile {
 }
 
 const isTCall = (n: ts.Node): n is ts.CallExpression =>
-  ts.isCallExpression(n) && ts.isIdentifier(n.expression) && n.expression.text === "t";
+  ts.isCallExpression(n) && ts.isIdentifier(n.expression) && (n.expression.text === "t" || n.expression.text === "tr");
 
 const FUNCTION_LIKE = (n: ts.Node) =>
   ts.isFunctionDeclaration(n) || ts.isFunctionExpression(n) || ts.isArrowFunction(n) || ts.isMethodDeclaration(n) ||

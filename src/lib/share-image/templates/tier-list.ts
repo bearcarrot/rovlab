@@ -4,6 +4,7 @@ import { drawLogo } from "../logo";
 import { COLORS, CREDIT_TH, DISCLAIMER_TH, SITE_LABEL, SITE_URL, TIER_COLORS } from "../theme";
 import type { ImageStore, ImageTemplate, ShareHero } from "../types";
 import { FOOTER_H, GAP, H, HEADER_H, LABEL_W, MIN_ROW_H, PAD, W, layout, tierListHeight } from "./tierLayout";
+import { t as tr } from "@/i18n";
 
 export interface TierListImageData {
   /** ชื่อรายการ เช่น "Tier List ของฉัน" */
@@ -41,8 +42,8 @@ export function drawTierFooter(ctx: CanvasRenderingContext2D, height: number, ge
   ctx.fillRect(PAD, fy + 8, W - PAD * 2, 2);
   text(ctx, `${SITE_LABEL}  ·  ${SITE_URL}`, PAD, fy + 42, { font: font(600, 22, "display"), color: COLORS.text });
   text(ctx, `Generated: ${generatedDate}`, W - PAD, fy + 42, { font: font(500, 20), color: COLORS.muted, align: "right" });
-  text(ctx, DISCLAIMER_TH, PAD, fy + 72, { font: font(500, 18), color: COLORS.muted, maxWidth: W - PAD * 2 });
-  text(ctx, CREDIT_TH, PAD, fy + 96, { font: font(400, 16), color: COLORS.faint, maxWidth: W - PAD * 2 });
+  text(ctx, tr(DISCLAIMER_TH), PAD, fy + 72, { font: font(500, 18), color: COLORS.muted, maxWidth: W - PAD * 2 });
+  text(ctx, tr(CREDIT_TH), PAD, fy + 96, { font: font(400, 16), color: COLORS.faint, maxWidth: W - PAD * 2 });
 }
 
 export const tierListTemplate: ImageTemplate<TierListImageData> = {
@@ -78,7 +79,7 @@ export const tierListTemplate: ImageTemplate<TierListImageData> = {
       });
       const x0 = PAD + LABEL_W + pad;
       if (t.heroes.length === 0) {
-        text(ctx, "ยังไม่มีฮีโร่", x0, y + h / 2, { font: font(400, h < 44 ? 16 : 20), color: COLORS.faint, baseline: "middle" });
+        text(ctx, tr("ยังไม่มีฮีโร่"), x0, y + h / 2, { font: font(400, h < 44 ? 16 : 20), color: COLORS.faint, baseline: "middle" });
       }
       t.heroes.forEach((hero, k) => {
         const col = k % perRow;

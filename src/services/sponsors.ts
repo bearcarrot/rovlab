@@ -1,4 +1,5 @@
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { t } from "@/i18n";
 
 // Admin side of the Home-page sponsors (tab "ผู้สนับสนุน" in /admin). Migration: supabase/migrations/20261028c_sponsors.sql.
 // Reads use the table API with an explicit column list (created_by has no client grant); admins also see drafts/archived through RLS.
@@ -40,7 +41,7 @@ const fail = (error: { message?: string }, fallback: string): Error => new Error
 export async function listAllSponsors(): Promise<Sponsor[]> {
   ensureConfigured();
   const { data, error } = await supabase.from("sponsors").select(COLUMNS).order("created_at", { ascending: false }).limit(200);
-  if (error) throw fail(error, "โหลดรายการผู้สนับสนุนไม่สำเร็จ");
+  if (error) throw fail(error, t("โหลดรายการผู้สนับสนุนไม่สำเร็จ"));
   return (data ?? []) as unknown as Sponsor[];
 }
 
@@ -55,20 +56,20 @@ export async function saveSponsor(id: string | null, input: SponsorInput): Promi
     p_starts_at: input.startsAt,
     p_ends_at: input.endsAt,
   });
-  if (error) throw fail(error, "บันทึกไม่สำเร็จ");
+  if (error) throw fail(error, t("บันทึกไม่สำเร็จ"));
   return data as unknown as string;
 }
 
 export async function setSponsorStatus(id: string, status: SponsorStatus): Promise<void> {
   ensureConfigured();
   const { error } = await supabase.rpc("admin_set_sponsor_status", { p_id: id, p_status: status });
-  if (error) throw fail(error, "เปลี่ยนสถานะไม่สำเร็จ");
+  if (error) throw fail(error, t("เปลี่ยนสถานะไม่สำเร็จ"));
 }
 
 // Returns the deleted row's logo_url so the caller can remove the stored file.
 export async function deleteSponsor(id: string): Promise<string | null> {
   ensureConfigured();
   const { data, error } = await supabase.rpc("admin_delete_sponsor", { p_id: id });
-  if (error) throw fail(error, "ลบไม่สำเร็จ");
+  if (error) throw fail(error, t("ลบไม่สำเร็จ"));
   return (data ?? null) as unknown as string | null;
 }

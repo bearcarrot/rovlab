@@ -3,6 +3,7 @@ import type { MatchupCounterNote, MatchupDetail } from "@/types/matchup";
 import type { HeroSummary } from "@/types/hero";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { heroLanes } from "@/lib/heroPositions";
+import { t } from "@/i18n";
 
 // ลำดับการหาข้อมูลของคู่ A vs B:
 //  1) ตาราง matchups (แผนเล่นที่แอดมินเขียนไว้ source = curated) ดูได้ทั้งสองทิศทางของคู่
@@ -24,10 +25,10 @@ function key(a: string, b: string) {
 function statSummary(a: HeroSummary, b: HeroSummary): string {
   if (!a.stat.hasStats || !b.stat.hasStats) return "";
   const gap = a.stat.winRate - b.stat.winRate;
-  const tail = Math.abs(gap) < 0.5 ? "ใกล้เคียงกัน" : `${(gap > 0 ? a : b).nameTh} สูงกว่า`;
+  const tail = Math.abs(gap) < 0.5 ? t("ใกล้เคียงกัน") : t("{nameTh} สูงกว่า", { nameTh: (gap > 0 ? a : b).nameTh });
   return (
-    `Win Rate รวมของแต่ละตัว (แพตช์ ${a.stat.patch}): ${a.nameTh} ${a.stat.winRate.toFixed(1)}% · ` +
-    `${b.nameTh} ${b.stat.winRate.toFixed(1)}% — ${tail} (เป็นสถิติรวมของฮีโร่ ไม่ใช่ผลเจอกันโดยตรง)`
+    t("Win Rate รวมของแต่ละตัว (แพตช์ {patch}): {nameTh} {winRate}% · ", { patch: a.stat.patch, nameTh: a.nameTh, winRate: a.stat.winRate.toFixed(1) }) +
+    t("{nameTh} {winRate}% — {tail} (เป็นสถิติรวมของฮีโร่ ไม่ใช่ผลเจอกันโดยตรง)", { nameTh: b.nameTh, winRate: b.stat.winRate.toFixed(1), tail })
   );
 }
 
@@ -39,7 +40,7 @@ function heuristicMatchup(a: HeroSummary, b: HeroSummary, counterNotes: MatchupC
     heroA: a.slug,
     heroB: b.slug,
     lane: sharedLanes.join("/"),
-    difficulty: a.difficulty === "hard" || b.difficulty === "hard" ? "ยาก" : a.difficulty === "medium" || b.difficulty === "medium" ? "ปานกลาง" : "ง่าย",
+    difficulty: a.difficulty === "hard" || b.difficulty === "hard" ? t("ยาก") : a.difficulty === "medium" || b.difficulty === "medium" ? t("ปานกลาง") : t("ง่าย"),
     early: "",
     mid: "",
     late: "",

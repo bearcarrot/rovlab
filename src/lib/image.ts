@@ -1,3 +1,4 @@
+import { t } from "../i18n/t.ts";
 const AVATAR_SIZE = 512;
 const SCOREBOARD_MAX_SIDE = 1600;
 // UID ของผู้เล่นอยู่ขอบล่างสุดของหน้าสรุปผล จึงตัด 4% ล่างทิ้งก่อนส่งรูปไปอ่าน
@@ -7,7 +8,7 @@ function blobToBase64(blob: Blob): Promise<string> {
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
-    reader.onerror = () => reject(new Error("อ่านรูปไม่สำเร็จ"));
+    reader.onerror = () => reject(new Error(t("อ่านรูปไม่สำเร็จ")));
     reader.readAsDataURL(blob);
   });
 }
@@ -18,14 +19,14 @@ function blobToBase64(blob: Blob): Promise<string> {
  * Returns the JPEG as a base64 string (without the data: prefix).
  */
 export async function fileToAvatarBase64(file: File): Promise<string> {
-  if (!file.type.startsWith("image/")) throw new Error("ไฟล์ต้องเป็นรูปภาพ");
-  if (file.size > 15 * 1024 * 1024) throw new Error("ไฟล์ใหญ่เกินไป (สูงสุด 15 MB)");
+  if (!file.type.startsWith("image/")) throw new Error(t("ไฟล์ต้องเป็นรูปภาพ"));
+  if (file.size > 15 * 1024 * 1024) throw new Error(t("ไฟล์ใหญ่เกินไป (สูงสุด 15 MB)"));
 
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file);
   } catch {
-    throw new Error("อ่านไฟล์รูปไม่ได้ ลองใช้ไฟล์ JPEG หรือ PNG");
+    throw new Error(t("อ่านไฟล์รูปไม่ได้ ลองใช้ไฟล์ JPEG หรือ PNG"));
   }
 
   const side = Math.min(bitmap.width, bitmap.height);
@@ -35,7 +36,7 @@ export async function fileToAvatarBase64(file: File): Promise<string> {
   const ctx = canvas.getContext("2d");
   if (!ctx) {
     bitmap.close();
-    throw new Error("เบราว์เซอร์ไม่รองรับการประมวลผลรูป");
+    throw new Error(t("เบราว์เซอร์ไม่รองรับการประมวลผลรูป"));
   }
   ctx.fillStyle = "#ffffff"; // transparent PNGs become white instead of black
   ctx.fillRect(0, 0, AVATAR_SIZE, AVATAR_SIZE);
@@ -43,7 +44,7 @@ export async function fileToAvatarBase64(file: File): Promise<string> {
   bitmap.close();
 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.85));
-  if (!blob) throw new Error("แปลงรูปไม่สำเร็จ");
+  if (!blob) throw new Error(t("แปลงรูปไม่สำเร็จ"));
 
   return blobToBase64(blob);
 }
@@ -54,18 +55,18 @@ export async function fileToAvatarBase64(file: File): Promise<string> {
  * Returns the JPEG as a base64 string (without the data: prefix).
  */
 export async function fileToScoreboardBase64(file: File): Promise<string> {
-  if (!file.type.startsWith("image/")) throw new Error("ไฟล์ต้องเป็นรูปภาพ");
-  if (file.size > 15 * 1024 * 1024) throw new Error("ไฟล์ใหญ่เกินไป (สูงสุด 15 MB)");
+  if (!file.type.startsWith("image/")) throw new Error(t("ไฟล์ต้องเป็นรูปภาพ"));
+  if (file.size > 15 * 1024 * 1024) throw new Error(t("ไฟล์ใหญ่เกินไป (สูงสุด 15 MB)"));
 
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file);
   } catch {
-    throw new Error("อ่านไฟล์รูปไม่ได้ ลองใช้ไฟล์ JPEG หรือ PNG");
+    throw new Error(t("อ่านไฟล์รูปไม่ได้ ลองใช้ไฟล์ JPEG หรือ PNG"));
   }
   if (bitmap.width < bitmap.height * 1.2) {
     bitmap.close();
-    throw new Error("รูปนี้ไม่ใช่แนวนอน กรุณาใช้ภาพหน้าจอสรุปผลการเล่นที่เห็นผู้เล่นครบ 10 คน");
+    throw new Error(t("รูปนี้ไม่ใช่แนวนอน กรุณาใช้ภาพหน้าจอสรุปผลการเล่นที่เห็นผู้เล่นครบ 10 คน"));
   }
 
   const srcH = Math.round(bitmap.height * (1 - SCOREBOARD_CROP_BOTTOM));
@@ -78,13 +79,13 @@ export async function fileToScoreboardBase64(file: File): Promise<string> {
   const ctx = canvas.getContext("2d");
   if (!ctx) {
     bitmap.close();
-    throw new Error("เบราว์เซอร์ไม่รองรับการประมวลผลรูป");
+    throw new Error(t("เบราว์เซอร์ไม่รองรับการประมวลผลรูป"));
   }
   ctx.drawImage(bitmap, 0, 0, bitmap.width, srcH, 0, 0, w, h);
   bitmap.close();
 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.88));
-  if (!blob) throw new Error("แปลงรูปไม่สำเร็จ");
+  if (!blob) throw new Error(t("แปลงรูปไม่สำเร็จ"));
 
   return blobToBase64(blob);
 }
@@ -95,14 +96,14 @@ export async function fileToScoreboardBase64(file: File): Promise<string> {
  * and re-encodes to JPEG to strip EXIF metadata such as GPS coordinates.
  */
 export async function fileToRankProfileBase64(file: File): Promise<string> {
-  if (!file.type.startsWith("image/")) throw new Error("ไฟล์ต้องเป็นรูปภาพ");
-  if (file.size > 15 * 1024 * 1024) throw new Error("ไฟล์ใหญ่เกินไป (สูงสุด 15 MB)");
+  if (!file.type.startsWith("image/")) throw new Error(t("ไฟล์ต้องเป็นรูปภาพ"));
+  if (file.size > 15 * 1024 * 1024) throw new Error(t("ไฟล์ใหญ่เกินไป (สูงสุด 15 MB)"));
 
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file);
   } catch {
-    throw new Error("อ่านไฟล์รูปไม่ได้ ลองใช้ไฟล์ JPEG หรือ PNG");
+    throw new Error(t("อ่านไฟล์รูปไม่ได้ ลองใช้ไฟล์ JPEG หรือ PNG"));
   }
 
   // Keep the entire screenshot (including the UID at the bottom), but progressively
@@ -115,7 +116,7 @@ export async function fileToRankProfileBase64(file: File): Promise<string> {
   const ctx = canvas.getContext("2d");
   if (!ctx) {
     bitmap.close();
-    throw new Error("เบราว์เซอร์ไม่รองรับการประมวลผลรูป");
+    throw new Error(t("เบราว์เซอร์ไม่รองรับการประมวลผลรูป"));
   }
 
   try {
@@ -132,7 +133,7 @@ export async function fileToRankProfileBase64(file: File): Promise<string> {
 
       for (const quality of qualities) {
         const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
-        if (!blob) throw new Error("แปลงรูปไม่สำเร็จ");
+        if (!blob) throw new Error(t("แปลงรูปไม่สำเร็จ"));
         if (blob.size <= maxBytes) return await blobToBase64(blob);
       }
     }
@@ -140,5 +141,5 @@ export async function fileToRankProfileBase64(file: File): Promise<string> {
     bitmap.close();
   }
 
-  throw new Error("ย่อรูปให้อยู่ในขนาดที่ระบบรับไม่ได้ กรุณาเลือกภาพที่มีรายละเอียดน้อยลง");
+  throw new Error(t("ย่อรูปให้อยู่ในขนาดที่ระบบรับไม่ได้ กรุณาเลือกภาพที่มีรายละเอียดน้อยลง"));
 }

@@ -3,7 +3,7 @@ import { CalendarDays } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import { locale } from "@/i18n";
+import { locale, t } from "@/i18n";
 
 type DateTimePickerProps = {
   label: string;
@@ -38,7 +38,7 @@ export function DateTimePicker({ label, value, onChange, className }: DateTimePi
   const selected = parseLocalDateTime(value);
   const displayValue = selected
     ? `${new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }).format(selected)} · ${String(selected.getHours()).padStart(2, "0")}:${String(selected.getMinutes()).padStart(2, "0")}`
-    : "เลือกวันที่และเวลา";
+    : t("เลือกวันที่และเวลา");
   const timeValue = selected
     ? `${String(selected.getHours()).padStart(2, "0")}:${String(selected.getMinutes()).padStart(2, "0")}`
     : "09:00";
@@ -67,9 +67,8 @@ export function DateTimePicker({ label, value, onChange, className }: DateTimePi
           />
           <div className="flex items-center justify-between gap-3 border-t border-border pt-3">
             <label className="flex items-center gap-2 text-xs text-text-muted">
-              เวลา
-              <input
-                aria-label={`เวลา ${label}`}
+              {t("เวลา")}<input
+                aria-label={t("เวลา {label}", { label })}
                 type="time"
                 value={timeValue}
                 onChange={(event) => {
@@ -85,8 +84,7 @@ export function DateTimePicker({ label, value, onChange, className }: DateTimePi
               disabled={!value}
               className="min-h-9 rounded-md px-3 text-xs text-text-muted hover:bg-bg-raised hover:text-text disabled:opacity-40"
             >
-              ล้างค่า
-            </button>
+              {t("ล้างค่า")}</button>
           </div>
         </div>
       </Popover>

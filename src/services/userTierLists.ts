@@ -6,6 +6,7 @@ import { laneHeroIds, type LaneAssign } from "@/features/tierlist/tierData";
 import { parseTierData, readAllowDuplicates, readLanes, serializeTierData, type TierData } from "@/features/tierlist/tierData";
 import type { Visibility } from "@/services/draftSeries";
 import { trackActivity } from "@/services/activity";
+import { t } from "@/i18n";
 
 // My Tier Lists (public.user_tier_lists, own rows only via RLS) and Community Tier Lists
 // (public.community_tier_lists snapshots, read through the list_community_tier_lists RPC).
@@ -57,7 +58,7 @@ export interface CommunityTierListSummary {
 export type CommunitySort = "new" | "popular" | "liked";
 
 function check(error: { message?: string } | null): void {
-  if (error) throw new Error(error.message || "เกิดข้อผิดพลาด");
+  if (error) throw new Error(error.message || t("เกิดข้อผิดพลาด"));
 }
 
 const COLS = "id, name, description, patch, visibility, updated_at";
@@ -108,7 +109,7 @@ export interface SaveTierListInput {
 /** Making a list public creates the community snapshot (DB trigger); editing an already public list does not. */
 export async function saveTierList(input: SaveTierListInput): Promise<string> {
   const row = {
-    name: input.name.trim().slice(0, TIER_NAME_MAX) || "Tier List ของฉัน",
+    name: input.name.trim().slice(0, TIER_NAME_MAX) || t("Tier List ของฉัน"),
     description: input.description.trim() || null,
     patch: input.patch.trim().slice(0, TIER_PATCH_MAX),
     visibility: input.visibility,
@@ -204,7 +205,7 @@ export async function getCommunityTierList(id: string): Promise<CommunityTierLis
   const { data, error } = await supabase.rpc("list_community_tier_lists", { p_only_id: id, p_limit: 1 });
   check(error);
   const row = data?.[0];
-  if (!row) throw new Error("ไม่พบ Tier List นี้ (อาจถูกเอาออกจาก Community แล้ว)");
+  if (!row) throw new Error(t("ไม่พบ Tier List นี้ (อาจถูกเอาออกจาก Community แล้ว)"));
   const allowDuplicates = readAllowDuplicates(row.data);
   const parsed = parseTierData(row.data, allowDuplicates);
   return { ...toCommunity(row), data: parsed, allowDuplicates, lanes: readLanes(row.data, parsed) };

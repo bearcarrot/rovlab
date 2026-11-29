@@ -37,7 +37,7 @@ test("donation logo button: opens a new tab safely, named for screen readers, ne
   assert.ok(c.includes("function DonateLogoLink"), "RECOLOR and DonateLogoLink sit above SupportSection");
   assert.match(c, /target="_blank"/);
   assert.match(c, /rel="noopener noreferrer"/);
-  assert.match(c, /aria-label=\{`สนับสนุนผ่าน \$\{name\} \(เปิดในแท็บใหม่\)`\}/);
+  assert.match(c, /aria-label=\{t\("สนับสนุนผ่าน \{name\} \(เปิดในแท็บใหม่\)", \{ name \}\)\}/);
   assert.match(c, /border-accent\/40 bg-accent\/10[^"]*text-accent/, "the button itself keeps the gold theme style");
   assert.doesNotMatch(c, /bg-white/, "transparent logos sit straight on the button, no white tile");
   // the logos' dark parts (Ko-fi cup outline, the word "donate") would vanish on the dark button

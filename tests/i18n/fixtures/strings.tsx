@@ -9,6 +9,7 @@ export function A({ x }: { x: string }) {
       {`เอา ${x} ออก`}
       {"ข้ามไป"} {/* i18n-ignore */}
       {t("ปิด")}
+      {tr("ปุ่ม")}
       {n}
     </div>
   );

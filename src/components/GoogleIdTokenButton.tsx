@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { GoogleIcon } from "@/components/GoogleIcon";
+import { t } from "@/i18n";
 
 /** Google OAuth Client ID (Web) */
 export const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
@@ -139,7 +140,7 @@ export function GoogleIdTokenButton({ onBusyChange, onError, text = "signin_with
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const label = text === "signup_with" ? "สมัครด้วย Google" : "เข้าสู่ระบบด้วย Google";
+  const label = text === "signup_with" ? t("สมัครด้วย Google") : t("เข้าสู่ระบบด้วย Google");
 
   return (
     <div ref={wrapRef} className="relative w-full">

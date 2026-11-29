@@ -5,6 +5,7 @@ import { EASYDONATE_LOGO_URL, EASYDONATE_URL, KOFI_LOGO_URL, KOFI_URL, SPONSORS_
 import { isAndroidApp } from "@/features/pwa/androidApp";
 import { cn } from "@/lib/utils";
 import { getPublicSponsors, type PublicSponsor } from "@/services/publicSponsors";
+import { t } from "@/i18n";
 
 const FOCUS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
@@ -42,7 +43,7 @@ function DonateLogoLink({
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label={`สนับสนุนผ่าน ${name} (เปิดในแท็บใหม่)`}
+      aria-label={t("สนับสนุนผ่าน {name} (เปิดในแท็บใหม่)", { name })}
       className={cn(btnBase, "min-w-0 border-accent/40 bg-accent/10 px-3 text-accent hover:bg-accent/15", FOCUS)}
     >
       {!failed && (
@@ -85,10 +86,10 @@ export function SupportSection() {
   }, []);
 
   return (
-    <section aria-label="สนับสนุนและผู้สนับสนุน" className="grid gap-3 md:grid-cols-2">
+    <section aria-label={t("สนับสนุนและผู้สนับสนุน")} className="grid gap-3 md:grid-cols-2">
       {sponsors.length > 0 && (
         <div className="space-y-2 md:col-span-2">
-          <p className="text-xs font-medium tracking-wide text-text-faint">ผู้สนับสนุน</p>
+          <p className="text-xs font-medium tracking-wide text-text-faint">{t("ผู้สนับสนุน")}</p>
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {sponsors.map((s) => (
               <li key={s.id}>
@@ -118,7 +119,7 @@ export function SupportSection() {
                     {s.tagline && <span className="line-clamp-2 block text-xs text-text-muted">{s.tagline}</span>}
                   </span>
                   <ExternalLink className="h-4 w-4 shrink-0 text-text-faint" aria-hidden="true" />
-                  <span className="sr-only">(เปิดในแท็บใหม่)</span>
+                  <span className="sr-only">{t("(เปิดในแท็บใหม่)")}</span>
                 </a>
               </li>
             ))}
@@ -129,15 +130,12 @@ export function SupportSection() {
       {(showKofi || showEasyDonate) && (
         <div className={cn(card, !SPONSORS_ENABLED && "md:col-span-2")}>
           <div className="space-y-1.5">
-            <h2 className="font-display text-base font-semibold">ช่วยให้ RoV LAB พัฒนาต่อไป ❤️</h2>
+            <h2 className="font-display text-base font-semibold">{t("ช่วยให้ RoV LAB พัฒนาต่อไป ❤️")}</h2>
             <p className="text-sm leading-relaxed text-text-muted">
-              RoV LAB ตั้งใจพัฒนาเครื่องมือสำหรับชุมชน RoV ให้ทุกคนใช้งานได้ฟรี หากคุณชอบเว็บไซต์นี้
-              สามารถร่วมสนับสนุนค่าเซิร์ฟเวอร์และการพัฒนาฟีเจอร์ใหม่ ๆ ได้ตามความสมัครใจ
-            </p>
+              {t("RoV LAB ตั้งใจพัฒนาเครื่องมือสำหรับชุมชน RoV ให้ทุกคนใช้งานได้ฟรี หากคุณชอบเว็บไซต์นี้ สามารถร่วมสนับสนุนค่าเซิร์ฟเวอร์และการพัฒนาฟีเจอร์ใหม่ ๆ ได้ตามความสมัครใจ")}</p>
             <p className="text-xs text-text-faint">
-              การสนับสนุนเป็นไปตามความสมัครใจ ไม่มีสิทธิพิเศษหรือฟีเจอร์เพิ่มเติม
-            </p>
-            <p className="text-xs text-text-faint">ใส่ชื่อผู้ใช้ RoV LAB ในข้อความ เพื่อรับป้ายผู้สนับสนุน</p>
+              {t("การสนับสนุนเป็นไปตามความสมัครใจ ไม่มีสิทธิพิเศษหรือฟีเจอร์เพิ่มเติม")}</p>
+            <p className="text-xs text-text-faint">{t("ใส่ชื่อผู้ใช้ RoV LAB ในข้อความ เพื่อรับป้ายผู้สนับสนุน")}</p>
           </div>
           <div className={cn("mx-auto grid w-full gap-2 sm:max-w-md", showKofi && showEasyDonate ? "grid-cols-2" : "grid-cols-1")}>
             {showKofi && <DonateLogoLink href={KOFI_URL} logo={KOFI_LOGO_URL} name="Ko-fi" recolor="invert" />}
@@ -149,16 +147,15 @@ export function SupportSection() {
       {SPONSORS_ENABLED && (
         <div className={card}>
           <div className="space-y-1.5">
-            <h2 className="font-display text-base font-semibold">พื้นที่สำหรับผู้สนับสนุน</h2>
-            <p className="text-sm leading-relaxed text-text-muted">สนใจประชาสัมพันธ์แบรนด์กับชุมชน RoV ติดต่อเราได้</p>
-            <p className="text-xs text-text-faint">ส่วนนี้สำหรับการโฆษณาเชิงพาณิชย์ แยกจากการบริจาคผ่าน Ko-fi</p>
+            <h2 className="font-display text-base font-semibold">{t("พื้นที่สำหรับผู้สนับสนุน")}</h2>
+            <p className="text-sm leading-relaxed text-text-muted">{t("สนใจประชาสัมพันธ์แบรนด์กับชุมชน RoV ติดต่อเราได้")}</p>
+            <p className="text-xs text-text-faint">{t("ส่วนนี้สำหรับการโฆษณาเชิงพาณิชย์ แยกจากการบริจาคผ่าน Ko-fi")}</p>
           </div>
           <Link
             to="/contact?topic=advertising"
             className={cn(btnBase, "border-border bg-bg-raised text-text hover:border-accent/50", FOCUS)}
           >
-            <Megaphone className="h-4 w-4" aria-hidden="true" /> สนใจลงโฆษณา
-          </Link>
+            <Megaphone className="h-4 w-4" aria-hidden="true" /> {" "}{t("สนใจลงโฆษณา")}</Link>
         </div>
       )}
     </section>

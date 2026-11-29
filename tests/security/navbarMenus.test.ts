@@ -16,7 +16,7 @@ test("Navbar avatar menu exposes edit profile and logout for signed-in users", a
   const header = await read("../../src/components/layout/Header.tsx");
   const profile = await read("../../src/pages/Profile.tsx");
   assert.match(header, /DropdownMenuTrigger/);
-  assert.match(header, /<Link to="\/profile"><UserRound \/>แก้ไขโปรไฟล์<\/Link>/);
+  assert.match(header, /<Link to="\/profile"><UserRound \/>\{t\("แก้ไขโปรไฟล์"\)\}<\/Link>/);
   assert.match(header, /signOut\(\)/);
   assert.match(profile, /ดูโปรไฟล์สาธารณะ/);
   assert.doesNotMatch(profile, /ดูโปรไฟล์สาธารณะของฉัน/);

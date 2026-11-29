@@ -10,6 +10,7 @@ import type {
   NotificationType,
   ReportReason,
 } from "@/types/community";
+import { t } from "@/i18n";
 
 export const HANDLE_RE = /^[A-Za-z0-9_]{3,20}$/;
 
@@ -26,9 +27,9 @@ const KNOWN_CODES = new Set([
 export function communityError(e: unknown, fallback: string): string {
   const err = e as { message?: string; details?: string; code?: string } | null;
   if (err?.details && KNOWN_CODES.has(err.details) && err.message) return err.message;
-  if (err?.message?.includes("comment_rate_limited")) return "ส่งถี่เกินไป รอสักครู่แล้วลองใหม่";
-  if (err?.code === "23505") return "ทำรายการนี้ไปแล้ว";
-  if (err?.code === "42501") return "ไม่มีสิทธิ์ทำรายการนี้ (กรุณาเข้าสู่ระบบ)";
+  if (err?.message?.includes("comment_rate_limited")) return t("ส่งถี่เกินไป รอสักครู่แล้วลองใหม่");
+  if (err?.code === "23505") return t("ทำรายการนี้ไปแล้ว");
+  if (err?.code === "42501") return t("ไม่มีสิทธิ์ทำรายการนี้ (กรุณาเข้าสู่ระบบ)");
   return fallback;
 }
 

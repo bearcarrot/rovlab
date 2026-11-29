@@ -7,6 +7,7 @@ import { cached, CACHE_TTL_MS } from "@/lib/ttlCache";
 import { getLatestPatch } from "@/services/meta";
 import { getCatalogItemRows, getCatalogRuneRows } from "@/services/gameCatalog";
 import { byCostDesc } from "@/lib/catalogRows";
+import { t } from "@/i18n";
 
 const SIMULATED_LATENCY = 250;
 function delay<T>(v: T): Promise<T> {
@@ -77,11 +78,11 @@ function genericBuildFor(hero: HeroSummary): HeroBuild {
     { itemSlug: pick.core.slug, reason: pick.core.reason, phase: "core" },
   ];
   if (tag.frontline >= 2) {
-    items.push({ itemSlug: "khien-that-truyen", reason: "เพิ่มเกราะและพลังชีวิตให้ยืนแนวหน้าได้นานขึ้น", phase: "core" });
+    items.push({ itemSlug: "khien-that-truyen", reason: t("เพิ่มเกราะและพลังชีวิตให้ยืนแนวหน้าได้นานขึ้น"), phase: "core" });
   } else {
-    items.push({ itemSlug: "giap-gaia", reason: "ซื้อเมื่อฝั่งศัตรูมีดาเมจเวทสูง เพิ่มต้านทานเวทและพลังชีวิตเพื่อลดความเสี่ยงโดนล้ม", phase: "situational" });
+    items.push({ itemSlug: "giap-gaia", reason: t("ซื้อเมื่อฝั่งศัตรูมีดาเมจเวทสูง เพิ่มต้านทานเวทและพลังชีวิตเพื่อลดความเสี่ยงโดนล้ม"), phase: "situational" });
   }
-  return { heroSlug: hero.slug, patch: MOCK_PATCH, source: "heuristic", items, arcana: [{ name: "Sage x10", reason: "ตัวเลือกกลาง ๆ ที่เข้าได้กับเกือบทุกฮีโร่ระหว่างรอข้อมูลเฉพาะตัว" }] };
+  return { heroSlug: hero.slug, patch: MOCK_PATCH, source: "heuristic", items, arcana: [{ name: "Sage x10", reason: t("ตัวเลือกกลาง ๆ ที่เข้าได้กับเกือบทุกฮีโร่ระหว่างรอข้อมูลเฉพาะตัว") }] };
 }
 
 const COLOR_ORDER: Record<ArcanaColor, number> = { red: 0, purple: 1, green: 2 };
@@ -99,7 +100,7 @@ async function fetchDbBuilds(hero: Pick<HeroSummary, "id" | "slug">): Promise<He
       "id, created_at, source, patches(code, released_at), rune(name, description, icon_url, color), item_build_items(phase, reason, sort_order, items(slug)), item_build_rune(quantity, reason, sort_order, rune(name, description, icon_url, color)), challenger_spells(slug, name, name_th, description, cooldown_seconds, status, icon_url, verified_at), item_build_enchantments(selection_type, sort_order, enchantments(slug, name, name_th, description, tier_level, category, status, icon_url, verified_at))"
     )
     .eq("hero_id", hero.id);
-  if (error || !data) throw new Error(error?.message ?? "โหลดบิลด์ไม่สำเร็จ");
+  if (error || !data) throw new Error(error?.message ?? t("โหลดบิลด์ไม่สำเร็จ"));
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const rows = (data as any[]).filter((r) => (r.item_build_items ?? []).length > 0);

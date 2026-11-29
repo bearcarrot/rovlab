@@ -1,6 +1,7 @@
 import { NavLink } from "react-router-dom";
 import { Home, ListOrdered, NotebookPen, BarChart3, Menu } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { t } from "@/i18n";
 
 // Order: Home · Tier List · Draft Assistant · Stats · More (drawer).
 // Heroes stays reachable from the drawer / sidebar and the Home page.
@@ -39,7 +40,7 @@ export function BottomNav({ onOpenDrawer }: { onOpenDrawer: () => void }) {
             }
           >
             <Icon className="h-5 w-5 shrink-0" strokeWidth={2} />
-            <span className={LABEL_CLS}>{label}</span>
+            <span className={LABEL_CLS}>{t(label)}</span>
           </NavLink>
         ))}
         <button
@@ -47,7 +48,7 @@ export function BottomNav({ onOpenDrawer }: { onOpenDrawer: () => void }) {
           className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 border-t-2 border-transparent pt-0.5 text-text-faint transition-colors hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
         >
           <Menu className="h-5 w-5 shrink-0" strokeWidth={2} />
-          <span className={LABEL_CLS}>เพิ่มเติม</span>
+          <span className={LABEL_CLS}>{t("เพิ่มเติม")}</span>
         </button>
       </div>
     </nav>

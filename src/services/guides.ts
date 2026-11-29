@@ -3,6 +3,7 @@ import type { GuideCategory, GuideDetail, GuideSummary } from "@/types/guide";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { cached, CACHE_TTL_MS } from "@/lib/ttlCache";
 import { getPublicAuthors } from "@/services/publicAuthors";
+import { t } from "@/i18n";
 
 // คู่มือดึงจาก Supabase (ตาราง guides + guide_categories) ถ้าตั้งค่า Supabase แล้ว
 // ถ้ายังไม่ได้ตั้งค่า (เช่นรัน dev โดยไม่มี .env) จะใช้ข้อมูลตัวอย่างจาก guides.mock แทน
@@ -158,7 +159,7 @@ export function getGuideCategories(): Promise<GuideCategory[]> {
 function fallbackGuideDetail(summary: GuideSummary): GuideDetail {
   return {
     ...summary,
-    content: [summary.excerpt, "เนื้อหาฉบับเต็มของคู่มือนี้กำลังอยู่ระหว่างจัดทำ"],
+    content: [summary.excerpt, t("เนื้อหาฉบับเต็มของคู่มือนี้กำลังอยู่ระหว่างจัดทำ")],
     heroRefs: [],
     isMock: true,
   };
@@ -210,7 +211,7 @@ async function loadGuideBySlug(slug: string): Promise<GuideDetail | null> {
   return {
     ...toSummary(row),
     author,
-    content: paragraphs.length > 0 ? paragraphs : ["เนื้อหาของคู่มือนี้ยังว่างอยู่"],
+    content: paragraphs.length > 0 ? paragraphs : [t("เนื้อหาของคู่มือนี้ยังว่างอยู่")],
     heroRefs,
     heroNames,
     itemRefs: itemIds,

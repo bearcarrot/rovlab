@@ -16,7 +16,7 @@ export const SHARE_FONTS: FontSpec[] = [
 ];
 
 // ตัวอย่างข้อความไทย + ละติน เพื่อให้ unicode-range ของ Google Fonts ดึงไฟล์ subset ที่ใช้จริงมาครบ
-const SAMPLE = "กขคงจฉชซญฎฏทธนบปผฝพภมยรลวศษสหอฮ ะาิีึืุูเแโใไ่้๊๋ ABCxyz 0123456789 ★";
+const SAMPLE = "กขคงจฉชซญฎฏทธนบปผฝพภมยรลวศษสหอฮ ะาิีึืุูเแโใไ่้๊๋ ABCxyz 0123456789 ★"; // i18n-ignore: font-loading sample, never shown
 
 function withTimeout<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> {
   return new Promise((resolve) => {

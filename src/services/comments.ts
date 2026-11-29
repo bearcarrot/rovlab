@@ -1,5 +1,6 @@
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import type { HeroComment } from "@/types/comment";
+import { t } from "@/i18n";
 
 // Mirrors the DB check constraint comments_body_length (1-500 chars after trim).
 export const COMMENT_MAX_LENGTH = 500;
@@ -24,21 +25,21 @@ export async function listHeroComments(heroSlug: string): Promise<HeroComment[]>
     userId: r.user_id,
     body: r.body,
     createdAt: r.created_at,
-    authorName: r.author_name?.trim() || "ผู้เล่นนิรนาม",
+    authorName: r.author_name?.trim() || t("ผู้เล่นนิรนาม"),
     avatarUrl: r.avatar_url ?? null,
   }));
 }
 
 export async function addHeroComment(heroSlug: string, userId: string, body: string): Promise<void> {
-  if (!isSupabaseConfigured) throw new Error("ยังไม่ได้เชื่อม Supabase");
+  if (!isSupabaseConfigured) throw new Error(t("ยังไม่ได้เชื่อม Supabase"));
   const text = body.trim();
   if (text.length === 0 || text.length > COMMENT_MAX_LENGTH) {
-    throw new Error(`ความคิดเห็นต้องยาว 1–${COMMENT_MAX_LENGTH} ตัวอักษร`);
+    throw new Error(t("ความคิดเห็นต้องยาว 1–{COMMENT_MAX_LENGTH} ตัวอักษร", { COMMENT_MAX_LENGTH }));
   }
   const { error } = await supabase.from("comments").insert({ user_id: userId, hero_slug: heroSlug, body: text });
   if (error) {
     // DB trigger comments_rate_limit_trg raises this when a user posts twice within 10 seconds
-    if (error.message.includes("comment_rate_limited")) throw new Error("ส่งถี่เกินไป รอสักครู่แล้วลองใหม่");
+    if (error.message.includes("comment_rate_limited")) throw new Error(t("ส่งถี่เกินไป รอสักครู่แล้วลองใหม่"));
     throw new Error(error.message);
   }
 }

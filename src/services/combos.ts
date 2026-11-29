@@ -3,6 +3,7 @@ import { readSupporterFlag } from "@/lib/supporter";
 import { cached, clearCache, CACHE_TTL_MS } from "@/lib/ttlCache";
 import { toReaction, type Reaction } from "@/features/community/reactions";
 import { getAdminReactionStats } from "@/services/adminModeration";
+import { t } from "@/i18n";
 
 // Combo = ฮีโร่ 2–5 ตัวที่เล่นคู่กันแล้วเสริมกัน (ตาราง user_combos)
 // แนะนำ = is_featured (ทีมงานคัด) · ของฉัน = owner_id ตัวเอง · Community = เผยแพร่แล้วและไม่ถูกซ่อน
@@ -183,10 +184,10 @@ export async function reactToCombo(comboId: string, userId: string, value: React
 
 const KNOWN = new Set(["PROFANITY_BLOCKED", "ACCOUNT_SUSPENDED", "INVALID_HEROES", "COMBO_LIMIT", "FORBIDDEN", "DUPLICATE_COMBO"]);
 
-export function comboError(e: unknown, fallback = "บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง"): string {
+export function comboError(e: unknown, fallback = t("บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง")): string {
   const err = e as { message?: string; details?: string; code?: string } | null;
   if (err?.details && KNOWN.has(err.details) && err.message) return err.message;
-  if (err?.code === "42501") return "ต้องเข้าสู่ระบบก่อน";
-  if (err?.code === "23514") return "ข้อมูล Combo ไม่ถูกต้อง (เลือกฮีโร่ 2–5 ตัว ห้ามซ้ำ)";
+  if (err?.code === "42501") return t("ต้องเข้าสู่ระบบก่อน");
+  if (err?.code === "23514") return t("ข้อมูล Combo ไม่ถูกต้อง (เลือกฮีโร่ 2–5 ตัว ห้ามซ้ำ)");
   return fallback;
 }

@@ -3,6 +3,7 @@ import { readSupporterFlag } from "@/lib/supporter";
 import { cached, clearCache, CACHE_TTL_MS } from "@/lib/ttlCache";
 import type { Phase, ViewBuild } from "@/features/build/buildView";
 import { toReaction, type Reaction } from "@/features/community/reactions";
+import { t } from "@/i18n";
 
 // บิลด์ของผู้ใช้ (Build ของฉัน) และ Community Build (บิลด์ที่เผยแพร่แล้ว)
 // สิทธิ์บังคับที่ RLS ของตาราง user_builds*; การบันทึกทำผ่าน RPC save_user_build (ทำใน transaction เดียว)
@@ -214,11 +215,11 @@ export async function reactToBuild(buildId: string, userId: string, value: React
 
 const KNOWN = new Set(["PROFANITY_BLOCKED", "ACCOUNT_SUSPENDED", "BUILD_LIMIT", "UNVERIFIED_REFERENCE", "RUNE_LIMIT", "TOO_MANY", "FORBIDDEN"]);
 
-export function buildError(e: unknown, fallback = "บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง"): string {
+export function buildError(e: unknown, fallback = t("บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง")): string {
   const err = e as { message?: string; details?: string; code?: string } | null;
   if (err?.details && KNOWN.has(err.details) && err.message) return err.message;
-  if (err?.code === "42501") return "ต้องเข้าสู่ระบบก่อน";
-  if (err?.code === "P0002") return "ไม่พบบิลด์นี้ (อาจถูกลบแล้ว)";
-  if (err?.code === "23505") return "มีรายการซ้ำกันในบิลด์";
+  if (err?.code === "42501") return t("ต้องเข้าสู่ระบบก่อน");
+  if (err?.code === "P0002") return t("ไม่พบบิลด์นี้ (อาจถูกลบแล้ว)");
+  if (err?.code === "23505") return t("มีรายการซ้ำกันในบิลด์");
   return fallback;
 }

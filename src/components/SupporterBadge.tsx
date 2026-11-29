@@ -3,6 +3,7 @@ import smallBadge from "@/assets/supporter-badge-48.webp?inline";
 import { Popover } from "@/components/ui/popover";
 import { SUPPORTER_BADGE_URL } from "@/lib/siteConfig";
 import { cn } from "@/lib/utils";
+import { t } from "@/i18n";
 
 // Donor badge "ผู้สนับสนุน": any amount, no perks, permanent (spec 2026-11-28-supporter-badge-design.md).
 // The small image is inlined into the bundle (no request); the larger artwork loads from R2 only when the popover opens.
@@ -27,7 +28,7 @@ export function SupporterBadge({
 
   if (!interactive) {
     return (
-      <span role="img" aria-label="ผู้สนับสนุน" title="ผู้สนับสนุน" className={cn("inline-flex shrink-0 align-middle", className)}>
+      <span role="img" aria-label={t("ผู้สนับสนุน")} title={t("ผู้สนับสนุน")} className={cn("inline-flex shrink-0 align-middle", className)}>
         {image}
       </span>
     );
@@ -43,7 +44,7 @@ export function SupporterBadge({
       trigger={
         <button
           type="button"
-          aria-label="ผู้สนับสนุน"
+          aria-label={t("ผู้สนับสนุน")}
           className={cn(
             // 16px tall visual, 44x44 touch target through the pseudo-element (no layout shift). It reaches only 4px to the
             // left (the row gap) so it never covers the end of the name link before it.
@@ -57,7 +58,7 @@ export function SupporterBadge({
     >
       <div className="flex flex-col items-center gap-2 p-3">
         <img src={SUPPORTER_BADGE_URL} alt="" width={156} height={96} decoding="async" className="h-24 w-auto" />
-        <p className="text-sm font-medium text-text">ผู้สนับสนุน</p>
+        <p className="text-sm font-medium text-text">{t("ผู้สนับสนุน")}</p>
       </div>
     </Popover>
     </div>

@@ -4,6 +4,7 @@ import { COLORS, TIER_COLORS } from "../theme";
 import type { ImageTemplate, ShareHero } from "../types";
 import { drawTierFooter, drawTierHeader } from "./tier-list";
 import { GAP, GRID_CELL_PAD, GRID_HEAD_H, GRID_LABEL_W, GRID_MIN_H, GRID_ROW_GAP, HEADER_H, PAD, W, planLaneGrid } from "./tierLayout";
+import { t as tr } from "@/i18n";
 
 // Tier rows x lane columns. Cells come from features/tierlist/laneGrid.ts (the same grouping as the web grid).
 export interface TierLaneGridImageData {
@@ -46,7 +47,7 @@ export const tierLaneGridTemplate: ImageTemplate<TierLaneGridImageData> = {
     drawTierHeader(ctx, images, d);
     const { other, plan: p } = planOf(d);
     const cols: { label: string; icon?: string; plain?: boolean }[] = d.lanes.map((l) => ({ label: l.label, icon: l.icon }));
-    if (other) cols.push({ label: OTHER_LABEL, plain: true });
+    if (other) cols.push({ label: tr(OTHER_LABEL), plain: true });
     const colX = (i: number) => p.x0 + i * (p.colW + GAP);
 
     // lane headers (icon, or the lane's initials when the icon is missing / failed to load)
@@ -107,7 +108,7 @@ export const tierLaneGridTemplate: ImageTemplate<TierLaneGridImageData> = {
         });
       });
       if (cells.every((c2) => c2.length === 0)) {
-        text(ctx, "ยังไม่มีฮีโร่", p.x0 + GRID_CELL_PAD, y + h / 2, { font: font(400, 20), color: COLORS.faint, baseline: "middle" });
+        text(ctx, tr("ยังไม่มีฮีโร่"), p.x0 + GRID_CELL_PAD, y + h / 2, { font: font(400, 20), color: COLORS.faint, baseline: "middle" });
       }
       y += h + GRID_ROW_GAP;
     });
