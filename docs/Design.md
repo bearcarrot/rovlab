@@ -15,7 +15,7 @@
 5. ไอคอนฮีโร่ **ต้อง** ใช้ `<HeroIcon>` และลิงก์ไป `/heroes/:slug` ห้ามเขียน `<img>` เอง
 6. ข้อมูลทุกก้อนมี 4 สถานะ: `loading` → `Skeleton`, `error` → `ErrorState` (+ retry), `empty` → `EmptyState`, `success` ห้ามแสดง error เป็น “ไม่มีข้อมูล”
 7. ดึงข้อมูลผ่าน `src/services/*` ห่อด้วย `cached()` และ select เฉพาะคอลัมน์ที่ใช้ ห้ามเรียก `supabase.from()` ใน component
-8. ข้อความ UI เป็น **ภาษาไทย** แต่ **ชื่อฮีโร่และไอเทมใช้ชื่ออังกฤษในเกม** คำเฉพาะใช้ตามหัวข้อ 8
+8. ข้อความ UI เขียน **ภาษาไทยก่อน** และ **ทุกข้อความผ่าน `t()`** พร้อมคำแปลอังกฤษใน `src/i18n/en/<pack>.ts` (ไม่มีคำแปล = เทสต์ไม่ผ่าน) **ชื่อฮีโร่และไอเทมใช้ชื่ออังกฤษในเกม** ข้อมูลเกมจาก DB ไม่แปล คำเฉพาะใช้ตามหัวข้อ 8
 9. ข้อมูลประเมิน / heuristic / AI / community ห้ามทำให้ดูเหมือนข้อมูลทางการ ระบุแหล่ง แพตช์ และแรงก์ทุกครั้งที่แสดงสถิติ
 10. สลับแรงก์ (`all` / `high` / `pro`) แล้ว **หน้าถูก remount** state ที่ต้องอยู่รอดต้องใช้ `usePersistedState`
 11. เพิ่ม route ใหม่ต้องทำครบ checklist ในหัวข้อ 10 (App.tsx, RouteMeta, sitemap/robots, เมนู 2 ที่)
@@ -446,24 +446,43 @@ export function getThings(): Promise<Thing[]> {
 
 ## 8. เนื้อหาและภาษา (UI copy)
 
-- **Thai-first**, กระชับ อ่านบนมือถือง่าย น้ำเสียงมั่นใจแต่ไม่โอ้อวด ไม่ rank-shaming ไม่ใช้ “การันตีชนะ”, “100%”, “real-time” ถ้าโค้ดไม่ได้ทำแบบนั้นจริง
+ตั้งแต่ 1.4.0 เว็บมี 2 ภาษา: ไทย (ภาษาหลัก) และอังกฤษ สลับได้ที่ปุ่ม TH/EN บน Header และหน้า Settings (spec: `docs/superpowers/specs/2026-11-29-bilingual-ui-design.md`)
+
+- **Thai-first**, กระชับ อ่านบนมือถือง่าย น้ำเสียงมั่นใจแต่ไม่โอ้อวด ไม่ rank-shaming ไม่ใช้ “การันตีชนะ”, “100%”, “real-time” ถ้าโค้ดไม่ได้ทำแบบนั้นจริง (กฎเดียวกันใช้กับภาษาอังกฤษ)
 - **ชื่อฮีโร่ใช้ชื่ออังกฤษในเกม** (`hero.name` / `hero.nameTh` ซึ่งตอนนี้เก็บชื่ออังกฤษ) ชื่อไทย (`thaiName`) ใช้เพื่อค้นหาเท่านั้น · ชื่อไอเทมใช้ชื่ออังกฤษในเกม
-- เว็บมีแค่ภาษาไทย คนที่อ่านไทยไม่ได้ใช้ปุ่มแปลของเบราว์เซอร์ (อธิบายไว้ในหน้า Settings หัวข้อ “ภาษา · Language”) **ข้อความที่เป็นชื่อฮีโร่ ไอเทม สกิลเสริม รูน หรือชื่อแบรนด์ RoV LAB ที่แสดงแยกเป็นของตัวเอง ให้ใส่ `translate="no"`** (เช่น `<span translate="no">{hero.nameTh}</span>`) เพื่อไม่ให้ Google Translate แปลชื่อเพี้ยน ชื่อที่อยู่กลางประโยคไทยไม่ต้องใส่
+- **ข้อความที่เป็นชื่อฮีโร่ ไอเทม สกิลเสริม รูน หรือชื่อแบรนด์ RoV LAB ที่แสดงแยกเป็นของตัวเอง ให้ใส่ `translate="no"`** (เช่น `<span translate="no">{hero.nameTh}</span>`) ทั้งสองภาษา เพื่อไม่ให้ปุ่มแปลของเบราว์เซอร์แปลชื่อเพี้ยน ชื่อที่อยู่กลางประโยคไม่ต้องใส่
+
+### 8.0 สองภาษา: `t()` และ pack คำแปล
+
+- **ข้อความ UI ทุกข้อความผ่าน `t()`** จาก `@/i18n`: เขียนข้อความไทยเป็น key ตรง ๆ เช่น `t("บันทึกแล้ว")` ตัวแปรใช้ `{ชื่อ}`: `t("{n} นาทีที่แล้ว", { n })` ห้ามต่อ string ไทยด้วย `+` หรือ template literal
+- คำแปลอังกฤษอยู่ใน `src/i18n/en/<pack>.ts` (key = ข้อความไทย) pack ผูกกับ route ใน `App.tsx` (`lazyNamed(..., "<pack>")`) ข้อความที่หลายหน้าใช้อยู่ใน `shell` · `tests/i18n/coverage.test.ts` ไม่ผ่านถ้ามีข้อความไทยที่ไม่มีคำแปล คำแปลที่ไม่มีใครใช้แล้ว หรือวางผิด pack (ดูว่าขาดอะไร: `node --experimental-strip-types scripts/i18n-report.ts src/`)
+- คนไทยไม่โหลด pack อังกฤษเลย (`t()` คืนข้อความไทยทันที) · สลับภาษา = บันทึกค่าแล้ว reload · bot เห็นภาษาไทยเสมอ และ URL ไม่มี `/en/`
+- **ห้ามเรียก `t()` ที่ระดับ module** (นอก function/component) เพราะ pack อังกฤษยังไม่โหลดตอน import ค่าคงที่ไทยระดับ module (เช่น `LABEL = { easy: "ง่าย" }`) เก็บเป็นภาษาไทยไว้ แล้วแปลตอนแสดง: `{t(LABEL[x])}`
+- คำไทยเดียวกันแต่ความหมายต่างกัน ใช้ `ctx`: `t("ติดต่อเรา", undefined, "inline")` → key ใน pack คือ `"inline::ติดต่อเรา"`
+- ข้อความไทยที่เป็น **ข้อมูล** ไม่ใช่ UI (เทียบค่าจาก DB, คำสั่งที่ส่งให้ AI, type literal) ใส่ comment `// i18n-ignore` ท้ายบรรทัด พร้อมเหตุผลสั้น ๆ
+- **ข้อมูลเกมจาก DB ไม่แปล** (สกิล คำอธิบายไอเทม เหตุผล Counter บันทึกการปรับบาลานซ์ Patch Notes): element ที่แสดงข้อความพวกนี้ใส่ `lang="th"` · เนื้อหาที่ผู้ใช้เขียน (ความคิดเห็น คู่มือ โน้ตบิลด์) แสดงตามที่เขียน
+- ไฟล์ที่เทสต์ import ตรง (รันด้วย `node --test` ไม่มี alias `@/`) ต้อง import แบบ relative: `import { t } from "../i18n/t.ts"`
+- วันที่และตัวเลขใช้ `locale` / `localeOf(lang)` จาก `@/i18n` ห้าม hard-code `"th-TH"` · เวลาแบบ “x นาทีที่แล้ว” ใช้ `timeAgo()`
+- Coach AI ตอบตามภาษาที่เลือก (client ส่ง `lang` ไป Edge Function `ai-coach`)
+
+**ภาษาอังกฤษ:** สั้น เรียบง่าย เป็นกันเองแบบคนเล่นเกม อ่านบนมือถือง่ายเหมือนภาษาไทย · toast: “Saved” / “Link copied” · ล้มเหลว: “Couldn't save …” · หน้า legal ภาษาอังกฤษมีบรรทัด “This is a translation. The Thai version is the official one.”
+
 - คำที่ใช้ให้ตรงกันทั้งแอป (จาก `skills/rov-brand-voice` และค่าในโค้ด):
 
-| หมวด | คำที่ใช้ |
-|---|---|
-| ดราฟต์ | ดราฟต์ / Draft Assistant · แบน · พิค · Global BP |
-| เลน (code ใน DB) | Slayer · Jungle · Mid · Abyssal · Roaming |
-| ตำแหน่ง | แอแซสซิน · ไฟท์เตอร์ · เมจ · แครี่ · ซัพพอร์ต · แทงค์ |
-| เครื่องมือ | แก้ทาง / Counter Pick · Combo · Matchup · Tier List · Item Build · คลังข้อมูลเกม · Patch Notes |
-| สถิติ | Win Rate · Pick Rate · Ban Rate (คงเป็นภาษาอังกฤษ) |
-| แรงก์ | ทุกแรงก์ · Commander ขึ้นไป · Pro (ใน dropdown: ทั้งหมด · Commander+ · Pro) |
-| ช่วงเกม | ต้นเกม · กลางเกม · ท้ายเกม |
-| AI | **Coach AI** (ตัดสินใจ 2026-11-27 ห้ามใช้ “Coach Ai”) |
+| หมวด | ภาษาไทย | English |
+|---|---|---|
+| ดราฟต์ | ดราฟต์ / Draft Assistant · แบน · พิค · Global BP | Draft / Draft Assistant · Ban · Pick · Global BP |
+| เลน (code ใน DB) | Slayer · Jungle · Mid · Abyssal · Roaming | (เหมือนกัน) |
+| ตำแหน่ง | แอแซสซิน · ไฟท์เตอร์ · เมจ · แครี่ · ซัพพอร์ต · แทงค์ | Assassin · Fighter · Mage · Carry · Support · Tank (`ROLE_EN` ใน `src/i18n/terms.ts`) |
+| เครื่องมือ | แก้ทาง / Counter Pick · Combo · Matchup · Tier List · Item Build · คลังข้อมูลเกม · Patch Notes | Counter Pick · Combo · Matchup · Tier List · Item Build · Game Data · Patch Notes |
+| สถิติ | Win Rate · Pick Rate · Ban Rate (คงเป็นภาษาอังกฤษ) | Win Rate · Pick Rate · Ban Rate |
+| แรงก์ | ทุกแรงก์ · Commander ขึ้นไป · Pro (ใน dropdown: ทั้งหมด · Commander+ · Pro) | All ranks · Commander+ · Pro |
+| ช่วงเกม | ต้นเกม · กลางเกม · ท้ายเกม | Early game · Mid game · Late game |
+| AI | **Coach AI** (ตัดสินใจ 2026-11-27 ห้ามใช้ “Coach Ai”) | Coach AI |
+| ชุมชน | ผู้สนับสนุน · ยืนยันแล้ว | Supporter · Verified |
 
 - label ตำแหน่ง/เลนดึงจาก DB (`useFilterLabels`) ค่าใน `ROLE_OPTIONS` / `LANE_OPTIONS` เป็น fallback และ **code ของเลนห้ามเปลี่ยน** (ผูกกับ CHECK ใน DB)
-- ปุ่มใช้คำกริยา: “บันทึก”, “ลองอีกครั้ง”, “ดูทั้งหมด”, “สร้าง Combo” · aria-label ไทย: “ย้อนกลับ”, “เปิดเมนู”, “ล้างคำค้นหา”
+- ปุ่มใช้คำกริยา: “บันทึก”, “ลองอีกครั้ง”, “ดูทั้งหมด”, “สร้าง Combo” · aria-label ไทย: “ย้อนกลับ”, “เปิดเมนู”, “ล้างคำค้นหา” (ผ่าน `t()` เหมือนข้อความอื่น)
 - แยกประเภทข้อมูลให้ชัดด้วย label เสมอ: สถิติจริง / แนะนำโดยทีม (curated) / heuristic / AI / Community
 - ข้อความ disclaimer มาตรฐานอยู่ใน `Footer.tsx` และ `lib/share-image/theme.ts` (`DISCLAIMER_TH`, `CREDIT_TH`)
 
@@ -495,7 +514,7 @@ export function getThings(): Promise<Thing[]> {
 ## 10. Checklist เมื่อเพิ่มหน้าใหม่ (route)
 
 1. สร้าง `src/pages/MyPage.tsx` เป็น **named export** ตาม Page template
-2. `src/App.tsx`: `const MyPage = lazyNamed(() => import("@/pages/MyPage"), "MyPage");` แล้วเพิ่ม `<Route path="my-page" element={<MyPage />} />`
+2. `src/App.tsx`: `const MyPage = lazyNamed(() => import("@/pages/MyPage"), "MyPage", "<pack>");` (pack คำแปลอังกฤษของหน้า ดูหัวข้อ 8.0) แล้วเพิ่ม `<Route path="my-page" element={<MyPage />} />`
    - หน้าลูก/นอกเมนู → ห่อ `<WithNav crumbs={[HOME, …]} fallback="/parent">`
    - ต้องล็อกอิน → ห่อ `<RequireAuth>`
    - ⚠️ path ระดับบนสุดใหม่อาจชนกับ handle ผู้ใช้ (`/:handle`) ให้ตรวจก่อนว่าไม่มีโปรไฟล์ใช้ชื่อนั้น
@@ -512,7 +531,7 @@ export function getThings(): Promise<Thing[]> {
 - [ ] 375px ไม่ล้น, touch target 44px, focus มองเห็น, aria-label ครบ
 - [ ] สลับแรงก์แล้ว state สำคัญไม่หาย และสถิติมี caption แหล่ง/แพตช์/แรงก์
 - [ ] ไม่มี request เพิ่มที่ไม่จำเป็น (เช็ก Network tab), select เฉพาะคอลัมน์, ใช้ cache
-- [ ] ข้อความไทยตามหัวข้อ 8, ชื่อฮีโร่และไอเทมเป็นภาษาอังกฤษ
+- [ ] ข้อความไทยตามหัวข้อ 8, ชื่อฮีโร่และไอเทมเป็นภาษาอังกฤษ · ข้อความใหม่ผ่าน `t()` และมีคำแปลใน pack (`tests/i18n/coverage.test.ts` ผ่าน) · ดูหน้าเป็นภาษาอังกฤษที่ 375px แล้วไม่ล้น
 - [ ] `npm run typecheck` · `npm test` · `npx vite build` ผ่าน (repo ไม่มี ESLint, `npm run lint` ใน CONTRIBUTING ใช้ไม่ได้)
 - [ ] ไม่ deploy, merge, หรือรัน migration กับ production โดยไม่ได้รับอนุญาต · release branch ตั้งชื่อ `MAJOR.MINOR.PATCH` และอัปเดต `CHANGELOG.md` กับโน้ตผู้เล่นใน `src/features/whatsNew/releases.ts` (`docs/VERSIONING.md`)
 - [ ] ถ้าเปลี่ยน token, component หรือ pattern → อัปเดต Design.md นี้

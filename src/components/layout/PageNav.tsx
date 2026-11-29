@@ -33,11 +33,11 @@ export function PageNav({ crumbs, fallback = "/" }: { crumbs: Crumb[]; fallback?
                 {i > 0 && <ChevronRight aria-hidden="true" className="h-3 w-3 shrink-0" />}
                 {c.to && !last ? (
                   <Link to={c.to} className="rounded-sm transition-colors hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-                    {c.label}
+                    {t(c.label)}
                   </Link>
                 ) : (
                   <span aria-current={last ? "page" : undefined} className={last ? "max-w-[50vw] truncate text-text-muted" : ""}>
-                    {c.label}
+                    {t(c.label)}
                   </span>
                 )}
               </li>

@@ -917,6 +917,16 @@ const pack: Pack = {
   "คำหยาบ / ด่าทอ": "Rude / abusive",
   "เหยียด / ยุยงเกลียดชัง": "Hateful / inciting hatred",
   "เนื้อหาไม่เหมาะสมทางเพศ": "Sexual content",
+  // Breadcrumbs in App.tsx (Task 15)
+  "รายละเอียดฮีโร่": "Hero details",
+  "บิลด์": "Build",
+  "สร้าง/แก้ไขบิลด์": "Create / edit build",
+  "บทความ": "Guide",
+  "ฟีดคนที่ติดตาม": "Following feed",
+  "โปรไฟล์ผู้เล่น": "Player profile",
+  "ไม่พบหน้า": "Page not found",
+  // What's New 1.4.0
+  "เลือกภาษาอังกฤษได้แล้ว กดปุ่ม EN ด้านบน หรือในหน้าตั้งค่า": "RoV LAB now speaks English. Tap EN at the top, or switch in Settings.",
 };
 
 export default pack;
