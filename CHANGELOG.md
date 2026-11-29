@@ -16,7 +16,7 @@ Supporter badge for donors and a non-commercial Home while the site runs on Verc
 - `scripts/db-replica/`: throwaway local PostgreSQL replica that diffs every author RPC (rows and grants) before and after a migration. `supabase/rollback/20261128_author_rpcs_before.sql`: byte-identical snapshot of the live author RPCs.
 
 ### Changed
-- The red number on the แอดมิน menu item (Sidebar and drawer) now also counts pending Verified Rank requests, not just new contact messages. One request is shared by the sidebar, drawer and admin page (admins only, no polling).
+- The red number on the แอดมิน menu item (Sidebar and drawer) now counts every admin queue: new contact messages, pending Verified Rank requests, Coach AI dislikes to review and new Community reports (it used to count contact messages only). The รายงาน Community tab gets its own badge too. All counts come from one request (`admin_menu_counts`) shared by the sidebar, drawer and admin tabs, which replaces the two to three separate count requests from before; admins only, refreshed on page load, tab return and after an admin handles an item, no polling. Until the migration is applied the badges fall back to the old requests (without the Community count).
 - Notification unread count re-polls every 15 minutes while the tab is visible (was 5); coming back to the tab still re-counts if the last count is older than 30 seconds. Fewer Supabase API requests from tabs left open.
 - Offline page redesigned to match `docs/Design.md`: WiFi-off icon, a short checklist (Wi-Fi / mobile data, airplane mode, signal) and a full-width "ลองอีกครั้ง" button that reopens the page the person was trying to open. Still a single static file with no script or external files. The service worker cache moves to `rovlab-offline-v2` so installed copies pick up the new page, and a test now fails if `offline.html` changes without a `VERSION` bump.
 - Sponsor logos, the "สนใจลงโฆษณา" block and the advertising contact topic are hidden behind `SPONSORS_ENABLED = false` (Vercel Hobby allows non-commercial use only). Sponsor data and the admin page are kept.
@@ -25,6 +25,7 @@ Supporter badge for donors and a non-commercial Home while the site runs on Verc
 ### Database (written, not applied — each needs approval)
 - `20261128120000_community_creator_identity_apply.sql`: re-issue of `20261109_community_creator_identity.sql`, which was never applied in production (now marked superseded).
 - `20261128130000_supporter_badge.sql`: private `supporters` table, `admin_set_supporter`, `get_my_supporter_status`, two new audit actions, and an appended supporter flag on 8 author RPCs (same names, arguments and grants).
+- `20261129100000_admin_menu_counts.sql`: new read-only, admin-only `admin_menu_counts()` returning the four badge counts in one call (each mirrors the count its admin page already uses). Additive; rollback is `drop function public.admin_menu_counts();`.
 
 ## [1.2.0] - 2026-11-27
 

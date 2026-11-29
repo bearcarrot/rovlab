@@ -3,8 +3,7 @@ import { NavLink } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { LOGO_64_URL } from "@/lib/siteConfig";
 import { useIsAdmin } from "@/features/auth/useIsAdmin";
-import { useAdminContactCount } from "@/features/auth/useAdminContactCount";
-import { useAdminPendingRankCount } from "@/features/auth/useAdminQueueCounts";
+import { useAdminMenuCounts } from "@/features/auth/useAdminMenuCounts";
 import { InstallAppButton } from "@/features/pwa/InstallApp";
 import { WhatsNewButton } from "@/features/whatsNew/WhatsNewButton";
 import { usePatchUnread } from "@/hooks/usePatchUnread";
@@ -12,8 +11,7 @@ import { navGroupsFor, NavItemBadge, SETTINGS_PATH } from "@/components/layout/n
 
 export function Sidebar() {
   const { isAdmin } = useIsAdmin();
-  const contactNew = useAdminContactCount();
-  const rankPending = useAdminPendingRankCount();
+  const adminCounts = useAdminMenuCounts();
   const patchUnread = usePatchUnread();
 
   const groups = navGroupsFor(isAdmin);
@@ -47,7 +45,7 @@ export function Sidebar() {
                   >
                     <Icon className="h-[18px] w-[18px] flex-none" strokeWidth={1.9} />
                     <span className="min-w-0 whitespace-nowrap">{label}</span>
-                    <NavItemBadge to={to} patchUnread={patchUnread} contactNew={contactNew} rankPending={rankPending} />
+                    <NavItemBadge to={to} patchUnread={patchUnread} admin={adminCounts} />
                   </NavLink>
                 </li>
                 {to === SETTINGS_PATH && (

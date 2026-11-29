@@ -19,7 +19,7 @@ import {
   type RankRequestStatus,
 } from "@/services/verifiedRank";
 import { listRankAssets } from "@/services/rankAssets";
-import { ADMIN_QUEUE_COUNTS_CHANGED } from "@/features/auth/useAdminQueueCounts";
+import { ADMIN_COUNTS_CHANGED } from "@/features/auth/adminMenuCounts";
 import {
   SHADOW_CRITERIA_VERSION,
   SHADOW_REASON_LABEL,
@@ -320,7 +320,7 @@ export function AdminVerifiedRank() {
           <ShadowSummaryPanel s={shadowSummary} filter={status} />
           <p className="text-xs text-text-muted">{total.toLocaleString()} รายการ · หน้า {page + 1}/{pages}</p>
           <ul className="space-y-4">{rows.map((row) => <RequestCard key={row.id} row={row} rankLabels={rankLabels} shadow={evaluateShadow(row.aiResult, { openidShared: sharedOpenIds.has(row.id) })} onChanged={() => {
-            window.dispatchEvent(new Event(ADMIN_QUEUE_COUNTS_CHANGED));
+            window.dispatchEvent(new Event(ADMIN_COUNTS_CHANGED));
             void refresh();
           }} />)}</ul>
           <div className="flex items-center justify-between gap-2">

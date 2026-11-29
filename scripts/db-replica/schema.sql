@@ -37,6 +37,11 @@ create table public.user_builds (id uuid, owner_id uuid, hero_id uuid, name text
 create table public.user_combo_reactions (combo_id uuid, user_id uuid, value smallint, created_at timestamp with time zone);
 create table public.user_combos (id uuid, owner_id uuid, name text, note text, hero_ids uuid[], is_public boolean, hidden boolean, is_featured boolean, published_at timestamp with time zone, created_at timestamp with time zone, updated_at timestamp with time zone);
 create table public.user_tier_lists (id uuid, user_id uuid, name text, description text, patch text, data jsonb, visibility text, created_at timestamp with time zone, updated_at timestamp with time zone);
+-- Admin menu counts (20261129100000_admin_menu_counts.sql), column stubs from production 2026-11-29.
+create table public.contact_messages (id uuid, user_id uuid, name text, email text, topic text, message text, page text, status text, admin_note text, reviewed_at timestamp with time zone, created_at timestamp with time zone);
+create table public.rank_verification_requests (id uuid, user_id uuid, openid text, requested_rank text, evidence_key text, status text, ai_result jsonb, ai_model text, ai_prompt_version text, decision_reason text, reviewed_by uuid, reviewed_at timestamp with time zone, expires_at timestamp with time zone, created_at timestamp with time zone);
+create table public.coach_feedback (id uuid, user_id uuid, rating text, question text, answer text, comment text, page text, context text, status text, admin_note text, reviewed_by uuid, reviewed_at timestamp with time zone, created_at timestamp with time zone);
+create table public.community_content_reports (id uuid, content_kind text, content_id uuid, reporter_id uuid, reason text, detail text, status text, created_at timestamp with time zone, updated_at timestamp with time zone);
 
 -- Constraints the migrations under test rely on.
 alter table auth.users add primary key (id);

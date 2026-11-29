@@ -17,6 +17,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { HeroHelmetIcon } from "@/components/HeroHelmetIcon";
+import { NO_ADMIN_COUNTS, adminCountParts, adminMenuTotal, type AdminMenuCounts } from "@/features/auth/adminMenuCounts";
 
 // เมนูหลักชุดเดียวของทั้งแอป: Sidebar (เดสก์ท็อป) และ MobileDrawer (มือถือ) อ่านจากที่นี่
 // เพิ่ม/ย้าย/เปลี่ยนชื่อเมนูที่ไฟล์นี้ที่เดียว (BottomNav มี 4 ช่องคงที่แยกต่างหาก)
@@ -81,7 +82,7 @@ export function navGroupsFor(isAdmin: boolean): NavGroup[] {
 }
 
 /** ป้ายท้ายเมนู: จุดแดงแพตช์ใหม่ (/patch-notes) และตัวนับข้อความติดต่อใหม่ (/admin) */
-export function NavItemBadge({ to, patchUnread, contactNew, rankPending = 0 }: { to: string; patchUnread: boolean; contactNew: number; rankPending?: number }) {
+export function NavItemBadge({ to, patchUnread, admin = NO_ADMIN_COUNTS }: { to: string; patchUnread: boolean; admin?: AdminMenuCounts }) {
   if (to === "/patch-notes" && patchUnread) {
     return (
       <>
@@ -90,8 +91,8 @@ export function NavItemBadge({ to, patchUnread, contactNew, rankPending = 0 }: {
       </>
     );
   }
-  // แอดมิน: ข้อความติดต่อใหม่ + คำขอ Verified Rank รอตรวจ (แยกรายละเอียดอยู่ที่แท็บในหน้า /admin)
-  const adminCount = contactNew + rankPending;
+  // แอดมิน: รวมทุกคิวที่รอจัดการ (ข้อความติดต่อ, Verified Rank, รีวิว Coach AI, รายงาน Community) · แยกตัวเลขอยู่ที่แท็บในหน้า /admin
+  const adminCount = adminMenuTotal(admin);
   if (to === "/admin" && adminCount > 0) {
     return (
       <>
@@ -101,10 +102,7 @@ export function NavItemBadge({ to, patchUnread, contactNew, rankPending = 0 }: {
         >
           {adminCount > 99 ? "99+" : adminCount}
         </span>
-        <span className="sr-only">
-          {contactNew > 0 && <>มีข้อความติดต่อใหม่ {contactNew} รายการ </>}
-          {rankPending > 0 && <>คำขอ Verified Rank รอตรวจ {rankPending} รายการ</>}
-        </span>
+        <span className="sr-only">{adminCountParts(admin).join(" · ")}</span>
       </>
     );
   }
