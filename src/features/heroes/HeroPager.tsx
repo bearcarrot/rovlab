@@ -34,7 +34,7 @@ export function HeroPager({ neighbors, caption }: { neighbors: HeroNeighbors; ca
         className={`${linkClass} justify-self-start`}
       >
         <ChevronLeft aria-hidden className="h-4 w-4 shrink-0" />
-        <span className="max-w-[6.5rem] truncate sm:max-w-[12rem]">{prev.nameTh}</span>
+        <span translate="no" className="max-w-[6.5rem] truncate sm:max-w-[12rem]">{prev.nameTh}</span>
       </Link>
       <p className="text-center text-[11px] text-text-faint">{caption}</p>
       <Link
@@ -43,7 +43,7 @@ export function HeroPager({ neighbors, caption }: { neighbors: HeroNeighbors; ca
         aria-label={`ฮีโร่ถัดไป: ${next.nameTh}`}
         className={`${linkClass} justify-self-end`}
       >
-        <span className="max-w-[6.5rem] truncate sm:max-w-[12rem]">{next.nameTh}</span>
+        <span translate="no" className="max-w-[6.5rem] truncate sm:max-w-[12rem]">{next.nameTh}</span>
         <ChevronRight aria-hidden className="h-4 w-4 shrink-0" />
       </Link>
     </nav>

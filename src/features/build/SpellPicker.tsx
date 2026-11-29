@@ -87,7 +87,7 @@ export function SpellPicker({
               ) : (
                 <Thumb src={s.icon} label={s.name} round className="h-10 w-10" />
               )}
-              <span className="w-full truncate text-xs font-medium leading-tight">{s.name}</span>
+              <span translate="no" className="w-full truncate text-xs font-medium leading-tight">{s.name}</span>
               <span className="w-full truncate text-[10px] leading-tight text-text-faint">{s.nameTh}</span>
             </button>
           );

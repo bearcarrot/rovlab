@@ -21,7 +21,7 @@ export function Sidebar() {
       <div className="flex h-16 items-center gap-3 border-b border-border/70 px-5">
         {/* ไอคอน 64px (v1/logo-64.webp บน R2 ดู LOGO_64_URL) ไม่ใหญ่เกินกว่าที่แสดง (PSI) — ชื่อแบรนด์อยู่ในข้อความข้างเคียง */}
         <img src={LOGO_64_URL} alt="RoV LAB" width={36} height={36} className="h-9 w-9 shrink-0" />
-        <span className="min-w-0 truncate font-display text-base font-semibold tracking-tight">RoV LAB</span>
+        <span translate="no" className="min-w-0 truncate font-display text-base font-semibold tracking-tight">RoV LAB</span>
       </div>
       <nav aria-label="เมนูหลัก" className="min-h-0 flex-1 space-y-6 overflow-y-auto px-3 py-5 pb-6">
         {groups.map((group) => (

@@ -164,7 +164,7 @@ function RuneDialog({ runes, open, onOpenChange }: { runes: ViewRune[]; open: bo
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center justify-between gap-2">
-                      <span className="truncate font-display text-sm font-medium">{r.name}</span>
+                      <span translate="no" className="truncate font-display text-sm font-medium">{r.name}</span>
                       <span className="shrink-0 text-xs font-semibold">×{r.quantity}</span>
                     </span>
                     {r.description && <span className="mt-0.5 block whitespace-pre-line text-xs text-text-muted">{r.description}</span>}
@@ -307,7 +307,7 @@ export function ReadOnlyBuild({ build }: { build: ViewBuild }) {
           <ul className="mt-3 space-y-1 border-t border-border pt-3 text-sm text-text-muted">
             {reasons.map((i) => (
               <li key={i.slug}>
-                <Link to={catalogPath("items", i.slug)} className="font-medium text-text hover:text-accent">{i.name}</Link>: {i.reason}
+                <Link to={catalogPath("items", i.slug)} translate="no" className="font-medium text-text hover:text-accent">{i.name}</Link>: {i.reason}
               </li>
             ))}
           </ul>
@@ -374,7 +374,7 @@ export function ReadOnlyBuild({ build }: { build: ViewBuild }) {
               <Thumb src={build.spell.icon} label={build.spell.name} round className="h-full w-full" />
             </span>
             <span className="min-w-0 text-sm">
-              <span className="block font-medium">{build.spell.name}</span>
+              <span translate="no" className="block font-medium">{build.spell.name}</span>
               {build.spell.cooldownSeconds != null && <span className="block text-xs text-text-faint">CD {build.spell.cooldownSeconds}s</span>}
             </span>
           </Link>
