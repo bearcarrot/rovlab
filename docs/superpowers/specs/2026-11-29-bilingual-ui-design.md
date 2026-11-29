@@ -1,7 +1,7 @@
 # Bilingual UI (Thai / English): Design Spec (RoV LAB)
 
 Repo: bearcarrot/rovlab · Branch: `1.4.0` (from `main` @ `250952c`, after PR #517) · Path: `docs/superpowers/specs/2026-11-29-bilingual-ui-design.md`
-Status: **draft, waiting for the owner's approval.** No application code written, nothing deployed, no migration.
+Status: **approved by the owner (2026-11-29).** Plan: `docs/superpowers/plans/2026-11-29-bilingual-ui.md`. No application code yet, nothing deployed, no migration.
 The numbers below were measured on `main` @ `250952c` (2026-11-29), and the DB facts were read (read-only) from project `mttcdaiwuasnkqlxbeqs`.
 
 ## 1. Intent
