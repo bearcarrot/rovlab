@@ -1,16 +1,18 @@
+import { Fragment } from "react";
 import { NavLink } from "react-router-dom";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LOGO_64_URL } from "@/lib/siteConfig";
 import { useIsAdmin } from "@/features/auth/useIsAdmin";
-import { useAdminContactCount } from "@/features/auth/useAdminContactCount";
+import { useAdminMenuCounts } from "@/features/auth/useAdminMenuCounts";
 import { InstallAppButton } from "@/features/pwa/InstallApp";
+import { WhatsNewButton } from "@/features/whatsNew/WhatsNewButton";
 import { usePatchUnread } from "@/hooks/usePatchUnread";
-import { navGroupsFor, NavItemBadge } from "@/components/layout/nav";
+import { navGroupsFor, NavItemBadge, SETTINGS_PATH } from "@/components/layout/nav";
 
 export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { isAdmin } = useIsAdmin();
-  const contactNew = useAdminContactCount();
+  const adminCounts = useAdminMenuCounts();
   const patchUnread = usePatchUnread();
 
   const groups = navGroupsFor(isAdmin);
@@ -62,8 +64,8 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
               )}
               <div className="space-y-1">
                 {group.items.map(({ to, label, icon: Icon, end }) => (
+                  <Fragment key={to}>
                   <NavLink
-                    key={to}
                     to={to}
                     end={end}
                     onClick={onClose}
@@ -76,8 +78,10 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
                   >
                     <Icon className="h-[18px] w-[18px] shrink-0" strokeWidth={1.9} />
                     {label}
-                    <NavItemBadge to={to} patchUnread={patchUnread} contactNew={contactNew} />
+                    <NavItemBadge to={to} patchUnread={patchUnread} admin={adminCounts} />
                   </NavLink>
+                  {to === SETTINGS_PATH && <WhatsNewButton onClose={onClose} />}
+                  </Fragment>
                 ))}
               </div>
             </section>

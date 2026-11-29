@@ -6,7 +6,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useAsync } from "@/hooks/useAsync";
 import { getHeroes } from "@/services/heroes";
-import { getProfile, removeAvatar, updateProfile, uploadAvatar } from "@/services/profile";
+import { getMySupporterStatus, getProfile, removeAvatar, updateProfile, uploadAvatar } from "@/services/profile";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
@@ -41,6 +41,8 @@ function Field({ label, hint, counter, children }: { label: string; hint?: strin
 }
 
 function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes: HeroSummary[]; email: string }) {
+  // Badge only: profiles rows cannot see the private supporters table (one small RPC, this page only).
+  const supporterQ = useAsync(() => getMySupporterStatus(), [profile.id]);
   const fileRef = useRef<HTMLInputElement>(null);
   const avatarMenuRef = useRef<HTMLDetailsElement>(null);
   const toast = useToast();
@@ -183,6 +185,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
         name={shownName}
         avatarUrl={avatarUrl}
         verifiedCategory={profile.verifiedCategory}
+        isSupporter={supporterQ.status === "success" && supporterQ.data}
         rankCode={rankCode}
         label="ROV LAB / MY PROFILE"
         subtitle={profile.handle ? (

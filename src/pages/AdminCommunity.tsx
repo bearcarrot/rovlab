@@ -235,7 +235,7 @@ function ModerationPanel({ tab }: { tab: Tab }) {
                   <div className="flex items-start gap-2">
                     <div className="min-w-0 flex-1">
                       <a href={`${HREF[tab]}${r.id}`} target="_blank" rel="noreferrer" className="inline-block break-words font-medium text-text hover:text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm" aria-label={`เปิดดู ${NOUN[tab]}: ${r.title} (แท็บใหม่)`}>{r.title}</a>
-                      {r.author && <CreatorIdentity userId={r.author.id} handle={r.author.handle} name={r.author.displayName} avatarUrl={r.author.avatarUrl} verifiedCategory={r.author.verifiedCategory} verifiedRank={r.author.verifiedRank} rankCode={r.author.rankCode} compact className="mt-1" />}
+                      {r.author && <CreatorIdentity userId={r.author.id} handle={r.author.handle} name={r.author.displayName} avatarUrl={r.author.avatarUrl} verifiedCategory={r.author.verifiedCategory} isSupporter={r.author.isSupporter} verifiedRank={r.author.verifiedRank} rankCode={r.author.rankCode} compact className="mt-1" />}
                       <p className="mt-0.5 break-words text-xs text-text-muted">{r.sub}</p>
                       {r.votes && (
                         <p className="mt-1 flex items-center gap-3 text-xs text-text-muted">

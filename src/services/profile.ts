@@ -5,6 +5,7 @@ import { getContactApp, parseContactLinks, validateContactUrl } from "@/features
 import { PROFILE_LIMITS } from "@/types/profile";
 import type { ContactLink, Profile, PublicProfile } from "@/types/profile";
 import { legacyRolesToLanes } from "@/features/profile/legacyLaneMapping";
+import { readSupporterFlag } from "@/lib/supporter";
 
 type ProfileRow = {
   id: string;
@@ -23,6 +24,7 @@ type ProfileRow = {
   verified_rank?: string | null;
   rank_code?: string | null;
   verified_rank_expires_at?: string | null;
+  is_supporter?: boolean | null; // get_public_profile_v2 only; a profiles row never has it
 };
 
 function toProfile(row: ProfileRow): Profile {
@@ -42,6 +44,7 @@ function toProfile(row: ProfileRow): Profile {
     rankCode: row.verified_rank && (!row.verified_rank_expires_at || Date.parse(row.verified_rank_expires_at) > Date.now())
       ? row.verified_rank
       : row.rank_code !== row.verified_rank ? row.rank_code ?? null : null,
+    isSupporter: readSupporterFlag(row.is_supporter),
   };
 }
 
@@ -130,4 +133,13 @@ export async function getPublicProfile(id: string): Promise<PublicProfile | null
   const row = ((data ?? []) as ProfileRow[])[0];
   if (!row) return null;
   return { ...toProfile(row), createdAt: row.created_at ?? "" };
+}
+
+// Own profile page: a profiles row cannot see the private supporters table. The badge is decorative,
+// so any failure simply means "no badge".
+export async function getMySupporterStatus(): Promise<boolean> {
+  if (!isSupabaseConfigured) return false;
+  const { data, error } = await supabase.rpc("get_my_supporter_status");
+  if (error) return false;
+  return readSupporterFlag(data);
 }

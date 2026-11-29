@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { readSupporterFlag } from "@/lib/supporter";
 import { Link } from "react-router-dom";
 import { ThumbsUp } from "lucide-react";
 import { supabase } from "@/lib/supabase";
@@ -34,6 +35,7 @@ interface TopDraft {
   verifiedCategory: string | null;
   verifiedRank: string | null;
   rankCode: string | null;
+  isSupporter: boolean;
   mine: HeroKey[];
   enemy: HeroKey[];
 }
@@ -75,6 +77,7 @@ async function fetchTopLikedDraft(): Promise<TopDraft | null> {
     verifiedCategory: r.verified_category ?? null,
     verifiedRank: r.verified_rank ?? null,
     rankCode: r.rank_code ?? null,
+    isSupporter: readSupporterFlag(r.is_supporter),
     mine,
     enemy: keep(game.enemy.picks),
   };
@@ -208,7 +211,7 @@ export default function CommunityDraftSpotlight({ heroes }: { heroes: HeroSummar
           <Link to={`/draft/${top.id}`} className={cn("truncate font-display text-sm font-medium hover:text-accent", FOCUS)}>{top.title || "ดราฟต์ไม่มีชื่อ"}</Link>
           <p className="truncate text-[11px] text-text-faint">{FORMAT_LABEL[top.format]} · เกมที่ 1</p>
         </div>
-        <CreatorIdentity userId={top.ownerId} handle={top.handle} name={top.author} avatarUrl={top.avatarUrl} verifiedCategory={top.verifiedCategory} verifiedRank={top.verifiedRank} rankCode={top.rankCode} compact />
+        <CreatorIdentity userId={top.ownerId} handle={top.handle} name={top.author} avatarUrl={top.avatarUrl} verifiedCategory={top.verifiedCategory} isSupporter={top.isSupporter} verifiedRank={top.verifiedRank} rankCode={top.rankCode} compact />
       </div>
       <div className="space-y-2">
         <TeamRow label="ทีมเรา" slugs={top.mine} bySlug={bySlug} />

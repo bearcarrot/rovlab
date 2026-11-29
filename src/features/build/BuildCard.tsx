@@ -22,6 +22,7 @@ export function BuildCard({ b, showHero }: { b: UserBuild; showHero: boolean }) 
               name={b.author.displayName}
               avatarUrl={b.author.avatarUrl}
               verifiedCategory={b.author.verifiedCategory}
+              isSupporter={b.author.isSupporter}
               verifiedRank={b.author.verifiedRank}
               rankCode={b.author.rankCode}
               compact

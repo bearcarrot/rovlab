@@ -82,8 +82,8 @@ async function dispatch(handlers: Record<string, Handler>, type: string, extra: 
 test("install caches only the offline page, fresh from the network, then activates without waiting", async () => {
   const sw = loadWorker({ fetch: async () => ({}) });
   await dispatch(sw.handlers, "install");
-  assert.deepEqual([...sw.stores.keys()], ["rovlab-offline-v1"]);
-  const store = sw.stores.get("rovlab-offline-v1")!;
+  assert.deepEqual([...sw.stores.keys()], ["rovlab-offline-v2"]);
+  const store = sw.stores.get("rovlab-offline-v2")!;
   assert.deepEqual([...store.keys()], ["/offline.html"]);
   assert.equal(sw.calls.skipWaiting, 1);
 });
@@ -91,11 +91,11 @@ test("install caches only the offline page, fresh from the network, then activat
 test("activate removes old rovlab caches only, enables navigation preload and claims open pages", async () => {
   const sw = loadWorker({ fetch: async () => ({}) });
   await dispatch(sw.handlers, "install");
-  // seed an old version and an unrelated cache
-  sw.stores.set("rovlab-offline-v0", new Map());
+  // seed the previous version (what installed users have) and an unrelated cache
+  sw.stores.set("rovlab-offline-v1", new Map());
   sw.stores.set("someone-else", new Map());
   await dispatch(sw.handlers, "activate");
-  assert.deepEqual(sw.calls.deleted, ["rovlab-offline-v0"]);
+  assert.deepEqual(sw.calls.deleted, ["rovlab-offline-v1"]);
   assert.equal(sw.calls.preloadEnabled, 1);
   assert.equal(sw.calls.claim, 1);
 });
@@ -150,6 +150,30 @@ test("offline page is self-contained: no scripts (CSP) and no external files", (
   assert.doesNotMatch(html, /\son[a-z]+=/i, "no inline event handlers");
   assert.doesNotMatch(html, /<(link|img)\b[^>]*(href|src)=/i, "no files that may not load offline");
   assert.match(html, /lang="th"/);
+});
+
+test("offline page shows the WiFi-off icon inline and decorative, with a 44px retry link", () => {
+  const html = read("public/offline.html");
+  const svg = html.match(/<svg\b[^>]*>[\s\S]*?<\/svg>/i)?.[0] ?? "";
+  assert.ok(svg, "inline svg icon");
+  assert.match(svg, /aria-hidden="true"/);
+  assert.match(svg, /d="m2 2 20 20"/, "Lucide wifi-off slash");
+  assert.match(html, /<a class="retry" href="">ลองอีกครั้ง<\/a>/);
+  assert.match(html, /min-height: 44px/);
+  assert.match(html, /prefers-reduced-motion/);
+});
+
+// offline.html is cached at install under VERSION, so an edit without a VERSION bump never reaches
+// people who already have the worker. Editing offline.html: bump VERSION in public/sw.js and record the new hash here.
+const OFFLINE_HTML_SHA256: Record<string, string> = {
+  v2: "44161cd3a2ca419b1ac03022016d89a9783178eca3fb2951315f7ae3cf7345de",
+};
+
+test("offline.html changes come with a sw.js VERSION bump", async () => {
+  const { createHash } = await import("node:crypto");
+  const version = SW_SOURCE.match(/const VERSION = "([^"]+)"/)?.[1] ?? "";
+  const hash = createHash("sha256").update(read("public/offline.html")).digest("hex");
+  assert.equal(hash, OFFLINE_HTML_SHA256[version], `offline.html changed under VERSION ${version}: bump VERSION and record ${hash}`);
 });
 
 test("sw.js and offline.html are served fresh (no-store rule) and never as immutable assets", () => {

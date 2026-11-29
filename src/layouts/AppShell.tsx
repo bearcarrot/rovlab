@@ -8,6 +8,7 @@ import { Footer } from "@/components/layout/Footer";
 import { ScrollToTop } from "@/components/layout/ScrollToTop";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AnnouncementPopup } from "@/features/announcements/AnnouncementPopup";
+import { WhatsNewPopup } from "@/features/whatsNew/WhatsNewPopup";
 import { CoachChatProvider } from "@/features/coach/CoachChatContext";
 import { CoachFabLoader } from "@/features/coach/CoachFabLoader";
 import { SeasonalEffects } from "@/features/seasonal/SeasonalEffects";
@@ -57,6 +58,8 @@ export function AppShell() {
         {/* ประกาศจากแอดมิน: popup ตอนเปิดเว็บ (เปิดครั้งเดียวต่อการเปิดหน้าเว็บ ไม่เด้งซ้ำตอนเปลี่ยนหน้า/สลับ all/high)
             ไม่มีประกาศ/กำลังโหลด/โหลดพลาด = ไม่แสดงอะไรเลย และ error ใน popup ไม่ล้มทั้งหน้า (มี boundary เงียบในตัว) */}
         <AnnouncementPopup />
+        {/* มีอะไรใหม่: เด้งครั้งเดียวต่อเวอร์ชัน หลังประกาศปิดแล้ว (ไม่ซ้อนกัน) ไม่มี request · โน้ตอยู่ใน features/whatsNew/releases.ts */}
+        <WhatsNewPopup />
         {/* กล่องยืนยันกลางของทั้งแอป (confirmDialog ใน features/community/confirm.tsx) — mount ที่นี่ที่เดียว */}
         <ConfirmHost />
         {/* Halloween 2026: เอฟเฟกต์ชั่วคราว เปิดเองเฉพาะ 31 ต.ค. 2026 (ลบทิ้งหลังจบแคมเปญ: บรรทัดนี้ + import ด้านบน + โฟลเดอร์ features/seasonal) */}

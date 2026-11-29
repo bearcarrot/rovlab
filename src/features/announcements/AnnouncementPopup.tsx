@@ -3,6 +3,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronDown, ChevronUp, X } from "lucide-react";
 import { AnnouncementCard } from "./AnnouncementCard";
 import { useAnnouncements } from "./useAnnouncements";
+import { setAnnouncementPopupBusy } from "./popupGate";
 
 // Fail closed and silent: a popup problem must never replace the page with an error card (the shared ErrorBoundary would).
 class SilentBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -14,6 +15,7 @@ class SilentBoundary extends Component<{ children: ReactNode }, { failed: boolea
 
   componentDidCatch(error: Error) {
     console.error("[AnnouncementPopup]", error);
+    setAnnouncementPopupBusy(false); // never hold back the popups waiting behind this one
   }
 
   render() {
@@ -33,19 +35,27 @@ function Popup() {
     if (!ready || decided.current) return;
     decided.current = true;
     if (shown.length > 0) setOpen(true);
+    else setAnnouncementPopupBusy(false); // nothing to show: let "มีอะไรใหม่" go (popupGate.ts)
   }, [ready, shown.length]);
 
   // Everything was hidden: reset so a later arrival cannot reopen a popup that was already used up.
   useEffect(() => {
-    if (shown.length === 0) setOpen(false);
+    if (shown.length > 0) return;
+    setOpen(false);
+    if (decided.current) setAnnouncementPopupBusy(false);
   }, [shown.length]);
+
+  const onOpenChange = (next: boolean) => {
+    setOpen(next);
+    if (!next) setAnnouncementPopupBusy(false);
+  };
 
   // Loading, error and zero visible items all render nothing.
   if (shown.length === 0) return null;
 
   const cards = expanded ? [...shown, ...more] : shown;
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
         {/* Width grows with the screen (36rem -> 42rem -> 48rem) so a large monitor does not get a postage-stamp popup. */}

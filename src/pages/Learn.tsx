@@ -135,7 +135,7 @@ export function Learn() {
                 <Clock className="h-3 w-3" /> อ่าน {g.readingMinutes} นาที
               </p>
               {g.source === "community" && g.author && (
-                <CreatorIdentity userId={g.author.id} handle={g.author.handle} name={g.author.displayName} avatarUrl={g.author.avatarUrl} verifiedCategory={g.author.verifiedCategory} verifiedRank={g.author.verifiedRank} rankCode={g.author.rankCode} compact className="mt-3" />
+                <CreatorIdentity userId={g.author.id} handle={g.author.handle} name={g.author.displayName} avatarUrl={g.author.avatarUrl} verifiedCategory={g.author.verifiedCategory} isSupporter={g.author.isSupporter} verifiedRank={g.author.verifiedRank} rankCode={g.author.rankCode} compact className="mt-3" />
               )}
             </article>
           ))}

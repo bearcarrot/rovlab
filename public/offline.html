@@ -7,6 +7,8 @@
     <meta name="robots" content="noindex" />
     <title>ไม่มีการเชื่อมต่ออินเทอร์เน็ต | RoV LAB</title>
     <!-- หน้านี้ถูกแคชโดย public/sw.js และแสดงเมื่อเปิดหน้าตอนออฟไลน์ ห้ามใส่สคริปต์ (CSP ไม่อนุญาต inline script) และห้ามพึ่งไฟล์อื่นที่อาจโหลดไม่ได้ -->
+    <!-- แก้ไฟล์นี้ต้องเปลี่ยน VERSION ใน public/sw.js และบันทึก hash ใหม่ใน tests/pwa/serviceWorker.test.ts ไม่อย่างนั้นคนที่ติดตั้งแล้วจะเห็นหน้าเก่า -->
+    <!-- สีตาม token ใน docs/Design.md §3.1 (ใช้ Tailwind ไม่ได้ เพราะหน้านี้ไม่โหลด CSS ของแอป) -->
     <style>
       :root { color-scheme: dark; }
       * { box-sizing: border-box; }
@@ -14,30 +16,75 @@
       body {
         display: flex; min-height: 100vh; min-height: 100dvh; align-items: center; justify-content: center;
         padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+        background: radial-gradient(70% 45% at 50% 0%, rgba(232, 163, 61, 0.1), transparent 70%), #0a0b0e;
         font-family: "IBM Plex Sans Thai", "Kanit", system-ui, -apple-system, "Segoe UI", sans-serif;
         -webkit-text-size-adjust: 100%;
       }
       main {
-        width: 100%; max-width: 384px; padding: 24px; text-align: center;
+        width: 100%; max-width: 400px; padding: 28px 24px 24px; text-align: center;
         border: 1px solid #262a33; border-radius: 14px; background: #14161b;
+        box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px -12px rgba(0, 0, 0, 0.6);
+        animation: rise 320ms ease-out both;
       }
-      .brand { margin: 0 0 16px; font-family: "Kanit", system-ui, sans-serif; font-size: 14px; font-weight: 600; letter-spacing: 0.1em; color: #e8a33d; }
+      .brand { margin: 0; font-family: "Kanit", system-ui, sans-serif; font-size: 13px; font-weight: 600; letter-spacing: 0.12em; color: #e8a33d; }
+      .icon {
+        display: flex; width: 72px; height: 72px; margin: 20px auto 18px; align-items: center; justify-content: center;
+        border: 1px solid rgba(232, 163, 61, 0.4); border-radius: 9999px; background: rgba(232, 163, 61, 0.1); color: #e8a33d;
+        box-shadow: 0 0 0 8px rgba(232, 163, 61, 0.05);
+        animation: ring 1.6s ease-in-out 320ms 2;
+      }
+      .icon svg { width: 32px; height: 32px; }
       h1 { margin: 0; font-family: "Kanit", system-ui, sans-serif; font-size: 20px; font-weight: 600; line-height: 1.4; }
-      p { margin: 8px 0 0; font-size: 14px; line-height: 1.6; color: #8b909b; }
+      .lead { margin: 8px 0 0; font-size: 14px; line-height: 1.6; color: #8b909b; text-wrap: balance; }
+      .checks { margin: 20px 0 0; padding: 12px 16px; border: 1px solid #262a33; border-radius: 8px; background: #1c1f26; text-align: left; }
+      .checks h2 { margin: 0 0 6px; font-family: "Kanit", system-ui, sans-serif; font-size: 13px; font-weight: 500; color: #f2f3f5; }
+      .checks ul { margin: 0; padding: 0; list-style: none; }
+      .checks li { position: relative; padding: 3px 0 3px 16px; font-size: 13px; line-height: 1.5; color: #8b909b; }
+      .checks li::before { content: ""; position: absolute; top: 11px; left: 2px; width: 6px; height: 6px; border-radius: 9999px; background: #e8a33d; }
       a.retry {
-        display: inline-flex; min-height: 44px; margin-top: 20px; padding: 0 20px; align-items: center; justify-content: center;
-        border-radius: 8px; background: #e8a33d; color: #0a0b0e; font-size: 14px; font-weight: 600; text-decoration: none;
+        display: flex; width: 100%; min-height: 44px; margin-top: 20px; padding: 0 20px; align-items: center; justify-content: center;
+        border-radius: 8px; background: #e8a33d; color: #0a0b0e; font-size: 15px; font-weight: 600; text-decoration: none;
+        transition: filter 150ms ease;
       }
+      a.retry:hover { filter: brightness(1.1); }
       a.retry:focus-visible { outline: 2px solid #e8a33d; outline-offset: 3px; }
+      .note { margin: 12px 0 0; font-size: 12px; line-height: 1.5; color: #7d838f; }
+      @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+      @keyframes ring { 50% { box-shadow: 0 0 0 14px rgba(232, 163, 61, 0); } }
+      @media (prefers-reduced-motion: reduce) {
+        main, .icon { animation: none; }
+        a.retry { transition: none; }
+      }
     </style>
   </head>
   <body>
     <main>
       <p class="brand">RoV LAB</p>
+      <div class="icon">
+        <!-- Lucide "wifi-off" -->
+        <svg aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 20h.01" />
+          <path d="M8.5 16.429a5 5 0 0 1 7 0" />
+          <path d="M5 12.859a10 10 0 0 1 5.17-2.69" />
+          <path d="M19 12.859a10 10 0 0 0-2.007-1.523" />
+          <path d="M2 8.82a15 15 0 0 1 4.177-2.643" />
+          <path d="M22 8.82a15 15 0 0 0-11.288-3.764" />
+          <path d="m2 2 20 20" />
+        </svg>
+      </div>
       <h1>ไม่มีการเชื่อมต่ออินเทอร์เน็ต</h1>
-      <p>RoV LAB ต้องใช้อินเทอร์เน็ตเพื่อโหลดข้อมูลฮีโร่และสถิติล่าสุด ตรวจสอบ Wi-Fi หรือเน็ตมือถือ แล้วลองอีกครั้ง</p>
+      <p class="lead">RoV LAB ต้องใช้อินเทอร์เน็ตเพื่อโหลดข้อมูลฮีโร่และสถิติล่าสุด</p>
+      <section class="checks" aria-label="สิ่งที่ลองตรวจสอบได้">
+        <h2>ลองตรวจสอบ</h2>
+        <ul>
+          <li>เปิด Wi-Fi หรือเน็ตมือถืออยู่</li>
+          <li>ปิดโหมดเครื่องบินแล้ว</li>
+          <li>อยู่ในจุดที่สัญญาณดี</li>
+        </ul>
+      </section>
       <!-- href ว่าง = โหลด URL เดิมที่ผู้ใช้พยายามเปิด (service worker ตอบหน้านี้แทน URL นั้น) -->
       <a class="retry" href="">ลองอีกครั้ง</a>
+      <p class="note">กดลองอีกครั้งเมื่อเน็ตกลับมา · จะเปิดหน้าเดิมที่กดไว้</p>
     </main>
   </body>
 </html>

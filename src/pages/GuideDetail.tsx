@@ -68,6 +68,7 @@ export function GuideDetail() {
             name={g.author.displayName}
             avatarUrl={g.author.avatarUrl}
             verifiedCategory={g.author.verifiedCategory}
+            isSupporter={g.author.isSupporter}
             verifiedRank={g.author.verifiedRank}
             rankCode={g.author.rankCode}
             compact

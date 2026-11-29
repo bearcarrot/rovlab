@@ -1,4 +1,5 @@
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { SPONSORS_ENABLED } from "@/lib/siteConfig";
 
 // Contact form (/contact). Guests and members both go through submit_contact_message
 // (validated + rate-limited on the server); the table itself is not readable from the client.
@@ -17,9 +18,13 @@ export const CONTACT_TOPICS: { value: ContactTopic; label: string }[] = [
   { value: "other", label: "อื่น ๆ" },
 ];
 
-// /contact?topic=advertising preselects a topic; anything unknown falls back to the default.
+// Topics offered on /contact. "advertising" is hidden while sponsors are off (SPONSORS_ENABLED); CONTACT_TOPICS stays
+// complete so the admin inbox can still label older messages.
+export const VISIBLE_CONTACT_TOPICS = SPONSORS_ENABLED ? CONTACT_TOPICS : CONTACT_TOPICS.filter((t) => t.value !== "advertising");
+
+// /contact?topic=advertising preselects a topic; anything unknown or hidden falls back to the default.
 export function topicFromParam(v: string | null): ContactTopic {
-  return CONTACT_TOPICS.some((t) => t.value === v) ? (v as ContactTopic) : "feedback";
+  return VISIBLE_CONTACT_TOPICS.some((t) => t.value === v) ? (v as ContactTopic) : "feedback";
 }
 
 export const MAX_NAME = 80;

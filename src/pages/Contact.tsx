@@ -9,7 +9,7 @@ import { inputCls, outlineBtnCls, primaryBtnCls } from "@/features/auth/styles";
 import { Select } from "@/components/ui/select";
 import { SITE } from "@/lib/siteConfig";
 import {
-  CONTACT_TOPICS,
+  VISIBLE_CONTACT_TOPICS,
   MAX_MESSAGE,
   MAX_NAME,
   MIN_MESSAGE,
@@ -139,7 +139,7 @@ export function Contact() {
           <label className={labelCls}>
             <span>หัวข้อ</span>
             <Select value={topic} onChange={(e) => setTopic(e.target.value as ContactTopic)} className={inputCls}>
-              {CONTACT_TOPICS.map((t) => (
+              {VISIBLE_CONTACT_TOPICS.map((t) => (
                 <option key={t.value} value={t.value}>
                   {t.label}
                 </option>

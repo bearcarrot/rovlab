@@ -14,8 +14,8 @@ import { AdminUsers } from "@/pages/AdminUsers";
 import { AdminVerifiedRank } from "@/pages/AdminVerifiedRank";
 import { useIsAdmin } from "@/features/auth/useIsAdmin";
 import { useIsSuperAdmin } from "@/features/auth/useIsSuperAdmin";
-import { useAdminContactCount } from "@/features/auth/useAdminContactCount";
-import { useAdminQueueCounts } from "@/features/auth/useAdminQueueCounts";
+import { useAdminMenuCounts } from "@/features/auth/useAdminMenuCounts";
+import type { AdminMenuCounts } from "@/features/auth/adminMenuCounts";
 import { usePersistedState } from "@/hooks/usePersistedState";
 
 type Mode = "dashboard" | "users" | "coach" | "contact" | "reports" | "settings" | "game" | "community" | "edit" | "import" | "rank";
@@ -25,6 +25,13 @@ const SETTINGS_TABS: [SettingsTab, string][] = [
   ["sponsors", "ผู้สนับสนุน"],
   ["maintenance", "บำรุงรักษา"],
 ];
+// Tab badges: which count each queue tab shows, and its screen-reader text (counts: useAdminMenuCounts, one shared request).
+const TAB_BADGE: Partial<Record<Mode, [keyof AdminMenuCounts, string]>> = {
+  rank: ["verifiedRank", "มีคำขอ Verified Rank รอตรวจ"],
+  coach: ["coach", "มีรีวิว Coach AI รอตรวจ"],
+  contact: ["contact", "มีข้อความใหม่"],
+  reports: ["communityReports", "มีรายงาน Community ใหม่"],
+};
 const MODES: [Mode, string][] = [
   ["dashboard", "Dashboard"],
   ["users", "ผู้ใช้"],
@@ -46,8 +53,7 @@ const MODES: [Mode, string][] = [
 export function AdminHub() {
   const { isAdmin } = useIsAdmin();
   const { isSuperAdmin, checking: checkingSuper } = useIsSuperAdmin();
-  const contactNew = useAdminContactCount();
-  const queueCounts = useAdminQueueCounts();
+  const adminCounts = useAdminMenuCounts();
   const [saved, setMode] = usePersistedState<Mode>("admin:mode", "dashboard");
   // เปิด Community จากการ์ด "Combo ที่ซ่อนอยู่" ใน Dashboard ให้เริ่มที่ชิป Combo เลย (กดแท็บโหมดเองจะกลับไปเริ่มที่ Draft)
   const [communityStart, setCommunityStart] = useState<CommunityTab | undefined>(undefined);
@@ -124,23 +130,24 @@ export function AdminHub() {
               }`}
             >
               {label}
-              {((k === "contact" && contactNew > 0) ||
-                (k === "coach" && queueCounts.coach > 0) ||
-                (k === "rank" && queueCounts.verifiedRank > 0)) && (
-                <>
-                  <span
-                    aria-hidden="true"
-                    className="ml-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-loss px-1 align-middle text-[10px] font-semibold leading-none text-white"
-                  >
-                    {Math.min(99, k === "contact" ? contactNew : k === "coach" ? queueCounts.coach : queueCounts.verifiedRank)}
-                    {(k === "contact" ? contactNew : k === "coach" ? queueCounts.coach : queueCounts.verifiedRank) > 99 ? "+" : ""}
-                  </span>
-                  <span className="sr-only">
-                    {k === "contact" ? " มีข้อความใหม่ " : k === "coach" ? " มีรีวิว Coach AI รอตรวจ " : " มีคำขอ Verified Rank รอตรวจ "}
-                    {k === "contact" ? contactNew : k === "coach" ? queueCounts.coach : queueCounts.verifiedRank} รายการ
-                  </span>
-                </>
-              )}
+              {(() => {
+                const badge = TAB_BADGE[k];
+                const n = badge ? adminCounts[badge[0]] : 0;
+                if (!badge || n <= 0) return null;
+                return (
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className="ml-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-loss px-1 align-middle text-[10px] font-semibold leading-none text-white"
+                    >
+                      {n > 99 ? "99+" : n}
+                    </span>
+                    <span className="sr-only">
+                      {" "}{badge[1]} {n} รายการ
+                    </span>
+                  </>
+                );
+              })()}
             </button>
           ))}
         </div>

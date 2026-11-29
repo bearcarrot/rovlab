@@ -28,6 +28,7 @@ export interface Profile {
   verifiedCategory?: string | null; // Verified Creator category (set by admins only; independent of system role)
   verifiedRank?: string | null; // Active RoV rank verification (separate from Verified Creator)
   rankCode?: string | null; // Public selected rank shown in profile and Community
+  isSupporter?: boolean; // donor badge; own profile fills it from get_my_supporter_status()
 }
 
 export interface PublicProfile extends Profile {

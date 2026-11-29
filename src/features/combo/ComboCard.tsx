@@ -115,6 +115,7 @@ export function ComboCard({
                 name={combo.author}
                 avatarUrl={combo.authorAvatarUrl}
                 verifiedCategory={combo.authorVerifiedCategory}
+                isSupporter={combo.authorIsSupporter}
                 verifiedRank={combo.authorVerifiedRank}
                 rankCode={combo.authorRankCode}
                 compact

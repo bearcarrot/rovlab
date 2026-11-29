@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ExternalLink, Megaphone } from "lucide-react";
 import { Link } from "react-router-dom";
-import { KOFI_URL } from "@/lib/siteConfig";
+import { EASYDONATE_LOGO_URL, EASYDONATE_URL, KOFI_LOGO_URL, KOFI_URL, SPONSORS_ENABLED } from "@/lib/siteConfig";
 import { isAndroidApp } from "@/features/pwa/androidApp";
 import { cn } from "@/lib/utils";
 import { getPublicSponsors, type PublicSponsor } from "@/services/publicSponsors";
@@ -13,16 +13,68 @@ const card = "flex flex-col justify-between gap-4 rounded-card border border-bor
 const btnBase =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium transition-colors";
 
+// Donation button: the gold theme button with the provider's own logo (hotlinked, see siteConfig). The logos are
+// transparent but drawn for light backgrounds, so their dark parts (Ko-fi cup outline, the word "donate") would vanish
+// here; `recolor` lightens them with a CSS filter. Short content so two buttons fit side by side on a 375px phone; the
+// accessible name stays the full Thai label. `logoHasName`: the logo already spells the name (Easy Donate lockup),
+// otherwise the name is written next to it (Ko-fi cup). If the logo can't load, only the name shows.
+const RECOLOR = {
+  invert: "[filter:invert(1)_hue-rotate(180deg)]", // dark -> light, hues kept (Ko-fi's heart stays orange)
+  white: "[filter:brightness(0)_invert(1)]", // whole logo white
+} as const;
+
+function DonateLogoLink({
+  href,
+  logo,
+  name,
+  recolor,
+  logoHasName = false,
+}: {
+  href: string;
+  logo: string;
+  name: string;
+  recolor: keyof typeof RECOLOR;
+  logoHasName?: boolean;
+}) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`สนับสนุนผ่าน ${name} (เปิดในแท็บใหม่)`}
+      className={cn(btnBase, "min-w-0 border-accent/40 bg-accent/10 px-3 text-accent hover:bg-accent/15", FOCUS)}
+    >
+      {!failed && (
+        <img
+          src={logo}
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+          className={cn("block h-6 w-auto min-w-0 max-w-full shrink object-contain", RECOLOR[recolor])}
+        />
+      )}
+      {(failed || !logoHasName) && <span>{name}</span>}
+    </a>
+  );
+}
+
 // Small, visually secondary blocks at the very bottom of Home (before the shared Footer):
-// active sponsors (managed in /admin, only shown when there is at least one), voluntary donation (Ko-fi) and, separately,
-// commercial sponsor inquiries (goes to /contact with the advertising topic).
+// voluntary donation (Ko-fi / Easy Donate; donors get the permanent "ผู้สนับสนุน" badge, no perks) and, only when
+// SPONSORS_ENABLED, active sponsors (managed in /admin) plus commercial sponsor inquiries (/contact?topic=advertising).
+// Sponsors are off while the site runs on Vercel Hobby (non-commercial); with the flag off nothing is fetched for them.
 // No payment logic, no tracking scripts, no fake sponsors.
-// The Ko-fi block is hidden in the Google Play app (Play payments policy); sponsors are ads and stay.
+// The donation block is hidden in the Google Play app (Play payments policy).
 export function SupportSection() {
   const showKofi = Boolean(KOFI_URL) && !isAndroidApp();
+  const showEasyDonate = Boolean(EASYDONATE_URL) && !isAndroidApp();
   const [sponsors, setSponsors] = useState<PublicSponsor[]>([]);
 
   useEffect(() => {
+    if (!SPONSORS_ENABLED) return;
     let alive = true;
     void getPublicSponsors().then((s) => {
       if (alive) setSponsors(s);
@@ -74,8 +126,8 @@ export function SupportSection() {
         </div>
       )}
 
-      {showKofi && (
-        <div className={card}>
+      {(showKofi || showEasyDonate) && (
+        <div className={cn(card, !SPONSORS_ENABLED && "md:col-span-2")}>
           <div className="space-y-1.5">
             <h2 className="font-display text-base font-semibold">ช่วยให้ RoV LAB พัฒนาต่อไป ❤️</h2>
             <p className="text-sm leading-relaxed text-text-muted">
@@ -85,32 +137,30 @@ export function SupportSection() {
             <p className="text-xs text-text-faint">
               การสนับสนุนเป็นไปตามความสมัครใจ ไม่มีสิทธิพิเศษหรือฟีเจอร์เพิ่มเติม
             </p>
+            <p className="text-xs text-text-faint">ใส่ชื่อผู้ใช้ RoV LAB ในข้อความ เพื่อรับป้ายผู้สนับสนุน</p>
           </div>
-          <a
-            href={KOFI_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={cn(btnBase, "border-accent/40 bg-accent/10 text-accent hover:bg-accent/15", FOCUS)}
-          >
-            สนับสนุนผ่าน Ko-fi <ExternalLink className="h-4 w-4" aria-hidden="true" />
-            <span className="sr-only">(เปิดในแท็บใหม่)</span>
-          </a>
+          <div className={cn("grid gap-2 sm:max-w-md", showKofi && showEasyDonate ? "grid-cols-2" : "grid-cols-1")}>
+            {showKofi && <DonateLogoLink href={KOFI_URL} logo={KOFI_LOGO_URL} name="Ko-fi" recolor="invert" />}
+            {showEasyDonate && <DonateLogoLink href={EASYDONATE_URL} logo={EASYDONATE_LOGO_URL} name="Easy Donate" recolor="white" logoHasName />}
+          </div>
         </div>
       )}
 
-      <div className={card}>
-        <div className="space-y-1.5">
-          <h2 className="font-display text-base font-semibold">พื้นที่สำหรับผู้สนับสนุน</h2>
-          <p className="text-sm leading-relaxed text-text-muted">สนใจประชาสัมพันธ์แบรนด์กับชุมชน RoV ติดต่อเราได้</p>
-          <p className="text-xs text-text-faint">ส่วนนี้สำหรับการโฆษณาเชิงพาณิชย์ แยกจากการบริจาคผ่าน Ko-fi</p>
+      {SPONSORS_ENABLED && (
+        <div className={card}>
+          <div className="space-y-1.5">
+            <h2 className="font-display text-base font-semibold">พื้นที่สำหรับผู้สนับสนุน</h2>
+            <p className="text-sm leading-relaxed text-text-muted">สนใจประชาสัมพันธ์แบรนด์กับชุมชน RoV ติดต่อเราได้</p>
+            <p className="text-xs text-text-faint">ส่วนนี้สำหรับการโฆษณาเชิงพาณิชย์ แยกจากการบริจาคผ่าน Ko-fi</p>
+          </div>
+          <Link
+            to="/contact?topic=advertising"
+            className={cn(btnBase, "border-border bg-bg-raised text-text hover:border-accent/50", FOCUS)}
+          >
+            <Megaphone className="h-4 w-4" aria-hidden="true" /> สนใจลงโฆษณา
+          </Link>
         </div>
-        <Link
-          to="/contact?topic=advertising"
-          className={cn(btnBase, "border-border bg-bg-raised text-text hover:border-accent/50", FOCUS)}
-        >
-          <Megaphone className="h-4 w-4" aria-hidden="true" /> สนใจลงโฆษณา
-        </Link>
-      </div>
+      )}
     </section>
   );
 }

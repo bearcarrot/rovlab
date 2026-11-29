@@ -178,6 +178,7 @@ Import alias: `@/` = `src/`
 ### 3.9 ไอคอน
 
 - **Lucide React เท่านั้น** (ยกเว้นไอคอนแบรนด์ใน `HeroHelmetIcon`, `GoogleIcon`, `CoachIcon`)
+- ป้ายผู้สนับสนุน (`SupporterBadge`) เป็นรูปแบรนด์ (WebP) ไม่ใช่ Lucide: รูปเล็ก 16px ฝังใน bundle ด้วย `?inline` (ไม่มี request) · รูปใหญ่ใน popover โหลดจาก R2 `/v1/supporter-badge-192.webp` เฉพาะตอนเปิด
 - ขนาด: `h-4 w-4` ค่าเริ่มต้น (ใช้มากสุด) · `h-3.5 w-3.5` ในชิปหรือข้อความเล็ก · `h-5 w-5` nav หรือปุ่ม icon · `h-8 w-8` + `strokeWidth={1.5}` ใน EmptyState
 - ไอคอนตกแต่งใส่ `aria-hidden="true"` · ปุ่มที่มีแต่ไอคอนต้องมี `aria-label` ภาษาไทย
 
@@ -196,11 +197,14 @@ Import alias: `@/` = `src/`
  ├─ BottomNav (< lg): หน้าแรก · Tier List · Draft Assistant · สถิติ · เพิ่มเติม(Drawer)
  ├─ MobileDrawer
  ├─ CoachFabLoader (เฉพาะหน้าที่ลงทะเบียน quick chat)
- └─ AnnouncementPopup
+ ├─ AnnouncementPopup
+ └─ WhatsNewPopup (หลังประกาศปิดแล้ว)
 ```
 
 - **Breadcrumb / ปุ่มย้อนกลับ**: หน้าลูกหรือหน้านอกเมนูหลักห่อด้วย `<WithNav crumbs={[HOME, …]} fallback="/parent">` ที่ระดับ route ใน `App.tsx` (ใช้ `PageNav` ข้างใน) **ไม่ต้องใส่ breadcrumb ในไฟล์หน้า**
 - **เมนูมีที่เดียว**: `src/components/layout/nav.tsx` (`navGroupsFor(isAdmin)` + `NavItemBadge`) ทั้ง Sidebar และ MobileDrawer อ่านจากไฟล์นี้ (V1.1.6) BottomNav fix ไว้ 4 ช่อง + เพิ่มเติม (ไม่เพิ่มช่อง)
+- **เลขแดงของแอดมิน**: เมนู “แอดมิน” แสดงผลรวมทุกคิว (ข้อความติดต่อ, Verified Rank, รีวิว Coach AI, รายงาน Community) และแท็บใน /admin แยกเลขของแต่ละคิว ทั้งหมดมาจาก `useAdminMenuCounts` (RPC `admin_menu_counts` ครั้งเดียว แชร์กันภายใน 3 วินาที ไม่ poll) · หน้าแอดมินที่เปลี่ยนสถานะคิวต้อง `dispatchEvent(new Event(ADMIN_COUNTS_CHANGED))` · คิวใหม่: เพิ่มใน RPC + `adminMenuCounts.ts` + `TAB_BADGE` ใน AdminHub
+- **มีอะไรใหม่** (`src/features/whatsNew/`): popup เด้งเองครั้งเดียวต่อเวอร์ชัน (คนที่เปิดเว็บครั้งแรกไม่เห็น) และเปิดย้อนหลังได้จากปุ่ม “มีอะไรใหม่” ต่อจาก “ตั้งค่า” ในกลุ่มของฉัน (Sidebar และ MobileDrawer) · ไม่มี request: โน้ตอยู่ใน `releases.ts` จำเวอร์ชันที่เห็นแล้วใน `localStorage` · popup ที่เด้งตอนเปิดเว็บต้องรอ `popupGate` (ประกาศตัดสินใจและปิดแล้ว) ห้ามเด้งซ้อนกัน · ข้อความเรื่องบริจาคใส่ `hideInAndroidApp: true`
 - Active state ของเมนู: `border-l-2 border-l-accent bg-accent/10 font-medium text-accent` (Sidebar) / `border-t-2 border-accent text-accent` (BottomNav)
 - **Rank bucket** (`src/lib/rank.ts`): `all` = ทุกแรงก์, `high` = Commander ขึ้นไป, `pro` = แหล่ง Pro ล่าสุด (Liquipedia) อ่านค่าด้วย `useRank()` และใส่ `?rank=` ใน URL แชร์ได้
 - Safe area: `body` และ BottomNav ใช้ `env(safe-area-inset-*)` แล้ว ถ้าทำแถบ fixed ใหม่ต้องเว้น safe area เอง
@@ -252,6 +256,7 @@ Import alias: `@/` = `src/`
 | `FavoriteButton` | `features/favorites/` | ปุ่มหัวใจ |
 | `LaneIcon`, `FilterIcon` | `components/` | ไอคอนเลนหรือตำแหน่งจาก DB |
 | `RankBadge`, `VerifiedBadge`, `UserAvatar`, `CreatorIdentity` | `components/` | ตัวตนผู้ใช้ใน community/profile |
+| `SupporterBadge` | `components/SupporterBadge.tsx` | ป้าย “ผู้สนับสนุน” (บริจาคเท่าไรก็ได้ ได้ถาวร ไม่มีสิทธิพิเศษ) วางต่อจาก `VerifiedBadge` · `size="sm"` 16px / `"lg"` หัวโปรไฟล์ · แถวที่ทั้งแถวเป็นลิงก์ (Feed, การแจ้งเตือน) ใช้ `interactive={false}` · ค่ามาจาก RPC (`is_supporter`, `author_is_supporter`, `actor_is_supporter`) ผ่าน `readSupporterFlag()` ห้าม query ตาราง `supporters` จาก client |
 | `EffectTagList` / `EffectTagBadge` | `components/` | แท็กเอฟเฟกต์สกิลหรือไอเทม (สีจากแอดมิน, inline style) |
 | `CoachText`, `CoachFeedback`, `CoachIcon` | `components/` | แสดงคำตอบ Coach AI (markdown แบบปลอดภัย), feedback, ไอคอน · การถามใช้ Coach FAB (`features/coach/`) ผ่าน `useCoachQuickChats` |
 | `LazySection` | `components/` | เลื่อนการ mount หรือยิง request ของ section ใต้ fold |
@@ -420,13 +425,14 @@ export function getThings(): Promise<Thing[]> {
 
 - ไม่ยิง request ซ้ำ: ใช้ cache และส่ง data ที่โหลดแล้วลงไปให้ลูก แทนการให้ลูกโหลดซ้ำ
 - section ใต้ fold → `LazySection` · ลิสต์ยาว → pagination หรือ “ดูเพิ่ม” · รายละเอียดหนักให้ render เมื่อผู้ใช้เปิด (เช่น MatchCard แสดง 10 ผู้เล่นตอนกางเท่านั้น)
-- ห้าม polling ถี่ (notification poll ทุก 5 นาที ใช้เป็นเพดาน)
-- **รูปทั้งหมดอยู่บน R2** (`assets.rovlab.app`, `immutable`) ห้ามใช้ `supabase.storage` หรือ `/img/` (มีเทสต์ `tests/security/cacheHeaders.test.ts`) อัปโหลดของแอดมินผ่าน `/api/upload` (`lib/r2Upload.ts`) · รูปเดียวกันต้องใช้ URL เดียวกัน (ผ่าน `HeroIcon`)
+- ห้าม polling ถี่ (notification poll ทุก 15 นาทีเฉพาะตอนแท็บเปิดอยู่ ใช้เป็นเพดาน)
+- **รูปทั้งหมดอยู่บน R2** (`assets.rovlab.app`, `immutable`) ห้ามใช้ `supabase.storage` หรือ `/img/` (มีเทสต์ `tests/security/cacheHeaders.test.ts`) อัปโหลดของแอดมินผ่าน `/api/upload` (`lib/r2Upload.ts`) · รูปเดียวกันต้องใช้ URL เดียวกัน (ผ่าน `HeroIcon`) · ข้อยกเว้น: โลโก้ Ko-fi / Easy Donate บนปุ่มบริจาค hotlink จาก CDN ของผู้ให้บริการ (`KOFI_LOGO_URL`, `EASYDONATE_LOGO_URL`) วางตรงบนปุ่มขอบทองตามธีม (โลโก้โปร่งใสแต่ส่วนสีเข้มจะจมพื้นมืด จึงใช้ CSS filter: Ko-fi กลับสีเข้มเป็นสว่าง, Easy Donate เป็นสีขาวล้วน) `loading="lazy"` + `referrerPolicy="no-referrer"` และขึ้นชื่อแทนถ้าโหลดรูปไม่ได้
 - asset แบรนด์ใน `/v1/*` เป็น versioned ห้ามแก้ไฟล์เดิม ให้เพิ่มไฟล์ใหม่หรือขึ้น `/v2/`
 - Route ใหม่โหลดแบบ lazy เสมอ (`lazyNamed`) ยกเว้น Home
+- **สปอนเซอร์/โฆษณาปิดด้วย `SPONSORS_ENABLED = false`** (`lib/siteConfig.ts`) ระหว่างใช้ Vercel Hobby ซึ่งห้ามใช้เชิงพาณิชย์: หน้าแรกไม่โหลดและไม่แสดงสปอนเซอร์กับบล็อก “สนใจลงโฆษณา” และหน้าติดต่อซ่อนหัวข้อโฆษณา การรับบริจาค (Ko-fi, Easy Donate) ทำได้ตามปกติ ห้ามผูกสิทธิพิเศษหรือราคากับการบริจาค
 - ห้ามใส่ console log ที่ไม่จำเป็นใน Edge Function หรือ API (Log ingestion มีค่าใช้จ่าย) แต่ต้องคง log ของ error และ security
-- **Service worker (`public/sw.js`) ทำแค่หน้า offline ตอนเปิดหน้า (navigation) ไม่ได้** ห้ามเพิ่ม runtime cache ของ JS, รูป, `/api/*`, Supabase หรือ R2 ใน service worker (HTTP cache จัดการอยู่แล้ว และจะทำให้ไฟล์ค้างหลัง deploy) ถ้าแก้ `sw.js` ต้องเปลี่ยน `VERSION` · ปิดฉุกเฉินด้วย env `VITE_DISABLE_SW=1` (มีเทสต์ `tests/pwa/serviceWorker.test.ts`)
-- **แอป Android (Google Play)** คือเว็บเดียวกันที่เปิดผ่าน TWA: ปุ่ม/ลิงก์ที่ชวนจ่ายเงินหรือบริจาค (เช่น Ko-fi) ต้องซ่อนเมื่อ `isAndroidApp()` (`features/pwa/androidApp.ts`) เป็นจริง · ห้ามเก็บสถานะ “เป็นแอป” ใน `localStorage` (TWA ใช้ร่วมกับ Chrome) · ค่าแอปอยู่ที่ `android/twa-manifest.json` (ดู `android/README.md`)
+- **Service worker (`public/sw.js`) ทำแค่หน้า offline ตอนเปิดหน้า (navigation) ไม่ได้** ห้ามเพิ่ม runtime cache ของ JS, รูป, `/api/*`, Supabase หรือ R2 ใน service worker (HTTP cache จัดการอยู่แล้ว และจะทำให้ไฟล์ค้างหลัง deploy) ถ้าแก้ `sw.js` หรือ `public/offline.html` ต้องเปลี่ยน `VERSION` (แก้ `offline.html` แล้วต้องบันทึก hash ใหม่ในเทสต์ด้วย ไม่อย่างนั้นเทสต์จะล้ม) · หน้า offline เป็นไฟล์ static ไม่มีสคริปต์ ไม่โหลดไฟล์อื่น ใช้สี token เป็น hex และไอคอน Lucide `wifi-off` แบบ inline SVG · ปิดฉุกเฉินด้วย env `VITE_DISABLE_SW=1` (มีเทสต์ `tests/pwa/serviceWorker.test.ts`)
+- **แอป Android (Google Play)** คือเว็บเดียวกันที่เปิดผ่าน TWA: ปุ่ม/ลิงก์ที่ชวนจ่ายเงินหรือบริจาค (เช่น Ko-fi, Easy Donate) ต้องซ่อนเมื่อ `isAndroidApp()` (`features/pwa/androidApp.ts`) เป็นจริง · ห้ามเก็บสถานะ “เป็นแอป” ใน `localStorage` (TWA ใช้ร่วมกับ Chrome) · ค่าแอปอยู่ที่ `android/twa-manifest.json` (ดู `android/README.md`)
 
 ### 7.3 ความปลอดภัย
 
@@ -506,7 +512,7 @@ export function getThings(): Promise<Thing[]> {
 - [ ] ไม่มี request เพิ่มที่ไม่จำเป็น (เช็ก Network tab), select เฉพาะคอลัมน์, ใช้ cache
 - [ ] ข้อความไทยตามหัวข้อ 8, ชื่อฮีโร่และไอเทมเป็นภาษาอังกฤษ
 - [ ] `npm run typecheck` · `npm test` · `npx vite build` ผ่าน (repo ไม่มี ESLint, `npm run lint` ใน CONTRIBUTING ใช้ไม่ได้)
-- [ ] ไม่ deploy, merge, หรือรัน migration กับ production โดยไม่ได้รับอนุญาต · release branch ตั้งชื่อ `MAJOR.MINOR.PATCH` และอัปเดต `CHANGELOG.md` (`docs/VERSIONING.md`)
+- [ ] ไม่ deploy, merge, หรือรัน migration กับ production โดยไม่ได้รับอนุญาต · release branch ตั้งชื่อ `MAJOR.MINOR.PATCH` และอัปเดต `CHANGELOG.md` กับโน้ตผู้เล่นใน `src/features/whatsNew/releases.ts` (`docs/VERSIONING.md`)
 - [ ] ถ้าเปลี่ยน token, component หรือ pattern → อัปเดต Design.md นี้
 
 ---

@@ -2,6 +2,31 @@
 
 All notable changes to RoV LAB are documented here.
 
+## [1.3.0] - 2026-11-28
+
+Supporter badge for donors and a non-commercial Home while the site runs on Vercel Hobby
+(spec: `docs/superpowers/specs/2026-11-28-supporter-badge-design.md`).
+
+### Added
+- "ผู้สนับสนุน" badge (`SupporterBadge`) for people who donate any amount: permanent, no perks. Shown next to the creator name in comments, Community Drafts / Tier Lists, the draft spotlight, Combo, Build, guides, profiles, the following feed and notifications. Tapping it shows the artwork and the word ผู้สนับสนุน; in rows that are links it is a static image. The small image is inlined (no extra request).
+- Admin user detail: grant / revoke the badge with a note (stored in the admin audit log).
+- Admin Users page: a "ผู้สนับสนุน" card in the stats strip and a "ผู้สนับสนุน" filter chip (`admin_user_stats` gains a `supporters` count, `admin_list_users` a `supporter` filter; same signatures and grants, in `20261128130000_supporter_badge.sql`, rollback snapshot extended).
+- "มีอะไรใหม่" popup: Thai release notes shown once per version after the announcement popup closes (never stacked), and from a "มีอะไรใหม่" menu entry right after "ตั้งค่า" in the sidebar and drawer. No network requests: notes live in `src/features/whatsNew/releases.ts`, the last seen version in `localStorage`. First-time visitors don't get it; people who used the site before see the current release. Donation notes are hidden in the Google Play app. A test keeps the newest note equal to the `package.json` version.
+- Easy Donate button next to Ko-fi on Home, and a hint to put the RoV LAB username in the donation message. Both stay hidden in the Google Play app. The two buttons show the providers' own logos (hotlinked, lazy, no referrer, provider name as fallback) straight on the gold theme buttons (CSS filters lighten their dark parts: Ko-fi's outline flips to light, Easy Donate goes white), in two equal columns, so they no longer wrap into uneven rows on phones.
+- `scripts/db-replica/`: throwaway local PostgreSQL replica that diffs every author RPC (rows and grants) before and after a migration. `supabase/rollback/20261128_author_rpcs_before.sql`: byte-identical snapshot of the live author RPCs.
+
+### Changed
+- The red number on the แอดมิน menu item (Sidebar and drawer) now counts every admin queue: new contact messages, pending Verified Rank requests, Coach AI dislikes to review and new Community reports (it used to count contact messages only). The รายงาน Community tab gets its own badge too. All counts come from one request (`admin_menu_counts`) shared by the sidebar, drawer and admin tabs, which replaces the two to three separate count requests from before; admins only, refreshed on page load, tab return and after an admin handles an item, no polling. Until the migration is applied the badges fall back to the old requests (without the Community count).
+- Notification unread count re-polls every 15 minutes while the tab is visible (was 5); coming back to the tab still re-counts if the last count is older than 30 seconds. Fewer Supabase API requests from tabs left open.
+- Offline page redesigned to match `docs/Design.md`: WiFi-off icon, a short checklist (Wi-Fi / mobile data, airplane mode, signal) and a full-width "ลองอีกครั้ง" button that reopens the page the person was trying to open. Still a single static file with no script or external files. The service worker cache moves to `rovlab-offline-v2` so installed copies pick up the new page, and a test now fails if `offline.html` changes without a `VERSION` bump.
+- Sponsor logos, the "สนใจลงโฆษณา" block and the advertising contact topic are hidden behind `SPONSORS_ENABLED = false` (Vercel Hobby allows non-commercial use only). Sponsor data and the admin page are kept.
+- After the prerequisite migration, Combo cards receive the author id, avatar and Verified badge, and guide / moderation lists receive authors who have no public build.
+
+### Database (written, not applied — each needs approval)
+- `20261128120000_community_creator_identity_apply.sql`: re-issue of `20261109_community_creator_identity.sql`, which was never applied in production (now marked superseded).
+- `20261128130000_supporter_badge.sql`: private `supporters` table, `admin_set_supporter`, `get_my_supporter_status`, two new audit actions, and an appended supporter flag on 8 author RPCs (same names, arguments and grants).
+- `20261129100000_admin_menu_counts.sql`: new read-only, admin-only `admin_menu_counts()` returning the four badge counts in one call (each mirrors the count its admin page already uses). Additive; rollback is `drop function public.admin_menu_counts();`.
+
 ## [1.2.0] - 2026-11-27
 
 Mobile app groundwork (phases 0–2 of `docs/MOBILE_APP_PLAN.md`): a complete installable PWA with an offline page, and everything needed to build the Google Play (TWA) app from GitHub Actions.

@@ -9,7 +9,7 @@ import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
-import { CONTACT_COUNTS_CHANGED } from "@/features/auth/useAdminContactCount";
+import { ADMIN_COUNTS_CHANGED } from "@/features/auth/adminMenuCounts";
 import {
   CONTACT_TOPICS,
   getContactCounts,
@@ -172,7 +172,7 @@ export function AdminContact() {
     countsQ.refetch();
     listQ.refetch();
     // ให้ badge ที่เมนู/แท็บรีเฟรชตาม
-    window.dispatchEvent(new Event(CONTACT_COUNTS_CHANGED));
+    window.dispatchEvent(new Event(ADMIN_COUNTS_CHANGED));
   }
 
   return (

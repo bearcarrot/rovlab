@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { readSupporterFlag } from "@/lib/supporter";
 
 export interface PublicAuthor {
   id: string;
@@ -8,6 +9,7 @@ export interface PublicAuthor {
   verifiedCategory: string | null;
   verifiedRank: string | null;
   rankCode: string | null;
+  isSupporter?: boolean; // donor badge
 }
 
 /** Fetch public creator metadata in one batch (never one profile request per card). */
@@ -24,5 +26,6 @@ export async function getPublicAuthors(ids: string[]): Promise<PublicAuthor[]> {
     verifiedCategory: typeof row.verified_category === "string" ? row.verified_category : null,
     verifiedRank: typeof row.verified_rank === "string" ? row.verified_rank : null,
     rankCode: typeof row.rank_code === "string" ? row.rank_code : null,
+    isSupporter: readSupporterFlag(row.is_supporter),
   }));
 }

@@ -66,7 +66,7 @@ export function BuildDetail() {
           <div className="mt-1 flex flex-wrap items-center gap-3">
             <Link to={`/build?hero=${b.hero.slug}&tab=community`} className="text-sm text-text-muted hover:text-accent">{b.hero.nameTh}</Link>
             {b.author ? (
-              <CreatorIdentity userId={b.author.id} handle={b.author.handle} name={b.author.displayName} avatarUrl={b.author.avatarUrl} verifiedCategory={b.author.verifiedCategory} verifiedRank={b.author.verifiedRank} rankCode={b.author.rankCode} compact />
+              <CreatorIdentity userId={b.author.id} handle={b.author.handle} name={b.author.displayName} avatarUrl={b.author.avatarUrl} verifiedCategory={b.author.verifiedCategory} isSupporter={b.author.isSupporter} verifiedRank={b.author.verifiedRank} rankCode={b.author.rankCode} compact />
             ) : mine ? <span className="text-xs text-text-faint">ของคุณ</span> : null}
           </div>
           <div className="mt-1 flex flex-wrap gap-1.5">

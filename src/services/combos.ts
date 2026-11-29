@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { readSupporterFlag } from "@/lib/supporter";
 import { cached, clearCache, CACHE_TTL_MS } from "@/lib/ttlCache";
 import { toReaction, type Reaction } from "@/features/community/reactions";
 import { getAdminReactionStats } from "@/services/adminModeration";
@@ -31,6 +32,7 @@ export interface Combo {
   authorVerifiedCategory: string | null;
   authorVerifiedRank: string | null;
   authorRankCode: string | null;
+  authorIsSupporter?: boolean; // donor badge
   likes: number;
   dislikes: number;
   myValue: Reaction;
@@ -58,6 +60,7 @@ function map(r: any): Combo {
     authorHandle: null,
     authorAvatarUrl: null,
     authorVerifiedCategory: null,
+    authorIsSupporter: false,
     authorVerifiedRank: null,
     authorRankCode: null,
     likes: 0,
@@ -86,6 +89,7 @@ async function withMeta(list: Combo[]): Promise<Combo[]> {
         authorVerifiedCategory: m.author_verified_category ?? null,
         authorVerifiedRank: m.author_verified_rank ?? null,
         authorRankCode: m.author_rank_code ?? null,
+        authorIsSupporter: readSupporterFlag(m.author_is_supporter),
       },
     ])
   );

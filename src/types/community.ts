@@ -29,6 +29,7 @@ export interface CommentRow {
   authorRole: "member" | "moderator" | "admin" | "super_admin";
   verifiedCategory?: string | null; // Verified Creator category (independent of isAdmin)
   rankCode?: string | null;
+  isSupporter?: boolean; // donor badge (is_supporter)
   replyToName: string | null;
   replyToHandle: string | null;
   body: string;
@@ -57,6 +58,7 @@ export interface NotificationItem {
   actorAvatarUrl?: string | null;
   actorVerifiedRank?: string | null;
   actorRankCode?: string | null;
+  actorIsSupporter?: boolean; // donor badge (actor_is_supporter)
   commentId: string | null;
   heroSlug: string | null;
   createdAt: string;
@@ -84,4 +86,5 @@ export interface FeedItem {
   avatarUrl: string | null;
   verifiedCategory?: string | null;
   rankCode?: string | null;
+  isSupporter?: boolean; // donor badge (is_supporter)
 }

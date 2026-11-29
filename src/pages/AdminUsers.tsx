@@ -10,6 +10,7 @@ import { useAsync } from "@/hooks/useAsync";
 import { FilterChip } from "@/components/ui/filter-chip";
 import { UserAvatar } from "@/components/UserAvatar";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { SupporterBadge } from "@/components/SupporterBadge";
 import { RankBadge } from "@/components/RankBadge";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
@@ -25,6 +26,7 @@ import {
   listUsers,
   moderateUser,
   setAccountStatus,
+  setSupporter,
   setUserRole,
   setVerification,
   type AccountStatus,
@@ -42,6 +44,7 @@ const FILTERS: [UserFilter, string][] = [
   ["all", "ทั้งหมด"],
   ["new7", "ใหม่ 7 วัน"],
   ["reported", "ถูกรายงาน"],
+  ["supporter", "ผู้สนับสนุน"],
 ];
 
 const SORTS: [UserSort, string][] = [
@@ -58,6 +61,8 @@ const AUDIT_LABEL: Record<string, string> = {
   grant_verification: "ให้ป้าย Verified",
   update_verification: "แก้ข้อมูล Verified",
   revoke_verification: "ถอดป้าย Verified",
+  grant_supporter: "ให้ป้ายผู้สนับสนุน",
+  revoke_supporter: "ถอดป้ายผู้สนับสนุน",
   suspend_account: "ระงับบัญชี",
   reinstate_account: "คืนสถานะบัญชี",
   remove_avatar: "ลบรูปโปรไฟล์",
@@ -179,6 +184,7 @@ function StatsStrip() {
           ["Moderator", q.data.moderators],
           ["ผู้ดูแล (Admin+)", q.data.admins],
           ["ถูกระงับ", q.data.suspended],
+          ["ผู้สนับสนุน", q.data.supporters],
         ]
       : [
           ["ผู้ใช้ทั้งหมด", null],
@@ -186,9 +192,10 @@ function StatsStrip() {
           ["Moderator", null],
           ["ผู้ดูแล (Admin+)", null],
           ["ถูกระงับ", null],
+          ["ผู้สนับสนุน", null],
         ];
   return (
-    <section aria-label="สรุปผู้ใช้" className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+    <section aria-label="สรุปผู้ใช้" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
       {cells.map(([label, n]) => (
         <div key={label} className="rounded-2xl border border-border bg-bg-surface p-4 shadow-[0_8px_24px_rgba(0,0,0,0.08)]">
           <p className="text-xs text-text-faint">{label}</p>
@@ -588,6 +595,53 @@ function VerificationPanel({ d, busy, ask }: { d: AdminUserDetail; busy: boolean
   );
 }
 
+// ---------- ผู้สนับสนุน: บริจาคเท่าไรก็ได้ ได้ป้ายถาวร ไม่มีสิทธิพิเศษ ----------
+function SupporterPanel({ d, busy, ask }: { d: AdminUserDetail; busy: boolean; ask: Ask }) {
+  const on = d.isSupporter === true;
+  return (
+    <Panel title="ผู้สนับสนุน">
+      <p className="flex items-center gap-1.5 text-sm">
+        {on && <SupporterBadge interactive={false} />}
+        <span className={on ? "text-text" : "text-text-muted"}>{on ? "เป็นผู้สนับสนุน" : "ยังไม่เป็นผู้สนับสนุน"}</span>
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {on ? (
+          <Button
+            type="button"
+            className={BTN_DANGER}
+            disabled={busy}
+            onClick={() =>
+              ask({
+                title: `ถอดป้ายผู้สนับสนุนของ ${nameOf(d)}? ระบุโน้ต เช่น Ko-fi 28 พ.ย.`,
+                danger: true,
+                reason: true,
+                run: (r) => setSupporter(d.id, false, r),
+              })
+            }
+          >
+            ถอดป้ายผู้สนับสนุน
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            className={BTN_PRIMARY}
+            disabled={busy}
+            onClick={() =>
+              ask({
+                title: `ให้ป้ายผู้สนับสนุนแก่ ${nameOf(d)}? ระบุโน้ต เช่น Ko-fi 28 พ.ย.`,
+                reason: true,
+                run: (r) => setSupporter(d.id, true, r),
+              })
+            }
+          >
+            ให้ป้ายผู้สนับสนุน
+          </Button>
+        )}
+      </div>
+    </Panel>
+  );
+}
+
 function StatusPanel({ d, self, busy, ask }: { d: AdminUserDetail; self: boolean; busy: boolean; ask: Ask }) {
   const suspended = d.accountStatus === "suspended";
   return (
@@ -747,6 +801,7 @@ function UserDetail({ id, onBack }: { id: string; onBack: () => void }) {
 
             <RolePanel key={`role-${d.role}`} d={d} self={self} canEdit={canEditRole} busy={busy} ask={ask} />
             <VerificationPanel key={`ver-${d.verifiedCategory ?? "none"}-${d.verification?.verifiedAt ?? ""}`} d={d} busy={busy} ask={ask} />
+            <SupporterPanel key={`sup-${d.isSupporter ? 1 : 0}`} d={d} busy={busy} ask={ask} />
             <StatusPanel d={d} self={self} busy={busy} ask={ask} />
 
             <section className="grid grid-cols-2 gap-2 sm:grid-cols-4">

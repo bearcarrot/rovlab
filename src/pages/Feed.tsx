@@ -9,6 +9,7 @@ import { ErrorState } from "@/components/layout/ErrorState";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { UserAvatar } from "@/components/UserAvatar";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { SupporterBadge } from "@/components/SupporterBadge";
 import { RankBadge } from "@/components/RankBadge";
 import { timeAgo } from "@/lib/timeAgo";
 
@@ -81,6 +82,7 @@ export function Feed() {
                             <span className="inline-flex max-w-full items-center gap-1 align-middle">
                               <span className="truncate font-semibold text-text">{name}</span>
                               <VerifiedBadge category={item.verifiedCategory} />
+                              {item.isSupporter && <SupporterBadge interactive={false} />}
                               <RankBadge rank={item.rankCode} className="h-4 w-4" />
                             </span>{" "}
                             <span className="text-text-muted">

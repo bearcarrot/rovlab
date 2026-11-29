@@ -17,6 +17,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { HeroHelmetIcon } from "@/components/HeroHelmetIcon";
+import { NO_ADMIN_COUNTS, adminCountParts, adminMenuTotal, type AdminMenuCounts } from "@/features/auth/adminMenuCounts";
 
 // เมนูหลักชุดเดียวของทั้งแอป: Sidebar (เดสก์ท็อป) และ MobileDrawer (มือถือ) อ่านจากที่นี่
 // เพิ่ม/ย้าย/เปลี่ยนชื่อเมนูที่ไฟล์นี้ที่เดียว (BottomNav มี 4 ช่องคงที่แยกต่างหาก)
@@ -67,7 +68,8 @@ const NAV_GROUPS: NavGroup[] = [
   },
 ];
 
-const SETTINGS_ITEM: NavItem = { to: "/settings", label: "ตั้งค่า", icon: SettingsIcon };
+export const SETTINGS_PATH = "/settings";
+const SETTINGS_ITEM: NavItem = { to: SETTINGS_PATH, label: "ตั้งค่า", icon: SettingsIcon };
 const ADMIN_ITEM: NavItem = { to: "/admin", label: "แอดมิน", icon: ShieldCheck };
 
 /** รายการโปรด / ตั้งค่า / แอดมิน อยู่กลุ่ม "ของฉัน" ติดกัน (แอดมินเห็นเฉพาะผู้มีสิทธิ์ — สิทธิ์จริงตรวจที่ DB) */
@@ -80,7 +82,7 @@ export function navGroupsFor(isAdmin: boolean): NavGroup[] {
 }
 
 /** ป้ายท้ายเมนู: จุดแดงแพตช์ใหม่ (/patch-notes) และตัวนับข้อความติดต่อใหม่ (/admin) */
-export function NavItemBadge({ to, patchUnread, contactNew }: { to: string; patchUnread: boolean; contactNew: number }) {
+export function NavItemBadge({ to, patchUnread, admin = NO_ADMIN_COUNTS }: { to: string; patchUnread: boolean; admin?: AdminMenuCounts }) {
   if (to === "/patch-notes" && patchUnread) {
     return (
       <>
@@ -89,16 +91,18 @@ export function NavItemBadge({ to, patchUnread, contactNew }: { to: string; patc
       </>
     );
   }
-  if (to === "/admin" && contactNew > 0) {
+  // แอดมิน: รวมทุกคิวที่รอจัดการ (ข้อความติดต่อ, Verified Rank, รีวิว Coach AI, รายงาน Community) · แยกตัวเลขอยู่ที่แท็บในหน้า /admin
+  const adminCount = adminMenuTotal(admin);
+  if (to === "/admin" && adminCount > 0) {
     return (
       <>
         <span
           aria-hidden="true"
           className="ml-auto flex h-4 min-w-4 items-center justify-center rounded-full bg-loss px-1 text-[10px] font-semibold leading-none text-white"
         >
-          {contactNew > 99 ? "99+" : contactNew}
+          {adminCount > 99 ? "99+" : adminCount}
         </span>
-        <span className="sr-only">มีข้อความติดต่อใหม่ {contactNew} รายการ</span>
+        <span className="sr-only">{adminCountParts(admin).join(" · ")}</span>
       </>
     );
   }

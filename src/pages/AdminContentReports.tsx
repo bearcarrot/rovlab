@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { listContentReports, updateContentReport, type ContentReportStatus } from "@/services/contentReports";
+import { ADMIN_COUNTS_CHANGED } from "@/features/auth/adminMenuCounts";
 
 const KIND = { draft: "Draft", tier_list: "Tier List", combo: "Combo", build: "Item Build" } as const;
 
@@ -51,6 +52,7 @@ export function AdminContentReports() {
       await updateContentReport(id, next);
       toast.success("อัปเดตรายงานแล้ว");
       q.refetch();
+      window.dispatchEvent(new Event(ADMIN_COUNTS_CHANGED)); // menu + tab badges drop right away
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "อัปเดตไม่สำเร็จ");
     }
