@@ -8,7 +8,7 @@ export { t, type Vars } from "./t.ts";
 export type { PackName } from "./packs.ts";
 
 // One lazy chunk per pack file; only requested in English mode.
-const GLOB: Record<string, PackLoader> = import.meta.glob<{ default: Pack }>("./en/*.ts");
+const GLOB: Record<string, PackLoader> = import.meta.glob<{ default: Pack; hashed?: boolean }>("./en/*.ts");
 const LOADERS: Record<string, PackLoader> = Object.fromEntries(
   Object.entries(GLOB).map(([path, load]) => [path.slice("./en/".length, -".ts".length), load]),
 );

@@ -3,12 +3,14 @@
 // Never call t() at module scope: packs load after modules are evaluated.
 // Imported by node tests: relative .ts imports only.
 import { lang, type Lang } from "./lang.ts";
+import { hashKey } from "./hash.ts";
 
 // Anything a template literal accepted before the conversion to t() (rendered with String(), as `${x}` did).
 export type Vars = Record<string, unknown>;
 export type EnValue = string | ((vars: Vars) => string);
 export type Pack = Record<string, EnValue>;
 
+// Keyed by hashKey(packKey): production packs arrive prehashed (vite.config.ts), others are hashed here.
 const entries = new Map<string, EnValue>();
 const warned = new Set<string>();
 
@@ -25,8 +27,8 @@ export function interpolate(s: string, vars?: Vars): string {
   return s.replace(/\{(\w+)\}/g, (whole, name: string) => (name in vars ? String(vars[name]) : whole));
 }
 
-export function registerPack(p: Pack): void {
-  for (const [k, v] of Object.entries(p)) entries.set(k, v);
+export function registerPack(p: Pack, prehashed = false): void {
+  for (const [k, v] of Object.entries(p)) entries.set(prehashed ? k : hashKey(k), v);
 }
 
 export function _resetPacks(): void {
@@ -36,7 +38,7 @@ export function _resetPacks(): void {
 
 export function translate(lng: Lang, th: string, vars?: Vars, ctx?: string): string {
   if (lng === "th") return interpolate(th, vars);
-  const value = (ctx ? entries.get(packKey(th, ctx)) : undefined) ?? entries.get(packKey(th));
+  const value = (ctx ? entries.get(hashKey(packKey(th, ctx))) : undefined) ?? entries.get(hashKey(packKey(th)));
   if (value === undefined) {
     const key = packKey(th, ctx);
     if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV && !warned.has(key)) {

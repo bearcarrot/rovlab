@@ -4,7 +4,8 @@ import { lang, type Lang } from "./lang.ts";
 import { registerPack, type Pack } from "./t.ts";
 import type { PackName } from "./packs.ts";
 
-export type PackLoader = () => Promise<{ default: Pack }>;
+// hashed: the build replaced the keys with hashKey() (vite.config.ts → scripts/i18n-hash-keys.ts).
+export type PackLoader = () => Promise<{ default: Pack; hashed?: boolean }>;
 
 export function loadPacks(names: readonly PackName[], loaders: Record<string, PackLoader>, lng: Lang = lang): Promise<void> {
   if (lng === "th" || names.length === 0) return Promise.resolve();
@@ -13,7 +14,7 @@ export function loadPacks(names: readonly PackName[], loaders: Record<string, Pa
       const load = loaders[name];
       if (!load) return undefined;
       return load().then(
-        (m) => registerPack(m.default),
+        (m) => registerPack(m.default, m.hashed === true),
         () => undefined,
       );
     }),
