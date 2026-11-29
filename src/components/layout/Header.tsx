@@ -4,6 +4,7 @@ import { useAuth } from "@/features/auth/AuthContext";
 import { useMyAvatar } from "@/features/profile/useMyAvatar";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
 import { RankToggle } from "@/components/layout/RankToggle";
+import { LanguageToggle } from "@/components/layout/LanguageToggle";
 import { UserAvatar } from "@/components/UserAvatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
@@ -26,6 +27,8 @@ export function Header({ onOpenDrawer }: { onOpenDrawer: () => void }) {
       </button>
 
       <div className="flex-1" />
+
+      <LanguageToggle />
 
       <RankToggle />
 

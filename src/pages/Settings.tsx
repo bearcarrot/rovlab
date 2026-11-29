@@ -2,6 +2,8 @@ import { useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { AlertTriangle, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FilterChip } from "@/components/ui/filter-chip";
+import { lang, setLang, t } from "@/i18n";
 import { useToast } from "@/components/ui/toast";
 import {
   readActivitySoundsEnabled,
@@ -162,21 +164,16 @@ export function Settings() {
         </SettingRow>
       </Section>
 
-      {/* RoV LAB is Thai-only. This row answers "is there an English setting?" for people who can't read the rest of the page, so it is written in English too. */}
-      <Section title="ภาษา · Language">
-        <div className="space-y-2 py-4">
-          <p className="text-sm font-medium text-text">ตอนนี้มีแค่ภาษาไทย</p>
-          <p className="text-xs leading-relaxed text-text-muted">อยากอ่านภาษาอื่น ใช้ปุ่มแปลของเบราว์เซอร์ได้ ชื่อฮีโร่และไอเทมยังเป็นชื่ออังกฤษในเกมเหมือนเดิม</p>
-          <div lang="en" className="space-y-1 text-xs leading-relaxed text-text-muted">
-            <p>RoV LAB is in Thai only for now. To read it in English, use your browser's translate feature:</p>
-            <ul className="list-disc space-y-0.5 pl-4">
-              <li>Chrome (Android): tap ⋮ → Translate</li>
-              <li>Chrome (computer): right-click the page → Translate to English</li>
-              <li>Safari (iPhone / iPad): tap the page menu (aA) in the address bar → Translate to English</li>
-            </ul>
-            <p>Hero and item names stay in their in-game English names.</p>
+      <Section title={t("ภาษา")}>
+        <SettingRow
+          title={t("ภาษาที่ใช้แสดง")}
+          description={t("ชื่อฮีโร่และไอเทมเป็นชื่ออังกฤษในเกมเสมอ ข้อมูลเกมยังเป็นภาษาไทย")}
+        >
+          <div translate="no" className="flex shrink-0 gap-2">
+            <FilterChip active={lang === "th"} onClick={() => lang !== "th" && setLang("th")} label="ไทย" /> {/* i18n-ignore: each language named in itself */}
+            <FilterChip active={lang === "en"} onClick={() => lang !== "en" && setLang("en")} label="English" />
           </div>
-        </div>
+        </SettingRow>
       </Section>
 
       <Section title="อื่น ๆ">
