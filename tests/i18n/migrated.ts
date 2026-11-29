@@ -6,4 +6,7 @@ export const MIGRATED: string[] = [
   "src/features/announcements/", "src/features/whatsNew/", "src/features/notifications/", "src/features/auth/", "src/features/pwa/",
   "src/features/share/", "src/features/community/", "src/features/comments/", "src/features/favorites/", "src/features/balance/",
   "src/features/maintenance/", "src/features/seasonal/", "src/features/coach/", "src/features/dashboard/", "src/features/settings/",
+  // Task 8: heroes, game data, stats
+  "src/pages/Heroes.tsx", "src/pages/HeroDetail.tsx", "src/pages/GameData.tsx", "src/pages/GameDataDetail.tsx", "src/pages/PatchNotes.tsx",
+  "src/pages/Stats.tsx", "src/features/heroes/", "src/features/gameData/", "src/features/stats/", "src/features/proStats/",
 ];

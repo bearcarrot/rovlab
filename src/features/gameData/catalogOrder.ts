@@ -1,5 +1,6 @@
 import { ITEM_TYPES } from "@/lib/catalogAdmin";
 import type { CatalogEnchantment, CatalogItem, CatalogRune, CatalogSpell, EnchantmentTree } from "@/services/gameCatalog";
+import { t as tr } from "@/i18n";
 
 // ลำดับ/การกรอง/การจัดกลุ่มของคลังข้อมูลเกม — ใช้ร่วมกันระหว่างหน้ารายการ (pages/GameData) กับปุ่ม ก่อนหน้า/ถัดไป
 // ในหน้ารายละเอียด (useCatalogNeighbors) เพื่อให้ลำดับตรงกับที่ผู้ใช้เห็นเสมอ
@@ -27,7 +28,7 @@ export const tierKey = (t: number | null) => (t == null ? "none" : String(t));
 // แบ่งกลุ่มตาม Tier เรียง 1 → 3 (ไม่ระบุ Tier ไว้ท้ายสุด)
 export function groupByTier<T>(list: T[], tierOf: (x: T) => number | null): { key: string; label: string; rows: T[] }[] {
   const keys = [...new Set(list.map((x) => tierKey(tierOf(x))))].sort((a, b) => (a === "none" ? 1 : b === "none" ? -1 : Number(a) - Number(b)));
-  return keys.map((k) => ({ key: k, label: k === "none" ? "ไม่ระบุ Tier" : `Tier ${k}`, rows: list.filter((x) => tierKey(tierOf(x)) === k) }));
+  return keys.map((k) => ({ key: k, label: k === "none" ? tr("ไม่ระบุ Tier") : `Tier ${k}`, rows: list.filter((x) => tierKey(tierOf(x)) === k) }));
 }
 
 // ไอเทม: กรอง → เรียงตามราคา/ชื่อ → แบ่งกลุ่มตามประเภท (ITEM_TYPES) แต่ละไอเทมอยู่กลุ่มเดียว (ไม่ตรงเลย → "อื่น ๆ")
@@ -37,7 +38,7 @@ export function itemGroups(all: CatalogItem[], f: { q: string; type: string; tie
     .filter((i) => match(f.q, i.name, i.nameTh, i.slug) && (f.type === "" || i.roleTags.includes(f.type)) && (f.tier === "" || tierKey(i.tier) === f.tier))
     .sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name));
   const groupOf = (i: CatalogItem) => ITEM_TYPES.find((t) => i.roleTags.includes(t.value))?.value ?? "other";
-  return [...ITEM_TYPES, { value: "other", label: "อื่น ๆ" }]
+  return [...ITEM_TYPES, { value: "other", label: tr("อื่น ๆ") }]
     .map((g) => ({ value: g.value as string, label: g.label as string, rows: list.filter((i) => groupOf(i) === g.value) }))
     .filter((g) => g.rows.length > 0);
 }

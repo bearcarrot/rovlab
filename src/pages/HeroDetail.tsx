@@ -30,6 +30,7 @@ import { HeroCombos } from "@/features/combo/HeroCombos";
 import { useHeroBuilds, type HeroBuildsState } from "@/features/heroes/useHeroBuilds";
 import { buildForCoach, noBuildForCoach } from "@/features/heroes/buildCoachContext";
 import { buildCoachAbilities, buildCoachCounterContext } from "@/features/heroes/coachSkills";
+import { t } from "@/i18n";
 
 const DIFFICULTY_LABEL: Record<string, string> = { easy: "ง่าย", medium: "ปานกลาง", hard: "ยาก" };
 
@@ -48,7 +49,7 @@ function buildHeroQuickChats(h: HeroFull, roleLabel: string, laneLabel: string, 
     comboDataStatus: combos === null ? "not-ready" : "loaded",
     role: roleLabel,
     lane: laneLabel,
-    difficulty: DIFFICULTY_LABEL[h.difficulty],
+    difficulty: t(DIFFICULTY_LABEL[h.difficulty]),
     stats: h.stat.hasStats
       ? { winRate: h.stat.winRate, pickRate: h.stat.pickRate, banRate: h.stat.banRate, tier: h.stat.tier }
       : null,
@@ -69,32 +70,32 @@ function buildHeroQuickChats(h: HeroFull, roleLabel: string, laneLabel: string, 
   const chats: QuickChat[] = [
     {
       id: "how-to-play",
-      label: "เล่นตัวนี้ยังไง",
-      prompt: `สรุปวิธีเล่น ${h.nameTh} ให้ผู้เล่นมือใหม่ถึงกลาง ไม่เกิน 4 ประโยค`,
+      label: t("เล่นตัวนี้ยังไง"),
+      prompt: t("สรุปวิธีเล่น {nameTh} ให้ผู้เล่นมือใหม่ถึงกลาง ไม่เกิน 4 ประโยค", { nameTh: h.nameTh }),
       context,
     },
     {
       id: "skills",
-      label: "ใช้สกิลยังไง",
-      prompt: `อธิบายการใช้สกิลของ ${h.nameTh} ทีละสกิลว่าควรใช้เมื่อไหร่ ไม่เกิน 5 ข้อ สั้นกระชับ อ้างชื่อสกิลจริงจาก abilities` + GROUNDED,
+      label: t("ใช้สกิลยังไง"),
+      prompt: t("อธิบายการใช้สกิลของ {nameTh} ทีละสกิลว่าควรใช้เมื่อไหร่ ไม่เกิน 5 ข้อ สั้นกระชับ อ้างชื่อสกิลจริงจาก abilities", { nameTh: h.nameTh }) + t(GROUNDED),
       context,
     },
     {
       id: "pros-cons",
-      label: "จุดแข็ง จุดอ่อน",
-      prompt: `สรุปจุดแข็งและจุดอ่อนของ ${h.nameTh} พร้อมวิธีเล่นเพื่อปิดจุดอ่อน ไม่เกิน 4 ประโยค` + GROUNDED,
+      label: t("จุดแข็ง จุดอ่อน"),
+      prompt: t("สรุปจุดแข็งและจุดอ่อนของ {nameTh} พร้อมวิธีเล่นเพื่อปิดจุดอ่อน ไม่เกิน 4 ประโยค", { nameTh: h.nameTh }) + t(GROUNDED),
       context,
     },
     {
       id: "who-fits",
-      label: "เหมาะกับใคร",
-      prompt: `${h.nameTh} เหมาะกับผู้เล่นสไตล์ไหน และควรเล่นบทบาทหรือเลนอะไร ไม่เกิน 3 ประโยค`,
+      label: t("เหมาะกับใคร"),
+      prompt: t("{nameTh} เหมาะกับผู้เล่นสไตล์ไหน และควรเล่นบทบาทหรือเลนอะไร ไม่เกิน 3 ประโยค", { nameTh: h.nameTh }),
       context,
     },
     {
       id: "game-phase",
-      label: "แผนต้น-กลาง-ท้ายเกม",
-      prompt: `วางแผนการเล่น ${h.nameTh} ช่วงต้นเกม กลางเกม และท้ายเกม อย่างละ 1-2 ประโยค` + GROUNDED,
+      label: t("แผนต้น-กลาง-ท้ายเกม"),
+      prompt: t("วางแผนการเล่น {nameTh} ช่วงต้นเกม กลางเกม และท้ายเกม อย่างละ 1-2 ประโยค", { nameTh: h.nameTh }) + t(GROUNDED),
       context,
     },
   ];
@@ -102,8 +103,8 @@ function buildHeroQuickChats(h: HeroFull, roleLabel: string, laneLabel: string, 
   // Combo loads lazily as before; reuse the same rows rendered in HeroCombos (no second query).
   if (combos !== null) {
     chats.push({
-      id: "hero-combos", label: "Combo กับฮีโร่อื่น",
-      prompt: `อธิบาย Combo ของ ${h.nameTh} กับฮีโร่ตัวอื่นจากข้อมูลที่แสดง ระบุชื่อคู่ฮีโร่ เหตุผลและจังหวะประสานกัน ห้ามแต่งชื่อสกิลหรือกลไกที่ไม่มีในข้อมูล`,
+      id: "hero-combos", label: t("Combo กับฮีโร่อื่น"),
+      prompt: t("อธิบาย Combo ของ {nameTh} กับฮีโร่ตัวอื่นจากข้อมูลที่แสดง ระบุชื่อคู่ฮีโร่ เหตุผลและจังหวะประสานกัน ห้ามแต่งชื่อสกิลหรือกลไกที่ไม่มีในข้อมูล", { nameTh: h.nameTh }),
       context: { hero: h.nameTh, comboCount: combos.length, combos },
     });
   }
@@ -122,23 +123,23 @@ function buildHeroQuickChats(h: HeroFull, roleLabel: string, laneLabel: string, 
       ? buildForCoach(builds.selected, builds.data.items, builds.data.latestPatch, base)
       : noBuildForCoach(base);
     const SPLIT =
-      ' แยกคำตอบเป็น 2 ส่วน: "ข้อมูลในระบบ" (สรุปตาม build ที่ให้ตรงๆ) และ "คำแนะนำจาก AI" (การวิเคราะห์เชิงกลยุทธ์ของคุณ) ' +
-      "ชื่อไอเทมต้องมาจาก build.items เท่านั้น";
+      t(" แยกคำตอบเป็น 2 ส่วน: \"ข้อมูลในระบบ\" (สรุปตาม build ที่ให้ตรงๆ) และ \"คำแนะนำจาก AI\" (การวิเคราะห์เชิงกลยุทธ์ของคุณ) ") +
+      t("ชื่อไอเทมต้องมาจาก build.items เท่านั้น");
     chats.push(
       {
         id: "build-why",
-        label: "ทำไมบิลด์นี้เหมาะ",
-        prompt: `อธิบายว่าบิลด์ที่ให้ในข้อมูลเหมาะกับ ${h.nameTh} เพราะอะไร ไม่เกิน 4 ข้อ` + SPLIT + GROUNDED,
+        label: t("ทำไมบิลด์นี้เหมาะ"),
+        prompt: t("อธิบายว่าบิลด์ที่ให้ในข้อมูลเหมาะกับ {nameTh} เพราะอะไร ไม่เกิน 4 ข้อ", { nameTh: h.nameTh }) + SPLIT + t(GROUNDED),
         context: buildContext,
       },
       {
         id: "build-situational",
-        label: "ปรับไอเทมตามศัตรู",
+        label: t("ปรับไอเทมตามศัตรู"),
         prompt:
-          `แนะนำการปรับไอเทมของ ${h.nameTh} ตามสถานการณ์: ศัตรูดาเมจเวทเยอะ, ศัตรูมีฮีล/โล่, ศัตรูแท้งค์เยอะ, ศัตรูสายล้ม ไม่เกิน 5 ข้อ` +
+          t("แนะนำการปรับไอเทมของ {nameTh} ตามสถานการณ์: ศัตรูดาเมจเวทเยอะ, ศัตรูมีฮีล/โล่, ศัตรูแท้งค์เยอะ, ศัตรูสายล้ม ไม่เกิน 5 ข้อ", { nameTh: h.nameTh }) +
           SPLIT +
-          " ถ้าจะแนะนำสิ่งที่ไม่อยู่ในบิลด์ ให้บอกเป็นประเภท (เช่น ต้านเวท) ห้ามระบุชื่อไอเทมที่ไม่มีในข้อมูล" +
-          GROUNDED,
+          t(" ถ้าจะแนะนำสิ่งที่ไม่อยู่ในบิลด์ ให้บอกเป็นประเภท (เช่น ต้านเวท) ห้ามระบุชื่อไอเทมที่ไม่มีในข้อมูล") +
+          t(GROUNDED),
         context: buildContext,
       },
     );
@@ -178,7 +179,7 @@ export function HeroDetail() {
     if (waiter?.heroId === heroId) {
       comboWaiter.current = null;
       if (status === "success" && combos !== null) waiter.resolve(combos);
-      else waiter.reject(new Error("โหลดข้อมูล Combo ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง"));
+      else waiter.reject(new Error(t("โหลดข้อมูล Combo ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง")));
     }
   }, []);
   const coachCombos = loaded && comboSnapshot?.heroId === loaded.id && comboSnapshot.status === "success" ? comboSnapshot.combos : null;
@@ -186,7 +187,7 @@ export function HeroDetail() {
     setComboEager(false);
     comboRetry.current = null;
     if (comboWaiter.current && comboWaiter.current.heroId !== loaded?.id) {
-      comboWaiter.current.reject(new Error("ฮีโร่เปลี่ยนระหว่างโหลดข้อมูล กรุณาลองใหม่อีกครั้ง"));
+      comboWaiter.current.reject(new Error(t("ฮีโร่เปลี่ยนระหว่างโหลดข้อมูล กรุณาลองใหม่อีกครั้ง")));
       comboWaiter.current = null;
     }
   }, [loaded?.id]);
@@ -197,12 +198,12 @@ export function HeroDetail() {
   useDocumentMeta(
     loaded
       ? {
-          title: `${seoName} — รายละเอียดฮีโร่ RoV สถิติ สกิล คู่แพ้ทาง | RoV LAB`,
-          description: `รายละเอียดฮีโร่ ${seoName} ใน RoV: สถิติ Win/Pick/Ban Rate, สกิล, จุดแข็ง-จุดอ่อน และฮีโร่ที่ชนะทาง/แพ้ทาง`,
+          title: t("{seoName} — รายละเอียดฮีโร่ RoV สถิติ สกิล คู่แพ้ทาง | RoV LAB", { seoName }),
+          description: t("รายละเอียดฮีโร่ {seoName} ใน RoV: สถิติ Win/Pick/Ban Rate, สกิล, จุดแข็ง-จุดอ่อน และฮีโร่ที่ชนะทาง/แพ้ทาง", { seoName }),
           path: `/heroes/${loaded.slug}`,
           breadcrumbs: [
-            { name: "หน้าแรก", path: "/" },
-            { name: "ฮีโร่ทั้งหมด", path: "/heroes" },
+            { name: t("หน้าแรก"), path: "/" },
+            { name: t("ฮีโร่ทั้งหมด"), path: "/heroes" },
             { name: loaded.nameTh || loaded.name, path: `/heroes/${loaded.slug}` },
           ],
         }
@@ -225,7 +226,7 @@ export function HeroDetail() {
       if (comboSnapshot?.heroId === loaded.id && comboSnapshot.status === "error") {
         if (!comboRetry.current) {
           comboWaiter.current = null;
-          throw new Error("โหลดข้อมูล Combo ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
+          throw new Error(t("โหลดข้อมูล Combo ไม่สำเร็จ กรุณาลองใหม่อีกครั้ง"));
         }
         comboRetry.current();
       }
@@ -284,7 +285,7 @@ export function HeroDetail() {
   }
   if (hero.status === "error") return <ErrorState message={hero.message} onRetry={hero.refetch} />;
   if (hero.status === "success" && !hero.data) {
-    return <EmptyState icon={Users} title="ไม่พบฮีโร่นี้" description="ตรวจสอบลิงก์อีกครั้ง หรือกลับไปหน้ารายชื่อฮีโร่" />;
+    return <EmptyState icon={Users} title={t("ไม่พบฮีโร่นี้")} description={t("ตรวจสอบลิงก์อีกครั้ง หรือกลับไปหน้ารายชื่อฮีโร่")} />;
   }
   if (hero.status !== "success" || !hero.data) return null;
 
@@ -296,7 +297,7 @@ export function HeroDetail() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
       {pager}
-      <section aria-label="ข้อมูลฮีโร่" className="flex items-center gap-4 rounded-xl border border-border bg-bg-surface p-3 sm:gap-5 sm:p-5">
+      <section aria-label={t("ข้อมูลฮีโร่")} className="flex items-center gap-4 rounded-xl border border-border bg-bg-surface p-3 sm:gap-5 sm:p-5">
         <div className="relative h-[4.5rem] w-[4.5rem] shrink-0 overflow-hidden rounded-xl border border-border bg-bg-raised font-display text-xl text-text-faint sm:h-24 sm:w-24 lg:h-28 lg:w-28">
           {/* รูปหลักของหน้า (ให้ตัวอักษรย่อแทนเมื่อไม่มีรูป/โหลดไม่ได้): eager เหมือนเดิม เพราะเป็นรูปแรกของหน้า */}
           <HeroIcon
@@ -315,11 +316,11 @@ export function HeroDetail() {
             {h.stat.hasStats ? <Badge tier={h.stat.tier}>{h.stat.tier}</Badge> : <Badge>N/A</Badge>}
             <FavoriteButton heroSlug={h.slug} className="ml-auto bg-bg-raised" />
           </div>
-          <p className="mt-1 text-xs leading-relaxed text-text-muted sm:text-sm">{roleLabel} · {laneLabel} · ความยาก {DIFFICULTY_LABEL[h.difficulty]}</p>
+          <p className="mt-1 text-xs leading-relaxed text-text-muted sm:text-sm">{t("{roleLabel} · {laneLabel} · ความยาก", { roleLabel, laneLabel })}{" "}{t(DIFFICULTY_LABEL[h.difficulty])}</p>
         </div>
       </section>
 
-      <section aria-label="สถิติฮีโร่" className="space-y-2">
+      <section aria-label={t("สถิติฮีโร่")} className="space-y-2">
       <div className="grid grid-cols-3 gap-2 sm:gap-3">
         <StatBlock
           label="Win Rate"
@@ -340,18 +341,18 @@ export function HeroDetail() {
       {h.stat.hasStats ? (
         <p className="text-center text-[11px] text-text-faint">
           {rank === "pro"
-            ? `อ้างอิงจาก ${getRankLabel(rank)} · ข้อมูลจาก Liquipedia`
-            : `อ้างอิงจากแรงก์ ${getRankLabel(rank)} · Patch ${h.stat.patch}`}
+            ? t("อ้างอิงจาก {getRankLabel} · ข้อมูลจาก Liquipedia", { getRankLabel: getRankLabel(rank) })
+            : t("อ้างอิงจากแรงก์ {getRankLabel} · Patch {patch}", { getRankLabel: getRankLabel(rank), patch: h.stat.patch })}
         </p>
       ) : (
-        <p className="text-center text-[11px] text-text-faint">* ยังไม่มีข้อมูลสถิติ ({getRankLabel(rank)}) สำหรับฮีโร่นี้</p>
+        <p className="text-center text-[11px] text-text-faint">{t("* ยังไม่มีข้อมูลสถิติ ({getRankLabel}) สำหรับฮีโร่นี้", { getRankLabel: getRankLabel(rank) })}</p>
       )}
       </section>
 
       {h.description.trim() && (
         <Card>
-          <CardHeader><CardTitle>เกี่ยวกับฮีโร่</CardTitle></CardHeader>
-          <CardContent><p className="text-sm text-text-muted">{h.description}</p></CardContent>
+          <CardHeader><CardTitle>{t("เกี่ยวกับฮีโร่")}</CardTitle></CardHeader>
+          <CardContent><p lang="th" className="text-sm text-text-muted">{h.description}</p></CardContent>
         </Card>
       )}
 
@@ -359,7 +360,7 @@ export function HeroDetail() {
 
       {h.abilities.length > 0 && (
         <Card>
-          <CardHeader><CardTitle>สกิล</CardTitle></CardHeader>
+          <CardHeader><CardTitle>{t("สกิล")}</CardTitle></CardHeader>
           <CardContent className="grid gap-3 md:grid-cols-2">
             {h.abilities.map((a) => (
               <div key={a.slot + a.name} className="rounded-lg border border-border bg-bg-raised p-3">
@@ -380,7 +381,7 @@ export function HeroDetail() {
                   <p className="font-display text-sm font-medium">{a.name}</p>
                 </div>
                 <EffectTagList tags={a.effectTags ?? []} className="mt-2" />
-                <p className="mt-1.5 text-sm text-text-muted">{a.description}</p>
+                <p lang="th" className="mt-1.5 text-sm text-text-muted">{a.description}</p>
               </div>
             ))}
           </CardContent>
@@ -395,7 +396,7 @@ export function HeroDetail() {
         <div className="grid gap-3 sm:grid-cols-2">
           <Card>
             <CardHeader className="items-center">
-              <div className="flex items-center gap-2"><ThumbsUp className="h-4 w-4 text-win" /><CardTitle>จุดแข็ง</CardTitle></div>
+              <div className="flex items-center gap-2"><ThumbsUp className="h-4 w-4 text-win" /><CardTitle>{t("จุดแข็ง")}</CardTitle></div>
             </CardHeader>
             <CardContent>
               <ul className="space-y-1.5 text-sm text-text-muted">
@@ -405,7 +406,7 @@ export function HeroDetail() {
           </Card>
           <Card>
             <CardHeader className="items-center">
-              <div className="flex items-center gap-2"><ThumbsDown className="h-4 w-4 text-loss" /><CardTitle>จุดอ่อน</CardTitle></div>
+              <div className="flex items-center gap-2"><ThumbsDown className="h-4 w-4 text-loss" /><CardTitle>{t("จุดอ่อน")}</CardTitle></div>
             </CardHeader>
             <CardContent>
               <ul className="space-y-1.5 text-sm text-text-muted">
@@ -420,13 +421,13 @@ export function HeroDetail() {
       {/* lg+ วางการ์ดแพ้ทาง/ชนะทางคู่กัน ลดความยาวหน้าบนจอกว้าง */}
       <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
         <Card>
-          <CardHeader><CardTitle>{h.nameTh} แพ้ทางใครบ้าง</CardTitle></CardHeader>
-          <CardContent><CounterList stars entries={h.counteredBy} emptyText="ยังไม่มีข้อมูลว่าฮีโร่นี้แพ้ทางใคร" /></CardContent>
+          <CardHeader><CardTitle>{t("{nameTh} แพ้ทางใครบ้าง", { nameTh: h.nameTh })}</CardTitle></CardHeader>
+          <CardContent><CounterList stars entries={h.counteredBy} emptyText={t("ยังไม่มีข้อมูลว่าฮีโร่นี้แพ้ทางใคร")} /></CardContent>
         </Card>
 
         <Card>
-          <CardHeader><CardTitle>{h.nameTh} ชนะทางใครได้</CardTitle></CardHeader>
-          <CardContent><CounterList stars entries={h.countersAgainst} emptyText="ยังไม่มีข้อมูลว่าฮีโร่นี้ชนะทางใคร" /></CardContent>
+          <CardHeader><CardTitle>{t("{nameTh} ชนะทางใครได้", { nameTh: h.nameTh })}</CardTitle></CardHeader>
+          <CardContent><CounterList stars entries={h.countersAgainst} emptyText={t("ยังไม่มีข้อมูลว่าฮีโร่นี้ชนะทางใคร")} /></CardContent>
         </Card>
       </div>
 
@@ -434,7 +435,7 @@ export function HeroDetail() {
 
       <Card>
         <CardHeader>
-          <div className="flex items-center gap-2"><MessageCircle className="h-4 w-4 text-text-faint" /><CardTitle>ความคิดเห็นชุมชน</CardTitle></div>
+          <div className="flex items-center gap-2"><MessageCircle className="h-4 w-4 text-text-faint" /><CardTitle>{t("ความคิดเห็นชุมชน")}</CardTitle></div>
         </CardHeader>
         <CardContent>
           <HeroComments heroSlug={h.slug} />

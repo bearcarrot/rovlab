@@ -51,7 +51,7 @@ export function HeroBalance({ heroId, onLoaded }: { heroId: string; onLoaded?: (
                 {c.patch ? t(" · แพตช์ {patch}", { patch: c.patch }) : ""}
               </span>
             </div>
-            {c.reason && <p className="text-sm text-text-muted">{c.reason}</p>}
+            {c.reason && <p lang="th" className="text-sm text-text-muted">{c.reason}</p>}
             {c.skills.length > 0 && (
               <ul className="space-y-1.5">
                 {c.skills.map((s, i) => (

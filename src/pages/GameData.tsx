@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { ITEM_TYPES, RUNE_COLORS } from "@/lib/catalogAdmin";
+import { t as tr } from "@/i18n";
 
 type Tab = "items" | "runes" | "spells" | "enchantments";
 const TABS: [Tab, string][] = [
@@ -77,9 +78,9 @@ function RuneTile({ to, icon, name }: { to: string; icon?: string; name: string 
 // total = จำนวนรายการทั้งหมดในหมวด (ก่อนกรอง): 0 = ยังไม่มีข้อมูลที่ยืนยันแล้ว (หรือยังไม่ได้ต่อฐานข้อมูล) ไม่ใช่เพราะตัวกรอง
 function Grid({ empty, total, className = GRID, children }: { empty: boolean; total: number; className?: string; children: React.ReactNode }) {
   if (empty && total === 0) {
-    return <EmptyState icon={Library} title="ยังไม่มีข้อมูลในหมวดนี้" description="กำลังทยอยเพิ่มข้อมูลที่ตรวจสอบกับตัวเกมแล้ว" />;
+    return <EmptyState icon={Library} title={tr("ยังไม่มีข้อมูลในหมวดนี้")} description={tr("กำลังทยอยเพิ่มข้อมูลที่ตรวจสอบกับตัวเกมแล้ว")} />;
   }
-  if (empty) return <EmptyState icon={Library} title="ไม่พบรายการ" description="ลองล้างตัวกรองหรือค้นหาด้วยคำอื่น" />;
+  if (empty) return <EmptyState icon={Library} title={tr("ไม่พบรายการ")} description={tr("ลองล้างตัวกรองหรือค้นหาด้วยคำอื่น")} />;
   return <div className={className}>{children}</div>;
 }
 
@@ -115,15 +116,15 @@ function ItemsTab({ q }: { q: string }) {
   const groups = itemGroups(d.data, { q, type, tier });
   return (
     <div className="space-y-3">
-      <Chips value={type} onChange={setType} all="ทุกประเภท" opts={ITEM_TYPES} />
-      <Chips value={tier} onChange={setTier} all="ทุก Tier" opts={TIER_OPTS} />
+      <Chips value={type} onChange={setType} all={tr("ทุกประเภท")} opts={ITEM_TYPES} />
+      <Chips value={tier} onChange={setTier} all={tr("ทุก Tier")} opts={TIER_OPTS} />
       {groups.length === 0 ? (
         <Grid empty total={d.data.length}>{null}</Grid>
       ) : (
         <div className="space-y-6">
           {groups.map((g) => (
             <section key={g.value} className="space-y-3">
-              <GroupHeading label={g.label} count={g.rows.length} />
+              <GroupHeading label={tr(g.label)} count={g.rows.length} />
               {groupByTier(g.rows, (i) => i.tier).map((t) => (
                 <div key={t.key}>
                   <TierHeading label={t.label} />
@@ -156,7 +157,7 @@ function RunesTab({ q }: { q: string }) {
   const list = runeList(d.data, { q, color });
   return (
     <div className="space-y-3">
-      <Chips value={color} onChange={setColor} all="ทุกสี" opts={RUNE_COLORS} />
+      <Chips value={color} onChange={setColor} all={tr("ทุกสี")} opts={RUNE_COLORS} />
       <Grid empty={list.length === 0} total={d.data.length} className={RUNE_GRID}>
         {list.map((r: CatalogRune) => (
           <RuneTile key={r.id} to={catalogPath("runes", r.name)} icon={r.icon} name={r.name} />
@@ -176,8 +177,8 @@ function SpellsTab({ q }: { q: string }) {
     <Grid empty={list.length === 0} total={d.data.length}>
       {list.map((s: CatalogSpell) => (
         <Card key={s.id} to={catalogPath("spells", s.slug)} icon={s.icon} title={s.name || s.nameTh} sub={s.name && s.nameTh && s.nameTh !== s.name ? s.nameTh : undefined} right={s.cooldownSeconds != null ? `CD ${s.cooldownSeconds}s` : undefined} round>
-          {s.status === "seasonal" && <p className="text-[11px] text-accent">ตามซีซัน</p>}
-          {s.description && <p className="mt-1 line-clamp-2 text-sm text-text-muted">{s.description}</p>}
+          {s.status === "seasonal" && <p className="text-[11px] text-accent">{tr("ตามซีซัน")}</p>}
+          {s.description && <p lang="th" className="mt-1 line-clamp-2 text-sm text-text-muted">{s.description}</p>}
         </Card>
       ))}
     </Grid>
@@ -196,8 +197,8 @@ function EnchantmentsTab({ q }: { q: string }) {
   const groups = enchantmentGroups(d.data, { q, tree: activeTree, tier });
   return (
     <div className="space-y-3">
-      <Chips value={activeTree} onChange={setTree} all="ทุกสาย" opts={d.data.trees.map((t: EnchantmentTree) => ({ value: t.id, label: t.name }))} />
-      <Chips value={tier} onChange={setTier} all="ทุก Tier" opts={TIER_OPTS} />
+      <Chips value={activeTree} onChange={setTree} all={tr("ทุกสาย")} opts={d.data.trees.map((t: EnchantmentTree) => ({ value: t.id, label: t.name }))} />
+      <Chips value={tier} onChange={setTier} all={tr("ทุก Tier")} opts={TIER_OPTS} />
       {groups.length === 0 ? (
         <Grid empty total={d.data.list.length}>{null}</Grid>
       ) : (
@@ -212,7 +213,7 @@ function EnchantmentsTab({ q }: { q: string }) {
                     {t.rows.map((e: CatalogEnchantment) => (
                       <Card key={e.id} to={catalogPath("enchantments", e.slug)} icon={e.icon} title={e.name || e.nameTh} sub={e.name && e.nameTh && e.nameTh !== e.name ? e.nameTh : undefined} bare>
                         {e.category === "keystone" && <p className="text-[11px] text-accent">Keystone</p>}
-                        {e.description && <p className="mt-1 line-clamp-2 text-sm text-text-muted">{e.description}</p>}
+                        {e.description && <p lang="th" className="mt-1 line-clamp-2 text-sm text-text-muted">{e.description}</p>}
                       </Card>
                     ))}
                   </div>
@@ -233,30 +234,30 @@ export function GameData() {
   const nq = q.trim().toLowerCase();
 
   useDocumentMeta({
-    title: "คลังข้อมูลเกม RoV — ไอเทม รูน สกิลชาเลนเจอร์ พลังแฝง | RoV LAB",
-    description: "รวมไอเทม รูน สกิลชาเลนเจอร์ และพลังแฝงของ RoV ที่ตรวจสอบกับเกมแล้ว",
+    title: tr("คลังข้อมูลเกม RoV — ไอเทม รูน สกิลชาเลนเจอร์ พลังแฝง | RoV LAB"),
+    description: tr("รวมไอเทม รูน สกิลชาเลนเจอร์ และพลังแฝงของ RoV ที่ตรวจสอบกับเกมแล้ว"),
     path: "/game-data",
-    breadcrumbs: [{ name: "หน้าแรก", path: "/" }, { name: "คลังข้อมูลเกม", path: "/game-data" }],
+    breadcrumbs: [{ name: tr("หน้าแรก"), path: "/" }, { name: tr("คลังข้อมูลเกม"), path: "/game-data" }],
   });
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
       <header className="space-y-1">
-        <h1 className="font-display text-2xl font-semibold sm:text-3xl">คลังข้อมูลเกม</h1>
-        <p className="max-w-2xl text-sm leading-relaxed text-text-muted">รวมไอเทม รูน สกิลชาเลนเจอร์ และพลังแฝงที่ทีมงานตรวจสอบกับตัวเกมแล้ว เลือกการ์ดเพื่อดูรายละเอียด</p>
+        <h1 className="font-display text-2xl font-semibold sm:text-3xl">{tr("คลังข้อมูลเกม")}</h1>
+        <p className="max-w-2xl text-sm leading-relaxed text-text-muted">{tr("รวมไอเทม รูน สกิลชาเลนเจอร์ และพลังแฝงที่ทีมงานตรวจสอบกับตัวเกมแล้ว เลือกการ์ดเพื่อดูรายละเอียด")}</p>
       </header>
 
-      <section aria-label="ค้นหาและเลือกหมวดข้อมูล" className="space-y-3 rounded-2xl border border-border bg-bg-surface p-3 sm:p-4">
-        <div role="tablist" aria-label="หมวดข้อมูล" className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <section aria-label={tr("ค้นหาและเลือกหมวดข้อมูล")} className="space-y-3 rounded-2xl border border-border bg-bg-surface p-3 sm:p-4">
+        <div role="tablist" aria-label={tr("หมวดข้อมูล")} className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {TABS.map(([t, label]) => (
-            <button key={t} type="button" role="tab" id={`gamedata-tab-${t}`} aria-selected={tab === t} aria-controls={PANEL_ID} className={chip(tab === t)} onClick={() => setParams({ tab: t }, { replace: true })}>{label}</button>
+            <button key={t} type="button" role="tab" id={`gamedata-tab-${t}`} aria-selected={tab === t} aria-controls={PANEL_ID} className={chip(tab === t)} onClick={() => setParams({ tab: t }, { replace: true })}>{tr(label)}</button>
           ))}
         </div>
         <SearchField
           value={q}
           onChange={setQ}
-          placeholder="ค้นหาชื่อไทย / อังกฤษ..."
-          ariaLabel="ค้นหาในคลังข้อมูลเกม"
+          placeholder={tr("ค้นหาชื่อไทย / อังกฤษ...")}
+          ariaLabel={tr("ค้นหาในคลังข้อมูลเกม")}
           inputType="search"
           className="w-full"
         />

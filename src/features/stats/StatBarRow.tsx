@@ -4,6 +4,7 @@ import { HeroIcon } from "@/components/HeroIcon";
 import { cn } from "@/lib/utils";
 import type { BalanceKind } from "@/services/balance";
 import type { HeroSummary } from "@/types/hero";
+import { t } from "@/i18n";
 
 // หลอดแสดงสัดส่วนจาก 100% (เช่น WR 54.8% = หลอด 54.8% ไม่ใช่เทียบกับอันดับ 1)
 // tone ใช้บนหน้า Home: success = Win Rate (เขียว) · danger = Ban Rate (แดง = ควรแบน) · default = ทอง
@@ -80,8 +81,8 @@ export function StatBarRow({
                 )}
                 aria-label={
                   previousRank > comparisonRank
-                    ? `ขึ้น ${previousRank - comparisonRank} อันดับ`
-                    : `ลง ${comparisonRank - previousRank} อันดับ`
+                    ? t("ขึ้น {v} อันดับ", { v: previousRank - comparisonRank })
+                    : t("ลง {v} อันดับ", { v: comparisonRank - previousRank })
                 }
               >
                 {previousRank > comparisonRank

@@ -6,7 +6,7 @@ import { LazySection } from "@/components/LazySection";
 import { useAsync } from "@/hooks/useAsync";
 import { getHeroVideos } from "@/services/heroVideos";
 import { timeAgo } from "@/lib/timeAgo";
-import { locale } from "@/i18n";
+import { locale, t } from "@/i18n";
 
 const dateTh = (iso: string) => new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "short", year: "2-digit" });
 
@@ -22,7 +22,7 @@ function HeroVideosCard({ slug, name }: { slug: string; name: string }) {
         <div className="flex items-center gap-2">
           {/* ไอคอน YouTube ชุดเดียวกับ Footer (SocialLinks) */}
           <ContactAppIcon app="youtube" className="h-6 w-6 shrink-0" />
-          <CardTitle>วิดีโอแนะนำล่าสุด {name}</CardTitle>
+          <CardTitle>{t("วิดีโอแนะนำล่าสุด {name}", { name })}</CardTitle>
         </div>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -35,12 +35,12 @@ function HeroVideosCard({ slug, name }: { slug: string; name: string }) {
 
         {d && d.status !== "ok" && (
           <p className="text-sm text-text-faint">
-            {d.status === "not_configured" ? "ยังไม่เปิดใช้งานวิดีโอแนะนำ" : "ตอนนี้โหลดวิดีโอจาก YouTube ไม่ได้ ลองใหม่ภายหลัง"}
+            {d.status === "not_configured" ? t("ยังไม่เปิดใช้งานวิดีโอแนะนำ") : t("ตอนนี้โหลดวิดีโอจาก YouTube ไม่ได้ ลองใหม่ภายหลัง")}
           </p>
         )}
 
         {d && d.status === "ok" && d.videos.length === 0 && (
-          <p className="text-sm text-text-faint">ยังไม่พบวิดีโอล่าสุดของ {name}</p>
+          <p className="text-sm text-text-faint">{t("ยังไม่พบวิดีโอล่าสุดของ {name}", { name })}</p>
         )}
 
         {d && d.status === "ok" && d.videos.length > 0 && (
@@ -60,16 +60,15 @@ function HeroVideosCard({ slug, name }: { slug: string; name: string }) {
                     <div className="space-y-1 p-3">
                       <p className="line-clamp-2 text-sm font-medium group-hover:text-accent">{v.title}</p>
                       <p className="truncate text-xs text-text-muted">{v.channel}</p>
-                      <p className="text-[11px] text-text-faint">เผยแพร่ {dateTh(v.publishedAt)}</p>
+                      <p className="text-[11px] text-text-faint">{t("เผยแพร่ {dateTh}", { dateTh: dateTh(v.publishedAt) })}</p>
                     </div>
                   </a>
                 </li>
               ))}
             </ul>
             <p className="text-[11px] text-text-faint">
-              อัปเดต {timeAgo(d.fetchedAt)}
-              {d.stale ? " (ข้อมูลที่เก็บไว้)" : ""} · วิดีโอเป็นของผู้สร้างบน YouTube ไม่ใช่ของ RoV LAB
-            </p>
+              {t("อัปเดต {timeAgo}", { timeAgo: timeAgo(d.fetchedAt) })}
+              {d.stale ? t(" (ข้อมูลที่เก็บไว้)") : ""} {" "}{t("· วิดีโอเป็นของผู้สร้างบน YouTube ไม่ใช่ของ RoV LAB")}</p>
           </>
         )}
       </CardContent>
