@@ -43,3 +43,10 @@ test("a ctx entry wins and falls back to the plain entry", () => {
   assert.equal(translate("en", "ทั้งหมด", undefined, "other"), "All");
   assert.equal(translate("en", "ทั้งหมด"), "All");
 });
+
+test("a missing label (t(LABEL[unknown])) renders nothing in both languages instead of throwing", () => {
+  const missing = ({ easy: "ง่าย" } as Record<string, string>)["expert"];
+  assert.equal(translate("th", missing), undefined);
+  assert.equal(translate("en", missing), undefined);
+  assert.equal(translate("en", missing, { n: 1 }), undefined);
+});

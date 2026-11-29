@@ -37,6 +37,8 @@ export function _resetPacks(): void {
 }
 
 export function translate(lng: Lang, th: string, vars?: Vars, ctx?: string): string {
+  // t(LABEL[x]) with an unknown x: render nothing, as {LABEL[x]} did before, instead of throwing.
+  if (typeof th !== "string") return th;
   if (lng === "th") return interpolate(th, vars);
   const value = (ctx ? entries.get(hashKey(packKey(th, ctx))) : undefined) ?? entries.get(hashKey(packKey(th)));
   if (value === undefined) {
