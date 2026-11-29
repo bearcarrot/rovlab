@@ -927,6 +927,8 @@ const pack: Pack = {
   "ไม่พบหน้า": "Page not found",
   // What's New 1.4.0
   "เลือกภาษาอังกฤษได้แล้ว กดปุ่ม EN ด้านบน หรือในหน้าตั้งค่า": "RoV LAB now speaks English. Tap EN at the top, or switch in Settings.",
+  // Language dropdown
+  "ภาษา: {label}": "Language: {label}",
 };
 
 export default pack;

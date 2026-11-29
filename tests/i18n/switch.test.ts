@@ -14,12 +14,15 @@ test("the header shows the language switch before the rank switch", () => {
   assert.ok(a > 0 && b > a, "LanguageToggle renders before RankToggle");
 });
 
-test("the switch is a 44px button that names the other language and is never translated", () => {
+test("the switch is a 44px dropdown with flags in the button and the menu, never translated", () => {
   const toggle = read("src/components/layout/LanguageToggle.tsx");
-  for (const s of ['translate="no"', "aria-label", "h-11", "min-w-11", '"EN"', '"TH"', '"Switch to English"', '"เปลี่ยนเป็นภาษาไทย"', "setLang("]) {
+  for (const s of ['translate="no"', "aria-label", "h-11", "min-w-11", "DropdownMenu", "DropdownMenuTrigger", "DropdownMenuItem", "<Flag", '"English"', '"ไทย"', "setLang(", "aria-checked"]) {
     assert.ok(toggle.includes(s), s);
   }
-  assert.match(toggle, /"เปลี่ยนเป็นภาษาไทย".*i18n-ignore/);
+  // Flags are inline SVG: Windows doesn't draw flag emoji.
+  assert.ok(!/🇹🇭|🇬🇧|🇺🇸/.test(toggle));
+  assert.match(toggle, /"ไทย".*i18n-ignore/);
+  assert.match(toggle, /<Flag lang=\{lang\}/, "the trigger shows the current language's flag");
 });
 
 test("Settings has a real language picker instead of the 1.3.0 Thai-only note", () => {
