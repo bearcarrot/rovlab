@@ -10,17 +10,38 @@ test("siteConfig: Easy Donate URL and sponsors switched off (Vercel Hobby is non
   assert.match(s, /export const SPONSORS_ENABLED = false as boolean;/);
 });
 
+test("siteConfig: donation logos are hotlinked from the providers' own CDNs", () => {
+  const s = read("src/lib/siteConfig.ts");
+  assert.match(s, /export const KOFI_LOGO_URL = "https:\/\/storage\.ko-fi\.com\/cdn\/logomarkLogo\.png";/);
+  assert.match(s, /export const EASYDONATE_LOGO_URL = "https:\/\/nozomi\.easydonate\.app\/ezdn-asset\/images\/landing\/lockup\.svg";/);
+});
+
 test("Home donation block: Ko-fi and Easy Donate side by side, hidden in the Android app, with the badge hint", () => {
   const s = read("src/features/home/SupportSection.tsx");
   assert.match(s, /const showKofi = Boolean\(KOFI_URL\) && !isAndroidApp\(\);/);
   assert.match(s, /const showEasyDonate = Boolean\(EASYDONATE_URL\) && !isAndroidApp\(\);/);
   assert.match(s, /\{\(showKofi \|\| showEasyDonate\) && \(/);
-  assert.match(s, /สนับสนุนผ่าน Easy Donate/);
-  const ed = s.slice(s.indexOf("href={EASYDONATE_URL}") - 20, s.indexOf("href={EASYDONATE_URL}") + 200);
-  assert.match(ed, /target="_blank"/);
-  assert.match(ed, /rel="noopener noreferrer"/);
   assert.match(s, /ใส่ชื่อผู้ใช้ RoV LAB ในข้อความ เพื่อรับป้ายผู้สนับสนุน/);
   assert.doesNotMatch(s, /ซื้อ/);
+  // two equal columns, so the buttons never wrap into uneven rows on a 375px phone
+  assert.match(s, /showKofi && showEasyDonate \? "grid-cols-2" : "grid-cols-1"/);
+  assert.match(s, /<DonateLogoLink href=\{KOFI_URL\} logo=\{KOFI_LOGO_URL\} name="Ko-fi" \/>/);
+  assert.match(s, /<DonateLogoLink href=\{EASYDONATE_URL\} logo=\{EASYDONATE_LOGO_URL\} name="Easy Donate" \/>/);
+});
+
+test("donation logo button: opens a new tab safely, named for screen readers, never blank", () => {
+  const s = read("src/features/home/SupportSection.tsx");
+  const c = s.slice(s.indexOf("function DonateLogoLink"), s.indexOf("export function SupportSection"));
+  assert.ok(c.length > 0, "DonateLogoLink exists above SupportSection");
+  assert.match(c, /target="_blank"/);
+  assert.match(c, /rel="noopener noreferrer"/);
+  assert.match(c, /aria-label=\{`สนับสนุนผ่าน \$\{name\} \(เปิดในแท็บใหม่\)`\}/);
+  assert.match(c, /bg-white/, "brand logos sit on a white chip (made for light backgrounds), like the Google button");
+  assert.match(c, /alt=""/);
+  assert.match(c, /loading="lazy"/);
+  assert.match(c, /referrerPolicy="no-referrer"/, "the provider CDN is not told which page the visitor is on");
+  assert.match(c, /onError=\{\(\) => setFailed\(true\)\}/);
+  assert.match(c, /failed \? <span>\{name\}<\/span>/, "falls back to the provider name if the logo cannot load");
 });
 
 test("sponsors: no request and no advertising block while SPONSORS_ENABLED is false", () => {

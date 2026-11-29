@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ExternalLink, Megaphone } from "lucide-react";
 import { Link } from "react-router-dom";
-import { EASYDONATE_URL, KOFI_URL, SPONSORS_ENABLED } from "@/lib/siteConfig";
+import { EASYDONATE_LOGO_URL, EASYDONATE_URL, KOFI_LOGO_URL, KOFI_URL, SPONSORS_ENABLED } from "@/lib/siteConfig";
 import { isAndroidApp } from "@/features/pwa/androidApp";
 import { cn } from "@/lib/utils";
 import { getPublicSponsors, type PublicSponsor } from "@/services/publicSponsors";
@@ -12,6 +12,34 @@ const FOCUS =
 const card = "flex flex-col justify-between gap-4 rounded-card border border-border bg-bg-surface p-4";
 const btnBase =
   "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-medium transition-colors";
+
+// Donation button showing the provider's own logo (hotlinked, see siteConfig). White chip because brand logos are made
+// for light backgrounds (same reasoning as the Google sign-in button). Logo-only so two buttons fit side by side on a
+// 375px phone; the accessible name stays the full Thai label. If the logo can't load, the provider name shows instead.
+function DonateLogoLink({ href, logo, name }: { href: string; logo: string; name: string }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={`สนับสนุนผ่าน ${name} (เปิดในแท็บใหม่)`}
+      className={cn(btnBase, "min-w-0 border-white bg-white px-3 text-bg hover:bg-white/90", FOCUS)}
+    >
+      {failed ? <span>{name}</span> : (
+        <img
+          src={logo}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+          className="h-6 w-auto max-w-full object-contain"
+        />
+      )}
+    </a>
+  );
+}
 
 // Small, visually secondary blocks at the very bottom of Home (before the shared Footer):
 // voluntary donation (Ko-fi / Easy Donate; donors get the permanent "ผู้สนับสนุน" badge, no perks) and, only when
@@ -90,29 +118,9 @@ export function SupportSection() {
             </p>
             <p className="text-xs text-text-faint">ใส่ชื่อผู้ใช้ RoV LAB ในข้อความ เพื่อรับป้ายผู้สนับสนุน</p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {showKofi && (
-              <a
-                href={KOFI_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={cn(btnBase, "border-accent/40 bg-accent/10 text-accent hover:bg-accent/15", FOCUS)}
-              >
-                สนับสนุนผ่าน Ko-fi <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                <span className="sr-only">(เปิดในแท็บใหม่)</span>
-              </a>
-            )}
-            {showEasyDonate && (
-              <a
-                href={EASYDONATE_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={cn(btnBase, "border-accent/40 bg-accent/10 text-accent hover:bg-accent/15", FOCUS)}
-              >
-                สนับสนุนผ่าน Easy Donate <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                <span className="sr-only">(เปิดในแท็บใหม่)</span>
-              </a>
-            )}
+          <div className={cn("grid gap-2 sm:max-w-md", showKofi && showEasyDonate ? "grid-cols-2" : "grid-cols-1")}>
+            {showKofi && <DonateLogoLink href={KOFI_URL} logo={KOFI_LOGO_URL} name="Ko-fi" />}
+            {showEasyDonate && <DonateLogoLink href={EASYDONATE_URL} logo={EASYDONATE_LOGO_URL} name="Easy Donate" />}
           </div>
         </div>
       )}

@@ -22,6 +22,10 @@ export const SUPPORTER_BADGE_URL = `${ASSETS_BASE}/v1/supporter-badge-192.webp`;
 export const KOFI_URL = "https://ko-fi.com/rovlab" as string;
 // Easy Donate page (PromptPay / TrueMoney for Thai supporters), shown next to Ko-fi. Set to "" to hide the button.
 export const EASYDONATE_URL = "https://easydonate.app/rovlab" as string;
+// Provider logos for the donation buttons, hotlinked from their own CDNs (no copy on R2, nothing served by us).
+// If one stops loading, the button shows the provider name instead (SupportSection > DonateLogoLink).
+export const KOFI_LOGO_URL = "https://storage.ko-fi.com/cdn/logomarkLogo.png";
+export const EASYDONATE_LOGO_URL = "https://nozomi.easydonate.app/ezdn-asset/images/landing/lockup.svg";
 
 // Sponsor logos and the "สนใจลงโฆษณา" block. Off while the site runs on Vercel Hobby (non-commercial use only):
 // turning this on shows ads, which needs a commercial plan. Admin sponsor data is kept either way.

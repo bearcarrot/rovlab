@@ -48,7 +48,7 @@ test("the flag lives in sessionStorage only (a TWA shares localStorage with Chro
 test("Ko-fi is hidden in the app, sponsors and the install button logic know about it", () => {
   const support = read("src/features/home/SupportSection.tsx");
   assert.match(support, /const showKofi = Boolean\(KOFI_URL\) && !isAndroidApp\(\);/);
-  assert.match(support, /\{showKofi && \(/);
+  assert.match(support, /\{showKofi && <DonateLogoLink href=\{KOFI_URL\}/);
   assert.doesNotMatch(support, /\{KOFI_URL && \(/);
   assert.match(read("src/features/pwa/InstallApp.tsx"), /if \(isAndroidApp\(\)\) return true;/);
 });
