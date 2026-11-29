@@ -7,7 +7,7 @@ export type LiveCoachResult =
 
 const FUNCTION_NAME = "submit_coach_answer";
 
-type CoachLanguage = "th" | "en";
+export type CoachLanguage = "th" | "en";
 
 export function answerDeclaration(lang: CoachLanguage) {
   const isEnglish = lang === "en";
