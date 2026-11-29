@@ -11,6 +11,7 @@ import {
   parseAdminMenuCounts,
   type AdminMenuCounts,
 } from "./adminMenuCounts";
+import { t } from "@/i18n";
 
 // Admin badge counts for the "แอดมิน" menu item (Sidebar + MobileDrawer) and the AdminHub tabs.
 // One RPC for all four queues; Sidebar, drawer and AdminHub calls within 3 seconds share it.
@@ -28,7 +29,7 @@ async function load(): Promise<AdminMenuCounts> {
   const { data, error } = await supabase.rpc("admin_menu_counts");
   if (error) {
     if (isMissingFunction(error)) return legacyCounts();
-    throw new Error(error.message || "โหลดจำนวนรายการรอตรวจไม่สำเร็จ");
+    throw new Error(error.message || t("โหลดจำนวนรายการรอตรวจไม่สำเร็จ"));
   }
   return parseAdminMenuCounts(data);
 }

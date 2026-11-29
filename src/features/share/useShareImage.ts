@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useToast } from "@/components/ui/toast";
 import { downloadBlob, renderImage, shareImage, type ImageTemplate } from "@/lib/share-image";
+import { t } from "@/i18n";
 
 /**
  * Flow: กดแชร์ → สร้าง PNG → Web Share → (ไม่รองรับ) ดาวน์โหลด
@@ -28,13 +29,13 @@ export function useShareImage<T>(template: ImageTemplate<T>, build: () => { data
     (outcome: Awaited<ReturnType<typeof shareImage>>) => {
       if (outcome === "blocked") {
         setPending(true);
-        toast.info("รูปพร้อมแล้ว แตะ \"แตะเพื่อแชร์\" อีกครั้ง");
+        toast.info(t("รูปพร้อมแล้ว แตะ \"แตะเพื่อแชร์\" อีกครั้ง"));
         return;
       }
       pendingRef.current = null;
       setPending(false);
-      if (outcome === "shared") toast.success("เปิดเมนูแชร์แล้ว");
-      else if (outcome === "downloaded") toast.success("ดาวน์โหลดรูปแล้ว");
+      if (outcome === "shared") toast.success(t("เปิดเมนูแชร์แล้ว"));
+      else if (outcome === "downloaded") toast.success(t("ดาวน์โหลดรูปแล้ว"));
       // "cancelled" = ผู้ใช้ยกเลิกเอง ไม่ต้องแจ้งอะไร
     },
     [toast]
@@ -59,7 +60,7 @@ export function useShareImage<T>(template: ImageTemplate<T>, build: () => { data
         if (mode === "download") {
           downloadBlob(result.blob, filename);
           toast.success(
-            result.missingImages > 0 ? `ดาวน์โหลดรูปแล้ว (ไอคอน ${result.missingImages} ตัวโหลดไม่ได้ ใช้ตัวย่อแทน)` : "ดาวน์โหลดรูปแล้ว"
+            result.missingImages > 0 ? t("ดาวน์โหลดรูปแล้ว (ไอคอน {missingImages} ตัวโหลดไม่ได้ ใช้ตัวย่อแทน)", { missingImages: result.missingImages }) : t("ดาวน์โหลดรูปแล้ว")
           );
         } else {
           pendingRef.current = { blob: result.blob, filename, title };
@@ -68,7 +69,7 @@ export function useShareImage<T>(template: ImageTemplate<T>, build: () => { data
           finish(outcome);
         }
       } catch {
-        toast.error("สร้างรูปไม่สำเร็จ ลองใหม่อีกครั้ง");
+        toast.error(t("สร้างรูปไม่สำเร็จ ลองใหม่อีกครั้ง"));
       } finally {
         busyRef.current = false;
         if (mounted.current) setBusy(false);

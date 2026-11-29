@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Download, Loader2, Share2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { t } from "@/i18n";
 
 // ผลลัพธ์ (แชร์แล้ว/ดาวน์โหลดแล้ว/ผิดพลาด) แจ้งด้วย toast กลางจาก useShareImage ปุ่มแสดงเฉพาะสถานะ busy/pending
 // แถวเดียวกัน: [แชร์เป็นรูป] [extra เช่น ปุ่มแชร์ลิงก์] [ดาวน์โหลด PNG แบบไอคอน]
@@ -34,15 +35,15 @@ export function ShareImageButtons({
         className={cn(common, "min-w-0 flex-1 basis-0 border-accent bg-accent text-accent-fg hover:opacity-90 sm:flex-none sm:basis-auto sm:px-4")}
       >
         {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Share2 className="h-4 w-4" />}
-        {busy ? "กำลังสร้างรูป..." : pending ? "แตะเพื่อแชร์" : "แชร์เป็นรูป"}
+        {busy ? t("กำลังสร้างรูป...") : pending ? t("แตะเพื่อแชร์") : t("แชร์เป็นรูป")}
       </button>
       {extra}
       <button
         type="button"
         onClick={onDownload}
         disabled={busy || disabled}
-        aria-label="ดาวน์โหลด PNG"
-        title="ดาวน์โหลด PNG"
+        aria-label={t("ดาวน์โหลด PNG")}
+        title={t("ดาวน์โหลด PNG")}
         className={cn(common, "shrink-0 border-border bg-bg-surface px-3 text-text hover:bg-bg-raised")}
       >
         <Download className="h-4 w-4" />

@@ -3,6 +3,7 @@ import { Link2, Loader2 } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import { canNativeShare, shareOrCopyLink } from "./shareLink";
+import { t } from "@/i18n";
 
 export interface ShareLink {
   url: string;
@@ -25,7 +26,7 @@ export function ShareLinkButton({
 }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const label = canNativeShare() ? "แชร์ลิงก์" : "คัดลอกลิงก์";
+  const label = canNativeShare() ? t("แชร์ลิงก์") : t("คัดลอกลิงก์");
 
   async function onClick() {
     if (busy) return;
@@ -40,7 +41,7 @@ export function ShareLinkButton({
       }
     } catch (e) {
       setBusy(false);
-      toast.error(e instanceof Error ? e.message : "สร้างลิงก์ไม่สำเร็จ ลองใหม่อีกครั้ง");
+      toast.error(e instanceof Error ? e.message : t("สร้างลิงก์ไม่สำเร็จ ลองใหม่อีกครั้ง"));
       return;
     }
     if (link === undefined) {
@@ -49,15 +50,15 @@ export function ShareLinkButton({
     }
     if (link === null) {
       setBusy(false);
-      toast.error("สร้างลิงก์ไม่สำเร็จ ลองใหม่อีกครั้ง");
+      toast.error(t("สร้างลิงก์ไม่สำเร็จ ลองใหม่อีกครั้ง"));
       return;
     }
     setBusy(true);
     try {
       const outcome = await shareOrCopyLink(link.url, link.title);
-      if (outcome === "shared") toast.success("เปิดเมนูแชร์แล้ว");
-      else if (outcome === "copied") toast.success("คัดลอกลิงก์แล้ว");
-      else if (outcome === "failed") window.prompt("คัดลอกลิงก์นี้", link.url); // clipboard blocked: let the user copy by hand
+      if (outcome === "shared") toast.success(t("เปิดเมนูแชร์แล้ว"));
+      else if (outcome === "copied") toast.success(t("คัดลอกลิงก์แล้ว"));
+      else if (outcome === "failed") window.prompt(t("คัดลอกลิงก์นี้"), link.url); // clipboard blocked: let the user copy by hand
     } finally {
       setBusy(false);
     }

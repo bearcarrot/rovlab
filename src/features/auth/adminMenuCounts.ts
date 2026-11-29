@@ -1,3 +1,4 @@
+import { t } from "../../i18n/t.ts";
 // Admin badge counts (pure part, no runtime imports so tests can load it). Fetching lives in useAdminMenuCounts.ts.
 // Source: RPC admin_menu_counts() (supabase/migrations/20261129100000_admin_menu_counts.sql), one request for all four.
 
@@ -36,12 +37,12 @@ export function adminMenuTotal(c: AdminMenuCounts): number {
 /** Screen-reader text for the menu badge: only the queues that have something. */
 export function adminCountParts(c: AdminMenuCounts): string[] {
   const parts: [number, string][] = [
-    [c.contact, "ข้อความติดต่อใหม่"],
-    [c.verifiedRank, "คำขอ Verified Rank รอตรวจ"],
-    [c.coach, "รีวิว Coach AI รอตรวจ"],
-    [c.communityReports, "รายงาน Community ใหม่"],
+    [c.contact, t("ข้อความติดต่อใหม่")],
+    [c.verifiedRank, t("คำขอ Verified Rank รอตรวจ")],
+    [c.coach, t("รีวิว Coach AI รอตรวจ")],
+    [c.communityReports, t("รายงาน Community ใหม่")],
   ];
-  return parts.filter(([n]) => n > 0).map(([n, label]) => `${label} ${n} รายการ`);
+  return parts.filter(([n]) => n > 0).map(([n, label]) => t("{label} {n} รายการ", { label, n }));
 }
 
 /** PostgREST "function not found": the migration is not applied yet (frontend deployed first). */

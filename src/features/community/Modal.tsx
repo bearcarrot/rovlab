@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { t } from "@/i18n";
 
 // Minimal accessible dialog shared by the Draft / Tier List save, view and confirm flows.
 export function Modal({
@@ -45,7 +46,7 @@ export function Modal({
       >
         <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
           <h2 className="min-w-0 truncate font-display text-base font-semibold">{title}</h2>
-          <button type="button" aria-label="ปิด" onClick={onClose} className="shrink-0 text-text-faint hover:text-text">
+          <button type="button" aria-label={t("ปิด")} onClick={onClose} className="shrink-0 text-text-faint hover:text-text">
             <X className="h-5 w-5" />
           </button>
         </div>

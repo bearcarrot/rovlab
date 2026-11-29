@@ -12,6 +12,7 @@ import { CommentItem } from "./CommentItem";
 import { getComment, isAdmin as fetchIsAdmin, isModerator as fetchIsModerator, listComments, postComment } from "@/services/community";
 import type { CommentRow, CommentSort } from "@/types/community";
 import { cn } from "@/lib/utils";
+import { t } from "@/i18n";
 
 const PAGE = 20;
 
@@ -98,7 +99,7 @@ export function CommentSection({ heroSlug }: { heroSlug: string }) {
       setHasMore(rows.length > PAGE);
     } catch {
       // keep what we have
-      toast.error("โหลดความคิดเห็นเพิ่มไม่สำเร็จ");
+      toast.error(t("โหลดความคิดเห็นเพิ่มไม่สำเร็จ"));
     } finally {
       setLoadingMore(false);
     }
@@ -115,8 +116,8 @@ export function CommentSection({ heroSlug }: { heroSlug: string }) {
     return (
       <EmptyState
         icon={MessageCircle}
-        title="ยังไม่ได้เชื่อม Supabase"
-        description="ระบบความคิดเห็นต้องใช้ฐานข้อมูล ตั้งค่า .env เพื่อเปิดใช้งาน"
+        title={t("ยังไม่ได้เชื่อม Supabase")}
+        description={t("ระบบความคิดเห็นต้องใช้ฐานข้อมูล ตั้งค่า .env เพื่อเปิดใช้งาน")}
       />
     );
   }
@@ -131,8 +132,7 @@ export function CommentSection({ heroSlug }: { heroSlug: string }) {
         <VerifyEmailNotice />
       ) : (
         <p className="text-sm text-text-muted">
-          <Link to="/login" className="text-accent underline">เข้าสู่ระบบ</Link> เพื่อแสดงความคิดเห็น
-        </p>
+          <Link to="/login" className="text-accent underline">{t("เข้าสู่ระบบ")}</Link> {" "}{t("เพื่อแสดงความคิดเห็น")}</p>
       )}
 
       <div className="flex gap-2">
@@ -145,14 +145,14 @@ export function CommentSection({ heroSlug }: { heroSlug: string }) {
               sort === s ? "border-accent bg-accent text-accent-fg" : "border-border bg-bg-surface text-text-muted"
             )}
           >
-            {s === "top" ? "ยอดนิยม" : "ใหม่สุด"}
+            {s === "top" ? t("ยอดนิยม") : t("ใหม่สุด")}
           </button>
         ))}
       </div>
 
       {focusRoot && focusId && (
         <div className="space-y-2 rounded-lg border border-accent/30 p-3">
-          <p className="text-xs font-medium text-accent">ความคิดเห็นที่คุณเปิดมา</p>
+          <p className="text-xs font-medium text-accent">{t("ความคิดเห็นที่คุณเปิดมา")}</p>
           <CommentItem
             key={`${focusRoot.id}:${focusId}`}
             comment={focusRoot}
@@ -172,9 +172,9 @@ export function CommentSection({ heroSlug }: { heroSlug: string }) {
           <Skeleton className="h-16" />
         </div>
       )}
-      {status === "error" && <ErrorState message="โหลดความคิดเห็นไม่สำเร็จ" onRetry={() => setVersion((v) => v + 1)} />}
+      {status === "error" && <ErrorState message={t("โหลดความคิดเห็นไม่สำเร็จ")} onRetry={() => setVersion((v) => v + 1)} />}
       {status === "ready" && visible.length === 0 && !focusRoot && (
-        <EmptyState icon={MessageCircle} title="ยังไม่มีความคิดเห็น" description="เป็นคนแรกที่แชร์เคล็ดลับของฮีโร่ตัวนี้" />
+        <EmptyState icon={MessageCircle} title={t("ยังไม่มีความคิดเห็น")} description={t("เป็นคนแรกที่แชร์เคล็ดลับของฮีโร่ตัวนี้")} />
       )}
       {status === "ready" && visible.length > 0 && (
         <div className="space-y-4">
@@ -191,7 +191,7 @@ export function CommentSection({ heroSlug }: { heroSlug: string }) {
           ))}
           {hasMore && (
             <button onClick={loadMore} disabled={loadingMore} className="w-full rounded-lg border border-border py-2 text-sm text-text-muted hover:text-text disabled:opacity-60">
-              {loadingMore ? "กำลังโหลด..." : "โหลดเพิ่ม"}
+              {loadingMore ? t("กำลังโหลด...") : t("โหลดเพิ่ม")}
             </button>
           )}
         </div>

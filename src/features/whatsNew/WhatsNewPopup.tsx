@@ -8,7 +8,7 @@ import { readSeen, releasesToShow, seenAfter, visibleReleases, writeSeen } from 
 import { PRIOR_VISIT, whatsNewStorage } from "./firstVisit";
 import { getWhatsNewRequests, subscribeWhatsNewRequests } from "./openRequest";
 import { RELEASES, type Release } from "./releases";
-import { locale } from "@/i18n";
+import { locale, t } from "@/i18n";
 
 // "มีอะไรใหม่" (docs/superpowers/specs/2026-11-28-whats-new-design.md): opens by itself once per version, after the
 // announcement popup has decided and closed, and from the menu (WhatsNewButton). No network requests.
@@ -83,10 +83,9 @@ function Popup() {
           <div className="flex items-center justify-between gap-2 border-b border-border py-1 pl-4 pr-1">
             <Dialog.Title className="flex items-center gap-2 font-display text-base font-semibold text-text">
               <Sparkles className="h-5 w-5 text-accent" aria-hidden="true" />
-              มีอะไรใหม่
-            </Dialog.Title>
+              {t("มีอะไรใหม่")}</Dialog.Title>
             <Dialog.Close
-              aria-label="ปิด"
+              aria-label={t("ปิด")}
               className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-text-muted hover:text-text focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
               <X className="h-5 w-5" aria-hidden="true" />
@@ -96,14 +95,14 @@ function Popup() {
             {releases.map((r) => (
               <section key={r.version} aria-labelledby={`whats-new-${r.version}`} className="space-y-2.5">
                 <h3 id={`whats-new-${r.version}`} className="flex flex-wrap items-baseline gap-x-2">
-                  <span className="font-display text-sm font-semibold text-accent">เวอร์ชัน {r.version}</span>
+                  <span className="font-display text-sm font-semibold text-accent">{t("เวอร์ชัน {version}", { version: r.version })}</span>
                   <span className="text-xs text-text-faint">{formatDate(r.date)}</span>
                 </h3>
                 <ul className="space-y-2">
                   {r.items.map((item) => (
                     <li key={item.text} className="flex gap-2.5 text-sm leading-relaxed text-text-muted">
                       <span aria-hidden="true" className="mt-[0.55rem] h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
-                      <span className="min-w-0">{item.text}</span>
+                      <span className="min-w-0">{t(item.text)}</span>
                     </li>
                   ))}
                 </ul>
@@ -112,8 +111,7 @@ function Popup() {
           </div>
           <div className="border-t border-border p-4">
             <Button variant="primary" className="w-full" onClick={() => setOpen(false)}>
-              เข้าใจแล้ว
-            </Button>
+              {t("เข้าใจแล้ว")}</Button>
           </div>
         </Dialog.Content>
       </Dialog.Portal>

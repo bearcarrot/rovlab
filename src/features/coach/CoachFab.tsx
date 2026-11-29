@@ -14,6 +14,7 @@ import { CoachText } from "@/components/CoachText";
 import { EllipsisJump } from "@/components/EllipsisJump";
 import { cn } from "@/lib/utils";
 import { Textarea } from "@/components/ui/textarea";
+import { t } from "@/i18n";
 
 // q = Quick Chat ที่ทำให้เกิดคำตอบนี้ (มีเฉพาะคำตอบจริงของ Coach AI) ใช้ส่งรีวิว Like/Dislike พร้อมคำถามและข้อมูลที่ส่งให้ AI
 type CoachRequest = { prompt: string; context: unknown; actionId: string; onAnswer?: (text: string) => void };
@@ -92,11 +93,11 @@ export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = fal
       const answer = await askCoach(request.prompt, request.context, request.actionId);
       if (id === reqId.current) {
         const feedback: QuickChat = { id: request.actionId, label: request.prompt, prompt: request.prompt, context: request.context };
-        push("coach", answer || "ยังไม่ได้คำตอบ ลองใหม่อีกครั้ง", answer ? feedback : undefined, request);
+        push("coach", answer || t("ยังไม่ได้คำตอบ ลองใหม่อีกครั้ง"), answer ? feedback : undefined, request);
         if (answer) request.onAnswer?.(answer);
       }
     } catch (error) {
-      if (id === reqId.current) push("error", error instanceof Error ? error.message : "ถาม Coach AI ไม่สำเร็จ", undefined, request);
+      if (id === reqId.current) push("error", error instanceof Error ? error.message : t("ถาม Coach AI ไม่สำเร็จ"), undefined, request);
     } finally {
       if (id === reqId.current) setBusy(false);
     }
@@ -105,9 +106,9 @@ export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = fal
   async function copyAnswer(text: string) {
     try {
       await navigator.clipboard.writeText(text);
-      toast.success("คัดลอกคำตอบแล้ว");
+      toast.success(t("คัดลอกคำตอบแล้ว"));
     } catch {
-      toast.error("คัดลอกไม่สำเร็จ");
+      toast.error(t("คัดลอกไม่สำเร็จ"));
     }
   }
 
@@ -145,7 +146,7 @@ export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = fal
       const request = { prompt: value, context: "", actionId: "coach-chat" };
       if (id === reqId.current) {
         setMessages((current) => current.map((message) => message.id === userMessageId ? { ...message, request } : message));
-        push("error", e instanceof Error ? e.message : "โหลดข้อมูลประกอบคำถามไม่สำเร็จ ลองใหม่อีกครั้ง", undefined, request);
+        push("error", e instanceof Error ? e.message : t("โหลดข้อมูลประกอบคำถามไม่สำเร็จ ลองใหม่อีกครั้ง"), undefined, request);
       }
       if (id === reqId.current) setBusy(false);
       return;
@@ -156,9 +157,9 @@ export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = fal
     setMessages((current) => current.map((message) => message.id === userMessageId ? { ...message, request } : message));
     try {
       const text = await askCoach(value, context, "coach-chat");
-      if (id === reqId.current) push("coach", text || "ยังไม่ได้คำตอบ ลองถามใหม่อีกครั้ง", text ? feedback : undefined, request);
+      if (id === reqId.current) push("coach", text || t("ยังไม่ได้คำตอบ ลองถามใหม่อีกครั้ง"), text ? feedback : undefined, request);
     } catch (e) {
-      if (id === reqId.current) push("error", e instanceof Error ? e.message : "ถาม Coach AI ไม่สำเร็จ", undefined, request);
+      if (id === reqId.current) push("error", e instanceof Error ? e.message : t("ถาม Coach AI ไม่สำเร็จ"), undefined, request);
     } finally {
       if (id === reqId.current) setBusy(false);
     }
@@ -174,12 +175,12 @@ export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = fal
       // q.id = action id ให้ server เลือกโมเดล (supabase/functions/ai-coach/router.ts)
       const text = await askCoach(q.prompt, q.context, q.id);
       if (id === reqId.current) {
-        push("coach", text || "ยังไม่ได้คำตอบ ลองกดถามใหม่อีกครั้ง", text ? q : undefined, request);
+        push("coach", text || t("ยังไม่ได้คำตอบ ลองกดถามใหม่อีกครั้ง"), text ? q : undefined, request);
         // ให้หน้าที่ลงทะเบียนรับคำตอบไปใช้ต่อ (เช่น ใส่ในรูปแชร์ของ Draft)
         if (text) q.onAnswer?.(text);
       }
     } catch (e) {
-      if (id === reqId.current) push("error", e instanceof Error ? e.message : "ถาม Coach AI ไม่สำเร็จ", undefined, request);
+      if (id === reqId.current) push("error", e instanceof Error ? e.message : t("ถาม Coach AI ไม่สำเร็จ"), undefined, request);
     } finally {
       if (id === reqId.current) setBusy(false);
     }
@@ -191,7 +192,7 @@ export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = fal
         {/* เด่น: ขอบ cyan 2px + glow cyan บางๆ ชั้นเดียว, ไอคอน 56px ใน 64px (87%), hover = ขยาย + glow เข้มขึ้นเล็กน้อย + ไอคอนเอียงเล็กน้อย */}
         <button
           type="button"
-          aria-label="เปิดแชท Coach AI"
+          aria-label={t("เปิดแชท Coach AI")}
           className="group fixed bottom-[calc(5rem_+_env(safe-area-inset-bottom,0px))] right-4 z-40 flex h-16 w-16 items-center justify-center rounded-full border-2 border-cyan-400 bg-bg-surface shadow-[0_0_8px_1px_rgba(34,211,238,0.45)] transition-all duration-200 ease-out hover:scale-110 hover:border-cyan-300 hover:shadow-[0_0_12px_2px_rgba(34,211,238,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-bg active:scale-95 motion-reduce:transition-none motion-reduce:hover:scale-100 lg:bottom-6 lg:right-6"
         >
           <Mascot className="h-14 w-14 transition-transform duration-200 ease-out group-hover:-rotate-6 group-hover:scale-105 motion-reduce:transition-none motion-reduce:group-hover:rotate-0 motion-reduce:group-hover:scale-100" />
@@ -208,10 +209,10 @@ export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = fal
             <Mascot className="h-9 w-9" />
             <div className="min-w-0 flex-1">
               <Dialog.Title className="font-display text-base font-semibold">Coach AI</Dialog.Title>
-              <Dialog.Description className="text-xs text-text-faint">พิมพ์ถามเองหรือเลือกคำถามแนะนำ</Dialog.Description>
+              <Dialog.Description className="text-xs text-text-faint">{t("พิมพ์ถามเองหรือเลือกคำถามแนะนำ")}</Dialog.Description>
             </div>
             <Dialog.Close
-              aria-label="ปิด"
+              aria-label={t("ปิด")}
               className="rounded-lg p-2 text-text-muted hover:bg-bg-raised hover:text-text"
             >
               <X className="h-5 w-5" />
@@ -221,23 +222,23 @@ export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = fal
           <div className="flex min-h-0 flex-1 flex-col">
             <div className="min-h-0 flex-1 space-y-3 overflow-y-auto px-4 py-3" aria-live="polite">
             {messages.length === 0 && !busy && (
-              <p className="py-6 text-center text-sm text-text-faint">พิมพ์คำถามเพื่อเริ่มสนทนา หรือเลือกคำถามแนะนำ</p>
+              <p className="py-6 text-center text-sm text-text-faint">{t("พิมพ์คำถามเพื่อเริ่มสนทนา หรือเลือกคำถามแนะนำ")}</p>
             )}
             {messages.map((m) =>
               m.role === "user" ? (
                 <div key={m.id} className="flex flex-col items-end gap-1">
                   {editingId === m.id ? (
                     <div className="w-full max-w-[90%] space-y-1.5">
-                      <Textarea value={editValue} onChange={(event) => setEditValue(event.target.value)} maxLength={2000} rows={2} aria-label="แก้ไขข้อความที่ส่ง" className="min-h-0 resize-y rounded-xl bg-bg py-2" />
+                      <Textarea value={editValue} onChange={(event) => setEditValue(event.target.value)} maxLength={2000} rows={2} aria-label={t("แก้ไขข้อความที่ส่ง")} className="min-h-0 resize-y rounded-xl bg-bg py-2" />
                       <div className="flex justify-end gap-1">
-                        <button type="button" onClick={() => { setEditingId(null); setEditValue(""); }} className="rounded-md px-2 py-1 text-xs text-text-muted">ยกเลิก</button>
-                        <button type="button" disabled={!editValue.trim() || busy || !m.request} onClick={() => saveEditedQuestion(m)} className="rounded-md bg-accent px-2.5 py-1 text-xs font-medium text-accent-fg disabled:opacity-40">ส่งใหม่</button>
+                        <button type="button" onClick={() => { setEditingId(null); setEditValue(""); }} className="rounded-md px-2 py-1 text-xs text-text-muted">{t("ยกเลิก")}</button>
+                        <button type="button" disabled={!editValue.trim() || busy || !m.request} onClick={() => saveEditedQuestion(m)} className="rounded-md bg-accent px-2.5 py-1 text-xs font-medium text-accent-fg disabled:opacity-40">{t("ส่งใหม่")}</button>
                       </div>
                     </div>
                   ) : (
                     <>
                       <p className="max-w-[85%] rounded-2xl rounded-br-md bg-accent px-3 py-2 text-sm font-medium text-accent-fg">{m.text}</p>
-                      {m.request && <button type="button" disabled={busy} onClick={() => { setEditingId(m.id); setEditValue(m.text); }} aria-label="แก้ไขข้อความ" title="แก้ไขข้อความ" className="rounded-md p-1.5 text-text-faint hover:bg-bg-raised hover:text-text disabled:opacity-40"><Pencil className="h-3.5 w-3.5" /></button>}
+                      {m.request && <button type="button" disabled={busy} onClick={() => { setEditingId(m.id); setEditValue(m.text); }} aria-label={t("แก้ไขข้อความ")} title={t("แก้ไขข้อความ")} className="rounded-md p-1.5 text-text-faint hover:bg-bg-raised hover:text-text disabled:opacity-40"><Pencil className="h-3.5 w-3.5" /></button>}
                     </>
                   )}
                 </div>
@@ -257,8 +258,8 @@ export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = fal
                     {(() => {
                       const actions = m.role === "coach" ? (
                         <>
-                          <button type="button" onClick={() => void copyAnswer(m.text)} aria-label="คัดลอกคำตอบ" title="คัดลอกคำตอบ" className="rounded-md p-1.5 text-text-faint hover:bg-bg-raised hover:text-text"><Copy className="h-3.5 w-3.5" /></button>
-                          {m.request && <button type="button" disabled={busy} onClick={() => void retryRequest(m.request!)} aria-label="สร้างคำตอบใหม่" title="สร้างคำตอบใหม่" className="rounded-md p-1.5 text-text-faint hover:bg-bg-raised hover:text-text disabled:opacity-40"><RefreshCw className="h-3.5 w-3.5" /></button>}
+                          <button type="button" onClick={() => void copyAnswer(m.text)} aria-label={t("คัดลอกคำตอบ")} title={t("คัดลอกคำตอบ")} className="rounded-md p-1.5 text-text-faint hover:bg-bg-raised hover:text-text"><Copy className="h-3.5 w-3.5" /></button>
+                          {m.request && <button type="button" disabled={busy} onClick={() => void retryRequest(m.request!)} aria-label={t("สร้างคำตอบใหม่")} title={t("สร้างคำตอบใหม่")} className="rounded-md p-1.5 text-text-faint hover:bg-bg-raised hover:text-text disabled:opacity-40"><RefreshCw className="h-3.5 w-3.5" /></button>}
                         </>
                       ) : null;
                       if (m.q) {
@@ -270,7 +271,7 @@ export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = fal
                       }
                       return actions ? <div className="mt-1 flex items-center gap-1">{actions}</div> : null;
                     })()}
-                    {m.role === "error" && m.request && <button type="button" disabled={busy} onClick={() => void retryRequest(m.request!)} aria-label="ลองส่งคำถามอีกครั้ง" title="ลองอีกครั้ง" className="mt-1 rounded-md p-1.5 text-text-faint hover:bg-bg-raised hover:text-text disabled:opacity-40"><RefreshCw className="h-3.5 w-3.5" /></button>}
+                    {m.role === "error" && m.request && <button type="button" disabled={busy} onClick={() => void retryRequest(m.request!)} aria-label={t("ลองส่งคำถามอีกครั้ง")} title={t("ลองอีกครั้ง")} className="mt-1 rounded-md p-1.5 text-text-faint hover:bg-bg-raised hover:text-text disabled:opacity-40"><RefreshCw className="h-3.5 w-3.5" /></button>}
                   </div>
                 </div>
               )
@@ -287,7 +288,7 @@ export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = fal
             </div>
             {loading ? null : user ? (
               <div className="px-4 py-2">
-                <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label="คำถามแนะนำ">
+                <div className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" aria-label={t("คำถามแนะนำ")}>
                   {chats.map((q) => (
                     <button
                       key={q.id}
@@ -314,23 +315,23 @@ export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = fal
                     onChange={(event) => setQuestion(event.target.value)}
                     maxLength={2000}
                     rows={1}
-                    aria-label="พิมพ์คำถามถึง Coach AI"
-                    placeholder="พิมพ์คำถามเกี่ยวกับ RoV..."
+                    aria-label={t("พิมพ์คำถามถึง Coach AI")}
+                    placeholder={t("พิมพ์คำถามเกี่ยวกับ RoV...")}
                     className="block min-h-11 max-h-[120px] min-w-0 w-full resize-none rounded-2xl border border-border bg-bg-raised py-3 pl-3 pr-14 text-base leading-5 text-text placeholder:text-text-faint focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
                     disabled={busy}
                     style={{ height: "44px", overflowY: "hidden" }}
                   />
                   <button
                     type="submit"
-                    aria-label="ส่งข้อความ"
-                    title="ส่ง"
+                    aria-label={t("ส่งข้อความ")}
+                    title={t("ส่ง")}
                     disabled={busy || !question.trim()}
                     className="absolute bottom-1.5 right-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-accent text-accent-fg transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <Send className="h-4 w-4" />
                   </button>
                 </form>
-                <p className="mt-2 text-[11px] text-text-faint">* คำแนะนำจาก AI สร้างจากข้อมูลบนหน้านี้ อาจคลาดเคลื่อน</p>
+                <p className="mt-2 text-[11px] text-text-faint">{t("* คำแนะนำจาก AI สร้างจากข้อมูลบนหน้านี้ อาจคลาดเคลื่อน")}</p>
               </>
             ) : (
               <p className="text-sm text-text-muted">
@@ -339,10 +340,8 @@ export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = fal
                   onClick={() => updateOpen(false)}
                   className="text-accent underline"
                 >
-                  เข้าสู่ระบบ
-                </Link>{" "}
-                เพื่อถาม Coach AI
-              </p>
+                  {t("เข้าสู่ระบบ")}</Link>{" "}
+                {t("เพื่อถาม Coach AI")}</p>
             )}
           </div>
         </Dialog.Content>

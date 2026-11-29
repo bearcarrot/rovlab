@@ -15,6 +15,7 @@ import { deleteCommunityContent, setCommunityHidden } from "@/services/adminMode
 import { deleteBuild, setBuildHidden } from "@/services/userBuilds";
 import { deleteCombo, setComboFlags } from "@/services/combos";
 import type { ContentReportKind } from "@/services/contentReports";
+import { t } from "@/i18n";
 
 export function CommunityContentMenu({
   kind,
@@ -34,9 +35,9 @@ export function CommunityContentMenu({
   async function hideContent() {
     setMenuOpen(false);
     const confirmed = await confirmDialog({
-      title: "ซ่อนเนื้อหานี้จาก Community?",
-      message: "ผู้ใช้ทั่วไปจะไม่เห็นเนื้อหานี้อีก แต่ข้อมูลต้นฉบับจะยังคงอยู่",
-      confirmLabel: "ซ่อนเนื้อหา",
+      title: t("ซ่อนเนื้อหานี้จาก Community?"),
+      message: t("ผู้ใช้ทั่วไปจะไม่เห็นเนื้อหานี้อีก แต่ข้อมูลต้นฉบับจะยังคงอยู่"),
+      confirmLabel: t("ซ่อนเนื้อหา"),
     });
     if (!confirmed) return;
 
@@ -45,10 +46,10 @@ export function CommunityContentMenu({
       if (kind === "draft" || kind === "tier_list") await setCommunityHidden(kind, contentId, true);
       else if (kind === "build") await setBuildHidden(contentId, true);
       else await setComboFlags(contentId, { hidden: true });
-      toast.success("ซ่อนเนื้อหาจาก Community แล้ว");
+      toast.success(t("ซ่อนเนื้อหาจาก Community แล้ว"));
       onModerated ? onModerated() : window.location.reload();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "ซ่อนเนื้อหาไม่สำเร็จ");
+      toast.error(error instanceof Error ? error.message : t("ซ่อนเนื้อหาไม่สำเร็จ"));
     } finally {
       setBusy(false);
     }
@@ -57,9 +58,9 @@ export function CommunityContentMenu({
   async function deleteContent() {
     setMenuOpen(false);
     const confirmed = await confirmDialog({
-      title: "ลบเนื้อหานี้ถาวร?",
-      message: "การลบไม่สามารถกู้คืนได้ กรุณาตรวจสอบก่อนยืนยัน",
-      confirmLabel: "ลบถาวร",
+      title: t("ลบเนื้อหานี้ถาวร?"),
+      message: t("การลบไม่สามารถกู้คืนได้ กรุณาตรวจสอบก่อนยืนยัน"),
+      confirmLabel: t("ลบถาวร"),
       danger: true,
     });
     if (!confirmed) return;
@@ -69,10 +70,10 @@ export function CommunityContentMenu({
       if (kind === "draft" || kind === "tier_list") await deleteCommunityContent(kind, contentId);
       else if (kind === "build") await deleteBuild(contentId);
       else await deleteCombo(contentId);
-      toast.success("ลบเนื้อหาแล้ว");
+      toast.success(t("ลบเนื้อหาแล้ว"));
       onModerated ? onModerated() : window.location.reload();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "ลบเนื้อหาไม่สำเร็จ");
+      toast.error(error instanceof Error ? error.message : t("ลบเนื้อหาไม่สำเร็จ"));
     } finally {
       setBusy(false);
     }
@@ -83,8 +84,8 @@ export function CommunityContentMenu({
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          aria-label="ตัวเลือกเนื้อหา"
-          title="ตัวเลือกเนื้อหา"
+          aria-label={t("ตัวเลือกเนื้อหา")}
+          title={t("ตัวเลือกเนื้อหา")}
           className="flex h-9 w-9 items-center justify-center rounded-lg text-text-faint transition-colors hover:bg-bg-raised hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           <MoreHorizontal className="h-5 w-5" />
@@ -104,11 +105,9 @@ export function CommunityContentMenu({
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem disabled={busy} onSelect={() => void hideContent()} className="text-text-muted">
-              <EyeOff className="h-4 w-4" /> ซ่อนจาก Community
-            </DropdownMenuItem>
+              <EyeOff className="h-4 w-4" /> {" "}{t("ซ่อนจาก Community")}</DropdownMenuItem>
             <DropdownMenuItem disabled={busy} onSelect={() => void deleteContent()} className="text-loss focus:bg-loss/10 focus:text-loss">
-              <Trash2 className="h-4 w-4" /> ลบถาวร
-            </DropdownMenuItem>
+              <Trash2 className="h-4 w-4" /> {" "}{t("ลบถาวร")}</DropdownMenuItem>
           </>
         )}
       </DropdownMenuContent>

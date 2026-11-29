@@ -2,6 +2,7 @@ import { AlertTriangle, ExternalLink, Info, Megaphone, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Announcement, Priority } from "./types";
 import { MediaView } from "./MediaView";
+import { t } from "@/i18n";
 
 // One announcement (spec sections 5 and 9). PRESENTATIONAL ONLY: no services, stores or hooks, so the admin preview can render
 // exactly what visitors see without any chance of mutating data. In mode "preview" the dismiss controls are shown but inert.
@@ -38,16 +39,16 @@ export function AnnouncementCard({ announcement: a, mode, onDismiss, hideCloseBu
         <div className="flex min-w-0 items-center gap-2">
           <span className={cn("inline-flex items-center gap-1 text-xs font-semibold", large && "lg:text-sm", style.text)}>
             <style.Icon className="h-4 w-4" aria-hidden="true" />
-            {style.label}
+            {t(style.label)}
           </span>
           {mode === "preview" && (
-            <span className="rounded-md border border-border bg-bg-raised px-2 py-0.5 text-xs font-semibold text-text-muted">ตัวอย่าง</span>
+            <span className="rounded-md border border-border bg-bg-raised px-2 py-0.5 text-xs font-semibold text-text-muted">{t("ตัวอย่าง")}</span>
           )}
         </div>
         {a.is_dismissible && !hideCloseButton && (
           <button
             type="button"
-            aria-label="ปิดประกาศ"
+            aria-label={t("ปิดประกาศ")}
             aria-disabled={!live || undefined}
             disabled={!live}
             onClick={live ? () => onDismiss(a.id) : undefined}
@@ -76,7 +77,7 @@ export function AnnouncementCard({ announcement: a, mode, onDismiss, hideCloseBu
                 large && "lg:px-4 lg:py-2 lg:text-base",
               )}
             >
-              {a.link_label ?? "ดูเพิ่มเติม"}
+              {a.link_label ?? t("ดูเพิ่มเติม")}
               <ExternalLink className="h-4 w-4" aria-hidden="true" />
             </a>
           )}
@@ -94,8 +95,7 @@ export function AnnouncementCard({ announcement: a, mode, onDismiss, hideCloseBu
             onChange={live ? () => onDismiss(a.id) : undefined}
             className="h-4 w-4 accent-accent"
           />
-          ซ่อนประกาศนี้
-        </label>
+          {t("ซ่อนประกาศนี้")}</label>
       )}
     </article>
   );

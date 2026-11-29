@@ -3,7 +3,7 @@ import { useAsync } from "@/hooks/useAsync";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getHeroBalance, BALANCE_LABEL, type BalanceChange } from "@/services/balance";
 import { BalanceIcon, BALANCE_TEXT_CLASS } from "./BalanceIcon";
-import { locale } from "@/i18n";
+import { locale, t } from "@/i18n";
 
 const fmtDate = (d: string) =>
   new Date(`${d}T00:00:00`).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" });
@@ -38,17 +38,17 @@ export function HeroBalance({ heroId, onLoaded }: { heroId: string; onLoaded?: (
   return (
     <Card>
       <CardHeader>
-        <CardTitle>ปรับสมดุลล่าสุด</CardTitle>
+        <CardTitle>{t("ปรับสมดุลล่าสุด")}</CardTitle>
       </CardHeader>
       <CardContent className="space-y-4">
         {q.data.map((c) => (
           <div key={c.id} className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <BalanceIcon kind={c.kind} className="h-4 w-4" />
-              <span className={`font-display text-sm font-medium ${BALANCE_TEXT_CLASS[c.kind]}`}>{BALANCE_LABEL[c.kind]}</span>
+              <span className={`font-display text-sm font-medium ${BALANCE_TEXT_CLASS[c.kind]}`}>{t(BALANCE_LABEL[c.kind])}</span>
               <span className="text-xs text-text-faint">
                 {fmtDate(c.changedAt)}
-                {c.patch ? ` · แพตช์ ${c.patch}` : ""}
+                {c.patch ? t(" · แพตช์ {patch}", { patch: c.patch }) : ""}
               </span>
             </div>
             {c.reason && <p className="text-sm text-text-muted">{c.reason}</p>}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import "./loy-krathong.css";
+import { t } from "@/i18n";
 
 type KrathongKind = "banana-leaf" | "lotus";
 type FloatingKrathong = {
@@ -161,9 +162,9 @@ export function LoyKrathongEvent({ active }: { active: boolean }) {
 
       if (!response.ok || !payload.item) {
         if (response.status === 429) {
-          throw new Error("กรุณารอสักครู่ก่อนลอยกระทงอีกครั้ง");
+          throw new Error(t("กรุณารอสักครู่ก่อนลอยกระทงอีกครั้ง"));
         }
-        throw new Error("ส่งคำอธิษฐานไม่สำเร็จ กรุณาลองใหม่");
+        throw new Error(t("ส่งคำอธิษฐานไม่สำเร็จ กรุณาลองใหม่"));
       }
 
       const entry: FloatingKrathong = {
@@ -175,19 +176,19 @@ export function LoyKrathongEvent({ active }: { active: boolean }) {
       setPrayer("");
       setComposerOpen(false);
     } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : "เชื่อมต่อระบบไม่สำเร็จ กรุณาลองใหม่");
+      setSubmitError(error instanceof Error ? error.message : t("เชื่อมต่อระบบไม่สำเร็จ กรุณาลองใหม่"));
     } finally {
       setIsSubmitting(false);
     }
   }
 
   return (
-    <div className="lk-event" aria-label="กิจกรรมลอยกระทง">
+    <div className="lk-event" aria-label={t("กิจกรรมลอยกระทง")}>
       <div className="lk-river" aria-hidden="true">
         <div className="lk-river-shimmer" />
         <div className="lk-river-bank" />
       </div>
-      <div className="lk-floating-layer" aria-label="คำอธิษฐานที่กำลังลอย">
+      <div className="lk-floating-layer" aria-label={t("คำอธิษฐานที่กำลังลอย")}>
         {floating.map((entry) => {
           const option = KRATHONG_OPTIONS.find((item) => item.id === entry.kind);
           const age = Math.max(0, Date.now() - Date.parse(entry.createdAt));
@@ -206,7 +207,7 @@ export function LoyKrathongEvent({ active }: { active: boolean }) {
               }}
             >
               <span className="lk-prayer">{entry.prayer}</span>
-              <span className={`lk-boat lk-boat-${entry.kind}`} aria-label={option?.detail ?? "กระทง"}>
+              <span className={`lk-boat lk-boat-${entry.kind}`} aria-label={option ? t(option.detail) : t("กระทง")}>
                 <img src={option?.image ?? KRATHONG_OPTIONS[0].image} alt="" />
                 <i>🕯️</i>
               </span>
@@ -222,19 +223,19 @@ export function LoyKrathongEvent({ active }: { active: boolean }) {
         aria-expanded={composerOpen}
         aria-controls="lk-composer"
       >
-        <span>ลอยกระทง</span>
+        <span>{t("ลอยกระทง")}</span>
       </button>
 
       {composerOpen && (
-        <section className="lk-composer" id="lk-composer" aria-label="สร้างกระทงและเขียนคำอธิษฐาน">
+        <section className="lk-composer" id="lk-composer" aria-label={t("สร้างกระทงและเขียนคำอธิษฐาน")}>
           <div className="lk-composer-heading">
             <div>
-              <strong>ลอยกระทงออนไลน์</strong>
-              <p>เลือกกระทง แล้วฝากคำอธิษฐานของคุณ</p>
+              <strong>{t("ลอยกระทงออนไลน์")}</strong>
+              <p>{t("เลือกกระทง แล้วฝากคำอธิษฐานของคุณ")}</p>
             </div>
-            <button type="button" className="lk-close" onClick={() => setComposerOpen(false)} aria-label="ปิด">×</button>
+            <button type="button" className="lk-close" onClick={() => setComposerOpen(false)} aria-label={t("ปิด")}>×</button>
           </div>
-          <div className="lk-options" role="group" aria-label="เลือกรูปแบบกระทง">
+          <div className="lk-options" role="group" aria-label={t("เลือกรูปแบบกระทง")}>
             {KRATHONG_OPTIONS.map((option) => (
               <button
                 type="button"
@@ -244,11 +245,11 @@ export function LoyKrathongEvent({ active }: { active: boolean }) {
                 aria-pressed={kind === option.id}
               >
                 <img src={option.image} alt="" />
-                <small>{option.label}</small>
+                <small>{t(option.label)}</small>
               </button>
             ))}
           </div>
-          <label className="lk-prayer-label" htmlFor="lk-prayer">คำอธิษฐาน</label>
+          <label className="lk-prayer-label" htmlFor="lk-prayer">{t("คำอธิษฐาน")}</label>
           <textarea
             id="lk-prayer"
             value={prayer}
@@ -258,12 +259,12 @@ export function LoyKrathongEvent({ active }: { active: boolean }) {
             }}
             maxLength={120}
             rows={2}
-            placeholder="ขอให้สิ่งดี ๆ เกิดขึ้น..."
+            placeholder={t("ขอให้สิ่งดี ๆ เกิดขึ้น...")}
           />
           <div className="lk-composer-footer">
             <small>{prayer.length}/120</small>
             <button type="button" className="lk-launch" onClick={launchKrathong} disabled={!prayer.trim() || isSubmitting}>
-              {isSubmitting ? "กำลังส่ง..." : "ลอยกระทง"}
+              {isSubmitting ? t("กำลังส่ง...") : t("ลอยกระทง")}
             </button>
           </div>
           {submitError && <p className="lk-error" role="status">{submitError}</p>}

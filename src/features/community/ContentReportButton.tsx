@@ -7,6 +7,7 @@ import { useAuth } from "@/features/auth/AuthContext";
 import { useToast } from "@/components/ui/toast";
 import { submitContentReport, type ContentReportKind, type ContentReportReason } from "@/services/contentReports";
 import { Textarea } from "@/components/ui/textarea";
+import { t } from "@/i18n";
 
 const REASONS: { value: ContentReportReason; label: string }[] = [
   { value: "spam", label: "สแปม / โฆษณา" },
@@ -45,18 +46,18 @@ export function ContentReportButton({
 
   async function submit() {
     if (!user) {
-      toast.info("เข้าสู่ระบบก่อนแจ้งรายงาน");
+      toast.info(t("เข้าสู่ระบบก่อนแจ้งรายงาน"));
       return;
     }
     setBusy(true);
     try {
       await submitContentReport({ kind, contentId, reason, detail });
-      toast.success("ส่งรายงานให้ทีมงานแล้ว");
+      toast.success(t("ส่งรายงานให้ทีมงานแล้ว"));
       setOpen(false);
       setDetail("");
       onSubmitted?.();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "ส่งรายงานไม่สำเร็จ");
+      toast.error(error instanceof Error ? error.message : t("ส่งรายงานไม่สำเร็จ"));
     } finally {
       setBusy(false);
     }
@@ -66,8 +67,8 @@ export function ContentReportButton({
     <>
       <button
         type="button"
-        aria-label="รายงานเนื้อหา"
-        title="รายงานเนื้อหา"
+        aria-label={t("รายงานเนื้อหา")}
+        title={t("รายงานเนื้อหา")}
         role={menuItem ? "menuitem" : undefined}
         {...triggerProps}
         onClick={(event) => { triggerOnClick?.(event); setOpen(true); onOpen?.(); }}
@@ -79,7 +80,7 @@ export function ContentReportButton({
         )}
       >
         <Flag aria-hidden="true" className="h-4 w-4" />
-        {menuItem && <span>รายงานเนื้อหา</span>}
+        {menuItem && <span>{t("รายงานเนื้อหา")}</span>}
       </button>
       {open && createPortal(
         <div
@@ -95,27 +96,25 @@ export function ContentReportButton({
             className="w-full max-w-md space-y-3 rounded-t-2xl border border-border bg-bg-surface p-4 shadow-2xl sm:rounded-2xl"
           >
             <div className="flex items-center justify-between">
-              <h2 id="content-report-title" className="font-display font-semibold">รายงานเนื้อหานี้</h2>
-              <button type="button" aria-label="ปิด" onClick={() => setOpen(false)} className="rounded-lg p-1 text-text-muted">
+              <h2 id="content-report-title" className="font-display font-semibold">{t("รายงานเนื้อหานี้")}</h2>
+              <button type="button" aria-label={t("ปิด")} onClick={() => setOpen(false)} className="rounded-lg p-1 text-text-muted">
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <p className="text-xs text-text-faint">รายงานได้หนึ่งครั้งต่อเนื้อหา ทีมงานจะตรวจสอบตามความเหมาะสม</p>
+            <p className="text-xs text-text-faint">{t("รายงานได้หนึ่งครั้งต่อเนื้อหา ทีมงานจะตรวจสอบตามความเหมาะสม")}</p>
             <label className="block text-xs text-text-muted">
-              เหตุผล
-              <Select autoFocus value={reason} onChange={(event) => setReason(event.target.value as ContentReportReason)} className="mt-1 w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm">
-                {REASONS.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}
+              {t("เหตุผล")}<Select autoFocus value={reason} onChange={(event) => setReason(event.target.value as ContentReportReason)} className="mt-1 w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm">
+                {REASONS.map((item) => <option key={item.value} value={item.value}>{t(item.label)}</option>)}
               </Select>
             </label>
             <label className="block text-xs text-text-muted">
-              รายละเอียดเพิ่มเติม (ไม่บังคับ)
-              <Textarea value={detail} onChange={(event) => setDetail(event.target.value)} maxLength={500} rows={3} className="mt-1 min-h-0 resize-y bg-bg" placeholder="ระบุรายละเอียด..." />
+              {t("รายละเอียดเพิ่มเติม (ไม่บังคับ)")}<Textarea value={detail} onChange={(event) => setDetail(event.target.value)} maxLength={500} rows={3} className="mt-1 min-h-0 resize-y bg-bg" placeholder={t("ระบุรายละเอียด...")} />
             </label>
-            {!user && <p className="text-xs text-text-faint">ต้องเข้าสู่ระบบก่อนส่งรายงาน</p>}
+            {!user && <p className="text-xs text-text-faint">{t("ต้องเข้าสู่ระบบก่อนส่งรายงาน")}</p>}
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setOpen(false)} className="rounded-lg border border-border px-3 py-2 text-sm">ยกเลิก</button>
+              <button type="button" onClick={() => setOpen(false)} className="rounded-lg border border-border px-3 py-2 text-sm">{t("ยกเลิก")}</button>
               <button type="button" disabled={busy || !user} onClick={() => void submit()} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg disabled:opacity-50">
-                {busy ? "กำลังส่ง…" : "ส่งรายงาน"}
+                {busy ? t("กำลังส่ง…") : t("ส่งรายงาน")}
               </button>
             </div>
           </section>

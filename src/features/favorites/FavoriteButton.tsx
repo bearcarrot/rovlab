@@ -3,6 +3,7 @@ import { Heart } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useFavorites } from "@/hooks/useFavorites";
 import { cn } from "@/lib/utils";
+import { t } from "@/i18n";
 
 const DOUBLE_CLICK_MS = 260;
 
@@ -53,7 +54,7 @@ export function FavoriteButton({ heroSlug, className }: { heroSlug: string; clas
     <button
       type="button"
       onClick={handleClick}
-      aria-label={active ? "เอาออกจากรายการโปรด" : "เพิ่มในรายการโปรด"}
+      aria-label={active ? t("เอาออกจากรายการโปรด") : t("เพิ่มในรายการโปรด")}
       aria-pressed={active}
       className={cn(
         "relative flex h-7 w-7 touch-manipulation items-center justify-center overflow-visible rounded-full bg-bg/80 backdrop-blur transition-colors",

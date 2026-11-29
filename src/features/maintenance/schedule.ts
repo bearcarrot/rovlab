@@ -1,3 +1,4 @@
+import { t } from "../../i18n/t.ts";
 // Full Maintenance Mode: pure window logic + a client store. React-free and dependency-injected so it runs under
 // node --experimental-strip-types (tests/maintenance/schedule.test.ts). Same shape as features/announcements/schedule.ts.
 //
@@ -67,15 +68,15 @@ export function validateForm(v: FormValues, toIso: (local: string) => string, no
   const errors: Partial<Record<keyof FormValues, string>> = {};
   const message = v.message.trim();
   const etaNote = v.etaNote.trim();
-  if (len(message) > MESSAGE_MAX) errors.message = `ข้อความประกาศยาวเกิน ${MESSAGE_MAX} ตัวอักษร`;
-  if (len(etaNote) > ETA_MAX) errors.etaNote = `ข้อความเวลาเสร็จยาวเกิน ${ETA_MAX} ตัวอักษร`;
+  if (len(message) > MESSAGE_MAX) errors.message = t("ข้อความประกาศยาวเกิน {MESSAGE_MAX} ตัวอักษร", { MESSAGE_MAX });
+  if (len(etaNote) > ETA_MAX) errors.etaNote = t("ข้อความเวลาเสร็จยาวเกิน {ETA_MAX} ตัวอักษร", { ETA_MAX });
 
   const parse = (local: string, key: "startLocal" | "endLocal"): string | null => {
     if (local.trim() === "") return null;
     try {
       return toIso(local.trim());
     } catch {
-      errors[key] = "วันที่หรือเวลาไม่ถูกต้อง";
+      errors[key] = t("วันที่หรือเวลาไม่ถูกต้อง");
       return null;
     }
   };
@@ -83,12 +84,12 @@ export function validateForm(v: FormValues, toIso: (local: string) => string, no
   const endsAt = parse(v.endLocal, "endLocal");
 
   if (v.enabled) {
-    if (startsAt === null && !errors.startLocal) errors.startLocal = "กรุณาเลือกเวลาเริ่ม";
-    if (endsAt === null && !errors.endLocal) errors.endLocal = "กรุณาเลือกเวลาสิ้นสุด";
+    if (startsAt === null && !errors.startLocal) errors.startLocal = t("กรุณาเลือกเวลาเริ่ม");
+    if (endsAt === null && !errors.endLocal) errors.endLocal = t("กรุณาเลือกเวลาสิ้นสุด");
   }
   if (startsAt !== null && endsAt !== null) {
-    if (Date.parse(endsAt) <= Date.parse(startsAt)) errors.endLocal = "เวลาสิ้นสุดต้องอยู่หลังเวลาเริ่ม";
-    else if (v.enabled && Date.parse(endsAt) <= nowMs) errors.endLocal = "เวลาสิ้นสุดผ่านไปแล้ว";
+    if (Date.parse(endsAt) <= Date.parse(startsAt)) errors.endLocal = t("เวลาสิ้นสุดต้องอยู่หลังเวลาเริ่ม");
+    else if (v.enabled && Date.parse(endsAt) <= nowMs) errors.endLocal = t("เวลาสิ้นสุดผ่านไปแล้ว");
   }
   if (Object.keys(errors).length > 0) return { ok: false, errors };
   return { ok: true, input: { enabled: v.enabled, startsAt, endsAt, message, etaNote } };

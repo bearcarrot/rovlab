@@ -2,6 +2,7 @@ import type { QuickChat } from "@/features/coach/CoachChatContext";
 import { getHeroes } from "@/services/heroes";
 import { getBuildsForHero, getItems, getArcana } from "@/services/items";
 import { registerCoachContextResolver } from "../contextRegistry";
+import { t } from "@/i18n";
 
 const BUILD_INTENT = /(บิลด์|build|ออกของ|ไอเทมของ|ไอเท็มของ|รูนของ|พลังแฝงของ)/i;
 
@@ -48,8 +49,8 @@ async function resolveBuild(question: string, _activeChats: QuickChat[]): Promis
 
   return [{
     id: "global-hero-build",
-    label: `Build ของ ${hero.nameTh}`,
-    prompt: `อธิบายบิลด์ของ ${hero.nameTh} จากข้อมูล RoV LAB ที่ให้ ระบุไอเทม รูน สกิลชาเลนเจอร์ พลังแฝง และเหตุผล หากไม่มีบิลด์ที่บันทึกไว้ให้บอกตรงๆ ห้ามสร้างรายการไอเทมขึ้นเอง`,
+    label: t("Build ของ {nameTh}", { nameTh: hero.nameTh }),
+    prompt: t("อธิบายบิลด์ของ {nameTh} จากข้อมูล RoV LAB ที่ให้ ระบุไอเทม รูน สกิลชาเลนเจอร์ พลังแฝง และเหตุผล หากไม่มีบิลด์ที่บันทึกไว้ให้บอกตรงๆ ห้ามสร้างรายการไอเทมขึ้นเอง", { nameTh: hero.nameTh }),
     context: { source: "rovlab-hero-builds", hero: hero.nameTh, buildCount: rows.length, builds: rows },
   }];
 }

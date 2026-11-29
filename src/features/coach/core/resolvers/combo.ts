@@ -2,6 +2,7 @@ import type { QuickChat } from "@/features/coach/CoachChatContext";
 import { getHeroes } from "@/services/heroes";
 import { listFeaturedCombos, listFeaturedCombosForHero } from "@/services/combos";
 import { registerCoachContextResolver } from "../contextRegistry";
+import { t } from "@/i18n";
 
 const COMBO_INTENT = /(คอมโบ|combo|ประสานสกิล|ต่อสกิล)/i;
 
@@ -27,8 +28,8 @@ async function resolveCombo(question: string, activeChats: QuickChat[]): Promise
   if (inferred.length === 0) {
     return [{
       id: "global-combo-clarify",
-      label: "เลือกฮีโร่สำหรับดู Combo",
-      prompt: "ผู้ใช้ถามเรื่อง Combo แต่ไม่มีชื่อฮีโร่หรือทีมที่เลือกอยู่ในบริบท ให้ถามสั้นๆ ว่าต้องการดู Combo ของฮีโร่ตัวไหนก่อน ห้ามเดาชื่อฮีโร่",
+      label: t("เลือกฮีโร่สำหรับดู Combo"),
+      prompt: t("ผู้ใช้ถามเรื่อง Combo แต่ไม่มีชื่อฮีโร่หรือทีมที่เลือกอยู่ในบริบท ให้ถามสั้นๆ ว่าต้องการดู Combo ของฮีโร่ตัวไหนก่อน ห้ามเดาชื่อฮีโร่"),
       context: { source: "rovlab-featured-combos", requiresHero: true },
     }];
   }
@@ -49,10 +50,10 @@ async function resolveCombo(question: string, activeChats: QuickChat[]): Promise
 
   return [{
     id: "global-hero-combos",
-    label: inferred.length === 1 ? `Combo ของ ${heroNames[0]}` : "Combo ของฮีโร่ในทีม",
+    label: inferred.length === 1 ? t("Combo ของ {v}", { v: heroNames[0] }) : t("Combo ของฮีโร่ในทีม"),
     prompt: inferred.length === 1
-      ? `อธิบาย Combo แนะนำของ ${heroNames[0]} จากข้อมูลระบบ ระบุชื่อฮีโร่ที่เล่นร่วมกัน เหตุผล และแนวทางประสานกัน หากไม่มีรายการให้บอกว่าไม่มีข้อมูล Combo แนะนำ ห้ามแต่งข้อมูลที่ไม่มีในรายการ`
-      : `วิเคราะห์ Combo แนะนำที่เกี่ยวข้องกับฮีโร่ในทีม Draft (${heroNames.join(", ")}) โดยอ้างอิงเฉพาะรายการที่ให้ หากไม่มีข้อมูลให้บอกตรงๆ`,
+      ? t("อธิบาย Combo แนะนำของ {v} จากข้อมูลระบบ ระบุชื่อฮีโร่ที่เล่นร่วมกัน เหตุผล และแนวทางประสานกัน หากไม่มีรายการให้บอกว่าไม่มีข้อมูล Combo แนะนำ ห้ามแต่งข้อมูลที่ไม่มีในรายการ", { v: heroNames[0] })
+      : t("วิเคราะห์ Combo แนะนำที่เกี่ยวข้องกับฮีโร่ในทีม Draft ({heroNames}) โดยอ้างอิงเฉพาะรายการที่ให้ หากไม่มีข้อมูลให้บอกตรงๆ", { heroNames: heroNames.join(", ") }),
     context: {
       source: "rovlab-featured-combos",
       heroes: heroNames,
