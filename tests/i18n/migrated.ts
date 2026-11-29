@@ -13,4 +13,7 @@ export const MIGRATED: string[] = [
   "src/pages/DraftAssistant.tsx", "src/features/draft/",
   // Task 10: Tier List
   "src/pages/TierList.tsx", "src/features/tierlist/",
+  // Task 11: Counter, Matchup, Combo, Build
+  "src/pages/CounterPick.tsx", "src/pages/Matchup.tsx", "src/pages/Combos.tsx", "src/pages/ItemBuild.tsx", "src/pages/BuildDetail.tsx", "src/pages/BuildEditor.tsx",
+  "src/features/counter/", "src/features/matchup/", "src/features/combo/", "src/features/build/",
 ];

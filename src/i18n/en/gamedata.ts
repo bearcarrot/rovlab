@@ -68,7 +68,6 @@ const pack: Pack = {  // catalog labels and validation (lib/catalogAdmin)
   "ค้นหาแพตช์หรือฮีโร่": "Search patches or heroes",
   "ยังไม่พบประวัติแพตช์": "No patch history yet",
   "เมื่อมีการนำเข้าข้อมูลปรับสมดุล รายการจะแสดงที่นี่": "Balance changes will show here once they're imported",
-  "{length} รายการ": ({ length }) => (Number(length) === 1 ? "1 change" : `${length} changes`),
   "ดูรายละเอียด": "See details",
   "ดูการปรับสมดุล {name}": "See {name}'s balance changes",
   "เลือกไอคอนฮีโร่เพื่อดูรายละเอียดของฮีโร่ตัวนั้น": "Pick a hero icon to see that hero's details",

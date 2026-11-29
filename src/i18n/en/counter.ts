@@ -1,5 +1,36 @@
 import type { Pack } from "../t.ts";
 
-const pack: Pack = {};
+const pack: Pack = {  // Counter Pick (Task 11)
+  "เลือกฮีโร่ศัตรูก่อน": "Pick the enemy hero first",
+  "เลือกฮีโร่ที่สู้ได้อย่างน้อย 1 ตัว": "Pick at least one counter hero",
+  "เพิ่ม Counter แล้ว": "Counter added",
+  "แก้ไข Counter": "Edit counter",
+  "ฮีโร่ที่สู้ได้": "Counter heroes",
+  "(เลือกได้หลายตัว)": "(pick several)",
+  "ระดับ": "Strength",
+  "เหตุผล (ไม่บังคับ)": "Reason (optional)",
+  "ทำไมตัวนี้ชนะทาง เช่น สกิลไหนล็อกหรือหนีสกิลของศัตรูได้": "Why it counters, e.g. which skill locks down or dodges the enemy's skills",
+  "วิเคราะห์ Counter ของฉัน": "Analyse my counters",
+  "วิเคราะห์ข้อมูล Counter ที่ฉันบันทึกไว้ แยกตามฮีโร่ศัตรู อธิบายตัวเลือกและเหตุผลตามข้อมูลจริง หากไม่มีข้อมูลให้บอกตรงๆ": "Analyse the counters I saved, grouped by enemy hero: explain the picks and reasons from the real data. If there's no data, say so.",
+  "ลบ Counter นี้?": "Delete this counter?",
+  "{counter} สู้ {enemy} จะถูกลบถาวร": "{counter} vs {enemy} will be deleted permanently",
+  "เข้าสู่ระบบเพื่อบันทึก Counter ของคุณเอง ไม่มีใครอื่นเห็น": "Log in to save your own counters. Nobody else can see them.",
+  "เข้าสู่ระบบ →": "Log in →",
+  "เห็นเฉพาะคุณ · ใช้ใน Draft Assistant ได้เมื่อเลือกข้อมูล Counter “ของฉัน”": "Only you can see these · Use them in Draft Assistant by choosing “Mine” as counter data",
+  "กด “เพิ่ม Counter” เพื่อเลือกฮีโร่ศัตรูและฮีโร่ที่สู้ได้": "Tap “Add counter” to pick an enemy hero and its counters",
+  "เจอ {nameTh} ต้องเล่นยังไง": "How to play against {nameTh}",
+  "ผู้เล่นต้องเจอ {nameTh} ฝั่งศัตรู แนะนำวิธีเล่นให้ชนะทางและจังหวะที่ต้องระวัง ไม่เกิน 4 ประโยค": "I'm facing an enemy {nameTh}. How do I play to win, and what timings should I watch? At most 4 sentences.",
+  "เลือกฮีโร่ศัตรู แล้วดูว่าใครชนะทางและเพราะอะไร": "Pick an enemy hero and see who counters it, and why",
+  "หมวด Counter": "Counter type",
+  "Counter แนะนำ": "Recommended counters",
+  "Counter ของฉัน": "My counters",
+  "กำลังวิเคราะห์ฮีโร่ศัตรู": "Analysing the enemy hero",
+  "ค้นหาฮีโร่ศัตรู...": "Search enemy heroes...",
+  "ค้นหาฮีโร่ศัตรู": "Search enemy heroes",
+  "เลือกฮีโร่ที่ต้องการ Counter": "Pick the hero you want to counter",
+  "{length} ตัว": ({ length }) => (Number(length) === 1 ? "1 hero" : `${length} heroes`),
+  "ยังไม่มีข้อมูลว่าฮีโร่ตัวนี้เสียเปรียบฮีโร่ตัวไหน": "No data yet on which heroes beat this one",
+  "ทีมงานกำลังเพิ่มข้อมูลเชิงลึกสำหรับฮีโร่ทุกตัว": "The team is adding in-depth data for every hero",
+};
 
 export default pack;

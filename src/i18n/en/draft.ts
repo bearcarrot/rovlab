@@ -117,7 +117,6 @@ const pack: Pack = {  // Draft Assistant (Task 9)
   "ยกเลิกการลากแล้ว": "Drag cancelled",
   "ย้ายฮีโร่ไปช่อง {v} แล้ว": "Moved the hero to slot {v}",
   "ช่อง {v} ว่าง": "Slot {v} empty",
-  "เอา {nameTh} ออก": "Remove {nameTh}",
   "ลากเพื่อสลับตำแหน่ง": "Drag to reorder",
   "ลากเพื่อสลับตำแหน่ง {nameTh} หรือกดลูกศรซ้าย/ขวาเพื่อย้าย": "Drag to move {nameTh}, or use the left/right arrows",
   "ลากฮีโร่เพื่อสลับตำแหน่ง": "Drag heroes to reorder",

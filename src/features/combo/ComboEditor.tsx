@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { comboError, MAX_HEROES, MIN_HEROES, saveCombo, type Combo } from "@/services/combos";
 import type { HeroSummary } from "@/types/hero";
 import { SearchField } from "@/components/ui/search-field";
+import { t } from "@/i18n";
 
 const FIELD = "w-full rounded-lg border border-border bg-bg-surface px-3 py-2.5 text-base outline-none placeholder:text-text-faint focus:border-accent sm:text-sm";
 
@@ -48,15 +49,15 @@ export function ComboEditor({
     if (ids.includes(id)) {
       setIds(ids.filter((x) => x !== id));
     } else if (ids.length >= MAX_HEROES) {
-      toast.info(`เลือกได้สูงสุด ${MAX_HEROES} ตัว`);
+      toast.info(t("เลือกได้สูงสุด {MAX_HEROES} ตัว", { MAX_HEROES }));
     } else {
       setIds([...ids, id]);
     }
   }
 
   async function submit() {
-    if (ids.length < MIN_HEROES) return setError(`เลือกฮีโร่อย่างน้อย ${MIN_HEROES} ตัว`);
-    if (name.trim() === "") return setError("ใส่ชื่อ Combo ก่อน");
+    if (ids.length < MIN_HEROES) return setError(t("เลือกฮีโร่อย่างน้อย {MIN_HEROES} ตัว", { MIN_HEROES }));
+    if (name.trim() === "") return setError(t("ใส่ชื่อ Combo ก่อน"));
     setSaving(true);
     setError(null);
     try {
@@ -69,7 +70,7 @@ export function ComboEditor({
         isPublic: admin ? (initial?.isPublic ?? true) : isPublic,
         featured: admin && !initial,
       });
-      toast.success(initial ? "บันทึกแล้ว" : "สร้าง Combo แล้ว");
+      toast.success(initial ? t("บันทึกแล้ว") : t("สร้าง Combo แล้ว"));
       onSaved();
     } catch (e) {
       setError(comboError(e));
@@ -79,11 +80,11 @@ export function ComboEditor({
   }
 
   return (
-    <Modal title={initial ? "แก้ไข Combo" : admin ? "เพิ่ม Combo แนะนำ" : "สร้าง Combo"} onClose={onClose}>
+    <Modal title={initial ? t("แก้ไข Combo") : admin ? t("เพิ่ม Combo แนะนำ") : t("สร้าง Combo")} onClose={onClose}>
       <div className="space-y-4">
         <div className="space-y-2">
           <p className="text-xs font-medium text-text-faint">
-            ฮีโร่ใน Combo <span className={ids.length >= MIN_HEROES ? "text-accent" : ""}>{ids.length}/{MAX_HEROES}</span> (อย่างน้อย {MIN_HEROES})
+            {t("ฮีโร่ใน Combo")}{" "}<span className={ids.length >= MIN_HEROES ? "text-accent" : ""}>{ids.length}/{MAX_HEROES}</span> {" "}{t("(อย่างน้อย")}{" "}{MIN_HEROES})
           </p>
           <div className="flex gap-2">
             {Array.from({ length: MAX_HEROES }).map((_, i) => {
@@ -92,7 +93,7 @@ export function ComboEditor({
                 <button
                   key={h.id}
                   type="button"
-                  aria-label={`เอา ${h.nameTh} ออก`}
+                  aria-label={t("เอา {nameTh} ออก", { nameTh: h.nameTh })}
                   onClick={() => toggle(h.id)}
                   className="relative min-w-0 flex-1 basis-0"
                 >
@@ -109,11 +110,11 @@ export function ComboEditor({
         </div>
 
         <div className="space-y-2">
-          <SearchField value={query} onChange={setQuery} placeholder="ค้นหาฮีโร่..." ariaLabel="ค้นหาฮีโร่" className="w-full" />
+          <SearchField value={query} onChange={setQuery} placeholder={t("ค้นหาฮีโร่...")} ariaLabel={t("ค้นหาฮีโร่")} className="w-full" />
           <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} />
           <div className="max-h-56 overflow-y-auto rounded-lg border border-border p-2">
             {list.length === 0 ? (
-              <p className="py-4 text-center text-sm text-text-faint">ไม่พบฮีโร่ที่ตรงกับตัวกรอง</p>
+              <p className="py-4 text-center text-sm text-text-faint">{t("ไม่พบฮีโร่ที่ตรงกับตัวกรอง")}</p>
             ) : (
               <div className="grid grid-cols-5 gap-2 sm:grid-cols-7">
                 {list.map((h) => {
@@ -140,13 +141,13 @@ export function ComboEditor({
         </div>
 
         <label className="block space-y-1">
-          <span className="text-xs font-medium text-text-faint">ชื่อ Combo</span>
-          <input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="เช่น ล็อกเป้าแล้วระเบิดดาเมจ" className={FIELD} />
+          <span className="text-xs font-medium text-text-faint">{t("ชื่อ Combo")}</span>
+          <input value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder={t("เช่น ล็อกเป้าแล้วระเบิดดาเมจ")} className={FIELD} />
         </label>
 
         <label className="block space-y-1">
           <span className="flex justify-between text-xs font-medium text-text-faint">
-            <span>อธิบาย (ไม่บังคับ)</span>
+            <span>{t("อธิบาย (ไม่บังคับ)")}</span>
             <span>{note.length}/500</span>
           </span>
           <textarea
@@ -154,26 +155,25 @@ export function ComboEditor({
             maxLength={500}
             rows={4}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="ใครเปิดไฟต์ ใครต่อ ใช้สกิลไหนก่อนหลัง และต้องระวังอะไร"
+            placeholder={t("ใครเปิดไฟต์ ใครต่อ ใช้สกิลไหนก่อนหลัง และต้องระวังอะไร")}
             className={cn(FIELD, "resize-none")}
           />
         </label>
 
-        {!admin && <Switch checked={isPublic} onChange={setIsPublic} label={isPublic ? "เผยแพร่ให้ทุกคนเห็นใน Community" : "ส่วนตัว (เห็นเฉพาะฉัน)"} />}
+        {!admin && <Switch checked={isPublic} onChange={setIsPublic} label={isPublic ? t("เผยแพร่ให้ทุกคนเห็นใน Community") : t("ส่วนตัว (เห็นเฉพาะฉัน)")} />}
 
         {error && <p role="alert" className="text-sm text-loss">{error}</p>}
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button type="button" onClick={onClose} className="h-11 rounded-lg border border-border px-4 text-sm text-text-muted hover:text-text">
-            ยกเลิก
-          </button>
+            {t("ยกเลิก")}</button>
           <button
             type="button"
             disabled={saving}
             onClick={() => void submit()}
             className="h-11 rounded-lg bg-accent px-6 text-sm font-semibold text-accent-fg hover:brightness-110 disabled:opacity-60"
           >
-            {saving ? "กำลังบันทึก..." : "บันทึก"}
+            {saving ? t("กำลังบันทึก...") : t("บันทึก")}
           </button>
         </div>
       </div>

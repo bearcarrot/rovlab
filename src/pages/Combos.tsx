@@ -17,6 +17,7 @@ import { ComboEditor } from "@/features/combo/ComboEditor";
 import { confirmDialog } from "@/features/community/confirm";
 import { heroMatchesQuery } from "@/lib/heroSearch";
 import { useCoachQuickChats } from "@/features/coach/CoachChatContext";
+import { t as tr } from "@/i18n";
 
 type Tab = "recommended" | "mine" | "community";
 type CommunitySort = "latest" | "popular" | "liked";
@@ -100,7 +101,7 @@ export function Combos() {
     setBusyId(c.id);
     try {
       await setComboPublic(c.id, next);
-      toast.success(next ? "เผยแพร่แล้ว" : "ตั้งเป็นส่วนตัวแล้ว");
+      toast.success(next ? tr("เผยแพร่แล้ว") : tr("ตั้งเป็นส่วนตัวแล้ว"));
       q.refetch();
     } catch (e) {
       toast.error(comboError(e));
@@ -110,15 +111,15 @@ export function Combos() {
   }
 
   async function remove(c: Combo) {
-    const ok = await confirmDialog({ title: "ลบ Combo นี้?", message: `“${c.name}” จะถูกลบถาวร`, confirmLabel: "ลบ", danger: true });
+    const ok = await confirmDialog({ title: tr("ลบ Combo นี้?"), message: tr("“{name}” จะถูกลบถาวร", { name: c.name }), confirmLabel: tr("ลบ"), danger: true });
     if (!ok) return;
     setBusyId(c.id);
     try {
       await deleteCombo(c.id);
-      toast.success("ลบแล้ว");
+      toast.success(tr("ลบแล้ว"));
       q.refetch();
     } catch (e) {
-      toast.error(comboError(e, "ลบไม่สำเร็จ ลองใหม่อีกครั้ง"));
+      toast.error(comboError(e, tr("ลบไม่สำเร็จ ลองใหม่อีกครั้ง")));
     } finally {
       setBusyId(null);
     }
@@ -131,8 +132,8 @@ export function Combos() {
     q.status === "success" && heroesQ.status === "success"
       ? [{
           id: "combo-analysis",
-          label: "วิเคราะห์ Combo",
-          prompt: "ช่วยวิเคราะห์ Combo ที่แสดงอยู่ ว่าฮีโร่แต่ละตัวเสริมกันอย่างไร จุดแข็ง จุดเสี่ยง และควรประสานจังหวะกันแบบไหน ใช้เฉพาะข้อมูลที่ให้มา ห้ามแต่งชื่อสกิลหรือกลไกที่ไม่มีข้อมูล",
+          label: tr("วิเคราะห์ Combo"),
+          prompt: tr("ช่วยวิเคราะห์ Combo ที่แสดงอยู่ ว่าฮีโร่แต่ละตัวเสริมกันอย่างไร จุดแข็ง จุดเสี่ยง และควรประสานจังหวะกันแบบไหน ใช้เฉพาะข้อมูลที่ให้มา ห้ามแต่งชื่อสกิลหรือกลไกที่ไม่มีข้อมูล"),
           context: {
             category: "combo",
             totalMatches: shown.length,
@@ -157,42 +158,40 @@ export function Combos() {
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <h1 className="font-display text-xl font-semibold sm:text-2xl">Combo</h1>
-            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-text-muted">ฮีโร่ 2–5 ตัวที่สกิลเสริมกัน พร้อมวิธีเล่น สร้างและแชร์ Combo ของคุณได้</p>
+            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-text-muted">{tr("ฮีโร่ 2–5 ตัวที่สกิลเสริมกัน พร้อมวิธีเล่น สร้างและแชร์ Combo ของคุณได้")}</p>
         </div>
-        <span className="hidden shrink-0 rounded-full border border-border bg-bg-surface px-3 py-1.5 text-xs text-text-faint sm:inline-flex">2–5 ฮีโร่ · Team Synergy</span>
+        <span className="hidden shrink-0 rounded-full border border-border bg-bg-surface px-3 py-1.5 text-xs text-text-faint sm:inline-flex">{tr("2–5 ฮีโร่ · Team Synergy")}</span>
       </header>
 
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0" role="tablist" aria-label="หมวด Combo">
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0" role="tablist" aria-label={tr("หมวด Combo")}>
         {TABS.map(([t, label]) => (
-          <Chip key={t} active={tab === t} onClick={() => setTab(t)} label={label} />
+          <Chip key={t} active={tab === t} onClick={() => setTab(t)} label={tr(label)} />
         ))}
       </div>
 
-      <section aria-label="ค้นหาและสร้าง Combo" className="flex w-full flex-col gap-2 rounded-xl border border-border bg-bg-surface p-3 sm:flex-row sm:items-center sm:p-3.5">
+      <section aria-label={tr("ค้นหาและสร้าง Combo")} className="flex w-full flex-col gap-2 rounded-xl border border-border bg-bg-surface p-3 sm:flex-row sm:items-center sm:p-3.5">
         <SearchField
           value={query}
           onChange={setQuery}
-          placeholder="ค้นหาฮีโร่ใน Combo..."
-          ariaLabel="ค้นหาฮีโร่ใน Combo"
+          placeholder={tr("ค้นหาฮีโร่ใน Combo...")}
+          ariaLabel={tr("ค้นหาฮีโร่ใน Combo")}
           className="w-full sm:min-w-0 sm:flex-1"
         />
         {user ? (
           <Button type="button" variant="primary" disabled={heroesQ.status !== "success"} onClick={() => setEditor({ combo: null })}>
             <Plus className="h-4 w-4" />
-            สร้าง
-          </Button>
+            {tr("สร้าง")}</Button>
         ) : (
           <Link to="/login" className={CTA}>
             <LogIn className="h-4 w-4" />
-            เข้าสู่ระบบ
-          </Link>
+            {tr("เข้าสู่ระบบ")}</Link>
         )}
       </section>
 
       {tab === "community" && (
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 no-scrollbar" role="group" aria-label="เรียงลำดับ Combo">
+        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 no-scrollbar" role="group" aria-label={tr("เรียงลำดับ Combo")}>
           {COMMUNITY_SORTS.map(([value, label]) => (
-            <Chip key={value} active={communitySort === value} onClick={() => setCommunitySort(value)} label={label} />
+            <Chip key={value} active={communitySort === value} onClick={() => setCommunitySort(value)} label={tr(label)} />
           ))}
         </div>
       )}
@@ -201,8 +200,8 @@ export function Combos() {
 
       {guestOnMine && (
         <div className="space-y-3">
-          <EmptyState icon={LogIn} title="ต้องเข้าสู่ระบบก่อน" description="เข้าสู่ระบบเพื่อสร้างและเก็บ Combo ของคุณ" />
-          <Link to="/login" className="block text-center text-sm text-accent">ไปหน้าเข้าสู่ระบบ →</Link>
+          <EmptyState icon={LogIn} title={tr("ต้องเข้าสู่ระบบก่อน")} description={tr("เข้าสู่ระบบเพื่อสร้างและเก็บ Combo ของคุณ")} />
+          <Link to="/login" className="block text-center text-sm text-accent">{tr("ไปหน้าเข้าสู่ระบบ →")}</Link>
         </div>
       )}
 
@@ -218,16 +217,16 @@ export function Combos() {
           {q.data.length === 0 && (
             <EmptyState
               icon={Handshake}
-              title={tab === "mine" ? "ยังไม่มี Combo ของคุณ" : tab === "community" ? "ยังไม่มี Combo จาก Community" : "ยังไม่มี Combo แนะนำ"}
-              description={tab === "recommended" ? "ทีมงานกำลังเพิ่ม Combo แนะนำ" : "กด “สร้าง” เพื่อเลือกฮีโร่แล้วเขียนวิธีต่อ Combo"}
+              title={tab === "mine" ? tr("ยังไม่มี Combo ของคุณ") : tab === "community" ? tr("ยังไม่มี Combo จาก Community") : tr("ยังไม่มี Combo แนะนำ")}
+              description={tab === "recommended" ? tr("ทีมงานกำลังเพิ่ม Combo แนะนำ") : tr("กด “สร้าง” เพื่อเลือกฮีโร่แล้วเขียนวิธีต่อ Combo")}
             />
           )}
-          {q.data.length > 0 && shown.length === 0 && <p className="text-sm text-text-faint">ไม่พบ Combo ของฮีโร่ที่ค้นหา</p>}
+          {q.data.length > 0 && shown.length === 0 && <p className="text-sm text-text-faint">{tr("ไม่พบ Combo ของฮีโร่ที่ค้นหา")}</p>}
           {shown.length > 0 && (
             <>
               <div className="mb-1 flex items-center justify-between gap-2">
-              <p className="text-xs font-medium text-text-muted">{tab === "community" ? "Combo จากผู้เล่น" : tab === "mine" ? "Combo ที่คุณสร้าง" : "Combo ที่คัดสรรโดยทีมงาน"}</p>
-              <span className="text-[11px] tabular-nums text-text-faint">{shown.length} รายการ</span>
+              <p className="text-xs font-medium text-text-muted">{tab === "community" ? tr("Combo จากผู้เล่น") : tab === "mine" ? tr("Combo ที่คุณสร้าง") : tr("Combo ที่คัดสรรโดยทีมงาน")}</p>
+              <span className="text-[11px] tabular-nums text-text-faint">{tr("{length} รายการ", { length: shown.length })}</span>
             </div>
             <div className="grid gap-3 md:grid-cols-2">
               {shown.map((c) => (

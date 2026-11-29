@@ -1,5 +1,6 @@
 import { Loader2, X } from "lucide-react";
 import { Thumb } from "@/features/admin/ImageSelect";
+import { t } from "@/i18n";
 
 // ตัวเลือกสกิลชาเลนเจอร์ของบิลด์ — ส่วนแสดงผลล้วน ใช้ร่วมกันทั้งหน้าแอดมิน (เขียน DB ทันที) และตัวสร้างบิลด์ของผู้ใช้ (เก็บใน state จนกด "บันทึกบิลด์")
 // ตัวนี้ไม่แตะ Supabase และไม่ตรวจสิทธิ์: ผู้เรียกเป็นคนเขียนข้อมูลและรับผิดชอบสิทธิ์เอง
@@ -23,8 +24,8 @@ export function SpellPicker({
   onChange,
   busyId = null,
   disabled = false,
-  emptyText = "ยังไม่มีสกิลชาเลนเจอร์ในฐานข้อมูล",
-  emptyCurrentText = "ยังไม่ได้เลือกสกิลชาเลนเจอร์",
+  emptyText = t("ยังไม่มีสกิลชาเลนเจอร์ในฐานข้อมูล"),
+  emptyCurrentText = t("ยังไม่ได้เลือกสกิลชาเลนเจอร์"),
 }: {
   spells: SpellOpt[];
   value: string | null;
@@ -47,7 +48,7 @@ export function SpellPicker({
                 {current.name} <span className="text-text-muted">· {current.nameTh}</span>
               </p>
               <p className="text-xs text-text-faint">
-                {current.cooldownSeconds != null ? `คูลดาวน์ ${current.cooldownSeconds} วิ` : ""}
+                {current.cooldownSeconds != null ? t("คูลดาวน์ {cooldownSeconds} วิ", { cooldownSeconds: current.cooldownSeconds }) : ""}
                 {current.cooldownSeconds != null && current.note ? " · " : ""}
                 {current.note ?? ""}
               </p>
@@ -59,8 +60,7 @@ export function SpellPicker({
               className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg border border-loss/40 bg-loss/10 px-3 text-sm text-loss hover:bg-loss/20 disabled:opacity-50"
             >
               {busyId === "clear" ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-4 w-4" />}
-              ล้าง
-            </button>
+              {t("ล้าง")}</button>
           </>
         ) : (
           <p className="text-sm text-text-faint">{emptyCurrentText}</p>
@@ -76,7 +76,7 @@ export function SpellPicker({
               type="button"
               disabled={disabled || (!s.pickable && !selected)}
               aria-pressed={selected}
-              title={s.pickable ? s.description : "สกิลนี้ยังไม่เปิดใช้ในเกมจริง (inactive / Test Server)"}
+              title={s.pickable ? s.description : t("สกิลนี้ยังไม่เปิดใช้ในเกมจริง (inactive / Test Server)")}
               onClick={() => onChange(selected ? null : s.id)}
               className={`flex min-h-[88px] flex-col items-center justify-center gap-1 rounded-lg border bg-bg p-2 text-center transition hover:border-accent/40 disabled:cursor-not-allowed disabled:opacity-40 ${
                 selected ? "border-accent ring-2 ring-accent" : "border-border"

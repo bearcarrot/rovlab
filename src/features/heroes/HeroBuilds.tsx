@@ -107,7 +107,7 @@ export function HeroBuilds({ hero, state }: { hero: BuildHero; state: HeroBuilds
                   {selected.createdAt && <span>{tr("บันทึกเมื่อ {dateTh}", { dateTh: dateTh(selected.createdAt) })}</span>}
                 </div>
 
-                <p className="text-xs text-text-faint">{IN_GAME_TOP_SERVER_NOTE}</p>
+                <p className="text-xs text-text-faint">{tr(IN_GAME_TOP_SERVER_NOTE)}</p>
 
                 {/* ห้ามเรียกบิลด์ที่เก่ากว่าแพตช์ปัจจุบันว่าเมต้าล่าสุด */}
                 {data.latestPatch && selected.patch !== data.latestPatch && (

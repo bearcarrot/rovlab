@@ -24,6 +24,7 @@ import { ITEM_TYPE_CHOICES, PHASES, RUNE_COLOR_VIEW } from "@/features/build/bui
 import { EnchantmentBoard, type BoardRow, type EnchTree } from "@/features/build/EnchantmentBoard";
 import { SpellPicker, type SpellOpt } from "@/features/build/SpellPicker";
 import type { EnchOpt, SelectionType } from "@/lib/enchantmentRules";
+import { t as tr } from "@/i18n";
 
 // ตัวสร้าง/แก้ไข "Build ของฉัน": ใช้ตัวแก้ไขชุดเดียวกับฝั่งแอดมิน — สล็อตไอเทม/รูน (ลากวางได้), กระดานพลังแฝง, ตัวเลือกสกิลชาเลนเจอร์ —
 // และเลือกได้เฉพาะรายการที่ยืนยันกับเกมแล้ว ต่างกันที่การเก็บข้อมูล: แอดมินเขียน DB ทันที ส่วนที่นี่เก็บใน state จนกดบันทึก
@@ -136,10 +137,10 @@ export function BuildEditor() {
       : null;
 
   useDocumentMeta({
-    title: isNew ? "สร้างบิลด์ | RoV LAB" : "แก้ไขบิลด์ | RoV LAB",
-    description: "สร้างและแก้ไขบิลด์ของคุณ",
+    title: isNew ? tr("สร้างบิลด์ | RoV LAB") : tr("แก้ไขบิลด์ | RoV LAB"),
+    description: tr("สร้างและแก้ไขบิลด์ของคุณ"),
     path: "/build",
-    breadcrumbs: [{ name: "หน้าแรก", path: "/" }, { name: "Item Build", path: "/build" }],
+    breadcrumbs: [{ name: tr("หน้าแรก"), path: "/" }, { name: "Item Build", path: "/build" }],
   });
 
   if (catalog.status === "loading" || heroesQ.status === "loading" || existing.status === "loading") return <Skeleton className="h-64" />;
@@ -147,13 +148,13 @@ export function BuildEditor() {
   if (heroesQ.status === "error") return <ErrorState message={heroesQ.message} onRetry={heroesQ.refetch} />;
   if (existing.status === "error") return <ErrorState message={existing.message} onRetry={existing.refetch} />;
   if (!isNew && (existing.status !== "success" || !existing.data || (user && existing.data.ownerId !== user.id))) {
-    return <EmptyState icon={Hammer} title="ไม่พบบิลด์นี้" description="อาจถูกลบแล้ว หรือไม่ใช่บิลด์ของคุณ" />;
+    return <EmptyState icon={Hammer} title={tr("ไม่พบบิลด์นี้")} description={tr("อาจถูกลบแล้ว หรือไม่ใช่บิลด์ของคุณ")} />;
   }
   if (!hero) {
     return (
       <div className="space-y-3">
-        <EmptyState icon={Hammer} title="ยังไม่ได้เลือกฮีโร่" description="กลับไปเลือกฮีโร่แล้วกดสร้างบิลด์" />
-        <Link to="/build?tab=mine" className="block text-center text-sm text-accent">กลับไป Item Build →</Link>
+        <EmptyState icon={Hammer} title={tr("ยังไม่ได้เลือกฮีโร่")} description={tr("กลับไปเลือกฮีโร่แล้วกดสร้างบิลด์")} />
+        <Link to="/build?tab=mine" className="block text-center text-sm text-accent">{tr("กลับไป Item Build →")}</Link>
       </div>
     );
   }
@@ -168,15 +169,15 @@ export function BuildEditor() {
       .sort((a, b) => a.sort_order - b.sort_order);
 
   function addItem(itemId: string, phase: string) {
-    if (itemRows.some((r) => r.item_id === itemId)) return toast.error("ไอเทมนี้อยู่ในบิลด์แล้ว");
-    if (itemRows.length >= MAX_ITEMS) return toast.error(`ใส่ไอเทมได้สูงสุด ${MAX_ITEMS} ชิ้น`);
+    if (itemRows.some((r) => r.item_id === itemId)) return toast.error(tr("ไอเทมนี้อยู่ในบิลด์แล้ว"));
+    if (itemRows.length >= MAX_ITEMS) return toast.error(tr("ใส่ไอเทมได้สูงสุด {MAX_ITEMS} ชิ้น", { MAX_ITEMS }));
     setItemRows((rows) => [...rows, { id: uid(), item_id: itemId, phase, sort_order: nextOrder(rows) }]);
   }
 
   function addRune(runeId: string) {
     const color = colorOf(runeId);
     const used = runeRows.filter((r) => colorOf(r.rune_id) === color).reduce((n, r) => n + r.quantity, 0);
-    if (used >= 10) return toast.error("รูนแต่ละสีใส่ได้สูงสุด 10 ช่อง");
+    if (used >= 10) return toast.error(tr("รูนแต่ละสีใส่ได้สูงสุด 10 ช่อง"));
     setRuneRows((rows) => {
       const hit = rows.find((r) => r.rune_id === runeId);
       if (hit) return rows.map((r) => (r === hit ? { ...r, quantity: r.quantity + 1 } : r));
@@ -189,7 +190,7 @@ export function BuildEditor() {
     const color = colorOf(runeId);
     const used = runeRows.filter((r) => colorOf(r.rune_id) === color).reduce((n, r) => n + r.quantity, 0);
     const n = Math.min(count, 10 - used);
-    if (n <= 0) return toast.error("รูนแต่ละสีใส่ได้สูงสุด 10 ช่อง");
+    if (n <= 0) return toast.error(tr("รูนแต่ละสีใส่ได้สูงสุด 10 ช่อง"));
     setRuneRows((rows) => {
       const hit = rows.find((r) => r.rune_id === runeId);
       if (hit) return rows.map((r) => (r === hit ? { ...r, quantity: r.quantity + n } : r));
@@ -216,8 +217,8 @@ export function BuildEditor() {
   };
 
   async function save() {
-    if (!name.trim()) return toast.error("ต้องตั้งชื่อบิลด์");
-    if (itemRows.length === 0) return toast.error("เพิ่มไอเทมอย่างน้อย 1 ชิ้น");
+    if (!name.trim()) return toast.error(tr("ต้องตั้งชื่อบิลด์"));
+    if (itemRows.length === 0) return toast.error(tr("เพิ่มไอเทมอย่างน้อย 1 ชิ้น"));
     setBusy(true);
     try {
       const newId = await saveBuild({
@@ -234,7 +235,7 @@ export function BuildEditor() {
           .sort((a, b) => (a.selection_type === b.selection_type ? a.sort_order - b.sort_order : a.selection_type === "primary" ? -1 : 1))
           .map((r) => ({ enchantment_id: r.enchantment_id, selection_type: r.selection_type })),
       });
-      toast.success("บันทึกแล้ว");
+      toast.success(tr("บันทึกแล้ว"));
       navigate(`/build/view/${newId}`);
     } catch (e) {
       toast.error(buildError(e));
@@ -248,24 +249,24 @@ export function BuildEditor() {
       <div className="flex items-center gap-3">
         <HeroIcon icon={hero.icon} name={hero.nameTh} decorative className="h-12 w-12" />
         <div>
-          <h1 className="font-display text-xl font-semibold">{isNew ? "สร้างบิลด์" : "แก้ไขบิลด์"}: {hero.nameTh}</h1>
-          <p className="text-xs text-text-faint">เลือกได้เฉพาะรายการที่ยืนยันกับเกมแล้วเท่านั้น</p>
+          <h1 className="font-display text-xl font-semibold">{isNew ? tr("สร้างบิลด์") : tr("แก้ไขบิลด์")}: {hero.nameTh}</h1>
+          <p className="text-xs text-text-faint">{tr("เลือกได้เฉพาะรายการที่ยืนยันกับเกมแล้วเท่านั้น")}</p>
         </div>
       </div>
 
       <div className="grid gap-3">
         <label className="block">
-          <span className="mb-1.5 block text-xs font-medium text-text-muted">ชื่อบิลด์</span>
-          <Input className={`${ctl} h-11`} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="เช่น สายดาเมจเน้นคริ" />
+          <span className="mb-1.5 block text-xs font-medium text-text-muted">{tr("ชื่อบิลด์")}</span>
+          <Input className={`${ctl} h-11`} value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder={tr("เช่น สายดาเมจเน้นคริ")} />
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-xs font-medium text-text-muted">โน้ต (ไม่บังคับ)</span>
-          <textarea className={`${ctl} min-h-[88px] resize-y py-2.5`} value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} placeholder="อธิบายแนวคิดหรือจังหวะซื้อไอเทม" />
+          <span className="mb-1.5 block text-xs font-medium text-text-muted">{tr("โน้ต (ไม่บังคับ)")}</span>
+          <textarea className={`${ctl} min-h-[88px] resize-y py-2.5`} value={note} maxLength={500} onChange={(e) => setNote(e.target.value)} placeholder={tr("อธิบายแนวคิดหรือจังหวะซื้อไอเทม")} />
         </label>
       </div>
 
       <section className="space-y-2">
-        <h2 className="font-display text-base font-semibold">ไอเทม</h2>
+        <h2 className="font-display text-base font-semibold">{tr("ไอเทม")}</h2>
         <ItemSlots
           rows={itemRows}
           items={itemOpts}
@@ -278,7 +279,7 @@ export function BuildEditor() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-display text-base font-semibold">รูน</h2>
+        <h2 className="font-display text-base font-semibold">{tr("รูน")}</h2>
         <RuneSlots
           rows={runeRows}
           rune={runeOpts}
@@ -292,14 +293,14 @@ export function BuildEditor() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-display text-base font-semibold">สกิลชาเลนเจอร์</h2>
+        <h2 className="font-display text-base font-semibold">{tr("สกิลชาเลนเจอร์")}</h2>
         <div className="rounded-card border border-border bg-bg-surface p-3 sm:p-4">
           <SpellPicker spells={spellOpts} value={spellId || null} onChange={(sid) => setSpellId(sid ?? "")} />
         </div>
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-display text-base font-semibold">พลังแฝง</h2>
+        <h2 className="font-display text-base font-semibold">{tr("พลังแฝง")}</h2>
         <EnchantmentBoard
           trees={enchTrees}
           options={enchRuleOpts}
@@ -312,19 +313,18 @@ export function BuildEditor() {
       </section>
 
       <section className="space-y-1 rounded-card border border-border bg-bg-surface p-3">
-        <Switch checked={isPublic} onChange={setIsPublic} label={<span className="font-medium">เผยแพร่เป็น Community Build</span>} />
+        <Switch checked={isPublic} onChange={setIsPublic} label={<span className="font-medium">{tr("เผยแพร่เป็น Community Build")}</span>} />
         <p className="text-xs text-text-muted">
           {isPublic
-            ? "คนอื่นเห็นชื่อบิลด์ โน้ต และชื่อผู้สร้าง ชื่อและโน้ตถูกตรวจคำไม่เหมาะสม และแอดมินซ่อนบิลด์ได้หากฝ่าฝืนกฎชุมชน"
-            : "ส่วนตัว — เห็นเฉพาะคุณ"}
+            ? tr("คนอื่นเห็นชื่อบิลด์ โน้ต และชื่อผู้สร้าง ชื่อและโน้ตถูกตรวจคำไม่เหมาะสม และแอดมินซ่อนบิลด์ได้หากฝ่าฝืนกฎชุมชน")
+            : tr("ส่วนตัว — เห็นเฉพาะคุณ")}
         </p>
       </section>
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Link to="/build?tab=mine" className={`${btn} border border-border bg-bg-raised text-text`}>ยกเลิก</Link>
+        <Link to="/build?tab=mine" className={`${btn} border border-border bg-bg-raised text-text`}>{tr("ยกเลิก")}</Link>
         <Button type="button" variant="primary" disabled={busy} onClick={() => void save()} className={btn}>
-          {busy && <Loader2 className="h-4 w-4 animate-spin" />}บันทึกบิลด์
-        </Button>
+          {busy && <Loader2 className="h-4 w-4 animate-spin" />}{tr("บันทึกบิลด์")}</Button>
       </div>
     </div>
   );

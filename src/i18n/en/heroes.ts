@@ -56,7 +56,6 @@ const pack: Pack = {  "ความคิดเห็นต้องยาว 1�
   "เป็นคนแรกที่แชร์เคล็ดลับของฮีโร่ตัวนี้": "Be the first to share a tip for this hero",
   "กำลังโหลด...": "Loading...",
   // hero detail, hero list, builds, videos (Task 8)
-  "สร้างบิลด์ {nameTh}": "Create a {nameTh} build",
   "บิลด์ {nameTh}": "{nameTh} builds",
   "ยังไม่มีบิลด์แนะนำของฮีโร่นี้ในระบบ ·": "No recommended build for this hero yet ·",
   "ดู Community Build": "See community builds",
@@ -106,7 +105,6 @@ const pack: Pack = {  "ความคิดเห็นต้องยาว 1�
   "เกี่ยวกับฮีโร่": "About",
   "จุดแข็ง": "Strengths",
   "จุดอ่อน": "Weaknesses",
-  "{nameTh} แพ้ทางใครบ้าง": "Who counters {nameTh}",
   "ยังไม่มีข้อมูลว่าฮีโร่นี้แพ้ทางใคร": "No data yet on who counters this hero",
   "{nameTh} ชนะทางใครได้": "Who {nameTh} counters",
   "ยังไม่มีข้อมูลว่าฮีโร่นี้ชนะทางใคร": "No data yet on who this hero counters",
@@ -115,7 +113,9 @@ const pack: Pack = {  "ความคิดเห็นต้องยาว 1�
   "ไม่พบฮีโร่ที่ตรงเงื่อนไข": "No heroes match",
   "ผลการค้นหาฮีโร่": "Hero results",
   "ฮีโร่ที่พบ": "Heroes found",
-  "{length} / {length2} ตัว": "{length} / {length2}",
+  "Combo ของ {heroName}": "{heroName} combos",
+  "ยังไม่มี Combo แนะนำของฮีโร่นี้": "No recommended combos for this hero yet",
+  "ดู Combo ทั้งหมด →": "See all combos →",
 };
 
 export default pack;

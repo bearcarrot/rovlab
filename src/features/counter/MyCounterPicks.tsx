@@ -29,6 +29,7 @@ import { heroMatchesQuery } from "@/lib/heroSearch";
 import { cn } from "@/lib/utils";
 import { useCoachQuickChats } from "@/features/coach/CoachChatContext";
 import { SearchField } from "@/components/ui/search-field";
+import { t } from "@/i18n";
 
 const FIELD = "w-full rounded-lg border border-border bg-bg-surface px-3 py-2.5 text-base outline-none placeholder:text-text-faint focus:border-accent sm:text-sm";
 const CTA = "inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg hover:brightness-110";
@@ -57,11 +58,11 @@ function HeroPicker({
   const list = useMemo(() => heroes.filter((h) => filters.match(h) && heroMatchesQuery(h, query)), [heroes, filters.match, query]);
   return (
     <div className="space-y-2">
-      <SearchField value={query} onChange={setQuery} placeholder="ค้นหาฮีโร่..." ariaLabel="ค้นหาฮีโร่" className="w-full" />
+      <SearchField value={query} onChange={setQuery} placeholder={t("ค้นหาฮีโร่...")} ariaLabel={t("ค้นหาฮีโร่")} className="w-full" />
       <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} />
       <div className="max-h-48 overflow-y-auto rounded-lg border border-border p-2">
         {list.length === 0 ? (
-          <p className="py-4 text-center text-sm text-text-faint">ไม่พบฮีโร่ที่ตรงกับตัวกรอง</p>
+          <p className="py-4 text-center text-sm text-text-faint">{t("ไม่พบฮีโร่ที่ตรงกับตัวกรอง")}</p>
         ) : (
           <div className="grid grid-cols-5 gap-2 sm:grid-cols-7">
             {list.map((h) => {
@@ -92,7 +93,7 @@ function HeroPicker({
 }
 
 function SelectedHeroes({ ids, byId, onRemove }: { ids: string[]; byId: Map<string, HeroSummary>; onRemove?: (id: string) => void }) {
-  if (ids.length === 0) return <p className="text-xs text-text-faint">ยังไม่ได้เลือก</p>;
+  if (ids.length === 0) return <p className="text-xs text-text-faint">{t("ยังไม่ได้เลือก")}</p>;
   return (
     <div className="flex flex-wrap gap-2">
       {ids.map((id) => {
@@ -103,7 +104,7 @@ function SelectedHeroes({ ids, byId, onRemove }: { ids: string[]; byId: Map<stri
             <HeroIcon icon={h.icon} name={h.nameTh} fallback={heroFallback(h)} className="h-7 w-7 rounded-md" />
             {h.nameTh}
             {onRemove && (
-              <button type="button" aria-label={`เอา ${h.nameTh} ออก`} onClick={() => onRemove(id)}>
+              <button type="button" aria-label={t("เอา {nameTh} ออก", { nameTh: h.nameTh })} onClick={() => onRemove(id)}>
                 <X className="h-3 w-3" />
               </button>
             )}
@@ -139,15 +140,15 @@ function CounterEditor({
 
   async function submit() {
     if (!initial) {
-      if (!enemyId) return setError("เลือกฮีโร่ศัตรูก่อน");
-      if (counterIds.length === 0) return setError("เลือกฮีโร่ที่สู้ได้อย่างน้อย 1 ตัว");
+      if (!enemyId) return setError(t("เลือกฮีโร่ศัตรูก่อน"));
+      if (counterIds.length === 0) return setError(t("เลือกฮีโร่ที่สู้ได้อย่างน้อย 1 ตัว"));
     }
     setSaving(true);
     setError(null);
     try {
       if (initial) await updateCounterPick(initial.id, { strength, reason });
       else await createCounterPicks({ ownerId: userId, enemyHeroId: enemyId!, counterHeroIds: counterIds, strength, reason });
-      toast.success(initial ? "บันทึกแล้ว" : "เพิ่ม Counter แล้ว");
+      toast.success(initial ? t("บันทึกแล้ว") : t("เพิ่ม Counter แล้ว"));
       onSaved();
     } catch (e) {
       console.error("user_counter_picks save failed", e); // raw error kept for debugging; the user sees the Thai message
@@ -158,10 +159,10 @@ function CounterEditor({
   }
 
   return (
-    <Modal title={initial ? "แก้ไข Counter" : "เพิ่ม Counter"} onClose={onClose}>
+    <Modal title={initial ? t("แก้ไข Counter") : t("เพิ่ม Counter")} onClose={onClose}>
       <div className="space-y-4">
         <div className="space-y-2">
-          <p className="text-xs font-medium text-text-faint">ฮีโร่ศัตรู</p>
+          <p className="text-xs font-medium text-text-faint">{t("ฮีโร่ศัตรู")}</p>
           {initial ? (
             <SelectedHeroes ids={[initial.enemyHeroId]} byId={byId} />
           ) : (
@@ -181,7 +182,7 @@ function CounterEditor({
         </div>
 
         <div className="space-y-2">
-          <p className="text-xs font-medium text-text-faint">ฮีโร่ที่สู้ได้{initial ? "" : " (เลือกได้หลายตัว)"}</p>
+          <p className="text-xs font-medium text-text-faint">{t("ฮีโร่ที่สู้ได้")}{initial ? "" : t(" (เลือกได้หลายตัว)")}</p>
           {initial ? (
             <SelectedHeroes ids={[initial.counterHeroId]} byId={byId} />
           ) : (
@@ -199,7 +200,7 @@ function CounterEditor({
         </div>
 
         <div className="space-y-2">
-          <p className="text-xs font-medium text-text-faint">ระดับ</p>
+          <p className="text-xs font-medium text-text-faint">{t("ระดับ")}</p>
           <div className="flex flex-wrap gap-2">
             {STRENGTHS.map((s) => (
               <button
@@ -213,7 +214,7 @@ function CounterEditor({
                 )}
               >
                 <StarRating stars={MATCHUP_STARS[s].stars} label={MATCHUP_STARS[s].label} />
-                {STRENGTH_LABEL[s]}
+                {t(STRENGTH_LABEL[s])}
               </button>
             ))}
           </div>
@@ -221,7 +222,7 @@ function CounterEditor({
 
         <label className="block space-y-1">
           <span className="flex justify-between text-xs font-medium text-text-faint">
-            <span>เหตุผล (ไม่บังคับ)</span>
+            <span>{t("เหตุผล (ไม่บังคับ)")}</span>
             <span>{reason.length}/{REASON_MAX}</span>
           </span>
           <textarea
@@ -229,7 +230,7 @@ function CounterEditor({
             maxLength={REASON_MAX}
             rows={3}
             onChange={(e) => setReason(e.target.value)}
-            placeholder="ทำไมตัวนี้ชนะทาง เช่น สกิลไหนล็อกหรือหนีสกิลของศัตรูได้"
+            placeholder={t("ทำไมตัวนี้ชนะทาง เช่น สกิลไหนล็อกหรือหนีสกิลของศัตรูได้")}
             className={cn(FIELD, "resize-none")}
           />
         </label>
@@ -238,15 +239,14 @@ function CounterEditor({
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button type="button" onClick={onClose} className="h-11 rounded-lg border border-border px-4 text-sm text-text-muted hover:text-text">
-            ยกเลิก
-          </button>
+            {t("ยกเลิก")}</button>
           <button
             type="button"
             disabled={saving}
             onClick={() => void submit()}
             className="h-11 rounded-lg bg-accent px-6 text-sm font-semibold text-accent-fg hover:brightness-110 disabled:opacity-60"
           >
-            {saving ? "กำลังบันทึก..." : "บันทึก"}
+            {saving ? t("กำลังบันทึก...") : t("บันทึก")}
           </button>
         </div>
       </div>
@@ -281,14 +281,14 @@ export function MyCounterPicks() {
     rows && heroesQ.status === "success"
       ? [{
           id: "my-counter-analysis",
-          label: "วิเคราะห์ Counter ของฉัน",
-          prompt: "วิเคราะห์ข้อมูล Counter ที่ฉันบันทึกไว้ แยกตามฮีโร่ศัตรู อธิบายตัวเลือกและเหตุผลตามข้อมูลจริง หากไม่มีข้อมูลให้บอกตรงๆ",
+          label: t("วิเคราะห์ Counter ของฉัน"),
+          prompt: t("วิเคราะห์ข้อมูล Counter ที่ฉันบันทึกไว้ แยกตามฮีโร่ศัตรู อธิบายตัวเลือกและเหตุผลตามข้อมูลจริง หากไม่มีข้อมูลให้บอกตรงๆ"),
           context: {
             source: "user-private-counter-picks",
             entries: rows.map((p) => ({
-              enemy: byId.get(p.enemyHeroId)?.nameTh ?? "ไม่พบฮีโร่",
-              counter: byId.get(p.counterHeroId)?.nameTh ?? "ไม่พบฮีโร่",
-              strength: STRENGTH_LABEL[p.strength],
+              enemy: byId.get(p.enemyHeroId)?.nameTh ?? t("ไม่พบฮีโร่"),
+              counter: byId.get(p.counterHeroId)?.nameTh ?? t("ไม่พบฮีโร่"),
+              strength: t(STRENGTH_LABEL[p.strength]),
               reason: p.reason,
             })),
           },
@@ -300,16 +300,16 @@ export function MyCounterPicks() {
   async function remove(p: UserCounterPick) {
     const enemy = byId.get(p.enemyHeroId)?.nameTh ?? "";
     const counter = byId.get(p.counterHeroId)?.nameTh ?? "";
-    const ok = await confirmDialog({ title: "ลบ Counter นี้?", message: `${counter} สู้ ${enemy} จะถูกลบถาวร`, confirmLabel: "ลบ", danger: true });
+    const ok = await confirmDialog({ title: t("ลบ Counter นี้?"), message: t("{counter} สู้ {enemy} จะถูกลบถาวร", { counter, enemy }), confirmLabel: t("ลบ"), danger: true });
     if (!ok) return;
     setBusyId(p.id);
     try {
       await deleteCounterPick(p.id);
-      toast.success("ลบแล้ว");
+      toast.success(t("ลบแล้ว"));
       q.refetch();
     } catch (e) {
       console.error("user_counter_picks delete failed", e);
-      toast.error(counterPickError(e, "ลบไม่สำเร็จ ลองใหม่อีกครั้ง"));
+      toast.error(counterPickError(e, t("ลบไม่สำเร็จ ลองใหม่อีกครั้ง")));
     } finally {
       setBusyId(null);
     }
@@ -318,8 +318,8 @@ export function MyCounterPicks() {
   if (!authLoading && !user) {
     return (
       <div className="space-y-3">
-        <EmptyState icon={LogIn} title="เข้าสู่ระบบเพื่อใช้ข้อมูลของฉัน" description="เข้าสู่ระบบเพื่อบันทึก Counter ของคุณเอง ไม่มีใครอื่นเห็น" />
-        <Link to={withNext("/login", "/counter-pick?tab=mine")} className="block text-center text-sm text-accent">เข้าสู่ระบบ →</Link>
+        <EmptyState icon={LogIn} title={t("เข้าสู่ระบบเพื่อใช้ข้อมูลของฉัน")} description={t("เข้าสู่ระบบเพื่อบันทึก Counter ของคุณเอง ไม่มีใครอื่นเห็น")} />
+        <Link to={withNext("/login", "/counter-pick?tab=mine")} className="block text-center text-sm text-accent">{t("เข้าสู่ระบบ →")}</Link>
       </div>
     );
   }
@@ -329,11 +329,10 @@ export function MyCounterPicks() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-sm text-text-muted">เห็นเฉพาะคุณ · ใช้ใน Draft Assistant ได้เมื่อเลือกข้อมูล Counter “ของฉัน”</p>
+        <p className="text-sm text-text-muted">{t("เห็นเฉพาะคุณ · ใช้ใน Draft Assistant ได้เมื่อเลือกข้อมูล Counter “ของฉัน”")}</p>
         <button type="button" disabled={heroesQ.status !== "success" || !user} onClick={() => setEditor({ pick: null })} className={`${CTA} disabled:opacity-60`}>
           <Plus className="h-4 w-4" />
-          เพิ่ม Counter
-        </button>
+          {t("เพิ่ม Counter")}</button>
       </div>
 
       {heroesQ.status === "error" && <ErrorState message={heroesQ.message} onRetry={heroesQ.refetch} />}
@@ -345,7 +344,7 @@ export function MyCounterPicks() {
       )}
 
       {rows && heroesQ.status === "success" && rows.length === 0 && (
-        <EmptyState icon={GitCompareArrows} title="คุณยังไม่มีข้อมูล Counter ของตัวเอง" description="กด “เพิ่ม Counter” เพื่อเลือกฮีโร่ศัตรูและฮีโร่ที่สู้ได้" />
+        <EmptyState icon={GitCompareArrows} title={t("คุณยังไม่มีข้อมูล Counter ของตัวเอง")} description={t("กด “เพิ่ม Counter” เพื่อเลือกฮีโร่ศัตรูและฮีโร่ที่สู้ได้")} />
       )}
 
       {rows && heroesQ.status === "success" && groups.length > 0 && (
@@ -357,8 +356,8 @@ export function MyCounterPicks() {
                 <div className="flex items-center gap-2">
                   {enemy && <HeroIcon icon={enemy.icon} name={enemy.nameTh} fallback={heroFallback(enemy)} className="h-10 w-10 rounded-md border border-border" />}
                   <div className="min-w-0">
-                    <p className="text-[11px] text-accent">ฮีโร่ศัตรู</p>
-                    <p className="truncate text-sm">{enemy?.nameTh ?? "ไม่พบฮีโร่"}</p>
+                    <p className="text-[11px] text-accent">{t("ฮีโร่ศัตรู")}</p>
+                    <p className="truncate text-sm">{enemy?.nameTh ?? t("ไม่พบฮีโร่")}</p>
                   </div>
                 </div>
                 {picks.map((p) => {
@@ -368,7 +367,7 @@ export function MyCounterPicks() {
                       {h && <HeroIcon icon={h.icon} name={h.nameTh} fallback={heroFallback(h)} className="h-11 w-11 rounded-md" />}
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm">{h?.nameTh ?? "ไม่พบฮีโร่"}</span>
+                          <span className="text-sm">{h?.nameTh ?? t("ไม่พบฮีโร่")}</span>
                           <StarRating stars={MATCHUP_STARS[p.strength].stars} label={MATCHUP_STARS[p.strength].label} />
                         </div>
                         {p.reason && <p className="text-xs text-text-muted">{p.reason}</p>}
@@ -376,7 +375,7 @@ export function MyCounterPicks() {
                       <div className="flex shrink-0 items-start gap-1">
                         <button
                           type="button"
-                          aria-label="แก้ไข Counter"
+                          aria-label={t("แก้ไข Counter")}
                           disabled={busyId === p.id}
                           onClick={() => setEditor({ pick: p })}
                           className="flex h-9 w-9 items-center justify-center rounded-lg border border-border text-text-muted hover:text-text disabled:opacity-60"
@@ -385,7 +384,7 @@ export function MyCounterPicks() {
                         </button>
                         <button
                           type="button"
-                          aria-label="ลบ"
+                          aria-label={t("ลบ")}
                           disabled={busyId === p.id}
                           onClick={() => void remove(p)}
                           className="flex h-9 w-9 items-center justify-center rounded-lg border border-border text-text-muted hover:text-loss disabled:opacity-60"

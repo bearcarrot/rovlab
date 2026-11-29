@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import type { Combo } from "@/services/combos";
 import type { HeroSummary } from "@/types/hero";
 import { useComboReaction } from "./useComboReaction";
-import { locale } from "@/i18n";
+import { locale, t } from "@/i18n";
 
 const dateTh = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "short", year: "2-digit" }) : "");
 
@@ -45,7 +45,7 @@ export function ComboCard({
   return (
     <article className="group flex flex-col overflow-hidden rounded-card border border-border bg-bg-surface transition-colors hover:border-accent/30">
       <div className="bg-gradient-to-br from-accent/[0.07] via-transparent to-transparent px-3 pb-3 pt-3.5 sm:px-4">
-        <div className="mb-2 flex items-center justify-between gap-2"><p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-text-faint">ทีมคอมโบ</p>{live && !featured && <CommunityContentMenu kind="combo" contentId={combo.id} />}</div>
+        <div className="mb-2 flex items-center justify-between gap-2"><p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-text-faint">{t("ทีมคอมโบ")}</p>{live && !featured && <CommunityContentMenu kind="combo" contentId={combo.id} />}</div>
         <div className="flex items-start gap-1 sm:gap-1.5">
           {combo.heroIds.map((id, i) => {
             const h = heroes.get(id);
@@ -78,10 +78,9 @@ export function ComboCard({
           {featured && (
             <span className="inline-flex items-center gap-1 rounded-full border border-accent/40 bg-accent/10 px-2 py-0.5 text-[11px] text-accent">
               <Sparkles className="h-3 w-3" />
-              แนะนำ
-            </span>
+              {t("แนะนำ")}</span>
           )}
-          <span className="rounded-full border border-border px-2 py-0.5 text-[11px] text-text-muted">{combo.heroIds.length} ฮีโร่</span>
+          <span className="rounded-full border border-border px-2 py-0.5 text-[11px] text-text-muted">{t("{length} ฮีโร่", { length: combo.heroIds.length })}</span>
           {mine && (
             <span
               className={cn(
@@ -89,7 +88,7 @@ export function ComboCard({
                 combo.hidden ? "border-loss/40 text-loss" : combo.isPublic ? "border-win/40 text-win" : "border-border text-text-faint"
               )}
             >
-              {combo.hidden ? "ถูกซ่อน" : combo.isPublic ? "เผยแพร่แล้ว" : "ส่วนตัว"}
+              {combo.hidden ? t("ถูกซ่อน") : combo.isPublic ? t("เผยแพร่แล้ว") : t("ส่วนตัว")}
             </span>
           )}
         </div>
@@ -101,7 +100,7 @@ export function ComboCard({
             <p className={cn("whitespace-pre-line break-words text-sm leading-relaxed text-text-muted", long && !open && "line-clamp-3")}>{combo.note}</p>
             {long && (
               <button type="button" onClick={() => setOpen((v) => !v)} className="mt-0.5 text-xs text-accent">
-                {open ? "ย่อ" : "ดูเพิ่ม"}
+                {open ? t("ย่อ") : t("ดูเพิ่ม")}
               </button>
             )}
           </div>
@@ -130,12 +129,12 @@ export function ComboCard({
 
       {mine && (
         <div className="flex items-center justify-between gap-2 border-t border-border px-3 py-2 sm:px-4">
-          <Switch checked={combo.isPublic} disabled={mine.busy || combo.hidden} onChange={mine.onPublic} label="เผยแพร่" />
+          <Switch checked={combo.isPublic} disabled={mine.busy || combo.hidden} onChange={mine.onPublic} label={t("เผยแพร่")} />
           <div className="flex gap-1.5">
-            <button type="button" aria-label="แก้ไข Combo" disabled={mine.busy} onClick={mine.onEdit} className={ICON_BTN}>
+            <button type="button" aria-label={t("แก้ไข Combo")} disabled={mine.busy} onClick={mine.onEdit} className={ICON_BTN}>
               <Pencil className="h-4 w-4" />
             </button>
-            <button type="button" aria-label="ลบ Combo" disabled={mine.busy} onClick={mine.onDelete} className={cn(ICON_BTN, "hover:text-loss")}>
+            <button type="button" aria-label={t("ลบ Combo")} disabled={mine.busy} onClick={mine.onDelete} className={cn(ICON_BTN, "hover:text-loss")}>
               <Trash2 className="h-4 w-4" />
             </button>
           </div>
