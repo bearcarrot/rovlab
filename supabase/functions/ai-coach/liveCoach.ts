@@ -6,26 +6,51 @@ export type LiveCoachResult =
   | { ok: false; status: number; code: string; error: string; elapsedMs: number; functionCallCount: number };
 
 const FUNCTION_NAME = "submit_coach_answer";
-const DECLARATION = {
-  name: FUNCTION_NAME,
-  description: "ส่งคำตอบสุดท้ายของ Coach AI เป็นภาษาไทย กระชับและอ้างอิงข้อมูลที่ได้รับ",
-  parameters: {
-    type: "OBJECT",
-    properties: {
-      answer: { type: "STRING", description: "คำตอบภาษาไทยที่พร้อมแสดงให้ผู้เล่น RoV" },
-    },
-    required: ["answer"],
-  },
-};
 
-function thaiQuality(text: string): string[] {
+type CoachLanguage = "th" | "en";
+
+function answerDeclaration(lang: CoachLanguage) {
+  const isEnglish = lang === "en";
+  return {
+    name: FUNCTION_NAME,
+    description: isEnglish
+      ? "Submit the final Coach AI answer in clear, concise English grounded in the provided context."
+      : "ส่งคำตอบสุดท้ายของ Coach AI เป็นภาษาไทย กระชับและอ้างอิงข้อมูลที่ได้รับ",
+    parameters: {
+      type: "OBJECT",
+      properties: {
+        answer: {
+          type: "STRING",
+          description: isEnglish
+            ? "The final answer in natural English, ready to show to the RoV player."
+            : "คำตอบภาษาไทยที่พร้อมแสดงให้ผู้เล่น RoV",
+        },
+      },
+      required: ["answer"],
+    },
+  };
+}
+
+function answerQuality(text: string, lang: CoachLanguage): string[] {
   const errors: string[] = [];
   const thai = (text.match(/[\u0E00-\u0E7F]/g) ?? []).length;
   const latin = (text.match(/[A-Za-z]/g) ?? []).length;
   if (text.trim().length < 24) errors.push("answer_too_short");
-  if (thai < 8 || thai / Math.max(1, thai + latin) < 0.12) errors.push("answer_not_thai");
+  if (lang === "en") {
+    if (latin < 8 || latin / Math.max(1, latin + thai) < 0.12) errors.push("answer_not_english");
+  } else if (thai < 8 || thai / Math.max(1, thai + latin) < 0.12) {
+    errors.push("answer_not_thai");
+  }
   if (/\b(?:undefined|null|NaN)\b/.test(text)) errors.push("invalid_placeholder");
   return errors;
+}
+
+function languageRetryPrompt(lang: CoachLanguage, errors: string[]): string {
+  return lang === "en"
+    ? "The previous answer was rejected: " + errors.join(", ") +
+      ". Please rewrite it in natural, clear English, answer the user's question directly, and submit only through submit_coach_answer."
+    : "คำตอบก่อนหน้าถูกปฏิเสธ: " + errors.join(", ") +
+      ". กรุณาแก้ให้เป็นภาษาไทยที่เป็นธรรมชาติ ตอบตรงคำถาม และส่งผ่าน submit_coach_answer เท่านั้น";
 }
 
 export async function runGeminiLiveCoach(options: {
@@ -33,10 +58,14 @@ export async function runGeminiLiveCoach(options: {
   model: string;
   prompt: string;
   systemPrompt: string;
+  lang?: CoachLanguage;
   timeoutMs?: number;
   webSocketFactory?: (url: string) => WebSocket;
 }): Promise<LiveCoachResult> {
   const started = Date.now();
+  const lang: CoachLanguage = options.lang === "en" ? "en" : "th";
+  const declaration = answerDeclaration(lang);
+  const isEnglish = lang === "en";
   const timeoutMs = options.timeoutMs ?? 20_000;
   const url = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=" + encodeURIComponent(options.apiKey);
   let socket: WebSocket | null = null;
@@ -85,8 +114,10 @@ export async function runGeminiLiveCoach(options: {
               parts: [{
                 text: [
                   options.systemPrompt,
-                  "คุณคือ Universal Coach ผู้เชี่ยวชาญเกม RoV (Arena of Valor) และตอบคำถามทั่วไปได้ตามความรู้ที่มั่นใจ",
-                  "ตอบภาษาไทยเท่านั้น ยกเว้นชื่อฮีโร่ ชื่อสกิล ไอเทม และศัพท์เกมที่ควรคงต้นฉบับ",
+                  "You are a Universal Coach specializing in RoV (Arena of Valor), and can also answer general questions when confident.",
+                  isEnglish
+                    ? "Answer entirely in natural, clear English. Keep hero, skill, item, and game terminology in their original names."
+                    : "ตอบภาษาไทยเท่านั้น ยกเว้นชื่อฮีโร่ ชื่อสกิล ไอเทม และศัพท์เกมที่ควรคงต้นฉบับ",
                   "ใช้ข้อมูลที่แนบมาเป็นหลักสำหรับข้อเท็จจริงของ RoV LAB; คำถามความรู้ทั่วไปตอบจากความรู้ทั่วไปได้ แต่ต้องระบุว่าไม่ใช่ข้อมูลยืนยันจากระบบ และห้ามแต่งสถิติ ชื่อสกิล ไอเทม คูลดาวน์ หรือรายละเอียดแพตช์",
                   "หาก context มี comboDataStatus เป็น not-ready ห้ามสรุปว่าไม่มี Combo ในระบบ ให้แจ้งว่าข้อมูล Combo ยังไม่พร้อมใช้อ้างอิง และแนะนำให้ผู้ใช้เปิด/เลื่อนถึงส่วน Combo หรือลองอีกครั้ง",
                   "หาก context มี truncatedFields หรือ omittedFields ให้ถือว่าข้อมูลที่ส่งมาไม่ครบ ห้ามสรุปว่ารายการที่เห็นเป็นข้อมูลทั้งหมด",
@@ -97,7 +128,7 @@ export async function runGeminiLiveCoach(options: {
                 ].join("\n"),
               }],
             },
-            tools: [{ functionDeclarations: [DECLARATION] }],
+            tools: [{ functionDeclarations: [declaration] }],
           },
         });
       } catch {
@@ -160,12 +191,12 @@ export async function runGeminiLiveCoach(options: {
       const serverContent = message.serverContent as LiveObject | undefined;
       if (serverContent?.turnComplete === true) {
         if (answer) {
-          const errors = thaiQuality(answer);
+          const errors = answerQuality(answer, lang);
           if (errors.length && !retryUsed) {
             retryUsed = true;
             answer = "";
             try {
-              sendPrompt("คำตอบก่อนหน้าถูกปฏิเสธ: " + errors.join(", ") + ". กรุณาแก้ให้เป็นภาษาไทยที่เป็นธรรมชาติ ตอบตรงคำถาม และส่งผ่าน submit_coach_answer เท่านั้น");
+              sendPrompt(languageRetryPrompt(lang, errors));
             } catch {
               fail(502, "live_quality_retry_failed", "Gemini Live quality retry failed");
             }
@@ -181,7 +212,9 @@ export async function runGeminiLiveCoach(options: {
         if (!retryUsed) {
           retryUsed = true;
           try {
-            sendPrompt("กรุณาส่งคำตอบผ่าน submit_coach_answer เท่านั้น ห้ามตอบเป็นข้อความธรรมดา");
+            sendPrompt(isEnglish
+              ? "Please submit the final answer using submit_coach_answer only. Do not respond with plain text."
+              : "กรุณาส่งคำตอบผ่าน submit_coach_answer เท่านั้น ห้ามตอบเป็นข้อความธรรมดา");
           } catch {
             fail(502, "live_missing_call_retry_failed", "Gemini Live function retry failed");
           }
