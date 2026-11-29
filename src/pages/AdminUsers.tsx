@@ -44,6 +44,7 @@ const FILTERS: [UserFilter, string][] = [
   ["all", "ทั้งหมด"],
   ["new7", "ใหม่ 7 วัน"],
   ["reported", "ถูกรายงาน"],
+  ["supporter", "ผู้สนับสนุน"],
 ];
 
 const SORTS: [UserSort, string][] = [
@@ -183,6 +184,7 @@ function StatsStrip() {
           ["Moderator", q.data.moderators],
           ["ผู้ดูแล (Admin+)", q.data.admins],
           ["ถูกระงับ", q.data.suspended],
+          ["ผู้สนับสนุน", q.data.supporters],
         ]
       : [
           ["ผู้ใช้ทั้งหมด", null],
@@ -190,9 +192,10 @@ function StatsStrip() {
           ["Moderator", null],
           ["ผู้ดูแล (Admin+)", null],
           ["ถูกระงับ", null],
+          ["ผู้สนับสนุน", null],
         ];
   return (
-    <section aria-label="สรุปผู้ใช้" className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+    <section aria-label="สรุปผู้ใช้" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
       {cells.map(([label, n]) => (
         <div key={label} className="rounded-2xl border border-border bg-bg-surface p-4 shadow-[0_8px_24px_rgba(0,0,0,0.08)]">
           <p className="text-xs text-text-faint">{label}</p>

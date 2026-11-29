@@ -114,3 +114,33 @@ test("header spells out the rollback order (functions before the table)", () => 
 test("migration reloads PostgREST", () => {
   assert.match(sql.trimEnd(), /notify pgrst, 'reload schema';$/);
 });
+
+test("admin Users page: stats count supporters, list filters by supporter, nothing else changes", () => {
+  const live = readFileSync(new URL("../../supabase/rollback/20261128_author_rpcs_before.sql", import.meta.url), "utf8");
+  const block = (text: string, fn: string) => {
+    const m = text.match(new RegExp(`CREATE OR REPLACE FUNCTION public\\.${fn}\\([\\s\\S]*?\\$function\\$\\n`));
+    assert.ok(m, `${fn} in ${text === sql ? "migration" : "rollback"}`);
+    return m[0];
+  };
+  const statsNew = block(sql, "admin_user_stats");
+  assert.equal(
+    statsNew,
+    block(live, "admin_user_stats").replace(
+      "'suspended', (select count(*) from public.profiles where account_status = 'suspended')\n",
+      "'suspended', (select count(*) from public.profiles where account_status = 'suspended'),\n    'supporters', (select count(*) from public.supporters)\n",
+    ),
+    "admin_user_stats = live definition + one key",
+  );
+  const listNew = block(sql, "admin_list_users");
+  assert.equal(
+    listNew,
+    block(live, "admin_list_users").replace(
+      "            when 'reported' then b.rep > 0\n",
+      "            when 'reported' then b.rep > 0\n            when 'supporter' then exists (select 1 from public.supporters s where s.user_id = b.uid)\n",
+    ),
+    "admin_list_users = live definition + one filter branch",
+  );
+  assert.doesNotMatch(sql, /drop function if exists public\.(admin_list_users|admin_user_stats)\(/, "create or replace keeps the grants");
+  assert.ok(sql.indexOf("FUNCTION public.admin_list_users(") > sql.indexOf("create table public.supporters ("), "after the table");
+  assert.ok(sql.indexOf("FUNCTION public.admin_list_users(") < sql.indexOf("notify pgrst"), "before the PostgREST reload");
+});

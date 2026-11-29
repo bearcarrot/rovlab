@@ -71,7 +71,18 @@ select set_config('request.jwt.claim.sub', :'C', false);
 do $$ begin
   assert (public.admin_user_detail('00000000-0000-0000-0000-00000000000a') ->> 'is_supporter')::boolean, 'admin detail A';
   assert not (public.admin_user_detail('00000000-0000-0000-0000-00000000000b') ->> 'is_supporter')::boolean, 'admin detail B';
+  -- admin Users page
+  assert (public.admin_user_stats() ->> 'supporters')::int = 1, 'stats: one supporter';
+  assert (select array_agg(id) from public.admin_list_users(null, 'supporter')) = array['00000000-0000-0000-0000-00000000000a'::uuid], 'filter: A only';
+  assert (select total_count from public.admin_list_users(null, 'supporter')) = 1, 'filter: total_count';
+  assert (select count(*) from public.admin_list_users(null, 'supporter', 20, 0, null, 'yes')) = 1, 'filter + Verified (A is verified)';
+  assert (select count(*) from public.admin_list_users(null, 'supporter', 20, 0, null, 'no')) = 0, 'filter + not Verified';
+  assert (select count(*) from public.admin_list_users('bra', 'supporter')) = 0, 'filter + search for B';
 end $$;
+select set_config('request.jwt.claim.sub', :'B', false);
+select pg_temp.expect_error($q$select * from public.admin_list_users(null, 'supporter')$q$, 'FORBIDDEN');
+select pg_temp.expect_error('select public.admin_user_stats()', 'FORBIDDEN');
+select set_config('request.jwt.claim.sub', :'C', false);
 
 -- 6. Revoke, then cascade on account deletion.
 select public.admin_set_supporter(:'A', false, 'test revoke');
@@ -81,4 +92,6 @@ do $$ begin
   assert (select count(*) from public.admin_audit_log where action = 'revoke_supporter') = 1, 'real revoke logged';
   delete from auth.users where id = '00000000-0000-0000-0000-00000000000a';
   assert (select count(*) from public.supporters) = 0, 'cascade on user delete';
+  assert (public.admin_user_stats() ->> 'supporters')::int = 0, 'stats follow the cascade';
+  assert (select count(*) from public.admin_list_users(null, 'supporter')) = 0, 'filter empty after the cascade';
 end $$;

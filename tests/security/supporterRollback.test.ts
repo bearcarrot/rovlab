@@ -47,6 +47,9 @@ const CAPTURED_MD5: Record<string, string> = {
   list_community_drafts: "dfee4c71745c11adcc27d69feaf88ed1",
   list_community_tier_lists: "9060665e44513af977f8b60f60e2ba8b",
   list_notifications: "6b9e7194bd54161b06de65c66833da62",
+  // captured 2026-11-29 (admin Users page: supporter card + filter)
+  admin_list_users: "a79a0f638982bbb12d94d25e52cf06a6",
+  admin_user_stats: "f99b51a9afa90761f040363e5c7fd742",
 };
 
 test("rollback snapshot definitions are byte-identical to the captured production definitions", async () => {
@@ -56,5 +59,16 @@ test("rollback snapshot definitions are byte-identical to the captured productio
     const m = sql.match(new RegExp(`-- >>> ${fn}\\n([\\s\\S]*?)\\n-- <<< ${fn}`));
     assert.ok(m, `${fn} block present`);
     assert.equal(createHash("md5").update(`${m[1]}\n`, "utf8").digest("hex"), md5, `${fn} unchanged`);
+  }
+});
+
+test("rollback snapshot restores the two admin user RPCs with their exact grants (no anon)", () => {
+  const sql = read("../../supabase/rollback/20261128_author_rpcs_before.sql");
+  for (const [fn, args] of [["admin_list_users", "text, text, integer, integer, text, text, text, text"], ["admin_user_stats", ""]]) {
+    assert.doesNotMatch(sql, new RegExp(`drop function if exists public\\.${fn}\\(`), `${fn}: same signature and return type, no drop`);
+    assert.match(sql, new RegExp(`revoke all on function public\\.${fn}\\(${esc(args)}\\) from public;`));
+    assert.match(sql, new RegExp(`revoke all on function public\\.${fn}\\(${esc(args)}\\) from anon;`));
+    assert.match(sql, new RegExp(`grant execute on function public\\.${fn}\\(${esc(args)}\\) to authenticated;`));
+    assert.match(sql, new RegExp(`grant execute on function public\\.${fn}\\(${esc(args)}\\) to service_role;`));
   }
 });

@@ -45,9 +45,22 @@ select pg_temp.chk('list_notifications:B', 'authenticated', :B, $q$select * from
 select pg_temp.chk('list_notifications:anon', 'anon', null, $q$select * from public.list_notifications()$q$);
 select pg_temp.chk('admin_user_detail:C', 'authenticated', :C, $q$select public.admin_user_detail('00000000-0000-0000-0000-00000000000a') as d$q$);
 select pg_temp.chk('admin_user_detail:B-forbidden', 'authenticated', :B, $q$select public.admin_user_detail('00000000-0000-0000-0000-00000000000a') as d$q$);
+-- Admin Users page (stats strip + list). The 'supporter' filter is asserted in checks-supporter.sql: before the migration
+-- that value fell through to "everyone", so it cannot be compared here.
+select pg_temp.chk('admin_user_stats:C', 'authenticated', :C, $q$select public.admin_user_stats() as d$q$);
+select pg_temp.chk('admin_user_stats:B-forbidden', 'authenticated', :B, $q$select public.admin_user_stats() as d$q$);
+select pg_temp.chk('admin_list_users:C-all', 'authenticated', :C, $q$select * from public.admin_list_users()$q$);
+select pg_temp.chk('admin_list_users:C-admin', 'authenticated', :C, $q$select * from public.admin_list_users(null, 'admin')$q$);
+select pg_temp.chk('admin_list_users:C-new7', 'authenticated', :C, $q$select * from public.admin_list_users(null, 'new7')$q$);
+select pg_temp.chk('admin_list_users:C-reported', 'authenticated', :C, $q$select * from public.admin_list_users(null, 'reported')$q$);
+select pg_temp.chk('admin_list_users:C-search', 'authenticated', :C, $q$select * from public.admin_list_users('alp')$q$);
+select pg_temp.chk('admin_list_users:C-verified-oldest', 'authenticated', :C, $q$select * from public.admin_list_users(null, 'all', 20, 0, null, 'yes', null, 'oldest')$q$);
+select pg_temp.chk('admin_list_users:C-role-page', 'authenticated', :C, $q$select * from public.admin_list_users(null, 'all', 2, 1, 'member')$q$);
+select pg_temp.chk('admin_list_users:B-forbidden', 'authenticated', :B, $q$select * from public.admin_list_users()$q$);
 
 select 'acl:' || p.oid::regprocedure::text || E'\t' || to_json(coalesce(p.proacl::text, 'default'))::text
 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
 where n.nspname = 'public' and p.proname in ('get_public_authors','get_user_combo_meta','list_community_drafts','list_community_tier_lists',
-  'list_comments','get_public_profile_v2','following_feed','list_notifications','admin_user_detail')
+  'list_comments','get_public_profile_v2','following_feed','list_notifications','admin_user_detail',
+  'admin_user_stats','admin_list_users')
 order by 1;

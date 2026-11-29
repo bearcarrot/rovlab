@@ -11,7 +11,7 @@ type RpcResult = { data: unknown; error: { message: string } | null };
 const rpc = (fn: string, args?: Record<string, unknown>) =>
   (supabase as unknown as { rpc: (f: string, a?: Record<string, unknown>) => PromiseLike<RpcResult> }).rpc(fn, args);
 
-export type UserFilter = "all" | "admin" | "new7" | "reported";
+export type UserFilter = "all" | "admin" | "new7" | "reported" | "supporter";
 export type VerifiedFilter = "yes" | "no" | "";
 export type AccountStatus = "active" | "suspended";
 // ไม่มี "ใช้งานล่าสุด": ต้องสแกน user_activity_events ของทุกโปรไฟล์ จึงใช้ "ล็อกอินล่าสุด" (sign_in) แทน
@@ -60,6 +60,7 @@ export interface AdminUserStats {
   moderators: number;
   admins: number;
   suspended: number;
+  supporters: number;
 }
 
 export interface VerificationInfo {
@@ -211,6 +212,7 @@ export async function getUserStats(): Promise<AdminUserStats> {
     moderators: num(d.moderators),
     admins: num(d.admins),
     suspended: num(d.suspended),
+    supporters: num(d.supporters),
   };
 }
 
