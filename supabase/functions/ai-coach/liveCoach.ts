@@ -9,7 +9,7 @@ const FUNCTION_NAME = "submit_coach_answer";
 
 type CoachLanguage = "th" | "en";
 
-function answerDeclaration(lang: CoachLanguage) {
+export function answerDeclaration(lang: CoachLanguage) {
   const isEnglish = lang === "en";
   return {
     name: FUNCTION_NAME,
@@ -31,7 +31,7 @@ function answerDeclaration(lang: CoachLanguage) {
   };
 }
 
-function answerQuality(text: string, lang: CoachLanguage): string[] {
+export function answerQuality(text: string, lang: CoachLanguage): string[] {
   const errors: string[] = [];
   const thai = (text.match(/[\u0E00-\u0E7F]/g) ?? []).length;
   const latin = (text.match(/[A-Za-z]/g) ?? []).length;
@@ -45,7 +45,7 @@ function answerQuality(text: string, lang: CoachLanguage): string[] {
   return errors;
 }
 
-function languageRetryPrompt(lang: CoachLanguage, errors: string[]): string {
+export function languageRetryPrompt(lang: CoachLanguage, errors: string[]): string {
   return lang === "en"
     ? "The previous answer was rejected: " + errors.join(", ") +
       ". Please rewrite it in natural, clear English, answer the user's question directly, and submit only through submit_coach_answer."
