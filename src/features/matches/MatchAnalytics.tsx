@@ -40,6 +40,7 @@ import type { MatchRecord } from "@/types/match";
 import { filterChipClass } from "@/components/ui/filter-chip";
 import { HeroIcon } from "@/components/HeroIcon";
 import { locale } from "@/i18n";
+import { t as tr } from "@/i18n";
 
 const RANGES: { value: RangePreset; label: string }[] = [
   { value: "all", label: "ทั้งหมดที่บันทึก" },
@@ -105,7 +106,7 @@ export function MatchAnalytics({
   );
   const filtered = useMemo(() => applyFilters(matches, activeFilters), [matches, activeFilters]);
   const summary = useMemo(() => summarize(filtered), [filtered]);
-  const tr = useMemo(() => trends(filtered), [filtered]);
+  const trend = useMemo(() => trends(filtered), [filtered]);
   const cmp = useMemo(() => compare(filtered), [filtered]);
   // Time range only: the hero table (it is the hero breakdown) and the play-order views (streaks, back-to-back games).
   const rangeOnly = useMemo(() => applyFilters(matches, { ...activeFilters, heroKey: null }), [matches, activeFilters]);
@@ -130,8 +131,8 @@ export function MatchAnalytics({
   return (
     <div className="space-y-6">
       {/* Filters */}
-      <section aria-label="ตัวกรองสถิติ" className="space-y-3">
-        <div role="group" aria-label="ช่วงเวลา" className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
+      <section aria-label={tr("ตัวกรองสถิติ")} className="space-y-3">
+        <div role="group" aria-label={tr("ช่วงเวลา")} className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
           {RANGES.map((r) => (
             <button
               key={r.value}
@@ -140,17 +141,17 @@ export function MatchAnalytics({
               onClick={() => setFilters({ ...activeFilters, range: r.value })}
               className={chip(activeFilters.range === r.value)}
             >
-              {r.label}
+              {tr(r.label)}
             </button>
           ))}
         </div>
         <div className="flex flex-wrap items-start gap-2">
-          <div role="group" aria-label="ฮีโร่" className="min-w-0 flex-1 sm:max-w-xs">
+          <div role="group" aria-label={tr("ฮีโร่")} className="min-w-0 flex-1 sm:max-w-xs">
             <ImageSelect
               value={activeFilters.heroKey ?? ""}
               options={heroImgOptions}
               onChange={(id) => setFilters({ ...activeFilters, heroKey: id || null })}
-              placeholder="ทุกฮีโร่"
+              placeholder={tr("ทุกฮีโร่")}
             />
           </div>
           {isFiltered && (
@@ -159,23 +160,19 @@ export function MatchAnalytics({
               onClick={reset}
               className="flex min-h-11 items-center gap-1.5 rounded-lg border border-border bg-bg-surface px-3 text-xs text-text-muted hover:text-text"
             >
-              <RotateCcw className="h-3.5 w-3.5" /> ล้างตัวกรอง
-            </button>
+              <RotateCcw className="h-3.5 w-3.5" /> {" "}{tr("ล้างตัวกรอง")}</button>
           )}
         </div>
         <p className="text-xs text-text-faint" aria-live="polite">
-          {filtered.length} จาก {matches.length} แมตช์ที่โหลดแล้ว
-          {hasMore ? ` · ยังมีแมตช์เก่ากว่า ${matches.length} เกมที่ยังไม่ได้โหลด` : matches.length >= loadLimit ? ` · โหลดครบ ${matches.length} แมตช์ที่มีในบัญชี` : ""}
+          {tr("{length} จาก {length2} แมตช์ที่โหลดแล้ว", { length: filtered.length, length2: matches.length })}{hasMore ? tr(" · ยังมีแมตช์เก่ากว่า {length} เกมที่ยังไม่ได้โหลด", { length: matches.length }) : matches.length >= loadLimit ? tr(" · โหลดครบ {length} แมตช์ที่มีในบัญชี", { length: matches.length }) : ""}
         </p>
       </section>
 
       {!summary ? (
         <div className="rounded-card border border-dashed border-border p-6 text-center text-sm text-text-muted">
-          ไม่มีแมตช์ที่ตรงเงื่อนไขนี้
-          {isFiltered && (
+          {tr("ไม่มีแมตช์ที่ตรงเงื่อนไขนี้")}{isFiltered && (
             <button type="button" onClick={reset} className="ml-2 min-h-11 text-accent underline underline-offset-2">
-              ล้างตัวกรอง
-            </button>
+              {tr("ล้างตัวกรอง")}</button>
           )}
         </div>
       ) : (
@@ -183,37 +180,37 @@ export function MatchAnalytics({
           {/* 1) Overview: four numbers, the rest one tap away */}
           <section aria-labelledby="summary-heading" className="space-y-3">
             <div className="flex flex-wrap items-baseline gap-2">
-              <h2 id="summary-heading" className="font-display text-base font-semibold">สรุป {summary.games} แมตช์</h2>
+              <h2 id="summary-heading" className="font-display text-base font-semibold">{tr("สรุป {games} แมตช์", { games: summary.games })}</h2>
               {summary.games < SMALL_SAMPLE && (
-                <span className="rounded-full border border-border px-2 py-0.5 text-[10px] text-text-faint">ตัวอย่างยังน้อย ผลอาจเปลี่ยนได้</span>
+                <span className="rounded-full border border-border px-2 py-0.5 text-[10px] text-text-faint">{tr("ตัวอย่างยังน้อย ผลอาจเปลี่ยนได้")}</span>
               )}
             </div>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <Stat label="อัตราชนะ" value={pct(summary.winRate)} sub={`ชนะ ${summary.wins} แพ้ ${summary.games - summary.wins}`} />
+              <Stat label={tr("อัตราชนะ")} value={pct(summary.winRate)} sub={tr("ชนะ {wins} แพ้ {v}", { wins: summary.wins, v: summary.games - summary.wins })} />
               <Stat label="KDA" value={summary.kda.toFixed(1)} sub={`${summary.avgKills.toFixed(1)} / ${summary.avgDeaths.toFixed(1)} / ${summary.avgAssists.toFixed(1)}`} />
-              <Stat label="ทีมไฟต์" value={teamKp ? pct(teamKp.value) : "—"} sub={teamKp ? "ร่วมคิลของทีม" : "ข้อมูลยังไม่พอ"} />
-              <Stat label="คะแนนเฉลี่ย" value={summary.avgRating.toFixed(1)} sub={`MVP ${summary.mvpCount} ครั้ง`} />
+              <Stat label={tr("ทีมไฟต์")} value={teamKp ? pct(teamKp.value) : "—"} sub={teamKp ? tr("ร่วมคิลของทีม") : tr("ข้อมูลยังไม่พอ")} />
+              <Stat label={tr("คะแนนเฉลี่ย")} value={summary.avgRating.toFixed(1)} sub={tr("MVP {mvpCount} ครั้ง", { mvpCount: summary.mvpCount })} />
             </div>
             <details className="rounded-card border border-border bg-bg-surface">
-              <summary className="flex min-h-11 cursor-pointer items-center px-3 text-xs text-text-muted">ตัวเลขเพิ่มเติม</summary>
+              <summary className="flex min-h-11 cursor-pointer items-center px-3 text-xs text-text-muted">{tr("ตัวเลขเพิ่มเติม")}</summary>
               <dl className="grid grid-cols-2 gap-3 border-t border-border p-3 text-xs sm:grid-cols-4">
-                <Mini label="ทองเฉลี่ย" value={Math.round(summary.avgGold).toLocaleString()} />
+                <Mini label={tr("ทองเฉลี่ย")} value={Math.round(summary.avgGold).toLocaleString()} />
                 {/* Whole-game deaths per 10 minutes of game length. The scoreboard has no per-minute data, so this is not
                     early-game (minute 0–10) deaths and is not labelled as such. */}
-                <Mini label="อัตราตาย (ทั้งเกม)" value={deathRate ? `${deathRate.me.toFixed(1)} ครั้ง/10 นาที` : "—"} sub={deathRate ? `เพื่อนร่วมทีม ${deathRate.mates.toFixed(1)}` : undefined} />
-                <Mini label="ส่วนแบ่งทองในทีม" value={share?.gold != null ? pct(share.gold) : "—"} sub="ถ้าเท่ากันทุกคน = 20%" />
-                <Mini label="ส่วนแบ่งการตายในทีม" value={share?.deaths != null ? pct(share.deaths) : "—"} sub="ถ้าเท่ากันทุกคน = 20%" />
+                <Mini label={tr("อัตราตาย (ทั้งเกม)")} value={deathRate ? tr("{me} ครั้ง/10 นาที", { me: deathRate.me.toFixed(1) }) : "—"} sub={deathRate ? tr("เพื่อนร่วมทีม {mates}", { mates: deathRate.mates.toFixed(1) }) : undefined} />
+                <Mini label={tr("ส่วนแบ่งทองในทีม")} value={share?.gold != null ? pct(share.gold) : "—"} sub={tr("ถ้าเท่ากันทุกคน = 20%")} />
+                <Mini label={tr("ส่วนแบ่งการตายในทีม")} value={share?.deaths != null ? pct(share.deaths) : "—"} sub={tr("ถ้าเท่ากันทุกคน = 20%")} />
               </dl>
             </details>
           </section>
 
           {/* 2) What stands out: short cards, numbers first, the full sentence on tap */}
           <section aria-labelledby="insights-heading" className="space-y-3">
-            <h2 id="insights-heading" className="font-display text-base font-semibold">สิ่งที่ควรรู้</h2>
+            <h2 id="insights-heading" className="font-display text-base font-semibold">{tr("สิ่งที่ควรรู้")}</h2>
             {filtered.length < MIN_GAMES_FOR_INSIGHTS ? (
-              <p className="text-sm text-text-muted">ต้องมีอย่างน้อย {MIN_GAMES_FOR_INSIGHTS} แมตช์ (ตอนนี้ {filtered.length})</p>
+              <p className="text-sm text-text-muted">{tr("ต้องมีอย่างน้อย")}{" "}{MIN_GAMES_FOR_INSIGHTS} {" "}{tr("แมตช์ (ตอนนี้ {length})", { length: filtered.length })}</p>
             ) : insights.length === 0 ? (
-              <p className="text-sm text-text-muted">ยังไม่พบจุดที่โดดเด่นเป็นพิเศษ</p>
+              <p className="text-sm text-text-muted">{tr("ยังไม่พบจุดที่โดดเด่นเป็นพิเศษ")}</p>
             ) : (
               <>
                 <ul className="grid gap-3 sm:grid-cols-2">
@@ -227,7 +224,7 @@ export function MatchAnalytics({
                     onClick={() => setShowAllInsights((v) => !v)}
                     className="mx-auto block min-h-9 rounded-full border border-border bg-bg-surface px-3 text-xs font-medium text-text-muted hover:text-text"
                   >
-                    {showAllInsights ? "แสดงน้อยลง" : `ดูทั้งหมด (${insights.length})`}
+                    {showAllInsights ? tr("แสดงน้อยลง") : tr("ดูทั้งหมด ({length})", { length: insights.length })}
                   </button>
                 )}
               </>
@@ -235,8 +232,8 @@ export function MatchAnalytics({
           </section>
 
           {/* 3) Details, one view at a time */}
-          <section aria-label="รายละเอียด" className="space-y-3">
-            <div role="group" aria-label="เลือกมุมมอง" className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-bg-surface p-1">
+          <section aria-label={tr("รายละเอียด")} className="space-y-3">
+            <div role="group" aria-label={tr("เลือกมุมมอง")} className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-bg-surface p-1">
               {TABS.map((t) => (
                 <button
                   key={t.value}
@@ -248,7 +245,7 @@ export function MatchAnalytics({
                     tab === t.value ? "bg-accent text-accent-fg" : "text-text-muted hover:text-text"
                   )}
                 >
-                  {t.label}
+                  {tr(t.label)}
                 </button>
               ))}
             </div>
@@ -258,29 +255,29 @@ export function MatchAnalytics({
             {tab === "trend" && (
               <div className="space-y-3">
                 <div className="grid gap-3 md:grid-cols-3">
-                  <TrendChart title="อัตราชนะ" caption={`เฉลี่ย ${WIN_WINDOW} เกม`} points={tr.winRate} need={WIN_WINDOW + MIN_TREND_POINTS - 1} games={tr.games} format={pct} fixed={[0, 1]} />
-                  <TrendChart title="KDA" caption={`เฉลี่ย ${STAT_WINDOW} เกม`} points={tr.kda} need={STAT_WINDOW + MIN_TREND_POINTS - 1} games={tr.games} format={(v) => v.toFixed(1)} />
-                  <TrendChart title="คะแนน" caption={`เฉลี่ย ${STAT_WINDOW} เกม`} points={tr.rating} need={STAT_WINDOW + MIN_TREND_POINTS - 1} games={tr.games} format={(v) => v.toFixed(1)} />
+                  <TrendChart title={tr("อัตราชนะ")} caption={tr("เฉลี่ย {WIN_WINDOW} เกม", { WIN_WINDOW })} points={trend.winRate} need={WIN_WINDOW + MIN_TREND_POINTS - 1} games={trend.games} format={pct} fixed={[0, 1]} />
+                  <TrendChart title="KDA" caption={tr("เฉลี่ย {STAT_WINDOW} เกม", { STAT_WINDOW })} points={trend.kda} need={STAT_WINDOW + MIN_TREND_POINTS - 1} games={trend.games} format={(v) => v.toFixed(1)} />
+                  <TrendChart title={tr("คะแนน")} caption={tr("เฉลี่ย {STAT_WINDOW} เกม", { STAT_WINDOW })} points={trend.rating} need={STAT_WINDOW + MIN_TREND_POINTS - 1} games={trend.games} format={(v) => v.toFixed(1)} />
                 </div>
                 <div className="space-y-2 rounded-card border border-border bg-bg-surface p-3">
-                  <h3 className="font-display text-sm font-semibold">{COMPARE_SIZE} เกมล่าสุด เทียบ {COMPARE_SIZE} เกมก่อนหน้า</h3>
+                  <h3 className="font-display text-sm font-semibold">{COMPARE_SIZE} {" "}{tr("เกมล่าสุด เทียบ")}{" "}{COMPARE_SIZE} {" "}{tr("เกมก่อนหน้า")}</h3>
                   {!cmp ? (
-                    <p className="text-xs text-text-muted">ต้องมีอย่างน้อย {COMPARE_SIZE * 2} แมตช์ (ตอนนี้ {filtered.length})</p>
+                    <p className="text-xs text-text-muted">{tr("ต้องมีอย่างน้อย")}{" "}{COMPARE_SIZE * 2} {" "}{tr("แมตช์ (ตอนนี้ {length})", { length: filtered.length })}</p>
                   ) : (
                     <>
                       <div className="grid grid-cols-[1.2fr_1fr_1fr_1.1fr] gap-2 text-[11px] text-text-faint">
                         <span />
-                        <span>ก่อนหน้า</span>
-                        <span>ล่าสุด</span>
-                        <span>เปลี่ยน</span>
+                        <span>{tr("ก่อนหน้า")}</span>
+                        <span>{tr("ล่าสุด")}</span>
+                        <span>{tr("เปลี่ยน")}</span>
                       </div>
-                      <CmpRow label="อัตราชนะ" d={cmp.winRate} fmt={pct} scale={100} digits={0} unit="%" better="up" />
+                      <CmpRow label={tr("อัตราชนะ")} d={cmp.winRate} fmt={pct} scale={100} digits={0} unit="%" better="up" />
                       <CmpRow label="KDA" d={cmp.kda} fmt={(v) => v.toFixed(1)} digits={1} better="up" />
-                      <CmpRow label="ตาย/เกม" d={cmp.deaths} fmt={(v) => v.toFixed(1)} digits={1} better="down" />
-                      <CmpRow label="ทองเฉลี่ย" d={cmp.gold} fmt={(v) => Math.round(v).toLocaleString()} digits={0} better={null} />
-                      <CmpRow label="คะแนน" d={cmp.rating} fmt={(v) => v.toFixed(1)} digits={1} better="up" />
+                      <CmpRow label={tr("ตาย/เกม")} d={cmp.deaths} fmt={(v) => v.toFixed(1)} digits={1} better="down" />
+                      <CmpRow label={tr("ทองเฉลี่ย")} d={cmp.gold} fmt={(v) => Math.round(v).toLocaleString()} digits={0} better={null} />
+                      <CmpRow label={tr("คะแนน")} d={cmp.rating} fmt={(v) => v.toFixed(1)} digits={1} better="up" />
                       <p className="pt-1 text-[11px] text-text-faint">
-                        {fmtDate(cmp.previousRange[0])}–{fmtDate(cmp.previousRange[1])} เทียบ {fmtDate(cmp.recentRange[0])}–{fmtDate(cmp.recentRange[1])}
+                        {tr("{fmtDate}–{fmtDate2} เทียบ {fmtDate3}–{fmtDate4}", { fmtDate: fmtDate(cmp.previousRange[0]), fmtDate2: fmtDate(cmp.previousRange[1]), fmtDate3: fmtDate(cmp.recentRange[0]), fmtDate4: fmtDate(cmp.recentRange[1]) })}
                       </p>
                     </>
                   )}
@@ -290,10 +287,10 @@ export function MatchAnalytics({
 
             {tab === "heroes" && (
               <div className="space-y-3">
-                <div role="group" aria-label="เรียงตาม" className="flex gap-2">
+                <div role="group" aria-label={tr("เรียงตาม")} className="flex gap-2">
                   {SORTS.map((s) => (
                     <button key={s.value} type="button" aria-pressed={heroSort === s.value} onClick={() => setHeroSort(s.value)} className={chip(heroSort === s.value)}>
-                      {s.label}
+                      {tr(s.label)}
                     </button>
                   ))}
                 </div>
@@ -322,7 +319,7 @@ export function MatchAnalytics({
                             <span className="truncate text-sm font-medium">{h.heroName}</span>
                           </span>
                           <span className="flex items-baseline justify-between text-xs tabular-nums">
-                            <span className="text-text-muted">{h.games} เกม · KDA {h.kda.toFixed(1)}</span>
+                            <span className="text-text-muted">{tr("{games} เกม · KDA {kda}", { games: h.games, kda: h.kda.toFixed(1) })}</span>
                             <span className={cn("font-semibold", low && "text-text-faint")}>
                               {pct(h.winRate)}
                               {low ? " *" : ""}
@@ -339,26 +336,26 @@ export function MatchAnalytics({
                     onClick={() => setShowAllHeroes((v) => !v)}
                     className="mx-auto block rounded-full border border-border bg-bg-surface px-3 py-1.5 text-xs font-medium text-text-muted hover:text-text"
                   >
-                    {showAllHeroes ? "แสดงน้อยลง" : `ดูทั้งหมด (${heroLines.length})`}
+                    {showAllHeroes ? tr("แสดงน้อยลง") : tr("ดูทั้งหมด ({length})", { length: heroLines.length })}
                   </button>
                 )}
-                <p className="text-[11px] text-text-faint">* เล่นไม่ถึง {MIN_HERO_GAMES} เกม อัตราชนะยังเชื่อถือไม่ได้ · แตะการ์ดเพื่อดูเฉพาะฮีโร่นั้น</p>
+                <p className="text-[11px] text-text-faint">{tr("* เล่นไม่ถึง")}{" "}{MIN_HERO_GAMES} {" "}{tr("เกม อัตราชนะยังเชื่อถือไม่ได้ · แตะการ์ดเพื่อดูเฉพาะฮีโร่นั้น")}</p>
               </div>
             )}
           </section>
 
           {/* Every caveat in one place, closed by default */}
           <details className="rounded-card border border-border bg-bg-surface text-xs text-text-muted">
-            <summary className="flex min-h-11 cursor-pointer items-center px-3">วิธีคำนวณและข้อจำกัด</summary>
+            <summary className="flex min-h-11 cursor-pointer items-center px-3">{tr("วิธีคำนวณและข้อจำกัด")}</summary>
             <ul className="list-disc space-y-1.5 border-t border-border p-3 pl-7 leading-relaxed">
-              <li>คำนวณในเครื่องจากแมตช์ที่คุณบันทึก ไม่ใช้ AI ไม่โหลดข้อมูลเพิ่ม และไม่ใช่ข้อมูลทางการของเกม</li>
-              <li>ทีมไฟต์ = (Kill + Assist) ÷ Kill ทั้งทีม แมตช์ที่ตัวเลขขัดกันจะไม่นับ บางตำแหน่ง เช่น Offlane / Roaming ร่วมไฟต์น้อยกว่าตามหน้าที่</li>
-              <li>อัตราตาย (ทั้งเกม) = จำนวนตายทั้งเกม ÷ ความยาวเกม × 10 นาที ไม่ใช่การตายช่วงต้นเกม เพราะสกอร์บอร์ดไม่มีข้อมูลรายนาที</li>
-              <li>ส่วนแบ่งในทีม = ของคุณ ÷ รวมทั้งทีม ใช้เฉพาะแมตช์ที่ข้อมูลทีมครบ 5 คน ถ้าเท่ากันทุกคนจะเป็น 20%</li>
-              <li>ความยาวเกม: ต้นเกม 0–10 · กลางเกม 10–20 · เลทเกม 20 นาทีขึ้นไป แบ่งตามเวลาที่เกมจบ ไม่ใช่เหตุการณ์ที่เกิดในแต่ละช่วง</li>
-              <li>เล่นต่อทันที = เริ่มภายใน {SESSION_GAP_MIN} นาทีหลังเกมก่อนหน้า ฟอร์มใช้ทุกฮีโร่ในช่วงเวลาที่เลือก</li>
-              <li>ฮีโร่ฝั่งตรงข้าม = อยู่ทีมตรงข้ามในแมตช์ ไม่ได้แปลว่าเจอกันในเลน นับเฉพาะฮีโร่ที่เจอ {MIN_HERO_GAMES} เกมขึ้นไป</li>
-              <li>การเทียบสองกลุ่มต้องมีอย่างน้อย {MIN_COMPARE_GAMES} เกมต่อกลุ่ม ทองและคะแนนเป็นตัวชี้วัดประกอบ ตัวเลขทั้งหมดไม่ได้บอกว่าอะไรเป็นสาเหตุของผลแพ้ชนะ และคำแนะนำ “ลอง” เป็นแนวทาง ไม่ใช่ค่าที่วัดได้</li>
+              <li>{tr("คำนวณในเครื่องจากแมตช์ที่คุณบันทึก ไม่ใช้ AI ไม่โหลดข้อมูลเพิ่ม และไม่ใช่ข้อมูลทางการของเกม")}</li>
+              <li>{tr("ทีมไฟต์ = (Kill + Assist) ÷ Kill ทั้งทีม แมตช์ที่ตัวเลขขัดกันจะไม่นับ บางตำแหน่ง เช่น Offlane / Roaming ร่วมไฟต์น้อยกว่าตามหน้าที่")}</li>
+              <li>{tr("อัตราตาย (ทั้งเกม) = จำนวนตายทั้งเกม ÷ ความยาวเกม × 10 นาที ไม่ใช่การตายช่วงต้นเกม เพราะสกอร์บอร์ดไม่มีข้อมูลรายนาที")}</li>
+              <li>{tr("ส่วนแบ่งในทีม = ของคุณ ÷ รวมทั้งทีม ใช้เฉพาะแมตช์ที่ข้อมูลทีมครบ 5 คน ถ้าเท่ากันทุกคนจะเป็น 20%")}</li>
+              <li>{tr("ความยาวเกม: ต้นเกม 0–10 · กลางเกม 10–20 · เลทเกม 20 นาทีขึ้นไป แบ่งตามเวลาที่เกมจบ ไม่ใช่เหตุการณ์ที่เกิดในแต่ละช่วง")}</li>
+              <li>{tr("เล่นต่อทันที = เริ่มภายใน")}{" "}{SESSION_GAP_MIN} {" "}{tr("นาทีหลังเกมก่อนหน้า ฟอร์มใช้ทุกฮีโร่ในช่วงเวลาที่เลือก")}</li>
+              <li>{tr("ฮีโร่ฝั่งตรงข้าม = อยู่ทีมตรงข้ามในแมตช์ ไม่ได้แปลว่าเจอกันในเลน นับเฉพาะฮีโร่ที่เจอ")}{" "}{MIN_HERO_GAMES} {" "}{tr("เกมขึ้นไป")}</li>
+              <li>{tr("การเทียบสองกลุ่มต้องมีอย่างน้อย")}{" "}{MIN_COMPARE_GAMES} {" "}{tr("เกมต่อกลุ่ม ทองและคะแนนเป็นตัวชี้วัดประกอบ ตัวเลขทั้งหมดไม่ได้บอกว่าอะไรเป็นสาเหตุของผลแพ้ชนะ และคำแนะนำ “ลอง” เป็นแนวทาง ไม่ใช่ค่าที่วัดได้")}</li>
             </ul>
           </details>
         </>
@@ -380,12 +377,12 @@ function InsightCard({ insight: i }: { insight: Insight }) {
   const warn = i.tone === "warn";
   return (
     <li className={cn("rounded-card border p-3", warn ? "border-accent/40 bg-accent/5" : "border-win/30 bg-win/5")}>
-      <p className={cn("text-[11px] font-medium", warn ? "text-accent" : "text-win")}>{warn ? "ควรปรับ" : "จุดเด่น"}</p>
+      <p className={cn("text-[11px] font-medium", warn ? "text-accent" : "text-win")}>{warn ? tr("ควรปรับ") : tr("จุดเด่น")}</p>
       <p className="mt-0.5 font-display text-sm font-semibold">{i.title}</p>
       {i.metric && <p className="mt-1 text-sm tabular-nums">{i.metric}</p>}
-      {i.suggestion && <p className="mt-2 text-xs leading-relaxed text-text-muted">ลอง: {i.suggestion}</p>}
+      {i.suggestion && <p className="mt-2 text-xs leading-relaxed text-text-muted">{tr("ลอง:")}{" "}{i.suggestion}</p>}
       <details className="mt-1">
-        <summary className="flex min-h-9 cursor-pointer items-center text-[11px] text-text-faint">ที่มาของตัวเลข</summary>
+        <summary className="flex min-h-9 cursor-pointer items-center text-[11px] text-text-faint">{tr("ที่มาของตัวเลข")}</summary>
         <p className="text-xs leading-relaxed text-text-muted">{i.detail}</p>
       </details>
     </li>
@@ -395,7 +392,7 @@ function InsightCard({ insight: i }: { insight: Insight }) {
 function Mini({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div>
-      <dt className="text-[11px] text-text-faint">{label}</dt>
+      <dt className="text-[11px] text-text-faint">{tr(label)}</dt>
       <dd className="font-semibold tabular-nums text-text">{value}</dd>
       {sub && <dd className="text-[10px] text-text-faint">{sub}</dd>}
     </div>
@@ -405,7 +402,7 @@ function Mini({ label, value, sub }: { label: string; value: string; sub?: strin
 function Stat({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
     <div className="rounded-card border border-border bg-bg-surface p-3">
-      <p className="text-xs text-text-muted">{label}</p>
+      <p className="text-xs text-text-muted">{tr(label)}</p>
       <p className="mt-0.5 font-display text-xl font-semibold tabular-nums">{value}</p>
       {sub && <p className="text-[11px] text-text-faint tabular-nums">{sub}</p>}
     </div>
@@ -416,7 +413,7 @@ function Stat({ label, value, sub }: { label: string; value: string; sub?: strin
 // (before, it showed "−0" in red/green by the sign of the unrounded value).
 function changeOf(d: Delta, digits: number, scale: number, unit: string) {
   const v = Number((d.diff * scale).toFixed(digits));
-  if (v === 0) return { text: "ไม่เปลี่ยน", dir: 0 as const };
+  if (v === 0) return { text: tr("ไม่เปลี่ยน"), dir: 0 as const };
   return {
     text: `${v > 0 ? "▲ +" : "▼ −"}${Math.abs(v).toFixed(digits)}${unit}`,
     dir: v > 0 ? (1 as const) : (-1 as const),
@@ -444,7 +441,7 @@ function CmpRow({
   const good = c.dir === 0 || better === null ? null : (c.dir > 0) === (better === "up");
   return (
     <div className="grid grid-cols-[1.2fr_1fr_1fr_1.1fr] items-center gap-2 border-t border-border pt-2 text-xs tabular-nums">
-      <span className="text-text-muted">{label}</span>
+      <span className="text-text-muted">{tr(label)}</span>
       <span>{fmt(d.previous)}</span>
       <span className="font-medium">{fmt(d.current)}</span>
       <span className={cn("whitespace-nowrap", good === null ? "text-text-faint" : good ? "text-win" : "text-loss")}>{c.text}</span>
@@ -476,7 +473,7 @@ function TrendChart({
     return (
       <div className="rounded-card border border-dashed border-border p-3">
         <p className="text-sm font-medium">{title}</p>
-        <p className="mt-1 text-xs text-text-muted">ต้องมีอย่างน้อย {need} แมตช์ (ตอนนี้ {games})</p>
+        <p className="mt-1 text-xs text-text-muted">{tr("ต้องมีอย่างน้อย")}{" "}{need} {" "}{tr("แมตช์ (ตอนนี้ {games})", { games })}</p>
       </div>
     );
   }
@@ -519,7 +516,7 @@ function TrendChart({
         viewBox={`0 0 ${W} ${H}`}
         className="mt-2 h-24 w-full touch-pan-y"
         role="img"
-        aria-label={`กราฟ${title} ${points.length} จุด ล่าสุด ${format(points[points.length - 1].value)} ใช้ปุ่มลูกศรซ้ายขวาเพื่อดูแต่ละจุด`}
+        aria-label={tr("กราฟ{title} {length} จุด ล่าสุด {format} ใช้ปุ่มลูกศรซ้ายขวาเพื่อดูแต่ละจุด", { title, length: points.length, format: format(points[points.length - 1].value) })}
         tabIndex={0}
         onPointerMove={onPointer}
         onPointerDown={onPointer}

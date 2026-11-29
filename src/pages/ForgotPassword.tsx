@@ -8,6 +8,7 @@ import { authErrorMessage } from "@/features/auth/errors";
 import { validateEmail } from "@/features/auth/email";
 import { useCooldown } from "@/features/auth/useCooldown";
 import { inputCls, linkBtnCls, primaryBtnCls } from "@/features/auth/styles";
+import { t } from "@/i18n";
 
 export function ForgotPassword() {
   const { sendPasswordReset, isConfigured } = useAuth();
@@ -20,8 +21,8 @@ export function ForgotPassword() {
   if (!isConfigured) {
     return (
       <div className="mx-auto max-w-sm space-y-4">
-        <h1 className="font-display text-xl font-semibold">ลืมรหัสผ่าน</h1>
-        <EmptyState icon={UserRound} title="ยังไม่ได้เชื่อม Supabase" description="ต้องตั้งค่า Supabase ก่อนจึงจะใช้งานได้" />
+        <h1 className="font-display text-xl font-semibold">{t("ลืมรหัสผ่าน")}</h1>
+        <EmptyState icon={UserRound} title={t("ยังไม่ได้เชื่อม Supabase")} description={t("ต้องตั้งค่า Supabase ก่อนจึงจะใช้งานได้")} />
       </div>
     );
   }
@@ -48,7 +49,7 @@ export function ForgotPassword() {
 
   return (
     <div className="mx-auto w-full max-w-md"><section className="space-y-5 rounded-2xl border border-border bg-bg-surface p-5 shadow-[0_12px_32px_rgba(0,0,0,0.12)] sm:p-6">
-      <header className="space-y-1.5"><h1 className="font-display text-2xl font-semibold tracking-tight text-text">ลืมรหัสผ่าน</h1><p className="text-sm leading-6 text-text-muted">กรอกอีเมลที่ใช้สมัคร เราจะส่งลิงก์สำหรับตั้งรหัสผ่านใหม่ให้</p></header>
+      <header className="space-y-1.5"><h1 className="font-display text-2xl font-semibold tracking-tight text-text">{t("ลืมรหัสผ่าน")}</h1><p className="text-sm leading-6 text-text-muted">{t("กรอกอีเมลที่ใช้สมัคร เราจะส่งลิงก์สำหรับตั้งรหัสผ่านใหม่ให้")}</p></header>
 
       <form onSubmit={handleSubmit} noValidate className="space-y-3">
         <Input
@@ -56,7 +57,7 @@ export function ForgotPassword() {
           inputMode="email"
           autoCapitalize="none"
           autoComplete="email"
-          placeholder="อีเมล"
+          placeholder={t("อีเมล")}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           className={inputCls}
@@ -64,17 +65,15 @@ export function ForgotPassword() {
         {error && <p className="text-sm text-loss">{error}</p>}
         {sent && (
           <p className="text-sm text-text-muted">
-            หากอีเมลนี้มีบัญชีอยู่ในระบบ เราได้ส่งลิงก์ตั้งรหัสผ่านใหม่ไปให้แล้ว กรุณาตรวจสอบกล่องจดหมาย
-          </p>
+            {t("หากอีเมลนี้มีบัญชีอยู่ในระบบ เราได้ส่งลิงก์ตั้งรหัสผ่านใหม่ไปให้แล้ว กรุณาตรวจสอบกล่องจดหมาย")}</p>
         )}
         <button type="submit" disabled={busy || cooldown.remaining > 0} className={primaryBtnCls}>
-          {cooldown.remaining > 0 ? `ส่งอีกครั้งได้ใน ${cooldown.remaining} วินาที` : "ส่งลิงก์ตั้งรหัสผ่านใหม่"}
+          {cooldown.remaining > 0 ? t("ส่งอีกครั้งได้ใน {remaining} วินาที", { remaining: cooldown.remaining }) : t("ส่งลิงก์ตั้งรหัสผ่านใหม่")}
         </button>
       </form>
 
       <Link to="/login" className={`block ${linkBtnCls}`}>
-        กลับไปเข้าสู่ระบบ
-      </Link>
+        {t("กลับไปเข้าสู่ระบบ")}</Link>
     </section></div>
   );
 }

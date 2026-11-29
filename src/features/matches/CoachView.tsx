@@ -17,6 +17,7 @@ import {
   type OpponentLine,
   type SideProfile,
 } from "./stats";
+import { t } from "@/i18n";
 
 // "มุมมองโค้ช": one idea per card, a few numbers each, the rest behind "ดูเพิ่ม". How each number is computed is
 // explained once, in the page's "วิธีคำนวณ" box (MatchAnalytics). Everything comes from matches already loaded.
@@ -84,7 +85,7 @@ function SplitLine({ row, wins, losses }: { row: SplitRow; wins: SideProfile; lo
   const worse = w !== null && l !== null && row.better !== null && row.fmt(w) !== row.fmt(l) && (row.better === "up" ? l < w : l > w);
   return (
     <div className="grid grid-cols-[1fr_4rem_4rem] items-center gap-2 border-t border-border py-1.5 text-xs tabular-nums">
-      <span className="text-text-muted">{row.label}</span>
+      <span className="text-text-muted">{t(row.label)}</span>
       <span className="text-right">{w === null ? "—" : row.fmt(w)}</span>
       <span className={cn("text-right", worse && "font-semibold text-loss")}>{l === null ? "—" : row.fmt(l)}</span>
     </div>
@@ -95,22 +96,22 @@ function WinLossCard({ filtered }: { filtered: MatchRecord[] }) {
   const split = winLossSplit(filtered);
   const wins = filtered.filter((m) => m.result === "victory").length;
   return (
-    <Card title="ชนะ vs แพ้ ต่างกันตรงไหน">
+    <Card title={t("ชนะ vs แพ้ ต่างกันตรงไหน")}>
       {!split ? (
-        <Empty>ต้องมีเกมชนะและแพ้อย่างละ {MIN_GAMES_FOR_INSIGHTS} เกมขึ้นไป (ตอนนี้ชนะ {wins} แพ้ {filtered.length - wins})</Empty>
+        <Empty>{t("ต้องมีเกมชนะและแพ้อย่างละ")}{" "}{MIN_GAMES_FOR_INSIGHTS} {" "}{t("เกมขึ้นไป (ตอนนี้ชนะ {wins} แพ้ {v})", { wins, v: filtered.length - wins })}</Empty>
       ) : (
         <div>
           <div className="grid grid-cols-[1fr_4rem_4rem] gap-2 pb-1 text-[11px]">
             <span />
-            <span className="text-right text-win">ชนะ {split.wins.games}</span>
-            <span className="text-right text-loss">แพ้ {split.losses.games}</span>
+            <span className="text-right text-win">{t("ชนะ {games}", { games: split.wins.games })}</span>
+            <span className="text-right text-loss">{t("แพ้ {games}", { games: split.losses.games })}</span>
           </div>
           {KEY_ROWS.map((r) => <SplitLine key={r.label} row={r} wins={split.wins} losses={split.losses} />)}
           <details>
-            <summary className="flex min-h-9 cursor-pointer items-center border-t border-border text-[11px] text-text-faint">ดูเพิ่ม</summary>
+            <summary className="flex min-h-9 cursor-pointer items-center border-t border-border text-[11px] text-text-faint">{t("ดูเพิ่ม")}</summary>
             {MORE_ROWS.map((r) => <SplitLine key={r.label} row={r} wins={split.wins} losses={split.losses} />)}
           </details>
-          <p className="text-[11px] text-text-faint">ตัวเลขสีแดง = ตอนแพ้แย่กว่าตอนชนะ</p>
+          <p className="text-[11px] text-text-faint">{t("ตัวเลขสีแดง = ตอนแพ้แย่กว่าตอนชนะ")}</p>
         </div>
       )}
     </Card>
@@ -128,18 +129,18 @@ const PHASES: Record<GamePhase, { label: string; range: string }> = {
 function PhaseCard({ filtered }: { filtered: MatchRecord[] }) {
   const { lines } = byEndPhase(filtered);
   return (
-    <Card title="อัตราชนะตามความยาวเกม" hint="ดูจากเวลาที่เกมจบ">
+    <Card title={t("อัตราชนะตามความยาวเกม")} hint={t("ดูจากเวลาที่เกมจบ")}>
       <ul className="space-y-2.5">
         {lines.map((l) => (
           <li key={l.phase} className="space-y-1">
             <div className="flex items-baseline justify-between gap-2 text-xs tabular-nums">
               <span>
-                <span className="font-medium">{PHASES[l.phase].label}</span>
-                <span className="text-text-faint"> · {PHASES[l.phase].range}</span>
+                <span className="font-medium">{t(PHASES[l.phase].label)}</span>
+                <span className="text-text-faint"> · {t(PHASES[l.phase].range)}</span>
               </span>
               <span>
                 <span className="font-semibold">{l.winRate === null ? "—" : pct(l.winRate)}</span>
-                <span className="text-text-faint"> · {l.games} เกม</span>
+                <span className="text-text-faint"> {" "}{t("· {games} เกม", { games: l.games })}</span>
               </span>
             </div>
             <Bar value={l.winRate ?? 0} />
@@ -157,10 +158,10 @@ function FollowUpRow({ label, f, tone }: { label: string; f: FollowUp; tone: "wi
   return (
     <li className="space-y-1">
       <div className="flex items-baseline justify-between gap-2 text-xs tabular-nums">
-        <span className="text-text-muted">{label}</span>
+        <span className="text-text-muted">{t(label)}</span>
         <span>
           <span className="font-semibold">{ok ? pct(f.wins / f.games) : "—"}</span>
-          <span className="text-text-faint"> · {f.games} เกม</span>
+          <span className="text-text-faint"> {" "}{t("· {games} เกม", { games: f.games })}</span>
         </span>
       </div>
       <Bar value={ok ? f.wins / f.games : 0} tone={tone} />
@@ -171,10 +172,10 @@ function FollowUpRow({ label, f, tone }: { label: string; f: FollowUp; tone: "wi
 function FormCard({ sequence }: { sequence: MatchRecord[] }) {
   const form = formReport(sequence);
   if (!form) return null;
-  const word = (r: MatchRecord["result"]) => (r === "victory" ? "ชนะ" : "แพ้");
+  const word = (r: MatchRecord["result"]) => (r === "victory" ? t("ชนะ") : t("แพ้"));
   return (
-    <Card title="ฟอร์มล่าสุด" hint="ทุกฮีโร่">
-      <ol aria-label={`ผล ${form.recent.length} เกมล่าสุด จากเก่าไปใหม่: ${form.recent.map(word).join(" ")}`} className="flex flex-wrap gap-1">
+    <Card title={t("ฟอร์มล่าสุด")} hint={t("ทุกฮีโร่")}>
+      <ol aria-label={t("ผล {length} เกมล่าสุด จากเก่าไปใหม่: {join}", { length: form.recent.length, join: form.recent.map(word).join(" ") })} className="flex flex-wrap gap-1">
         {form.recent.map((r, i) => (
           <li
             key={i}
@@ -186,17 +187,17 @@ function FormCard({ sequence }: { sequence: MatchRecord[] }) {
         ))}
       </ol>
       <p className="text-xs">
-        ตอนนี้{" "}
+        {t("ตอนนี้")}{" "}
         <span className={cn("font-semibold", form.current.result === "victory" ? "text-win" : "text-loss")}>
-          {word(form.current.result)}ติด {form.current.length}
+          {form.current.result === "victory" ? t("ชนะติด {length}", { length: form.current.length }) : t("แพ้ติด {length}", { length: form.current.length })}
         </span>
-        <span className="text-text-faint"> · ชนะติดสูงสุด {form.longestWin} · แพ้ติดสูงสุด {form.longestLoss}</span>
+        <span className="text-text-faint"> {" "}{t("· ชนะติดสูงสุด")}{" "}{form.longestWin} {" "}{t("· แพ้ติดสูงสุด")}{" "}{form.longestLoss}</span>
       </p>
       <div className="space-y-2 border-t border-border pt-2">
-        <p className="text-[11px] text-text-faint">อัตราชนะเมื่อกดเล่นเกมต่อทันที</p>
+        <p className="text-[11px] text-text-faint">{t("อัตราชนะเมื่อกดเล่นเกมต่อทันที")}</p>
         <ul className="space-y-2.5">
-          <FollowUpRow label="หลังเกมที่ชนะ" f={form.afterWin} tone="win" />
-          <FollowUpRow label="หลังเกมที่แพ้" f={form.afterLoss} tone="loss" />
+          <FollowUpRow label={t("หลังเกมที่ชนะ")} f={form.afterWin} tone="win" />
+          <FollowUpRow label={t("หลังเกมที่แพ้")} f={form.afterLoss} tone="loss" />
         </ul>
       </div>
     </Card>
@@ -211,7 +212,7 @@ function OpponentRow({ o, hero, icon, counter }: { o: OpponentLine; hero?: HeroS
   return (
     <li className="flex items-center gap-2 text-xs tabular-nums">
       {hero ? (
-        <Link to={`/heroes/${hero.slug}`} aria-label={`ดูฮีโร่ ${name}`} className="shrink-0 rounded focus-visible:ring-2 focus-visible:ring-accent">
+        <Link to={`/heroes/${hero.slug}`} aria-label={t("ดูฮีโร่ {name}", { name })} className="shrink-0 rounded focus-visible:ring-2 focus-visible:ring-accent">
           {face}
         </Link>
       ) : (
@@ -219,7 +220,7 @@ function OpponentRow({ o, hero, icon, counter }: { o: OpponentLine; hero?: HeroS
       )}
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium">{name}</span>
-        <span className="text-text-faint">ชนะ {o.wins}/{o.games}</span>
+        <span className="text-text-faint">{t("ชนะ {wins}/{games}", { wins: o.wins, games: o.games })}</span>
       </span>
       <span className={cn("font-semibold", counter ? "text-loss" : "text-win")}>{pct(o.winRate)}</span>
       {counter && hero && (
@@ -242,20 +243,20 @@ function OpponentCard({ filtered, heroById, iconById }: { filtered: MatchRecord[
     </ul>
   );
   return (
-    <Card title="ฮีโร่ฝั่งตรงข้าม" hint={`ปกติชนะ ${pct(h.overall)}`}>
+    <Card title={t("ฮีโร่ฝั่งตรงข้าม")} hint={t("ปกติชนะ {pct}", { pct: pct(h.overall) })}>
       {h.tough.length === 0 && h.easy.length === 0 ? (
-        <Empty>ยังไม่มีฮีโร่ที่เจอครบ {MIN_HERO_GAMES} เกม</Empty>
+        <Empty>{t("ยังไม่มีฮีโร่ที่เจอครบ")}{" "}{MIN_HERO_GAMES} {" "}{t("เกม")}</Empty>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
           {h.tough.length > 0 && (
             <div className="space-y-2">
-              <p className="text-[11px] font-medium text-loss">เจอแล้วแพ้บ่อย</p>
+              <p className="text-[11px] font-medium text-loss">{t("เจอแล้วแพ้บ่อย")}</p>
               {list(h.tough, true)}
             </div>
           )}
           {h.easy.length > 0 && (
             <div className="space-y-2">
-              <p className="text-[11px] font-medium text-win">เจอแล้วชนะบ่อย</p>
+              <p className="text-[11px] font-medium text-win">{t("เจอแล้วชนะบ่อย")}</p>
               {list(h.easy, false)}
             </div>
           )}
@@ -281,7 +282,7 @@ export function CoachView({
   iconById: Map<string, string>;
 }) {
   if (filtered.length < MIN_GAMES_FOR_INSIGHTS) {
-    return <Empty>ต้องมีอย่างน้อย {MIN_GAMES_FOR_INSIGHTS} แมตช์ในเงื่อนไขที่เลือก (ตอนนี้ {filtered.length})</Empty>;
+    return <Empty>{t("ต้องมีอย่างน้อย")}{" "}{MIN_GAMES_FOR_INSIGHTS} {" "}{t("แมตช์ในเงื่อนไขที่เลือก (ตอนนี้ {length})", { length: filtered.length })}</Empty>;
   }
   return (
     <div className="grid gap-3 lg:grid-cols-2">

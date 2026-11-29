@@ -11,6 +11,7 @@ import { heroLanes, heroRoles } from "@/lib/heroPositions";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { Skeleton } from "@/components/layout/Skeleton";
 import type { HeroLane, HeroRole } from "@/types/hero";
+import { t } from "@/i18n";
 
 export function Favorites() {
   const { user, isConfigured } = useAuth();
@@ -22,8 +23,8 @@ export function Favorites() {
   if (!isConfigured) {
     return (
       <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
-        <h1 className="font-display text-xl font-semibold sm:text-2xl">รายการโปรด</h1>
-        <EmptyState icon={Heart} title="ยังไม่ได้เชื่อม Supabase" description="เปิดใช้งานได้หลังตั้งค่า .env และเข้าสู่ระบบ" />
+        <h1 className="font-display text-xl font-semibold sm:text-2xl">{t("รายการโปรด")}</h1>
+        <EmptyState icon={Heart} title={t("ยังไม่ได้เชื่อม Supabase")} description={t("เปิดใช้งานได้หลังตั้งค่า .env และเข้าสู่ระบบ")} />
       </div>
     );
   }
@@ -31,9 +32,9 @@ export function Favorites() {
   if (!user) {
     return (
       <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
-        <h1 className="font-display text-xl font-semibold sm:text-2xl">รายการโปรด</h1>
-        <EmptyState icon={LogIn} title="ต้องเข้าสู่ระบบก่อน" description="เข้าสู่ระบบเพื่อบันทึกฮีโร่ที่ชอบไว้ดูภายหลัง" />
-        <Link to="/login" className="block text-center text-sm text-accent">ไปหน้าเข้าสู่ระบบ →</Link>
+        <h1 className="font-display text-xl font-semibold sm:text-2xl">{t("รายการโปรด")}</h1>
+        <EmptyState icon={LogIn} title={t("ต้องเข้าสู่ระบบก่อน")} description={t("เข้าสู่ระบบเพื่อบันทึกฮีโร่ที่ชอบไว้ดูภายหลัง")} />
+        <Link to="/login" className="block text-center text-sm text-accent">{t("ไปหน้าเข้าสู่ระบบ →")}</Link>
       </div>
     );
   }
@@ -45,7 +46,7 @@ export function Favorites() {
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
-      <h1 className="font-display text-xl font-semibold sm:text-2xl">รายการโปรด</h1>
+      <h1 className="font-display text-xl font-semibold sm:text-2xl">{t("รายการโปรด")}</h1>
       {favorites.length > 0 && (
         <div className="space-y-2 rounded-2xl border border-border bg-bg-surface p-3 sm:p-4">
           <RoleFilterRow value={role} onChange={setRole} />
@@ -58,16 +59,16 @@ export function Favorites() {
         </div>
       )}
       {!loading && heroesQ.status === "success" && favorites.length === 0 && (
-        <EmptyState icon={Heart} title="ยังไม่มีฮีโร่โปรด" description="กดรูปหัวใจที่การ์ดฮีโร่เพื่อบันทึกไว้ที่นี่" />
+        <EmptyState icon={Heart} title={t("ยังไม่มีฮีโร่โปรด")} description={t("กดรูปหัวใจที่การ์ดฮีโร่เพื่อบันทึกไว้ที่นี่")} />
       )}
       {!loading && heroesQ.status === "success" && favorites.length > 0 && heroes.length === 0 && (
-        <EmptyState icon={Heart} title="ไม่พบฮีโร่โปรดในหมวดนี้" description="ลองเปลี่ยนตัวกรอง Role หรือ Lane" />
+        <EmptyState icon={Heart} title={t("ไม่พบฮีโร่โปรดในหมวดนี้")} description={t("ลองเปลี่ยนตัวกรอง Role หรือ Lane")} />
       )}
       {!loading && heroes.length > 0 && (
         <div className="space-y-3">
         <div className="mb-1 flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold">ฮีโร่ที่บันทึกไว้</h2>
-          <span className="text-xs text-text-faint">{heroes.length} / {favorites.length} ฮีโร่</span>
+          <h2 className="text-sm font-semibold">{t("ฮีโร่ที่บันทึกไว้")}</h2>
+          <span className="text-xs text-text-faint">{t("{length} / {length2} ฮีโร่", { length: heroes.length, length2: favorites.length })}</span>
         </div>
         <div className="grid grid-cols-4 gap-2 sm:grid-cols-5 sm:gap-3 md:grid-cols-6 xl:grid-cols-8">
           {heroes.map((h) => <HeroCard key={h.id} hero={h} compact />)}

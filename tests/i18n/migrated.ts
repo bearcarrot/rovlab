@@ -16,4 +16,7 @@ export const MIGRATED: string[] = [
   // Task 11: Counter, Matchup, Combo, Build
   "src/pages/CounterPick.tsx", "src/pages/Matchup.tsx", "src/pages/Combos.tsx", "src/pages/ItemBuild.tsx", "src/pages/BuildDetail.tsx", "src/pages/BuildEditor.tsx",
   "src/features/counter/", "src/features/matchup/", "src/features/combo/", "src/features/build/",
+  // Task 12: account, community and misc pages
+  "src/pages/Matches.tsx", "src/pages/Profile.tsx", "src/pages/PlayerProfile.tsx", "src/pages/UserByHandle.tsx", "src/pages/Favorites.tsx", "src/pages/Login.tsx", "src/pages/Register.tsx", "src/pages/ForgotPassword.tsx", "src/pages/ResetPassword.tsx", "src/pages/Notifications.tsx", "src/pages/Feed.tsx", "src/pages/Learn.tsx", "src/pages/GuideDetail.tsx", "src/pages/GuideEditor.tsx", "src/pages/MyGuides.tsx", "src/pages/Contact.tsx", "src/pages/DiscordLink.tsx", "src/pages/Settings.tsx",
+  "src/features/matches/", "src/features/profile/", "src/types/",
 ];

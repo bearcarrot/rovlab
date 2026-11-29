@@ -4,7 +4,6 @@ const pack: Pack = {  "ความคิดเห็นต้องยาว 1�
   // comments (features/community) and balance (hero detail)
   "ส่งอีเมลยืนยันแล้ว กรุณาตรวจสอบกล่องจดหมาย": "Confirmation email sent. Check your inbox.",
   "กรุณายืนยันอีเมลก่อนจึงจะแสดงความคิดเห็นหรือใช้ฟีเจอร์ชุมชนได้": "Confirm your email before commenting or using community features",
-  "ส่งอีกครั้งได้ใน {remaining} วินาที": "You can resend in {remaining} s",
   "ปรับสมดุลล่าสุด": "Latest balance changes",
   "· แพตช์ {patch}": "· Patch {patch}",
   "ส่งความคิดเห็นไม่สำเร็จ": "Couldn't post your comment",

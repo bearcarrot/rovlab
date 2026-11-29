@@ -6,6 +6,7 @@ import { norm } from "@/features/matches/scan";
 import { cn } from "@/lib/utils";
 import type { ItemSummary } from "@/types/item";
 import { HeroIcon } from "@/components/HeroIcon";
+import { t as tr } from "@/i18n";
 
 // Custom dropdown for one item slot (replaces the native <select>): the trigger shows the icon and name, the list is
 // searchable and shows icon, English + Thai name and price. The list is rendered in a portal so no scrolling or clipping
@@ -163,7 +164,7 @@ export function ItemPicker({
     }
   }
 
-  const display = current ? current.name : value ? value : "— ว่าง —";
+  const display = current ? current.name : value ? value : tr("— ว่าง —");
 
   return (
     <>
@@ -211,14 +212,14 @@ export function ItemPicker({
               <input
                 ref={searchRef}
                 role="combobox"
-                aria-label="ค้นหาไอเทม"
+                aria-label={tr("ค้นหาไอเทม")}
                 aria-expanded
                 aria-controls={listId}
                 aria-autocomplete="list"
                 aria-activedescendant={options[active] !== undefined ? `${id}-opt-${active}` : undefined}
                 autoComplete="off"
                 value={query}
-                placeholder="ค้นหาไอเทม…"
+                placeholder={tr("ค้นหาไอเทม…")}
                 onChange={(e) => {
                   setQuery(e.target.value);
                   setActive(0);
@@ -240,8 +241,7 @@ export function ItemPicker({
             >
               {options.length === 0 && (
                 <li role="presentation" className="px-2 py-3 text-center text-xs text-text-muted">
-                  ไม่พบไอเทมที่ตรงกับคำค้น
-                </li>
+                  {tr("ไม่พบไอเทมที่ตรงกับคำค้น")}</li>
               )}
               {options.map((it, i) => {
                 const selected = it ? it.slug === value : value === null;
@@ -266,7 +266,7 @@ export function ItemPicker({
                         <span className="block truncate text-[11px] text-text-faint">{it.nameTh}</span>
                       </span>
                     ) : (
-                      <span className="min-w-0 flex-1 truncate text-sm text-text-muted">— ว่าง —</span>
+                      <span className="min-w-0 flex-1 truncate text-sm text-text-muted">{tr("— ว่าง —")}</span>
                     )}
                     {it && it.cost > 0 && (
                       <span className="shrink-0 text-[11px] tabular-nums text-text-faint">{it.cost.toLocaleString()}</span>

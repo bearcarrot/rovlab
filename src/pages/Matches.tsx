@@ -33,6 +33,7 @@ import { heroRoles } from "@/lib/heroPositions";
 import type { MatchHeroRole } from "@/features/matches/stats";
 import type { ItemSummary } from "@/types/item";
 import type { MatchRecord, MeSource } from "@/types/match";
+import { t as tr } from "@/i18n";
 
 const NO_HEROES: HeroSummary[] = [];
 const NO_ITEMS: ItemSummary[] = [];
@@ -65,10 +66,10 @@ const messageOf = (err: unknown, fallback: string) => (err instanceof Error && e
 // Why saving was stopped. Any DupCheck that reaches the screen blocks the save: DUPLICATE and the same-time/other-data case
 // would be rejected by the database anyway, and INDETERMINATE must not be waved through.
 function dupMessage(c: DupCheck): string {
-  if (c.status === "DUPLICATE") return "แมตช์นี้ถูกบันทึกไว้แล้ว (ข้อมูลตรงกันทุกช่อง) จึงไม่บันทึกซ้ำ";
+  if (c.status === "DUPLICATE") return tr("แมตช์นี้ถูกบันทึกไว้แล้ว (ข้อมูลตรงกันทุกช่อง) จึงไม่บันทึกซ้ำ");
   if (c.status === "INDETERMINATE")
-    return "เทียบกับแมตช์ที่บันทึกไว้ไม่ได้ว่าซ้ำหรือไม่ เพราะมีข้อมูลที่เทียบไม่ได้ (เช่น ฮีโร่ที่ไม่พบในระบบ) ตรวจและเลือกฮีโร่ให้ครบก่อน";
-  return "มีแมตช์ที่เวลาและความยาวเกมเท่ากันอยู่แล้ว แต่ข้อมูลบางช่องไม่ตรงกัน ระบบจะไม่บันทึกทับ ถ้าของเดิมอ่านผิด ให้ลบของเดิมแล้วบันทึกใหม่";
+    return tr("เทียบกับแมตช์ที่บันทึกไว้ไม่ได้ว่าซ้ำหรือไม่ เพราะมีข้อมูลที่เทียบไม่ได้ (เช่น ฮีโร่ที่ไม่พบในระบบ) ตรวจและเลือกฮีโร่ให้ครบก่อน");
+  return tr("มีแมตช์ที่เวลาและความยาวเกมเท่ากันอยู่แล้ว แต่ข้อมูลบางช่องไม่ตรงกัน ระบบจะไม่บันทึกทับ ถ้าของเดิมอ่านผิด ให้ลบของเดิมแล้วบันทึกใหม่");
 }
 
 export function Matches() {
@@ -144,7 +145,7 @@ export function Matches() {
     e.target.value = ""; // allow picking the same files again
     if (files.length === 0) return;
     if (files.length > MAX_SCAN_IMAGES) {
-      toast.error(`เลือกได้ครั้งละไม่เกิน ${MAX_SCAN_IMAGES} รูป`);
+      toast.error(tr("เลือกได้ครั้งละไม่เกิน {MAX_SCAN_IMAGES} รูป", { MAX_SCAN_IMAGES }));
       return;
     }
     setPhase({ kind: "scanning" });
@@ -157,7 +158,7 @@ export function Matches() {
       try {
         prepared.push({ name: f.name, base64: await fileToScoreboardBase64(f), file: f });
       } catch (err) {
-        rejected.push(files.length > 1 ? `${f.name}: ${messageOf(err, "อ่านไฟล์ไม่ได้")}` : messageOf(err, "อ่านไฟล์ไม่ได้"));
+        rejected.push(files.length > 1 ? `${f.name}: ${messageOf(err, tr("อ่านไฟล์ไม่ได้"))}` : messageOf(err, tr("อ่านไฟล์ไม่ได้")));
       }
     }
     if (rejected.length > 0) toast.error(rejected.join("; "));
@@ -183,7 +184,7 @@ export function Matches() {
           if (imageUrl) blobUrls.current.push(imageUrl);
           items.push({ draft, initial: fingerprint(draft), meSource: r.meSource, rows, edits: {}, touched: {}, imageUrl });
         } else {
-          const name = prepared[r.index - 1]?.name ?? `รูปที่ ${r.index}`;
+          const name = prepared[r.index - 1]?.name ?? tr("รูปที่ {index}", { index: r.index });
           failed.push(prepared.length > 1 ? `${name}: ${r.error}` : r.error);
         }
       }
@@ -196,7 +197,7 @@ export function Matches() {
       setPhase({ kind: "review", items, index: 0, remaining: res.remaining });
     } catch (err) {
       prepared.forEach(() => void trackActivity("match_analysis_attempted", { ok: false }));
-      toast.error(messageOf(err, "วิเคราะห์รูปไม่สำเร็จ"));
+      toast.error(messageOf(err, tr("วิเคราะห์รูปไม่สำเร็จ")));
       setPhase({ kind: "idle" });
     }
   }
@@ -269,11 +270,11 @@ export function Matches() {
       }
       // logged only here, after the insert has succeeded
       void trackActivity("match_saved", { edited });
-      toast.success("บันทึกแมตช์แล้ว");
+      toast.success(tr("บันทึกแมตช์แล้ว"));
       historyStale.current = true; // refetched once in advance() when the batch ends
       advance();
     } catch (err) {
-      toast.error(messageOf(err, "บันทึกแมตช์ไม่สำเร็จ"));
+      toast.error(messageOf(err, tr("บันทึกแมตช์ไม่สำเร็จ")));
     } finally {
       setSaving(false);
       saveLock.current = false;
@@ -289,13 +290,13 @@ export function Matches() {
     setDeleting(true);
     try {
       await deleteMatch(pendingDelete.id);
-      toast.success("ลบแมตช์แล้ว");
+      toast.success(tr("ลบแมตช์แล้ว"));
       setDup(null); // the blocking match is gone; the user can save again
       setPage(1);
       setOlderMatches([]);
       matchesQ.refetch();
     } catch (err) {
-      toast.error(messageOf(err, "ลบแมตช์ไม่สำเร็จ"));
+      toast.error(messageOf(err, tr("ลบแมตช์ไม่สำเร็จ")));
     } finally {
       setDeleting(false);
       setPendingDelete(null);
@@ -321,7 +322,7 @@ export function Matches() {
       setOlderMatches((current) => [...current, ...added]);
       setHasMore(next.length === MATCH_LOAD_LIMIT && added.length > 0);
     } catch (error) {
-      toast.error(messageOf(error, "โหลดแมตช์เก่าไม่สำเร็จ"));
+      toast.error(messageOf(error, tr("โหลดแมตช์เก่าไม่สำเร็จ")));
     } finally {
       setLoadingMore(false);
     }
@@ -341,16 +342,16 @@ export function Matches() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 pb-4">
       <header className="space-y-1">
-        <h1 className="font-display text-xl font-semibold sm:text-2xl">วิเคราะห์เกม</h1>
-        <p className="text-sm text-text-muted">อัปโหลดรูปจากหน้า &ldquo;ประวัติการเล่น&rdquo; ระบบอ่านตัวเลขให้ คุณตรวจแล้วกดบันทึก</p>
+        <h1 className="font-display text-xl font-semibold sm:text-2xl">{tr("วิเคราะห์เกม")}</h1>
+        <p className="text-sm text-text-muted">{tr("อัปโหลดรูปจากหน้า “ประวัติการเล่น” ระบบอ่านตัวเลขให้ คุณตรวจแล้วกดบันทึก")}</p>
       </header>
 
       {/* Upload / review */}
       <Card className="overflow-hidden rounded-2xl border-border bg-bg-surface">
         <CardHeader className="border-b border-border/70 pb-3">
-          <CardTitle className="text-base">{phase.kind === "review" ? `ตรวจผลที่วิเคราะห์ได้${batch}` : "เพิ่มแมตช์จากรูป"}</CardTitle>
+          <CardTitle className="text-base">{phase.kind === "review" ? tr("ตรวจผลที่วิเคราะห์ได้{batch}", { batch }) : tr("เพิ่มแมตช์จากรูป")}</CardTitle>
           {phase.kind === "review" && (
-            <span className="text-xs text-text-faint">เหลือโควต้าวิเคราะห์วันนี้ {phase.remaining} รูป</span>
+            <span className="text-xs text-text-faint">{tr("เหลือโควต้าวิเคราะห์วันนี้ {remaining} รูป", { remaining: phase.remaining })}</span>
           )}
         </CardHeader>
         <CardContent className="space-y-3">
@@ -359,24 +360,22 @@ export function Matches() {
               {current.imageUrl && (
                 <details open className="rounded-lg border border-border bg-bg-surface">
                   <summary className="cursor-pointer px-3 py-2 text-xs font-medium text-text-muted">
-                    รูปของแมตช์นี้
-                  </summary>
+                    {tr("รูปของแมตช์นี้")}</summary>
                   <div className="space-y-1.5 p-2">
                     <img
                       src={current.imageUrl}
-                      alt="ภาพหน้าจอประวัติการเล่นของแมตช์นี้"
+                      alt={tr("ภาพหน้าจอประวัติการเล่นของแมตช์นี้")}
                       className="max-h-[60vh] w-full rounded-md border border-border object-contain"
                     />
                     <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-text-faint">
-                      <span>ระบบไม่เก็บรูปนี้ไว้</span>
+                      <span>{tr("ระบบไม่เก็บรูปนี้ไว้")}</span>
                       <a
                         href={current.imageUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-accent underline underline-offset-2"
                       >
-                        เปิดภาพเต็ม (ซูมได้)
-                      </a>
+                        {tr("เปิดภาพเต็ม (ซูมได้)")}</a>
                     </div>
                   </div>
                 </details>
@@ -410,8 +409,7 @@ export function Matches() {
                         className="mt-0.5 h-4 w-4 accent-accent"
                       />
                       <span>
-                        แชร์ไอเทมที่ยืนยันแล้ว ({prov.verified}/6 ช่อง) เข้าสถิติรวมของชุมชน แบบไม่ระบุตัวตน แสดงเป็นตัวเลขรวมเท่านั้น
-                        ไม่กระทบการบันทึกแมตช์ ·{" "}
+                        {tr("แชร์ไอเทมที่ยืนยันแล้ว (")}{prov.verified}{tr("/6 ช่อง) เข้าสถิติรวมของชุมชน แบบไม่ระบุตัวตน แสดงเป็นตัวเลขรวมเท่านั้น ไม่กระทบการบันทึกแมตช์ ·")}{" "}
                         <a className="underline underline-offset-2" href="/privacy">Privacy Policy</a>
                       </span>
                     </label>
@@ -441,7 +439,7 @@ export function Matches() {
                         onClick={() => setShowExisting((v) => !v)}
                         className="min-h-11 rounded-lg border border-border bg-bg-surface px-4 py-2 text-sm font-medium text-text hover:border-accent/40"
                       >
-                        {showExisting ? "ซ่อนแมตช์ที่มีอยู่" : "ดูแมตช์ที่มีอยู่"}
+                        {showExisting ? tr("ซ่อนแมตช์ที่มีอยู่") : tr("ดูแมตช์ที่มีอยู่")}
                       </button>
                     )}
                     <button
@@ -449,8 +447,7 @@ export function Matches() {
                       onClick={() => setDup(null)}
                       className="min-h-11 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg"
                     >
-                      กลับไปตรวจ
-                    </button>
+                      {tr("กลับไปตรวจ")}</button>
                   </div>
                   {showExisting && dup.existing && (
                     <ul>
@@ -479,23 +476,22 @@ export function Matches() {
                   )}
                 >
                   {scanning ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-                  {scanning ? "กำลังวิเคราะห์" : "เลือกรูปสรุปผลการเล่น"}
+                  {scanning ? tr("กำลังวิเคราะห์") : tr("เลือกรูปสรุปผลการเล่น")}
                   <input type="file" accept="image/*" multiple onChange={onFiles} disabled={scanning} className="sr-only" />
                 </label>
                 {/* Two short lines stay visible (the privacy one must not be hidden); the rest is behind a disclosure. */}
                 <ul className="list-disc space-y-1 pl-5 text-xs text-text-muted">
-                  <li>ภาพแนวนอนที่เห็นผู้เล่นครบ 10 คน ครั้งละไม่เกิน {MAX_SCAN_IMAGES} รูป</li>
+                  <li>{tr("ภาพแนวนอนที่เห็นผู้เล่นครบ 10 คน ครั้งละไม่เกิน")}{" "}{MAX_SCAN_IMAGES} {" "}{tr("รูป")}</li>
                   <li>
-                    รูปถูกส่งให้ Google Gemini อ่านตัวเลข ไม่เก็บรูปและชื่อผู้เล่นคนอื่น (
-                    <a className="underline underline-offset-2" href="/privacy">Privacy Policy</a>)
+                    {tr("รูปถูกส่งให้ Google Gemini อ่านตัวเลข ไม่เก็บรูปและชื่อผู้เล่นคนอื่น (")}<a className="underline underline-offset-2" href="/privacy">Privacy Policy</a>)
                   </li>
                 </ul>
                 <details className="text-xs text-text-muted">
-                  <summary className="min-h-11 cursor-pointer py-3 text-text-faint">รายละเอียดเพิ่มเติม</summary>
+                  <summary className="min-h-11 cursor-pointer py-3 text-text-faint">{tr("รายละเอียดเพิ่มเติม")}</summary>
                   <ul className="list-disc space-y-1 pl-5">
-                    <li>ไม่ต้องครอป ระบบตัดแถบ UID ด้านล่างทิ้งให้ก่อนส่ง</li>
-                    <li>โควต้าต่อวันนับตามจำนวนรูป และตรวจทีละแมตช์</li>
-                    <li>ใส่ &ldquo;ชื่อในเกม&rdquo; ที่หน้าโปรไฟล์ไว้ ระบบจะหาแถวของคุณได้แม่นขึ้น</li>
+                    <li>{tr("ไม่ต้องครอป ระบบตัดแถบ UID ด้านล่างทิ้งให้ก่อนส่ง")}</li>
+                    <li>{tr("โควต้าต่อวันนับตามจำนวนรูป และตรวจทีละแมตช์")}</li>
+                    <li>{tr("ใส่ “ชื่อในเกม” ที่หน้าโปรไฟล์ไว้ ระบบจะหาแถวของคุณได้แม่นขึ้น")}</li>
                   </ul>
                 </details>
               </div>
@@ -503,14 +499,14 @@ export function Matches() {
               <figure className="space-y-1.5 rounded-xl border border-border bg-bg-raised/40 p-2">
                 <img
                   src="/example/scoreboard-example.webp"
-                  alt="ตัวอย่างหน้าสรุปผลการเล่นที่ใช้ได้"
+                  alt={tr("ตัวอย่างหน้าสรุปผลการเล่นที่ใช้ได้")}
                   width={1200}
                   height={532}
                   loading="lazy"
                   className="h-auto w-full rounded-lg border border-border bg-bg-surface"
                   onError={(e) => e.currentTarget.closest("figure")?.classList.add("hidden")}
                 />
-                <figcaption className="text-[11px] text-text-faint">ตัวอย่างรูปที่ใช้ได้</figcaption>
+                <figcaption className="text-[11px] text-text-faint">{tr("ตัวอย่างรูปที่ใช้ได้")}</figcaption>
               </figure>
             </div>
           )}
@@ -523,8 +519,8 @@ export function Matches() {
       {matchesQ.status === "success" && matches.length === 0 && (
         <EmptyState
           icon={ClipboardList}
-          title="ยังไม่มีแมตช์ที่บันทึก"
-          description="อัปโหลดภาพหน้าจอแมตช์แรกของคุณด้านบน"
+          title={tr("ยังไม่มีแมตช์ที่บันทึก")}
+          description={tr("อัปโหลดภาพหน้าจอแมตช์แรกของคุณด้านบน")}
         />
       )}
 
@@ -533,17 +529,17 @@ export function Matches() {
       {allMatches.length > 0 && (
         <section ref={listRef} aria-labelledby="list-heading" className="scroll-mt-20 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="list-heading" className="font-display text-base font-semibold">แมตช์ที่บันทึก</h2>
-            <span className="text-xs text-text-faint">{filteredMatches.length} จาก {allMatches.length} แมตช์</span>
+            <h2 id="list-heading" className="font-display text-base font-semibold">{tr("แมตช์ที่บันทึก")}</h2>
+            <span className="text-xs text-text-faint">{tr("{length} จาก {length2} แมตช์", { length: filteredMatches.length, length2: allMatches.length })}</span>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <Select aria-label="กรองผลแมตช์" value={resultFilter} onChange={(event) => { setResultFilter(event.target.value as typeof resultFilter); setPage(1); }} className="h-10 min-w-0 rounded-lg border border-border bg-bg-surface px-2 text-xs text-text">
-              <option value="all">ทุกผลการแข่งขัน</option>
-              <option value="victory">ชนะ</option>
-              <option value="defeat">แพ้</option>
+            <Select aria-label={tr("กรองผลแมตช์")} value={resultFilter} onChange={(event) => { setResultFilter(event.target.value as typeof resultFilter); setPage(1); }} className="h-10 min-w-0 rounded-lg border border-border bg-bg-surface px-2 text-xs text-text">
+              <option value="all">{tr("ทุกผลการแข่งขัน")}</option>
+              <option value="victory">{tr("ชนะ")}</option>
+              <option value="defeat">{tr("แพ้")}</option>
             </Select>
-            <Select aria-label="กรองฮีโร่" value={heroFilter} onChange={(event) => { setHeroFilter(event.target.value); setPage(1); }} className="h-10 min-w-0 rounded-lg border border-border bg-bg-surface px-2 text-xs text-text">
-              <option value="all">ทุกฮีโร่</option>
+            <Select aria-label={tr("กรองฮีโร่")} value={heroFilter} onChange={(event) => { setHeroFilter(event.target.value); setPage(1); }} className="h-10 min-w-0 rounded-lg border border-border bg-bg-surface px-2 text-xs text-text">
+              <option value="all">{tr("ทุกฮีโร่")}</option>
               {heroOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
             </Select>
             <DateRangePicker
@@ -554,9 +550,9 @@ export function Matches() {
               className="col-span-2"
             />
           </div>
-          {(resultFilter !== "all" || heroFilter !== "all" || fromDate || toDate) && <button type="button" onClick={resetHistoryFilters} className="text-xs text-accent hover:underline">ล้างตัวกรอง</button>}
+          {(resultFilter !== "all" || heroFilter !== "all" || fromDate || toDate) && <button type="button" onClick={resetHistoryFilters} className="text-xs text-accent hover:underline">{tr("ล้างตัวกรอง")}</button>}
           {filteredMatches.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-border p-5 text-center text-sm text-text-muted">ไม่พบแมตช์ที่ตรงกับตัวกรอง</p>
+            <p className="rounded-lg border border-dashed border-border p-5 text-center text-sm text-text-muted">{tr("ไม่พบแมตช์ที่ตรงกับตัวกรอง")}</p>
           ) : <ul className="space-y-2">
             {pageMatches.map((m, idx) => (
               <MatchCard
@@ -576,7 +572,7 @@ export function Matches() {
           {hasMore && (
             <button type="button" onClick={() => void loadOlderMatches()} disabled={loadingMore} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-border bg-bg-surface px-3 text-sm text-text-muted hover:border-accent/50 hover:text-text disabled:opacity-50">
               {loadingMore && <Loader2 className="h-4 w-4 animate-spin" />}
-              {loadingMore ? "กำลังโหลดแมตช์เก่า..." : `โหลดแมตช์เก่าอีก ${MATCH_LOAD_LIMIT} เกม`}
+              {loadingMore ? tr("กำลังโหลดแมตช์เก่า...") : tr("โหลดแมตช์เก่าอีก {MATCH_LOAD_LIMIT} เกม", { MATCH_LOAD_LIMIT })}
             </button>
           )}
         </section>
@@ -587,13 +583,13 @@ export function Matches() {
         onOpenChange={(open) => {
           if (!open) setPendingDelete(null);
         }}
-        title="ลบแมตช์นี้?"
+        title={tr("ลบแมตช์นี้?")}
         description={
           pendingDelete
-            ? `${pendingDelete.result === "victory" ? "ชนะ" : "แพ้"} ${pendingDelete.myHeroName} ${pendingDelete.kills}/${pendingDelete.deaths}/${pendingDelete.assists} แมตช์นี้จะหายไปจากสถิติของคุณ และกู้คืนไม่ได้`
+            ? tr("{result} {myHeroName} {kda} แมตช์นี้จะหายไปจากสถิติของคุณ และกู้คืนไม่ได้", { result: pendingDelete.result === "victory" ? tr("ชนะ") : tr("แพ้"), myHeroName: pendingDelete.myHeroName, kda: `${pendingDelete.kills}/${pendingDelete.deaths}/${pendingDelete.assists}` })
             : ""
         }
-        confirmLabel="ลบแมตช์"
+        confirmLabel={tr("ลบแมตช์")}
         destructive
         busy={deleting}
         onConfirm={confirmDelete}

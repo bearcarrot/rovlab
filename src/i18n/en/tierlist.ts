@@ -85,7 +85,6 @@ const pack: Pack = {  // Tier List (Task 10)
   "{heroCount} ฮีโร่ ·": ({ heroCount }) => `${heroCount} hero${Number(heroCount) === 1 ? "" : "es"} ·`,
   "ลบ “{name}”?": "Delete “{name}”?",
   "Tier List นี้จะถูกเอาออกจาก Community ด้วย และกู้คืนไม่ได้": "This Tier List will also be removed from Community, and it can't be undone",
-  "{heroCount} ฮีโร่": ({ heroCount }) => `${heroCount} hero${Number(heroCount) === 1 ? "" : "es"}`,
   "แอปในหน้าจอหลักไม่รองรับฟีเจอร์นี้ แนะนำให้เปิดผ่าน Safari เพื่อใช้งาน": "The home-screen app doesn't support this. Open the site in Safari to use it.",
   "เปิดหน้าต่าง PiP แล้ว": "PiP window opened",
   "ปิด PiP แล้ว": "PiP closed",

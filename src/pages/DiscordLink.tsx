@@ -4,6 +4,7 @@ import { CheckCircle2, Link2, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { withNext } from "@/features/auth/nav";
 import { Skeleton } from "@/components/layout/Skeleton";
+import { t } from "@/i18n";
 
 const LINK_ENDPOINT = "/api/discord/link/complete";
 const CODE_PATTERN = /^[a-f0-9]{64}$/i;
@@ -39,11 +40,11 @@ export function DiscordLink() {
         body,
       });
       const result = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(typeof result.error === "string" ? result.error : "เชื่อมบัญชีไม่สำเร็จ");
+      if (!response.ok) throw new Error(typeof result.error === "string" ? result.error : t("เชื่อมบัญชีไม่สำเร็จ"));
       window.history.replaceState(null, "", window.location.pathname);
       setLinked(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "เชื่อมบัญชีไม่สำเร็จ กรุณาลองใหม่");
+      setError(err instanceof Error ? err.message : t("เชื่อมบัญชีไม่สำเร็จ กรุณาลองใหม่"));
     } finally {
       setBusy(false);
     }
@@ -59,33 +60,31 @@ export function DiscordLink() {
             {linked ? <CheckCircle2 className="h-5 w-5" /> : <Link2 className="h-5 w-5" />}
           </div>
           <div className="min-w-0">
-            <h1 className="font-display text-xl font-semibold sm:text-2xl">เชื่อมบัญชี Discord</h1>
+            <h1 className="font-display text-xl font-semibold sm:text-2xl">{t("เชื่อมบัญชี Discord")}</h1>
             <p className="text-sm text-text-muted">RoV LAB Community</p>
           </div>
         </div>
 
         {linked ? (
           <div className="space-y-3" role="status" aria-live="polite">
-            <p className="font-medium text-text">เชื่อมบัญชี RoV LAB สำเร็จ</p>
-            <p className="text-sm leading-6 text-text-muted">กลับไปที่ Discord แล้วใช้คำสั่ง /profile เพื่อดูข้อมูลบัญชีของคุณ</p>
+            <p className="font-medium text-text">{t("เชื่อมบัญชี RoV LAB สำเร็จ")}</p>
+            <p className="text-sm leading-6 text-text-muted">{t("กลับไปที่ Discord แล้วใช้คำสั่ง /profile เพื่อดูข้อมูลบัญชีของคุณ")}</p>
             <Link to="/profile" className="inline-flex min-h-10 items-center justify-center rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-black">
-              ไปที่โปรไฟล์ RoV LAB
-            </Link>
+              {t("ไปที่โปรไฟล์ RoV LAB")}</Link>
           </div>
         ) : (
           <>
             <div className="flex gap-3 rounded-xl border border-border bg-bg-elevated p-3">
               <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-text-muted" />
               <p className="text-sm leading-6 text-text-muted">
-                ระบบจะเชื่อม Discord กับบัญชี RoV LAB ที่คุณเข้าสู่ระบบอยู่เท่านั้น ไม่ต้องกรอกรหัสผ่าน Discord และจะไม่เปลี่ยนสิทธิ์แรงค์ที่ยืนยันแล้ว
-              </p>
+                {t("ระบบจะเชื่อม Discord กับบัญชี RoV LAB ที่คุณเข้าสู่ระบบอยู่เท่านั้น ไม่ต้องกรอกรหัสผ่าน Discord และจะไม่เปลี่ยนสิทธิ์แรงค์ที่ยืนยันแล้ว")}</p>
             </div>
 
             {!CODE_PATTERN.test(code) ? (
-              <p className="text-sm text-loss">ลิงก์ไม่ถูกต้องหรือไม่มีรหัสเชื่อมบัญชี กรุณากลับไป Discord แล้วใช้ /link เพื่อสร้างลิงก์ใหม่</p>
+              <p className="text-sm text-loss">{t("ลิงก์ไม่ถูกต้องหรือไม่มีรหัสเชื่อมบัญชี กรุณากลับไป Discord แล้วใช้ /link เพื่อสร้างลิงก์ใหม่")}</p>
             ) : (
               <>
-                <p className="text-sm leading-6 text-text-muted">กดปุ่มด้านล่างเพื่อยืนยันว่าต้องการเชื่อมบัญชี Discord ที่เริ่มคำสั่ง /link กับบัญชี RoV LAB ที่กำลังเข้าสู่ระบบ</p>
+                <p className="text-sm leading-6 text-text-muted">{t("กดปุ่มด้านล่างเพื่อยืนยันว่าต้องการเชื่อมบัญชี Discord ที่เริ่มคำสั่ง /link กับบัญชี RoV LAB ที่กำลังเข้าสู่ระบบ")}</p>
                 {error && <p className="text-sm text-loss" role="alert">{error}</p>}
                 <button
                   type="button"
@@ -93,9 +92,9 @@ export function DiscordLink() {
                   disabled={busy || !session?.access_token}
                   className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-black transition-opacity disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {busy ? "กำลังเชื่อมบัญชี..." : "ยืนยันเชื่อมบัญชี"}
+                  {busy ? t("กำลังเชื่อมบัญชี...") : t("ยืนยันเชื่อมบัญชี")}
                 </button>
-                <p className="text-xs leading-5 text-text-muted">รหัสนี้ใช้ได้ครั้งเดียวและหมดอายุภายใน 10 นาที หากไม่ใช่คำสั่งที่คุณเริ่มเอง ให้ปิดหน้านี้</p>
+                <p className="text-xs leading-5 text-text-muted">{t("รหัสนี้ใช้ได้ครั้งเดียวและหมดอายุภายใน 10 นาที หากไม่ใช่คำสั่งที่คุณเริ่มเอง ให้ปิดหน้านี้")}</p>
               </>
             )}
           </>

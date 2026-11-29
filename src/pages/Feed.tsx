@@ -12,6 +12,7 @@ import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { SupporterBadge } from "@/components/SupporterBadge";
 import { RankBadge } from "@/components/RankBadge";
 import { timeAgo } from "@/lib/timeAgo";
+import { t } from "@/i18n";
 
 function isToday(iso: string): boolean {
   return new Date(iso).toDateString() === new Date().toDateString();
@@ -27,14 +28,14 @@ export function Feed() {
 
   const sections = q.status === "success" && q.data
     ? [
-        { title: "วันนี้", items: q.data.items.filter((item) => isToday(item.createdAt)) },
-        { title: "ก่อนหน้านี้", items: q.data.items.filter((item) => !isToday(item.createdAt)) },
+        { title: t("วันนี้"), items: q.data.items.filter((item) => isToday(item.createdAt)) },
+        { title: t("ก่อนหน้านี้"), items: q.data.items.filter((item) => !isToday(item.createdAt)) },
       ]
     : [];
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-3">
-      <h1 className="font-display text-xl font-semibold sm:text-2xl">ฟีดจากผู้เล่นที่ติดตาม</h1>
+      <h1 className="font-display text-xl font-semibold sm:text-2xl">{t("ฟีดจากผู้เล่นที่ติดตาม")}</h1>
 
       {q.status === "loading" && (
         <div className="space-y-2">
@@ -53,7 +54,7 @@ export function Feed() {
       {q.status === "error" && <ErrorState message={q.message} onRetry={q.refetch} />}
 
       {q.status === "success" && (!q.data || q.data.items.length === 0) && (
-        <EmptyState icon={Rss} title="ฟีดยังว่าง" description="ติดตามผู้เล่นจากหน้าโปรไฟล์ แล้วความคิดเห็นล่าสุดของพวกเขาจะแสดงที่นี่" />
+        <EmptyState icon={Rss} title={t("ฟีดยังว่าง")} description={t("ติดตามผู้เล่นจากหน้าโปรไฟล์ แล้วความคิดเห็นล่าสุดของพวกเขาจะแสดงที่นี่")} />
       )}
 
       {q.status === "success" && q.data && q.data.items.length > 0 && (
@@ -86,7 +87,7 @@ export function Feed() {
                               <RankBadge rank={item.rankCode} className="h-4 w-4" />
                             </span>{" "}
                             <span className="text-text-muted">
-                              {item.parentId ? "ตอบกลับใน" : "แสดงความคิดเห็นใน"} <span className="font-medium text-text/90">{heroName}</span>
+                              {item.parentId ? t("ตอบกลับใน") : t("แสดงความคิดเห็นใน")} <span className="font-medium text-text/90">{heroName}</span>
                             </span>
                           </span>
                           <span className="mt-0.5 block text-xs text-text-faint">{timeAgo(item.createdAt)}</span>

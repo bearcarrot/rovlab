@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/layout/Skeleton";
 import { confirmDialog } from "@/features/community/confirm";
 import { timeAgo } from "@/features/community/format";
 import { deleteMyGuide, getMyGuides } from "@/services/communityGuides";
+import { t } from "@/i18n";
 
 const ACTION = "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-border bg-bg-raised px-3 text-sm text-text transition hover:border-text-faint disabled:opacity-50";
 
@@ -25,18 +26,18 @@ export function MyGuides() {
 
   async function remove(id: string, title: string) {
     const ok = await confirmDialog({
-      title: "ลบคู่มือนี้?",
-      message: `“${title}” จะถูกลบถาวร`,
-      confirmLabel: "ลบถาวร",
+      title: t("ลบคู่มือนี้?"),
+      message: t("“{title}” จะถูกลบถาวร", { title }),
+      confirmLabel: t("ลบถาวร"),
       danger: true,
     });
     if (!ok || !user) return;
     try {
       await deleteMyGuide(id, user.id);
-      toast.success("ลบคู่มือแล้ว");
+      toast.success(t("ลบคู่มือแล้ว"));
       query.refetch();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "ลบคู่มือไม่สำเร็จ");
+      toast.error(e instanceof Error ? e.message : t("ลบคู่มือไม่สำเร็จ"));
     }
   }
 
@@ -44,17 +45,16 @@ export function MyGuides() {
     <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-xl font-semibold sm:text-2xl">คู่มือของฉัน</h1>
+          <h1 className="font-display text-xl font-semibold sm:text-2xl">{t("คู่มือของฉัน")}</h1>
         </div>
         <Link to="/learn/create" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-accent-fg">
-          <Plus className="h-4 w-4" /> เขียนคู่มือ
-        </Link>
+          <Plus className="h-4 w-4" /> {" "}{t("เขียนคู่มือ")}</Link>
       </div>
 
       {query.status === "loading" && <div className="space-y-3"><Skeleton className="h-20" /><Skeleton className="h-20" /></div>}
       {query.status === "error" && <ErrorState message={query.message} onRetry={query.refetch} />}
       {query.status === "success" && query.data.length === 0 && (
-        <EmptyState icon={BookOpen} title="ยังไม่มีคู่มือของคุณ" description="เริ่มเขียนคู่มือและแบ่งปันความรู้กับผู้เล่นคนอื่นได้เลย" />
+        <EmptyState icon={BookOpen} title={t("ยังไม่มีคู่มือของคุณ")} description={t("เริ่มเขียนคู่มือและแบ่งปันความรู้กับผู้เล่นคนอื่นได้เลย")} />
       )}
       {query.status === "success" && query.data.length > 0 && (
         <div className="space-y-2">
@@ -64,12 +64,12 @@ export function MyGuides() {
               <article key={guide.id} className="flex items-center gap-3 rounded-card border border-border bg-bg-surface p-3">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium">{guide.title}</p>
-                  <p className={`mt-1 text-xs ${status.className}`}>{status.label} · แก้ไข {timeAgo(guide.updated_at ?? guide.published_at ?? "")}</p>
+                  <p className={`mt-1 text-xs ${status.className}`}>{t("{label} · แก้ไข {timeAgo}", { label: t(status.label), timeAgo: timeAgo(guide.updated_at ?? guide.published_at ?? "") })}</p>
                   {guide.excerpt && <p className="mt-1 line-clamp-2 text-xs text-text-muted">{guide.excerpt}</p>}
                 </div>
-                {guide.status !== "hidden" && <Link to={`/learn/edit/${guide.id}`} className={ACTION}>แก้ไข</Link>}
-                {guide.status === "published" && <Link to={`/learn/${guide.slug}`} className={ACTION}>ดู</Link>}
-                <button type="button" aria-label="ลบคู่มือ" onClick={() => void remove(guide.id, guide.title)} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-loss/40 bg-loss/10 text-loss transition hover:border-loss">
+                {guide.status !== "hidden" && <Link to={`/learn/edit/${guide.id}`} className={ACTION}>{t("แก้ไข")}</Link>}
+                {guide.status === "published" && <Link to={`/learn/${guide.slug}`} className={ACTION}>{t("ดู")}</Link>}
+                <button type="button" aria-label={t("ลบคู่มือ")} onClick={() => void remove(guide.id, guide.title)} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-loss/40 bg-loss/10 text-loss transition hover:border-loss">
                   <Trash2 className="h-4 w-4" />
                 </button>
               </article>
@@ -77,7 +77,7 @@ export function MyGuides() {
           })}
         </div>
       )}
-      <p className="text-[11px] text-text-faint">แสดงคู่มือล่าสุดไม่เกิน 50 รายการ</p>
+      <p className="text-[11px] text-text-faint">{t("แสดงคู่มือล่าสุดไม่เกิน 50 รายการ")}</p>
     </div>
   );
 }

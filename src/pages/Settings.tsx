@@ -34,7 +34,7 @@ function Toggle({
         className={`min-w-7 text-right text-xs font-medium ${disabled ? "text-text-muted" : enabled ? "text-accent" : "text-text-muted"}`}
         aria-hidden="true"
       >
-        {disabled ? "เร็ว ๆ นี้" : enabled ? "เปิด" : "ปิด"}
+        {disabled ? t("เร็ว ๆ นี้") : enabled ? t("เปิด") : t("ปิด")}
       </span>
       <button
         type="button"
@@ -120,9 +120,9 @@ export function Settings() {
       setSoundEnabledState(true);
       setActivitySoundsEnabledState(true);
       setResetDialogOpen(false);
-      toast.success("คืนค่าการตั้งค่าเริ่มต้นแล้ว");
+      toast.success(t("คืนค่าการตั้งค่าเริ่มต้นแล้ว"));
     } catch {
-      toast.error("คืนค่าการตั้งค่าไม่สำเร็จ");
+      toast.error(t("คืนค่าการตั้งค่าไม่สำเร็จ"));
     }
   };
 
@@ -130,37 +130,35 @@ export function Settings() {
     <div className="mx-auto w-full max-w-3xl space-y-7 pb-8">
       <header className="space-y-2">
         <h1 className="font-display text-2xl font-semibold sm:text-3xl">
-          ตั้งค่า
-        </h1>
+          {t("ตั้งค่า")}</h1>
         <p className="text-sm leading-relaxed text-text-muted">
-          ปรับการใช้งาน RoV LAB ให้เหมาะกับคุณ
-        </p>
+          {t("ปรับการใช้งาน RoV LAB ให้เหมาะกับคุณ")}</p>
       </header>
 
-      <Section title="ประสบการณ์ใช้งาน">
+      <Section title={t("ประสบการณ์ใช้งาน")}>
         <SettingRow
-          title="กิจกรรมตามฤดูกาล"
-          description="แสดงกิจกรรมพิเศษในช่วงเทศกาล เช่น ลอยกระทง"
+          title={t("กิจกรรมตามฤดูกาล")}
+          description={t("แสดงกิจกรรมพิเศษในช่วงเทศกาล เช่น ลอยกระทง")}
         >
-          <Toggle label="กิจกรรมตามฤดูกาล" enabled={seasonalEventsEnabled} onChange={handleSeasonalEventsChange} />
+          <Toggle label={t("กิจกรรมตามฤดูกาล")} enabled={seasonalEventsEnabled} onChange={handleSeasonalEventsChange} />
         </SettingRow>
       </Section>
 
-      <Section title="เสียง">
-        <SettingRow title="เปิดใช้งานเสียง" description="อนุญาตให้ RoV LAB เล่นเสียงทั้งหมด">
-          <Toggle label="เปิดใช้งานเสียง" enabled={soundEnabled} onChange={handleSoundChange} />
+      <Section title={t("เสียง")}>
+        <SettingRow title={t("เปิดใช้งานเสียง")} description={t("อนุญาตให้ RoV LAB เล่นเสียงทั้งหมด")}>
+          <Toggle label={t("เปิดใช้งานเสียง")} enabled={soundEnabled} onChange={handleSoundChange} />
         </SettingRow>
-        <SettingRow title="เสียงกิจกรรม" description="ควบคุมเสียงประกอบในกิจกรรมตามฤดูกาล เช่น เสียงพลุ">
-          <Toggle label="เสียงกิจกรรม" enabled={activitySoundsEnabled} onChange={handleActivitySoundsChange} />
+        <SettingRow title={t("เสียงกิจกรรม")} description={t("ควบคุมเสียงประกอบในกิจกรรมตามฤดูกาล เช่น เสียงพลุ")}>
+          <Toggle label={t("เสียงกิจกรรม")} enabled={activitySoundsEnabled} onChange={handleActivitySoundsChange} />
         </SettingRow>
       </Section>
 
-      <Section title="การเคลื่อนไหว">
+      <Section title={t("การเคลื่อนไหว")}>
         <SettingRow
-          title="ลดการเคลื่อนไหว"
-          description="ลดแอนิเมชันและเอฟเฟกต์ที่ไม่จำเป็นทั่วทั้งแอป"
+          title={t("ลดการเคลื่อนไหว")}
+          description={t("ลดแอนิเมชันและเอฟเฟกต์ที่ไม่จำเป็นทั่วทั้งแอป")}
         >
-          <Toggle label="ลดการเคลื่อนไหว" enabled={reducedMotionEnabled} onChange={handleReducedMotionChange} />
+          <Toggle label={t("ลดการเคลื่อนไหว")} enabled={reducedMotionEnabled} onChange={handleReducedMotionChange} />
         </SettingRow>
       </Section>
 
@@ -176,10 +174,10 @@ export function Settings() {
         </SettingRow>
       </Section>
 
-      <Section title="อื่น ๆ">
+      <Section title={t("อื่น ๆ")}>
         <SettingRow
-          title="คืนค่าการตั้งค่าเริ่มต้น"
-          description="คืนค่าตัวเลือกที่ปรับไว้กลับเป็นค่าเริ่มต้นของ RoV LAB"
+          title={t("คืนค่าการตั้งค่าเริ่มต้น")}
+          description={t("คืนค่าตัวเลือกที่ปรับไว้กลับเป็นค่าเริ่มต้นของ RoV LAB")}
         >
           <Button
             variant="outline"
@@ -188,8 +186,7 @@ export function Settings() {
             className="min-h-10 gap-2"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            คืนค่าเริ่มต้น
-          </Button>
+            {t("คืนค่าเริ่มต้น")}</Button>
         </SettingRow>
       </Section>
 
@@ -203,16 +200,14 @@ export function Settings() {
               </div>
               <div className="min-w-0 flex-1">
                 <Dialog.Title className="text-base font-semibold text-text">
-                  คืนค่าการตั้งค่าเริ่มต้น?
-                </Dialog.Title>
+                  {t("คืนค่าการตั้งค่าเริ่มต้น?")}</Dialog.Title>
                 <Dialog.Description className="mt-2 text-sm leading-relaxed text-text-muted">
-                  การตั้งค่าที่คุณปรับไว้จะถูกคืนเป็นค่าเริ่มต้นทั้งหมด และไม่สามารถย้อนกลับได้
-                </Dialog.Description>
+                  {t("การตั้งค่าที่คุณปรับไว้จะถูกคืนเป็นค่าเริ่มต้นทั้งหมด และไม่สามารถย้อนกลับได้")}</Dialog.Description>
               </div>
               <Dialog.Close asChild>
                 <button
                   type="button"
-                  aria-label="ปิดหน้าต่าง"
+                  aria-label={t("ปิดหน้าต่าง")}
                   className="rounded-lg p-1.5 text-text-muted transition-colors hover:bg-bg-raised hover:text-text"
                 >
                   <X className="h-4 w-4" />
@@ -221,11 +216,9 @@ export function Settings() {
             </div>
             <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button variant="outline" onClick={() => setResetDialogOpen(false)}>
-                ยกเลิก
-              </Button>
+                {t("ยกเลิก")}</Button>
               <Button variant="destructive" onClick={handleReset}>
-                ยืนยันคืนค่า
-              </Button>
+                {t("ยืนยันคืนค่า")}</Button>
             </div>
           </Dialog.Content>
         </Dialog.Portal>

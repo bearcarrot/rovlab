@@ -6,6 +6,7 @@ import { listMyMatches } from "@/services/matches";
 import { MIN_GAMES_FOR_INSIGHTS, buildInsights, summarize } from "@/features/matches/stats";
 import { cn } from "@/lib/utils";
 import type { MatchRecord } from "@/types/match";
+import { t } from "@/i18n";
 
 const FOCUS =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg";
@@ -35,14 +36,13 @@ export function MyMatchesCard() {
             <span aria-hidden className="h-px w-8 bg-gradient-to-r from-accent to-transparent" />
           </div>
           <h2 id="my-matches-heading" className="mt-1 font-display text-xl font-semibold leading-tight sm:text-2xl">
-            วิเคราะห์เกมของฉัน
-          </h2>
+            {t("วิเคราะห์เกมของฉัน")}</h2>
         </div>
         <Link
           to="/matches"
           className={cn("inline-flex shrink-0 items-center gap-1 text-sm font-medium text-accent hover:underline", FOCUS)}
         >
-          ดูทั้งหมด <ArrowRight className="h-4 w-4" />
+          {t("ดูทั้งหมด")}{" "}<ArrowRight className="h-4 w-4" />
         </Link>
       </div>
 
@@ -58,26 +58,25 @@ export function MyMatchesCard() {
             <ClipboardList className="h-5 w-5" strokeWidth={2} />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="font-display text-sm font-semibold leading-tight">อัปโหลดภาพหน้าจอแมตช์แรกของคุณ</p>
+            <p className="font-display text-sm font-semibold leading-tight">{t("อัปโหลดภาพหน้าจอแมตช์แรกของคุณ")}</p>
             <p className="mt-1 text-xs leading-relaxed text-text-muted">
-              ระบบอ่านตัวเลขจากหน้าสรุปผลให้ แล้วสรุปสถิติและข้อสังเกตจากแมตช์ที่คุณบันทึก
-            </p>
+              {t("ระบบอ่านตัวเลขจากหน้าสรุปผลให้ แล้วสรุปสถิติและข้อสังเกตจากแมตช์ที่คุณบันทึก")}</p>
           </div>
           <ArrowRight className="h-4 w-4 shrink-0 text-text-faint transition-transform group-hover:translate-x-1 group-hover:text-accent" />
         </Link>
       ) : (
         <div className="space-y-4 rounded-card border border-border bg-bg-surface p-4">
-          <p className="text-xs text-text-muted">จาก {s.games} แมตช์ล่าสุดที่คุณบันทึก</p>
+          <p className="text-xs text-text-muted">{t("จาก {games} แมตช์ล่าสุดที่คุณบันทึก", { games: s.games })}</p>
           <div className="grid grid-cols-3 gap-2 text-center sm:gap-3">
             <StatTile
               value={`${Math.round(s.winRate * 100)}%`}
-              label="อัตราชนะ"
+              label={t("อัตราชนะ")}
               valueClass={s.winRate >= 0.5 ? "text-win" : "text-loss"}
               bar={Math.round(s.winRate * 100)}
               barClass={s.winRate >= 0.5 ? "bg-win" : "bg-loss"}
             />
             <StatTile value={s.kda.toFixed(2)} label="KDA" />
-            <StatTile value={s.avgRating.toFixed(1)} label="คะแนนเฉลี่ย" />
+            <StatTile value={s.avgRating.toFixed(1)} label={t("คะแนนเฉลี่ย")} />
           </div>
           {top ? (
             <p
@@ -92,8 +91,7 @@ export function MyMatchesCard() {
             </p>
           ) : matches.length < MIN_GAMES_FOR_INSIGHTS ? (
             <p className="text-xs text-text-muted">
-              บันทึกอีก {MIN_GAMES_FOR_INSIGHTS - matches.length} แมตช์เพื่อดูข้อสังเกตจากการเล่นของคุณ
-            </p>
+              {t("บันทึกอีก")}{" "}{MIN_GAMES_FOR_INSIGHTS - matches.length} {" "}{t("แมตช์เพื่อดูข้อสังเกตจากการเล่นของคุณ")}</p>
           ) : null}
         </div>
       )}

@@ -18,6 +18,7 @@ import { timeAgo } from "@/lib/timeAgo";
 import { cn } from "@/lib/utils";
 import { profilePathForHandle } from "@/lib/profileUrl";
 import type { NotificationItem, NotificationType } from "@/types/community";
+import { t } from "@/i18n";
 
 type FilterKey = "all" | "unread" | NotificationType;
 
@@ -72,9 +73,9 @@ export function Notifications() {
   // แบ่งกลุ่มแบบ Facebook: ใหม่ (ยังไม่อ่าน) → วันนี้ → ก่อนหน้านี้
   const sections = useMemo(
     () => [
-      { title: "ใหม่", items: visibleItems.filter((item) => !item.readAt) },
-      { title: "วันนี้", items: visibleItems.filter((item) => !!item.readAt && isToday(item.createdAt)) },
-      { title: "ก่อนหน้านี้", items: visibleItems.filter((item) => !!item.readAt && !isToday(item.createdAt)) },
+      { title: t("ใหม่"), items: visibleItems.filter((item) => !item.readAt) },
+      { title: t("วันนี้"), items: visibleItems.filter((item) => !!item.readAt && isToday(item.createdAt)) },
+      { title: t("ก่อนหน้านี้"), items: visibleItems.filter((item) => !!item.readAt && !isToday(item.createdAt)) },
     ],
     [visibleItems]
   );
@@ -83,9 +84,9 @@ export function Notifications() {
     try {
       await markAllRead();
       await q.refetch();
-      toast.success("ทำเครื่องหมายอ่านทั้งหมดแล้ว");
+      toast.success(t("ทำเครื่องหมายอ่านทั้งหมดแล้ว"));
     } catch {
-      toast.error("ทำเครื่องหมายอ่านทั้งหมดไม่สำเร็จ");
+      toast.error(t("ทำเครื่องหมายอ่านทั้งหมดไม่สำเร็จ"));
     }
   }
 
@@ -95,7 +96,7 @@ export function Notifications() {
       await markNotificationRead(n.id);
       await Promise.all([refresh(), q.refetch()]);
     } catch {
-      toast.error("อัปเดตสถานะการอ่านไม่สำเร็จ");
+      toast.error(t("อัปเดตสถานะการอ่านไม่สำเร็จ"));
     }
   }
 
@@ -111,7 +112,7 @@ export function Notifications() {
         next.delete(n.id);
         return next;
       });
-      toast.error("ลบการแจ้งเตือนไม่สำเร็จ");
+      toast.error(t("ลบการแจ้งเตือนไม่สำเร็จ"));
       return;
     }
     if (!n.readAt) void refresh(); // อัปเดตตัวเลขบนกระดิ่ง
@@ -127,7 +128,7 @@ export function Notifications() {
           open={openId === n.id}
           onOpenChange={(o) => setOpenId(o ? n.id : null)}
           onDelete={() => void handleDelete(n)}
-          label="ลบ"
+          label={t("ลบ")}
         >
           <Link
             to={hrefFor(n)}
@@ -158,7 +159,7 @@ export function Notifications() {
                   {n.actorIsSupporter && <SupporterBadge interactive={false} />}
                   <RankBadge rank={n.actorVerifiedRank || n.actorRankCode} className="h-4 w-4" />
                 </span>{" "}
-                <span className={unread ? "text-text/90" : "text-text-muted"}>{text}</span>
+                <span className={unread ? "text-text/90" : "text-text-muted"}>{t(text)}</span>
               </span>
               <span className={cn("mt-0.5 block text-xs", unread ? "font-medium text-accent" : "text-text-faint")}>
                 {timeAgo(n.createdAt)}
@@ -166,7 +167,7 @@ export function Notifications() {
             </span>
             {unread ? (
               <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-accent">
-                <span className="sr-only">ยังไม่อ่าน</span>
+                <span className="sr-only">{t("ยังไม่อ่าน")}</span>
               </span>
             ) : (
               <span className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
@@ -180,15 +181,14 @@ export function Notifications() {
   return (
     <div className="mx-auto w-full max-w-4xl space-y-4 sm:space-y-5">
       <header className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="font-display text-xl font-semibold sm:text-2xl">การแจ้งเตือน</h1>
+        <h1 className="font-display text-xl font-semibold sm:text-2xl">{t("การแจ้งเตือน")}</h1>
         <div className="flex flex-wrap items-center gap-1 text-xs font-medium">
           <Link
             to="/feed"
             className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-text-muted transition-colors hover:bg-bg-raised hover:text-text"
           >
             <Users className="h-4 w-4" />
-            ฟีดจากผู้เล่นที่ติดตาม
-          </Link>
+            {t("ฟีดจากผู้เล่นที่ติดตาม")}</Link>
           {unreadCount > 0 && q.status === "success" && (
             <button
               type="button"
@@ -196,8 +196,7 @@ export function Notifications() {
               className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-accent transition-colors hover:bg-accent/10"
             >
               <CheckCheck className="h-4 w-4" />
-              อ่านทั้งหมด
-            </button>
+              {t("อ่านทั้งหมด")}</button>
           )}
         </div>
       </header>
@@ -205,7 +204,7 @@ export function Notifications() {
       <div
         className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         role="group"
-        aria-label="กรองการแจ้งเตือน"
+        aria-label={t("กรองการแจ้งเตือน")}
       >
         {FILTERS.map((item) => {
           const active = filter === item.id;
@@ -225,7 +224,7 @@ export function Notifications() {
                   : "border-border bg-bg-surface text-text-muted hover:border-accent/30 hover:text-text"
               )}
             >
-              {item.label}
+              {t(item.label)}
               {item.id === "unread" && unreadCount > 0 && (
                 <span className="min-w-[18px] rounded-full bg-accent px-1.5 text-center text-[11px] font-semibold leading-[18px] tabular-nums text-accent-fg">
                   {unreadCount > 99 ? "99+" : unreadCount}
@@ -257,7 +256,7 @@ export function Notifications() {
             (s) =>
               s.items.length > 0 && (
                 <section key={s.title}>
-                  <h2 className="pb-1 font-display text-sm font-semibold text-text">{s.title}</h2>
+                  <h2 className="pb-1 font-display text-sm font-semibold text-text">{t(s.title)}</h2>
                   <ul className="space-y-2.5">{s.items.map(renderItem)}</ul>
                 </section>
               )
@@ -268,12 +267,12 @@ export function Notifications() {
       {q.status === "success" && items.length > 0 && visibleItems.length === 0 && (
         <EmptyState
           icon={Bell}
-          title={filter === "unread" ? "อ่านครบทุกรายการแล้ว" : "ไม่พบการแจ้งเตือนประเภทนี้"}
-          description={filter === "unread" ? "ไม่มีการแจ้งเตือนที่ยังไม่อ่าน" : "ลองเลือกตัวกรองประเภทอื่น"}
+          title={filter === "unread" ? t("อ่านครบทุกรายการแล้ว") : t("ไม่พบการแจ้งเตือนประเภทนี้")}
+          description={filter === "unread" ? t("ไม่มีการแจ้งเตือนที่ยังไม่อ่าน") : t("ลองเลือกตัวกรองประเภทอื่น")}
         />
       )}
       {q.status === "success" && items.length === 0 && (
-        <EmptyState icon={Bell} title="ยังไม่มีการแจ้งเตือน" description="เมื่อมีคนแท็ก ตอบกลับ ถูกใจ หรือติดตามคุณ การแจ้งเตือนจะแสดงที่นี่" />
+        <EmptyState icon={Bell} title={t("ยังไม่มีการแจ้งเตือน")} description={t("เมื่อมีคนแท็ก ตอบกลับ ถูกใจ หรือติดตามคุณ การแจ้งเตือนจะแสดงที่นี่")} />
       )}
     </div>
   );

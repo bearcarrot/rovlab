@@ -3,6 +3,7 @@ import { ContactAppIcon } from "@/features/profile/ContactAppIcon";
 import { ExternalLinkDialog } from "@/features/profile/ExternalLinkDialog";
 import { getContactApp, validateContactUrl } from "@/features/profile/contactApps";
 import type { ContactLink } from "@/types/profile";
+import { t } from "@/i18n";
 
 // Read-only row of app icons. Tapping one opens the external-link warning first; nothing opens directly.
 // Links are re-validated here too, so a bad value in the database is never rendered.
@@ -26,7 +27,7 @@ export function ContactLinksView({ links }: { links: ContactLink[] }) {
               key={l.app}
               type="button"
               onClick={() => setPending(l)}
-              aria-label={`เปิดลิงก์ ${app.label}`}
+              aria-label={t("เปิดลิงก์ {label}", { label: app.label })}
               title={app.label}
               className="flex min-w-12 flex-col items-center gap-1 py-1"
             >

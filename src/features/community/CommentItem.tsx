@@ -406,7 +406,7 @@ export function CommentItem({
                   key={e.key}
                   type="button"
                   onClick={() => toggleEmoji(e.key)}
-                  aria-label={e.label}
+                  aria-label={t(e.label)}
                   aria-pressed={on}
                   className={cn("flex items-center gap-0.5 rounded-full border px-1.5 py-0.5 text-xs", on ? "border-accent bg-accent/10" : "border-transparent hover:border-border")}
                 >
@@ -481,7 +481,7 @@ export function CommentItem({
           <div className="space-y-2 rounded-lg border border-border bg-bg-surface p-2.5 text-sm">
             <Select autoFocus aria-label={t("เหตุผลที่รายงาน")} value={reason} onChange={(e) => setReason(e.target.value as ReportReason)} className="bg-bg">
               {REPORT_REASONS.map((r) => (
-                <option key={r.value} value={r.value}>{r.label}</option>
+                <option key={r.value} value={r.value}>{t(r.label)}</option>
               ))}
             </Select>
             <Input value={detail} maxLength={500} onChange={(e) => setDetail(e.target.value)} placeholder={t("รายละเอียดเพิ่มเติม (ไม่บังคับ)")} aria-label={t("รายละเอียดเพิ่มเติม")} className="bg-bg" />

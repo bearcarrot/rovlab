@@ -1,5 +1,6 @@
 import { Coins, Skull, Swords, Trophy } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { t } from "@/i18n";
 import type { TeamSide } from "@/types/match";
 
 // Column icons shared by the match list and the review table, in the same order as the in-game scoreboard:
@@ -34,7 +35,9 @@ const COLS: Record<StatKind, { label: string; Icon: (p: { className?: string }) 
 };
 
 export function ColIcon({ kind, className }: { kind: StatKind; className?: string }) {
-  const { label, Icon } = COLS[kind];
+  const { label: rawLabel, Icon } = COLS[kind];
+  // Only the rating label is Thai; the stat names are already English.
+  const label = kind === "rating" ? t(rawLabel) : rawLabel;
   return (
     <span title={label} className={cn("flex items-center justify-center", className)}>
       <Icon className="h-4 w-4" />

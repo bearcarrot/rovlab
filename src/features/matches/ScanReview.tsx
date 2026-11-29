@@ -5,6 +5,7 @@ import { ColIcon } from "@/features/matches/ScoreIcons";
 import { HeroCombobox } from "@/features/matches/HeroCombobox";
 import type { HeroSummary } from "@/types/hero";
 import type { MatchOutcome, MeSource, ScanPlayer, TeamSide } from "@/types/match";
+import { t } from "@/i18n";
 
 // Review screen: shows what OCR read, lets the user fix any cell, then save. Nothing is saved before the user confirms.
 // Field-level problems stay inline here (validation); the outcome of actions (scan/save/delete) is reported with toasts.
@@ -29,7 +30,7 @@ function Num({
     <input
       type="number"
       inputMode="decimal"
-      aria-label={label}
+      aria-label={t(label)}
       value={Number.isFinite(value) ? value : ""}
       min={0}
       step={step}
@@ -63,21 +64,21 @@ function TeamTable({
   return (
     <div className="space-y-1.5">
       <h3 className={cn("font-display text-sm font-medium", blue ? "text-rift" : "text-loss")}>
-        {blue ? "ทีมฟ้า (ทีมของคุณ)" : "ทีมแดง"}
+        {blue ? t("ทีมฟ้า (ทีมของคุณ)") : t("ทีมแดง")}
       </h3>
       <div className="overflow-x-auto rounded-lg border border-border">
         <table className="w-full min-w-[720px] text-sm">
           <thead>
             <tr className={cn("text-left text-[11px]", blue ? "bg-rift/25" : "bg-loss/25")}>
-              <th className="px-2 py-1.5 font-medium text-text-muted">ฉัน</th>
-              <th className="px-2 py-1.5 font-medium text-text-muted">ฮีโร่</th>
+              <th className="px-2 py-1.5 font-medium text-text-muted">{t("ฉัน")}</th>
+              <th className="px-2 py-1.5 font-medium text-text-muted">{t("ฮีโร่")}</th>
               <th className="px-1 py-1.5"><ColIcon kind="kills" /></th>
               <th className="px-1 py-1.5"><ColIcon kind="deaths" /></th>
               <th className="px-1 py-1.5"><ColIcon kind="assists" /></th>
               <th className="px-1 py-1.5"><ColIcon kind="gold" /></th>
               <th className="px-1 py-1.5"><ColIcon kind="rating" /></th>
               <th className="px-2 py-1.5 text-center font-medium text-text-muted">MVP</th>
-              <th className="px-2 py-1.5 font-medium text-text-muted">ชื่อในรูป</th>
+              <th className="px-2 py-1.5 font-medium text-text-muted">{t("ชื่อในรูป")}</th>
             </tr>
           </thead>
           <tbody>
@@ -94,13 +95,13 @@ function TeamTable({
                       name="scan-me"
                       checked={p.isMe}
                       onChange={() => onPickMe(i)}
-                      aria-label={`แถวนี้คือฉัน (${p.hero || `ผู้เล่น ${i + 1}`})`}
+                      aria-label={t("แถวนี้คือฉัน ({v})", { v: p.hero || t("ผู้เล่น {n}", { n: i + 1 }) })}
                       className="h-4 w-4 accent-accent"
                     />
                   </td>
                   <td className="px-2 py-1.5">
                     <HeroCombobox
-                      ariaLabel="ชื่อฮีโร่"
+                      ariaLabel={t("ชื่อฮีโร่")}
                       value={p.hero}
                       heroes={heroes}
                       onChange={(hero) => onPlayer(i, { hero })}
@@ -113,27 +114,27 @@ function TeamTable({
                     />
                     {unknown && (
                       <p className="mt-0.5 text-[10px] text-loss">
-                        {p.isMe ? "ไม่พบฮีโร่ เลือกจากรายการก่อนบันทึก" : "ไม่พบฮีโร่นี้ (ยังบันทึกได้)"}
+                        {p.isMe ? t("ไม่พบฮีโร่ เลือกจากรายการก่อนบันทึก") : t("ไม่พบฮีโร่นี้ (ยังบันทึกได้)")}
                       </p>
                     )}
                     {match.kind === "ambiguous" && (
-                      <p className="mt-0.5 text-[10px] text-accent">ชื่อซ้ำ เลือกจากรายการ ({match.heroes.map((h) => h.name).join(" / ")})</p>
+                      <p className="mt-0.5 text-[10px] text-accent">{t("ชื่อซ้ำ เลือกจากรายการ ({join})", { join: match.heroes.map((h) => h.name).join(" / ") })}</p>
                     )}
                     {autoPicked && match.kind === "found" && (
-                      <p className="mt-0.5 text-[10px] text-text-faint">เลือกให้อัตโนมัติ: {match.hero.name} (กดช่องเพื่อเปลี่ยน)</p>
+                      <p className="mt-0.5 text-[10px] text-text-faint">{t("เลือกให้อัตโนมัติ: {name} (กดช่องเพื่อเปลี่ยน)", { name: match.hero.name })}</p>
                     )}
                   </td>
                   <td className="px-1 py-1.5"><Num label="Kill" value={p.kills} onChange={(v) => onPlayer(i, { kills: v })} className="w-14" /></td>
                   <td className="px-1 py-1.5"><Num label="Death" value={p.deaths} onChange={(v) => onPlayer(i, { deaths: v })} className="w-14" /></td>
                   <td className="px-1 py-1.5"><Num label="Assist" value={p.assists} onChange={(v) => onPlayer(i, { assists: v })} className="w-14" /></td>
                   <td className="px-1 py-1.5"><Num label="Gold" value={p.gold} onChange={(v) => onPlayer(i, { gold: v })} className="w-20" /></td>
-                  <td className="px-1 py-1.5"><Num label="คะแนน" step={0.1} value={p.rating} onChange={(v) => onPlayer(i, { rating: v })} className="w-16" /></td>
+                  <td className="px-1 py-1.5"><Num label={t("คะแนน")} step={0.1} value={p.rating} onChange={(v) => onPlayer(i, { rating: v })} className="w-16" /></td>
                   <td className="px-2 py-1.5 text-center">
                     <input
                       type="checkbox"
                       checked={p.mvp}
                       onChange={(e) => onPlayer(i, { mvp: e.target.checked })}
-                      aria-label="ได้ MVP"
+                      aria-label={t("ได้ MVP")}
                       className="h-4 w-4 accent-accent"
                     />
                   </td>
@@ -180,33 +181,29 @@ export function ScanReview({
   return (
     <div className="space-y-4">
       <p className="text-xs text-text-muted">
-        ตรวจเทียบกับรูป แก้ช่องที่อ่านผิด แล้วกดบันทึก (ยังไม่บันทึกจนกว่าจะกด)
-      </p>
+        {t("ตรวจเทียบกับรูป แก้ช่องที่อ่านผิด แล้วกดบันทึก (ยังไม่บันทึกจนกว่าจะกด)")}</p>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
         <label className="space-y-1 text-xs text-text-muted">
-          ผล
-          <select
+          {t("ผล")}<select
             value={draft.result}
             onChange={(e) => onChange({ ...draft, result: e.target.value as MatchOutcome | "" })}
             className={FIELD}
           >
-            <option value="">เลือก…</option>
-            <option value="victory">ชนะ (Victory)</option>
-            <option value="defeat">แพ้ (Defeat)</option>
+            <option value="">{t("เลือก…")}</option>
+            <option value="victory">{t("ชนะ (Victory)")}</option>
+            <option value="defeat">{t("แพ้ (Defeat)")}</option>
           </select>
         </label>
         <div className="space-y-1 text-xs text-text-muted">
-          สกอร์ ฟ้า : แดง
-          <div className="flex items-center gap-1.5">
-            <Num label="สกอร์ทีมฟ้า" value={draft.scoreBlue} onChange={(v) => onChange({ ...draft, scoreBlue: v })} />
+          {t("สกอร์ ฟ้า : แดง")}<div className="flex items-center gap-1.5">
+            <Num label={t("สกอร์ทีมฟ้า")} value={draft.scoreBlue} onChange={(v) => onChange({ ...draft, scoreBlue: v })} />
             <span>:</span>
-            <Num label="สกอร์ทีมแดง" value={draft.scoreRed} onChange={(v) => onChange({ ...draft, scoreRed: v })} />
+            <Num label={t("สกอร์ทีมแดง")} value={draft.scoreRed} onChange={(v) => onChange({ ...draft, scoreRed: v })} />
           </div>
         </div>
         <label className="space-y-1 text-xs text-text-muted">
-          เวลาเกม (นาที:วินาที)
-          <input
+          {t("เวลาเกม (นาที:วินาที)")}<input
             value={draft.duration}
             placeholder="13:49"
             onChange={(e) => onChange({ ...draft, duration: e.target.value })}
@@ -214,8 +211,7 @@ export function ScanReview({
           />
         </label>
         <label className="space-y-1 text-xs text-text-muted sm:col-span-2">
-          วันที่/เวลาของแมตช์
-          <input
+          {t("วันที่/เวลาของแมตช์")}<input
             type="datetime-local"
             value={draft.playedAt}
             onChange={(e) => onChange({ ...draft, playedAt: e.target.value })}
@@ -224,7 +220,7 @@ export function ScanReview({
         </label>
       </div>
 
-      <p className={cn("text-xs", meSource ? "text-text-muted" : "text-accent")}>{ME_HINT[meSource ?? "none"]}</p>
+      <p className={cn("text-xs", meSource ? "text-text-muted" : "text-accent")}>{t(ME_HINT[meSource ?? "none"])}</p>
 
       <TeamTable team="blue" draft={draft} heroes={heroes} onPlayer={patchPlayer} onPickMe={pickMe} />
       <TeamTable team="red" draft={draft} heroes={heroes} onPlayer={patchPlayer} onPickMe={pickMe} />
@@ -252,16 +248,14 @@ export function ScanReview({
           className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-accent px-5 py-2.5 text-sm font-semibold text-accent-fg disabled:cursor-not-allowed disabled:opacity-50"
         >
           {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-          บันทึกแมตช์
-        </button>
+          {t("บันทึกแมตช์")}</button>
         <button
           type="button"
           onClick={onCancel}
           disabled={saving}
           className="min-h-11 rounded-lg border border-border bg-bg-surface px-5 py-2.5 text-sm font-medium text-text hover:border-accent/40 disabled:opacity-50"
         >
-          ยกเลิก
-        </button>
+          {t("ยกเลิก")}</button>
       </div>
     </div>
   );
