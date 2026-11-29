@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ROW_COLOR_PRESETS, TIER_LABEL_MAX, type TierRow } from "./tierData";
 import { Input } from "@/components/ui/input";
+import { t as tr } from "@/i18n";
 
 const iconBtn = "rounded-md border border-border p-1.5 text-text hover:bg-bg-raised disabled:opacity-40 disabled:hover:bg-transparent";
 
@@ -26,7 +27,7 @@ export function TierRowEditor({
 }) {
   const [draft, setDraft] = useState(row.label);
   useEffect(() => setDraft(row.label), [row.label]);
-  const pos = `แถวที่ ${index + 1}`;
+  const pos = tr("แถวที่ {v}", { v: index + 1 });
   const commit = () => {
     const t = draft.trim();
     if (t && t !== row.label) onLabel(t);
@@ -37,18 +38,18 @@ export function TierRowEditor({
       <Input
         value={draft}
         maxLength={TIER_LABEL_MAX}
-        aria-label={`ชื่อ ${pos}`}
+        aria-label={tr("ชื่อ {pos}", { pos })}
         onChange={(e) => setDraft(e.target.value)}
         onBlur={commit}
         onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
         className="h-9 w-24 rounded-md px-2"
       />
-      <div className="flex flex-wrap items-center gap-1" role="group" aria-label={`สี ${pos}`}>
+      <div className="flex flex-wrap items-center gap-1" role="group" aria-label={tr("สี {pos}", { pos })}>
         {ROW_COLOR_PRESETS.map((c) => (
           <button
             key={c}
             type="button"
-            aria-label={`สี ${c}`}
+            aria-label={tr("สี {c}", { c })}
             aria-pressed={row.color.toUpperCase() === c}
             onClick={() => onColor(c)}
             style={{ backgroundColor: c }}
@@ -58,19 +59,19 @@ export function TierRowEditor({
         <input
           type="color"
           value={row.color.toLowerCase()}
-          aria-label={`เลือกสีเอง ${pos}`}
+          aria-label={tr("เลือกสีเอง {pos}", { pos })}
           onChange={(e) => onColor(e.target.value)}
           className="h-6 w-8 cursor-pointer rounded border border-border bg-transparent p-0"
         />
       </div>
       <div className="ml-auto flex items-center gap-1">
-        <button type="button" aria-label={`เลื่อน ${pos} ขึ้น`} disabled={index === 0} onClick={() => onMove(-1)} className={iconBtn}>
+        <button type="button" aria-label={tr("เลื่อน {pos} ขึ้น", { pos })} disabled={index === 0} onClick={() => onMove(-1)} className={iconBtn}>
           <ArrowUp className="h-4 w-4" />
         </button>
-        <button type="button" aria-label={`เลื่อน ${pos} ลง`} disabled={index === count - 1} onClick={() => onMove(1)} className={iconBtn}>
+        <button type="button" aria-label={tr("เลื่อน {pos} ลง", { pos })} disabled={index === count - 1} onClick={() => onMove(1)} className={iconBtn}>
           <ArrowDown className="h-4 w-4" />
         </button>
-        <button type="button" aria-label={`ลบ ${pos}`} disabled={count <= 1} onClick={onDelete} className={cn(iconBtn, "text-loss-fg")}>
+        <button type="button" aria-label={tr("ลบ {pos}", { pos })} disabled={count <= 1} onClick={onDelete} className={cn(iconBtn, "text-loss-fg")}>
           <Trash2 className="h-4 w-4" />
         </button>
       </div>

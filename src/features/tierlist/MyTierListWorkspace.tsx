@@ -32,6 +32,7 @@ import { TierLinkShare } from "./TierLinkShare";
 import { tierHeroCount } from "./tierData";
 import { useCoachQuickChats } from "@/features/coach/CoachChatContext";
 import type { PresetLoad } from "./CommunityTierLists";
+import { t } from "@/i18n";
 
 export interface IncomingPreset extends PresetLoad {
   nonce: number;
@@ -71,11 +72,11 @@ export function MyTierListWorkspace({
   }, []);
 
   const dirty = cloud.id ? sigOf(current) !== cloud.savedSig : hasLocalWork(current.tiers, current.lanes);
-  const name = current.name.trim() || DEFAULT_CUSTOM_NAME;
+  const name = current.name.trim() || t(DEFAULT_CUSTOM_NAME);
   const heroById = new Map(heroes.map((hero) => [hero.id, hero]));
   useCoachQuickChats([{
-    id: "tier-list-analysis", label: "วิเคราะห์ Tier List ของฉัน",
-    prompt: "วิเคราะห์ Tier List ที่กำลังจัดอยู่ อธิบายการกระจาย Tier และจุดที่น่าสังเกต โดยยึดตามรายการจริง ห้ามเปลี่ยนหรือเดาอันดับฮีโร่",
+    id: "tier-list-analysis", label: t("วิเคราะห์ Tier List ของฉัน"),
+    prompt: t("วิเคราะห์ Tier List ที่กำลังจัดอยู่ อธิบายการกระจาย Tier และจุดที่น่าสังเกต โดยยึดตามรายการจริง ห้ามเปลี่ยนหรือเดาอันดับฮีโร่"),
     context: {
       source: "my-custom-tier-list", name, patch: current.patch || patch, allowDuplicates: current.allowDuplicates,
       tiers: current.tiers.map((row) => ({ tier: row.label, heroes: row.heroes.map((id) => heroById.get(id)?.nameTh ?? id) })),
@@ -110,9 +111,9 @@ export function MyTierListWorkspace({
   const confirmReplace = async () =>
     !editorHasUnsavedWork() ||
     (await confirmDialog({
-      title: "แทนที่ Tier List ปัจจุบัน?",
-      message: "Tier List ปัจจุบันยังไม่ได้บันทึก ถ้าแทนที่ การจัดอันดับที่ทำอยู่จะหายไป",
-      confirmLabel: "แทนที่",
+      title: t("แทนที่ Tier List ปัจจุบัน?"),
+      message: t("Tier List ปัจจุบันยังไม่ได้บันทึก ถ้าแทนที่ การจัดอันดับที่ทำอยู่จะหายไป"),
+      confirmLabel: t("แทนที่"),
       danger: true,
     }));
 
@@ -121,7 +122,7 @@ export function MyTierListWorkspace({
     const { list, cloud: c } = fromMyList(l);
     replaceBoard(list, c);
     setShowSaved(false);
-    toast.success("โหลด Tier List แล้ว");
+    toast.success(t("โหลด Tier List แล้ว"));
   }
 
   async function startNew() {
@@ -157,11 +158,11 @@ export function MyTierListWorkspace({
       setCloud({ id, description: v.description.trim(), patch: v.patch.trim(), visibility: v.visibility, savedSig: sigOf(current) });
       setRefreshKey((k) => k + 1);
       setSaveOpen(false);
-      if (v.visibility !== "public") toast.success("บันทึก Tier List แล้ว");
-      else if (wasPublic) toast.success("บันทึกแล้ว — Community ยังเป็นเวอร์ชันเดิม กด “อัปเดต” ที่รายการของฉันเพื่อเผยแพร่เวอร์ชันนี้");
-      else toast.success("บันทึกและเผยแพร่ไปยัง Community แล้ว");
+      if (v.visibility !== "public") toast.success(t("บันทึก Tier List แล้ว"));
+      else if (wasPublic) toast.success(t("บันทึกแล้ว — Community ยังเป็นเวอร์ชันเดิม กด “อัปเดต” ที่รายการของฉันเพื่อเผยแพร่เวอร์ชันนี้"));
+      else toast.success(t("บันทึกและเผยแพร่ไปยัง Community แล้ว"));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "บันทึกไม่สำเร็จ");
+      toast.error(e instanceof Error ? e.message : t("บันทึกไม่สำเร็จ"));
     } finally {
       setSaving(false);
     }
@@ -173,7 +174,7 @@ export function MyTierListWorkspace({
     <Switch
       checked={showLanes}
       onChange={setShowLanes}
-      label={<span className="text-sm">ตามเลน</span>}
+      label={<span className="text-sm">{t("ตามเลน")}</span>}
       className="w-full min-h-10 justify-start rounded-lg border border-border px-3 py-1.5 text-text-muted hover:text-text focus-visible:ring-2 focus-visible:ring-accent"
     />
   );
@@ -184,14 +185,13 @@ export function MyTierListWorkspace({
         <p className="min-w-0 flex-1 truncate text-sm">
           <span className="font-medium">{name}</span>
           <span className="ml-2 text-xs text-text-faint">
-            {cloud.id ? (cloud.visibility === "public" ? "บันทึกแล้ว · Public" : "บันทึกแล้ว · Private") : "ร่างในเครื่องนี้"}
+            {cloud.id ? (cloud.visibility === "public" ? t("บันทึกแล้ว · Public") : t("บันทึกแล้ว · Private")) : t("ร่างในเครื่องนี้")}
           </span>
-          {dirty && cloud.id && <span className="ml-2 text-xs text-warn">ยังไม่ได้บันทึกการแก้ไข</span>}
+          {dirty && cloud.id && <span className="ml-2 text-xs text-warn">{t("ยังไม่ได้บันทึกการแก้ไข")}</span>}
         </p>
         <button type="button" data-tour="custom-save" onClick={onSaveClick} className="flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-accent-fg">
           <Bookmark className="h-4 w-4" />
-          บันทึก
-        </button>
+          {t("บันทึก")}</button>
         <button
           type="button"
           aria-pressed={showSaved}
@@ -199,17 +199,15 @@ export function MyTierListWorkspace({
           className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm text-text-muted hover:text-text"
         >
           <FolderOpen className="h-4 w-4" />
-          รายการของฉัน
-        </button>
+          {t("รายการของฉัน")}</button>
         <button type="button" onClick={() => void startNew()} className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm text-text-muted hover:text-text">
           <FilePlus2 className="h-4 w-4" />
-          ใหม่
-        </button>
+          {t("ใหม่")}</button>
       </div>
 
       {showSaved && (
-        <section aria-label="Tier List ของฉัน" className="space-y-2">
-          <h2 className="font-display text-sm font-semibold">Tier List ของฉัน</h2>
+        <section aria-label={t("Tier List ของฉัน")} className="space-y-2">
+          <h2 className="font-display text-sm font-semibold">{t("Tier List ของฉัน")}</h2>
           <MyTierLists
             heroes={heroes}
             currentId={cloud.id}
@@ -261,16 +259,14 @@ export function MyTierListWorkspace({
         />
       )}
       {loginNotice && (
-        <Modal title="เข้าสู่ระบบก่อนบันทึกหรือแชร์ลิงก์" onClose={() => setLoginNotice(false)}>
+        <Modal title={t("เข้าสู่ระบบก่อนบันทึกหรือแชร์ลิงก์")} onClose={() => setLoginNotice(false)}>
           <div className="space-y-3 text-sm">
-            <p className="text-text-muted">ต้องเข้าสู่ระบบก่อนบันทึก Tier List หรือสร้างลิงก์แชร์ Tier List ที่กำลังจัดอยู่ยังเก็บไว้ในเครื่องนี้ ไม่หายเมื่อไปเข้าสู่ระบบ</p>
+            <p className="text-text-muted">{t("ต้องเข้าสู่ระบบก่อนบันทึก Tier List หรือสร้างลิงก์แชร์ Tier List ที่กำลังจัดอยู่ยังเก็บไว้ในเครื่องนี้ ไม่หายเมื่อไปเข้าสู่ระบบ")}</p>
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setLoginNotice(false)} className="rounded-lg border border-border px-3 py-2 text-text-muted hover:text-text">
-                ยกเลิก
-              </button>
+                {t("ยกเลิก")}</button>
               <Link to={withNext("/login", "/tier-list")} className="rounded-lg bg-accent px-4 py-2 font-semibold text-accent-fg">
-                เข้าสู่ระบบ
-              </Link>
+                {t("เข้าสู่ระบบ")}</Link>
             </div>
           </div>
         </Modal>

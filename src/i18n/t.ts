@@ -4,7 +4,8 @@
 // Imported by node tests: relative .ts imports only.
 import { lang, type Lang } from "./lang.ts";
 
-export type Vars = Record<string, string | number>;
+// Anything a template literal accepted before the conversion to t() (rendered with String(), as `${x}` did).
+export type Vars = Record<string, unknown>;
 export type EnValue = string | ((vars: Vars) => string);
 export type Pack = Record<string, EnValue>;
 

@@ -1,6 +1,6 @@
 import type { Pack } from "../t.ts";
 
-const plural = (n: number | string, one: string, many: string) => (Number(n) === 1 ? one : many.replace("{n}", String(n)));
+const plural = (n: unknown, one: string, many: string) => (Number(n) === 1 ? one : many.replace("{n}", String(n)));
 
 const pack: Pack = {
   // lib/timeAgo
@@ -767,6 +767,10 @@ const pack: Pack = {
   "เพิ่ม Counter": "Add counter",
   "สร้าง Combo": "Create combo",
   "เข้าสู่ระบบก่อนบันทึกหรือแชร์ลิงก์": "Log in to save or share a link",
+  "· อัปเดต v{version}": "· updated v{version}",
+  "ยืนยันรีเซ็ต?": "Reset?",
+  "ใหม่": "New",
+  "· แก้ไขล่าสุด {timeAgo}": "· edited {timeAgo}",
 };
 
 export default pack;

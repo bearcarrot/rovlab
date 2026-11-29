@@ -11,4 +11,6 @@ export const MIGRATED: string[] = [
   "src/pages/Stats.tsx", "src/features/heroes/", "src/features/gameData/", "src/features/stats/", "src/features/proStats/",
   // Task 9: Draft Assistant
   "src/pages/DraftAssistant.tsx", "src/features/draft/",
+  // Task 10: Tier List
+  "src/pages/TierList.tsx", "src/features/tierlist/",
 ];

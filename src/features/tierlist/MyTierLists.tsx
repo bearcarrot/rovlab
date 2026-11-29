@@ -22,6 +22,7 @@ import {
 } from "@/services/userTierLists";
 import type { HeroSummary } from "@/types/hero";
 import { TierRows } from "./TierRows";
+import { t } from "@/i18n";
 
 const btn = "inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs hover:bg-bg-raised disabled:opacity-50";
 
@@ -53,7 +54,7 @@ export function MyTierLists({
       toast.success(ok);
       list.refetch();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "ทำรายการไม่สำเร็จ");
+      toast.error(e instanceof Error ? e.message : t("ทำรายการไม่สำเร็จ"));
     } finally {
       setBusy(null);
     }
@@ -63,19 +64,18 @@ export function MyTierLists({
   if (!user) {
     return (
       <div className="space-y-3">
-        <EmptyState icon={FolderOpen} title="เข้าสู่ระบบเพื่อดู Tier List ของคุณ" description="Tier List ที่กำลังจัดอยู่ยังเก็บไว้ในเครื่องนี้ ไม่หายเมื่อเข้าสู่ระบบ" />
+        <EmptyState icon={FolderOpen} title={t("เข้าสู่ระบบเพื่อดู Tier List ของคุณ")} description={t("Tier List ที่กำลังจัดอยู่ยังเก็บไว้ในเครื่องนี้ ไม่หายเมื่อเข้าสู่ระบบ")} />
         <div className="text-center">
           <Link to={withNext("/login", "/tier-list")} className="inline-block rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg">
-            เข้าสู่ระบบ
-          </Link>
+            {t("เข้าสู่ระบบ")}</Link>
         </div>
       </div>
     );
   }
   if (list.status === "loading") return <div className="space-y-2">{[0, 1].map((i) => <Skeleton key={i} className="h-32" />)}</div>;
-  if (list.status === "error") return <ErrorState message="ไม่สามารถโหลด Tier List ได้" onRetry={list.refetch} />;
+  if (list.status === "error") return <ErrorState message={t("ไม่สามารถโหลด Tier List ได้")} onRetry={list.refetch} />;
   if (list.data.length === 0) {
-    return <EmptyState icon={FolderOpen} title="ยังไม่มี Tier List ที่บันทึกไว้" description="จัดอันดับฮีโร่แล้วกด “บันทึก” เพื่อเก็บไว้ที่นี่" />;
+    return <EmptyState icon={FolderOpen} title={t("ยังไม่มี Tier List ที่บันทึกไว้")} description={t("จัดอันดับฮีโร่แล้วกด “บันทึก” เพื่อเก็บไว้ที่นี่")} />;
   }
 
   const viewItem = viewId ? list.data.find((x) => x.id === viewId) : undefined;
@@ -91,11 +91,11 @@ export function MyTierLists({
               <div className="min-w-0">
                 <p className="truncate font-medium">
                   {l.name}
-                  {l.id === currentId && <span className="ml-2 text-xs text-accent">กำลังแก้ไข</span>}
+                  {l.id === currentId && <span className="ml-2 text-xs text-accent">{t("กำลังแก้ไข")}</span>}
                 </p>
                 <p className="text-xs text-text-faint">
                   {l.patch ? `Patch ${l.patch} · ` : ""}
-                  {l.heroCount} ฮีโร่ · {isPublic ? "Public" : "Private"} · แก้ไขล่าสุด {timeAgo(l.updatedAt)}
+                  {t("{heroCount} ฮีโร่ ·", { heroCount: l.heroCount })}{" "}{isPublic ? "Public" : "Private"} {" "}{t("· แก้ไขล่าสุด {timeAgo}", { timeAgo: timeAgo(l.updatedAt) })}
                 </p>
                 {l.description && <p className="mt-1 line-clamp-2 text-xs text-text-muted">{l.description}</p>}
               </div>
@@ -106,11 +106,11 @@ export function MyTierLists({
                   label={
                     <span className="inline-flex items-center gap-1">
                       {isPublic ? <Globe className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
-                      {isPublic ? "เผยแพร่ใน Community" : "ส่วนตัว"}
+                      {isPublic ? t("เผยแพร่ใน Community") : t("ส่วนตัว")}
                     </span>
                   }
                   onChange={(on) =>
-                    run(l.id, on ? "เผยแพร่ไปยัง Community แล้ว" : "เอาออกจาก Community แล้ว", () =>
+                    run(l.id, on ? t("เผยแพร่ไปยัง Community แล้ว") : t("เอาออกจาก Community แล้ว"), () =>
                       on ? publishTierList(l.id) : setTierListVisibility(l.id, "private")
                     )
                   }
@@ -118,21 +118,17 @@ export function MyTierLists({
                 <div className="flex flex-wrap gap-1.5">
                   <button type="button" className={btn} onClick={() => setViewId(l.id)}>
                     <Eye className="h-3.5 w-3.5" />
-                    ดู Tier List
-                  </button>
+                    {t("ดู Tier List")}</button>
                   <button type="button" disabled={disabled} className={btn} onClick={() => onOpen(l)}>
                     <Pencil className="h-3.5 w-3.5" />
-                    แก้ไข
-                  </button>
-                  <button type="button" disabled={disabled} className={btn} onClick={() => run(l.id, "คัดลอกแล้ว", () => createTierListCopy(user.id, l))}>
+                    {t("แก้ไข")}</button>
+                  <button type="button" disabled={disabled} className={btn} onClick={() => run(l.id, t("คัดลอกแล้ว"), () => createTierListCopy(user.id, l))}>
                     <Copy className="h-3.5 w-3.5" />
-                    คัดลอก
-                  </button>
+                    {t("คัดลอก")}</button>
                   {isPublic && (
-                    <button type="button" disabled={disabled} className={btn} onClick={() => run(l.id, "อัปเดตเป็นเวอร์ชันล่าสุดแล้ว", () => publishTierList(l.id))}>
+                    <button type="button" disabled={disabled} className={btn} onClick={() => run(l.id, t("อัปเดตเป็นเวอร์ชันล่าสุดแล้ว"), () => publishTierList(l.id))}>
                       <RefreshCw className="h-3.5 w-3.5" />
-                      อัปเดต
-                    </button>
+                      {t("อัปเดต")}</button>
                   )}
                   <button
                     type="button"
@@ -140,21 +136,20 @@ export function MyTierLists({
                     className={`${btn} text-loss`}
                     onClick={async () => {
                       const ok = await confirmDialog({
-                        title: `ลบ “${l.name}”?`,
-                        message: isPublic ? "Tier List นี้จะถูกเอาออกจาก Community ด้วย และกู้คืนไม่ได้" : "ลบแล้วกู้คืนไม่ได้",
-                        confirmLabel: "ลบ",
+                        title: t("ลบ “{name}”?", { name: l.name }),
+                        message: isPublic ? t("Tier List นี้จะถูกเอาออกจาก Community ด้วย และกู้คืนไม่ได้") : t("ลบแล้วกู้คืนไม่ได้"),
+                        confirmLabel: t("ลบ"),
                         danger: true,
                       });
                       if (!ok) return;
-                      await run(l.id, "ลบแล้ว", async () => {
+                      await run(l.id, t("ลบแล้ว"), async () => {
                         await deleteTierList(l.id);
                         onDeleted(l.id);
                       });
                     }}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
-                    ลบ
-                  </button>
+                    {t("ลบ")}</button>
                 </div>
               </div>
             </li>
@@ -166,8 +161,7 @@ export function MyTierLists({
           <div className="space-y-4">
             <p className="text-xs text-text-faint">
               {viewItem.patch ? `Patch ${viewItem.patch} · ` : ""}
-              {viewItem.heroCount} ฮีโร่
-            </p>
+              {t("{heroCount} ฮีโร่", { heroCount: viewItem.heroCount })}</p>
             {viewItem.description && <p className="text-sm text-text-muted">{viewItem.description}</p>}
             <TierRows data={viewItem.data} byId={byId} />
           </div>

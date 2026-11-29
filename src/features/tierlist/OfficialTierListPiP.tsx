@@ -9,6 +9,7 @@ import { useRecentBalance } from "@/features/balance/useRecentBalance";
 import type { BalanceKind } from "@/services/balance";
 import { THEME_CHANGE_EVENT } from "@/features/settings/preferences";
 import type { LaneGrid as LaneGridData } from "./laneGrid";
+import { t } from "@/i18n";
 
 const WIDTH = 1280;
 const HEIGHT = 720;
@@ -192,7 +193,7 @@ export function OfficialTierListPiP({
     let legendX = 42;
     ctx.fillStyle = palette.faint;
     ctx.font = '12px "IBM Sans Thai", sans-serif';
-    ctx.fillText("กรอบสี:", legendX, 128);
+    ctx.fillText(t("กรอบสี:"), legendX, 128);
     legendX += 52;
     (["easy", "medium", "hard"] as const).forEach((key) => {
       const item = DIFFICULTY[key];
@@ -201,7 +202,7 @@ export function OfficialTierListPiP({
       ctx.roundRect(legendX, 117, 11, 11, 2);
       ctx.fill();
       ctx.fillStyle = palette.muted;
-      ctx.fillText(item.label, legendX + 17, 128);
+      ctx.fillText(t(item.label), legendX + 17, 128);
       legendX += key === "medium" ? 91 : 65;
     });
 
@@ -222,7 +223,7 @@ export function OfficialTierListPiP({
 
     const laneEntries = [
       ...columns.map((column) => ({ code: column.code, label: column.label, icon: column.icon })),
-      ...(grid.hasUnassigned ? [{ code: "other", label: "อื่นๆ", icon: undefined }] : []),
+      ...(grid.hasUnassigned ? [{ code: "other", label: t("อื่นๆ"), icon: undefined }] : []),
     ];
     const rowHeights = grid.rows.map((row) => {
       let lines = 1;
@@ -488,7 +489,7 @@ export function OfficialTierListPiP({
   useEffect(() => {
     if (isIOSStandalone()) {
       setSupported(false);
-      setStatus("แอปในหน้าจอหลักไม่รองรับฟีเจอร์นี้ แนะนำให้เปิดผ่าน Safari เพื่อใช้งาน");
+      setStatus(t("แอปในหน้าจอหลักไม่รองรับฟีเจอร์นี้ แนะนำให้เปิดผ่าน Safari เพื่อใช้งาน"));
       return;
     }
     const video = videoRef.current as WebKitVideoElement | null;
@@ -518,15 +519,15 @@ export function OfficialTierListPiP({
       if (video.webkitPresentationMode === "picture-in-picture") {
         enteredRef.current = true;
         setActive(true);
-        setStatus("เปิดหน้าต่าง PiP แล้ว");
+        setStatus(t("เปิดหน้าต่าง PiP แล้ว"));
       } else if (enteredRef.current) {
         stopStream();
-        setStatus("ปิด PiP แล้ว");
+        setStatus(t("ปิด PiP แล้ว"));
       }
     };
     const onLeave = () => {
       stopStream();
-      setStatus("ปิด PiP แล้ว");
+      setStatus(t("ปิด PiP แล้ว"));
     };
     // Looping is requested via the `loop` property, but restart manually if a browser ends the clip.
     const onEnded = () => {
@@ -556,7 +557,7 @@ export function OfficialTierListPiP({
 
   const openPiP = async () => {
     if (isIOSStandalone()) {
-      setStatus("แอปในหน้าจอหลักไม่รองรับฟีเจอร์นี้ แนะนำให้เปิดผ่าน Safari เพื่อใช้งาน");
+      setStatus(t("แอปในหน้าจอหลักไม่รองรับฟีเจอร์นี้ แนะนำให้เปิดผ่าน Safari เพื่อใช้งาน"));
       return;
     }
     const canvas = canvasRef.current;
@@ -575,25 +576,25 @@ export function OfficialTierListPiP({
           video.webkitSupportsPresentationMode("picture-in-picture");
         if (supportsWebKitPiP && typeof video.webkitSetPresentationMode === "function") {
           video.webkitSetPresentationMode("picture-in-picture");
-          setStatus("กำลังเปิดหน้าต่าง PiP…");
+          setStatus(t("กำลังเปิดหน้าต่าง PiP…"));
           // Safari reports no error when it refuses, so check the resulting mode ourselves.
           window.setTimeout(() => {
             if (video.webkitPresentationMode === "picture-in-picture") {
               enteredRef.current = true;
               setActive(true);
             } else if (!enteredRef.current) {
-              setStatus("Safari ไม่เปิด PiP ให้วิดีโอนี้ (ไม่มี error ส่งกลับมา)");
+              setStatus(t("Safari ไม่เปิด PiP ให้วิดีโอนี้ (ไม่มี error ส่งกลับมา)"));
             }
           }, 800);
         } else if (typeof video.requestPictureInPicture === "function") {
           void video.requestPictureInPicture().then(() => {
             enteredRef.current = true;
             setActive(true);
-            setStatus("เปิดหน้าต่าง PiP แล้ว");
+            setStatus(t("เปิดหน้าต่าง PiP แล้ว"));
           }).catch((error: unknown) => {
             const name = error instanceof DOMException ? error.name : "PiPError";
             const message = error instanceof Error ? error.message : String(error);
-            setStatus(`เปิด PiP ไม่สำเร็จ (${name}): ${message}`);
+            setStatus(t("เปิด PiP ไม่สำเร็จ ({name}): {message}", { name, message }));
           });
         } else {
           throw new Error("PiP API is unavailable");
@@ -601,7 +602,7 @@ export function OfficialTierListPiP({
       } catch (error) {
         const errorName = error instanceof DOMException ? error.name : "PiPError";
         const errorMessage = error instanceof Error ? error.message : String(error);
-        setStatus(`เปิด PiP ไม่สำเร็จ (${errorName}): ${errorMessage}`);
+        setStatus(t("เปิด PiP ไม่สำเร็จ ({errorName}): {errorMessage}", { errorName, errorMessage }));
       }
       return;
     }
@@ -611,9 +612,9 @@ export function OfficialTierListPiP({
     setBusy(true);
     try {
       stopStream();
-      setStatus("กำลังโหลดไอคอน…");
+      setStatus(t("กำลังโหลดไอคอน…"));
       await ensureImages();
-      setStatus("กำลังเตรียมวิดีโอ…");
+      setStatus(t("กำลังเตรียมวิดีโอ…"));
       video.muted = true;
 
       let mode = "stream";
@@ -625,7 +626,7 @@ export function OfficialTierListPiP({
         let loaded = false;
         for (const attempt of attempts) {
           const label = `${attempt.mime}@${attempt.scale}`;
-          setStatus(`กำลังเตรียมวิดีโอ… (${label})`);
+          setStatus(t("กำลังเตรียมวิดีโอ… ({label})", { label }));
           let recordedType = "";
           try {
             const recorded = await recordSnapshot(attempt);
@@ -673,36 +674,36 @@ export function OfficialTierListPiP({
       if (supportsWebKitPiP && typeof video.webkitSetPresentationMode === "function") {
         try {
           video.webkitSetPresentationMode("picture-in-picture");
-          setStatus(`กำลังเปิดหน้าต่างลอย…`);
+          setStatus(t("กำลังเปิดหน้าต่างลอย…"));
           window.setTimeout(() => {
             if (video.webkitPresentationMode === "picture-in-picture") {
               enteredRef.current = true;
               setActive(true);
-              setStatus(`เปิดหน้าต่าง PiP แล้ว`);
+              setStatus(t("เปิดหน้าต่าง PiP แล้ว"));
             } else if (!enteredRef.current) {
-              setStatus(`พร้อมแล้ว (${mode}) แตะอีกครั้งเพื่อเปิดหน้าต่างลอย`);
+              setStatus(t("พร้อมแล้ว ({mode}) แตะอีกครั้งเพื่อเปิดหน้าต่างลอย", { mode }));
             }
           }, 800);
         } catch {
-          setStatus(`พร้อมแล้ว (${mode}) แตะอีกครั้งเพื่อเปิดหน้าต่างลอย`);
+          setStatus(t("พร้อมแล้ว ({mode}) แตะอีกครั้งเพื่อเปิดหน้าต่างลอย", { mode }));
         }
       } else if (typeof video.requestPictureInPicture === "function") {
         try {
           await video.requestPictureInPicture();
           enteredRef.current = true;
           setActive(true);
-          setStatus(`เปิดหน้าต่าง PiP แล้ว`);
+          setStatus(t("เปิดหน้าต่าง PiP แล้ว"));
         } catch {
-          setStatus(`พร้อมแล้ว (${mode}) แตะอีกครั้งเพื่อเปิดหน้าต่างลอย`);
+          setStatus(t("พร้อมแล้ว ({mode}) แตะอีกครั้งเพื่อเปิดหน้าต่างลอย", { mode }));
         }
       } else {
-        setStatus(`พร้อมแล้ว (${mode}) แตะอีกครั้งเพื่อเปิดหน้าต่างลอย`);
+        setStatus(t("พร้อมแล้ว ({mode}) แตะอีกครั้งเพื่อเปิดหน้าต่างลอย", { mode }));
       }
     } catch (error) {
       const errorName = error instanceof DOMException ? error.name : "PiPError";
       const errorMessage = error instanceof Error ? error.message : String(error);
       stopStream();
-      setStatus(`เตรียมวิดีโอไม่สำเร็จ (${errorName}): ${errorMessage}`);
+      setStatus(t("เตรียมวิดีโอไม่สำเร็จ ({errorName}): {errorMessage}", { errorName, errorMessage }));
     } finally {
       setBusy(false);
     }
@@ -720,7 +721,7 @@ export function OfficialTierListPiP({
       // The OS/browser may already have closed the PiP window.
     }
     stopStream();
-    setStatus("ปิด PiP แล้ว");
+    setStatus(t("ปิด PiP แล้ว"));
   };
 
   return (
@@ -731,26 +732,25 @@ export function OfficialTierListPiP({
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-sm font-semibold text-text">เปิดหน้าต่างลอย</p>
+            <p className="text-sm font-semibold text-text">{t("เปิดหน้าต่างลอย")}</p>
             {active ? (
               <span className="inline-flex items-center gap-1 rounded-full border border-win/30 bg-win/10 px-2 py-0.5 text-[10px] font-semibold text-win">
-                <span className="h-1.5 w-1.5 rounded-full bg-win" /> กำลังแสดง
-              </span>
+                <span className="h-1.5 w-1.5 rounded-full bg-win" /> {" "}{t("กำลังแสดง")}</span>
             ) : prepared ? (
-              <span className="rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 text-[10px] font-semibold text-accent">พร้อมเปิด</span>
+              <span className="rounded-full border border-accent/30 bg-accent/10 px-2 py-0.5 text-[10px] font-semibold text-accent">{t("พร้อมเปิด")}</span>
             ) : null}
           </div>
           <p className="break-words text-xs leading-snug text-text-faint">
-            {status || (supported ? "ดู Tier List แบบลอยทับระหว่างเล่นเกมได้" : "Browser นี้อาจไม่รองรับ Video PiP")}
+            {status || (supported ? t("ดู Tier List แบบลอยทับระหว่างเล่นเกมได้") : t("Browser นี้อาจไม่รองรับ Video PiP"))}
           </p>
         </div>
       </div>
       {active ? (
-        <button type="button" onClick={closePiP} aria-label="ปิดหน้าต่างลอย" title="ปิดหน้าต่างลอย" className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-bg-surface text-text transition-colors hover:border-loss/40 hover:bg-loss/10 hover:text-loss-fg">
+        <button type="button" onClick={closePiP} aria-label={t("ปิดหน้าต่างลอย")} title={t("ปิดหน้าต่างลอย")} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-bg-surface text-text transition-colors hover:border-loss/40 hover:bg-loss/10 hover:text-loss-fg">
           <PictureInPicture2 className="h-4 w-4" />
         </button>
       ) : (
-        <button type="button" onClick={openPiP} disabled={!supported || busy || grid.rows.length === 0} aria-label="เปิดหน้าต่างลอย" title={busy ? "กำลังเตรียมหน้าต่างลอย…" : "เปิดหน้าต่างลอย"} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent text-[#0A0B0E] shadow-[0_4px_14px_rgba(232,163,61,0.2)] transition-all hover:-translate-y-0.5 hover:brightness-110 hover:shadow-[0_6px_18px_rgba(232,163,61,0.28)] active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none">
+        <button type="button" onClick={openPiP} disabled={!supported || busy || grid.rows.length === 0} aria-label={t("เปิดหน้าต่างลอย")} title={busy ? t("กำลังเตรียมหน้าต่างลอย…") : t("เปิดหน้าต่างลอย")} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent text-[#0A0B0E] shadow-[0_4px_14px_rgba(232,163,61,0.2)] transition-all hover:-translate-y-0.5 hover:brightness-110 hover:shadow-[0_6px_18px_rgba(232,163,61,0.28)] active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none">
           {busy ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-current/30 border-t-current" /> : <ExternalLink className="h-4 w-4" />}
         </button>
       )}

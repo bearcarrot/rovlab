@@ -3,6 +3,7 @@ import { readableTextColor } from "@/lib/readableText";
 import { cn } from "@/lib/utils";
 import type { HeroSummary } from "@/types/hero";
 import type { TierData, TierRow } from "./tierData";
+import { t } from "@/i18n";
 
 /** Colored label block of a tier row (user-defined label + color). */
 export function TierLabel({ row, className }: { row: Pick<TierRow, "label" | "color">; className?: string }) {
@@ -37,7 +38,7 @@ export function TierRows({
   const rows = data
     .map((row) => ({ row, heroes: row.heroes.map((id) => byId.get(id)).filter((h): h is HeroSummary => !!h) }))
     .filter((r) => r.heroes.length > 0);
-  if (rows.length === 0) return <p className="text-xs text-text-faint">ยังไม่มีฮีโร่ใน Tier List นี้</p>;
+  if (rows.length === 0) return <p className="text-xs text-text-faint">{t("ยังไม่มีฮีโร่ใน Tier List นี้")}</p>;
   return (
     <div className="space-y-1.5">
       {rows.map(({ row, heroes }) => {

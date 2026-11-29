@@ -8,6 +8,7 @@ import { saveTierList } from "@/services/userTierLists";
 import { communityTierListIdFor, publishTierListForLink } from "@/services/shareLinks";
 import type { CustomTierList } from "./customTierList";
 import { sigOf, type CloudState } from "./cloudTierList";
+import { t } from "@/i18n";
 
 // "แชร์ลิงก์" ของ Tier List ของฉัน: ลิงก์ = /tier-list/<id ของ Community Tier List> ต้องเข้าสู่ระบบ
 // ยังไม่ได้บันทึก/ไม่ได้เผยแพร่/แก้ไขหลังเผยแพร่ → ถามยืนยันแล้วบันทึก + เผยแพร่ (หรืออัปเดตเวอร์ชัน) ก่อน
@@ -82,13 +83,13 @@ export function TierLinkShare({
       setDialog(false);
       const link = linkFor(communityId);
       const outcome = await shareOrCopyLink(link.url, link.title);
-      if (outcome === "copied") toast.success("เผยแพร่แล้ว และคัดลอกลิงก์แล้ว");
+      if (outcome === "copied") toast.success(t("เผยแพร่แล้ว และคัดลอกลิงก์แล้ว"));
       else if (outcome === "failed") {
-        toast.success("เผยแพร่แล้ว");
-        window.prompt("คัดลอกลิงก์นี้", link.url);
-      } else toast.success("เผยแพร่แล้ว");
+        toast.success(t("เผยแพร่แล้ว"));
+        window.prompt(t("คัดลอกลิงก์นี้"), link.url);
+      } else toast.success(t("เผยแพร่แล้ว"));
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "เผยแพร่ไม่สำเร็จ");
+      toast.error(e instanceof Error ? e.message : t("เผยแพร่ไม่สำเร็จ"));
     } finally {
       setBusy(false);
     }

@@ -44,6 +44,7 @@ import { TierRowEditor } from "./TierRowEditor";
 import { useTierLaneGrid } from "./LaneGrid";
 import { OfficialTierListPiP } from "./OfficialTierListPiP";
 import { Input } from "@/components/ui/input";
+import { t } from "@/i18n";
 
 const DRAG_TYPE = "text/rovlab-hero";
 
@@ -140,11 +141,11 @@ export function CustomTierBoard({
     if (!row) return;
     if (row.heroes.length > 0) {
       const ok = await confirmDialog({
-        title: `ลบแถว “${row.label}”?`,
+        title: t("ลบแถว “{label}”?", { label: row.label }),
         message: allow
-          ? `ตำแหน่งของฮีโร่ ${row.heroes.length} ตัวในแถวนี้จะถูกเอาออก (แถวอื่นไม่เปลี่ยนแปลง)`
-          : `ฮีโร่ ${row.heroes.length} ตัวในแถวนี้จะกลับไปอยู่ในฮีโร่ที่ยังไม่ได้จัด`,
-        confirmLabel: "ลบแถว",
+          ? t("ตำแหน่งของฮีโร่ {length} ตัวในแถวนี้จะถูกเอาออก (แถวอื่นไม่เปลี่ยนแปลง)", { length: row.heroes.length })
+          : t("ฮีโร่ {length} ตัวในแถวนี้จะกลับไปอยู่ในฮีโร่ที่ยังไม่ได้จัด", { length: row.heroes.length }),
+        confirmLabel: t("ลบแถว"),
         danger: true,
       });
       if (!ok) return;
@@ -162,9 +163,9 @@ export function CustomTierBoard({
     const extra = duplicatePlacementCount(list.tiers);
     if (extra > 0) {
       const ok = await confirmDialog({
-        title: "ปิดการอนุญาตให้ฮีโร่อยู่หลาย Tier?",
-        message: `มีตำแหน่งซ้ำ ${extra} จุด ฮีโร่แต่ละตัวจะเหลือในแถวบนสุดที่อยู่เท่านั้น และกู้คืนไม่ได้`,
-        confirmLabel: "ปิดและเอาตำแหน่งซ้ำออก",
+        title: t("ปิดการอนุญาตให้ฮีโร่อยู่หลาย Tier?"),
+        message: t("มีตำแหน่งซ้ำ {extra} จุด ฮีโร่แต่ละตัวจะเหลือในแถวบนสุดที่อยู่เท่านั้น และกู้คืนไม่ได้", { extra }),
+        confirmLabel: t("ปิดและเอาตำแหน่งซ้ำออก"),
         danger: true,
       });
       if (!ok) return;
@@ -185,15 +186,15 @@ export function CustomTierBoard({
     setSelected(null);
     setConfirmReset(false);
     onReset?.();
-    toast.success("รีเซ็ต Tier List ของฉันแล้ว");
+    toast.success(t("รีเซ็ต Tier List ของฉันแล้ว"));
   }
 
   // รูปที่ใช้แชร์: ข้ามฮีโร่ที่ไม่มีในข้อมูลแล้ว (เช่นถูกลบออกจากระบบ) · ฮีโร่ที่อยู่หลายแถววาดทุกแถว (ไม่ dedupe)
   const buildShare = useCallback(() => {
     const data: TierListImageData = {
-      title: list.name.trim() || DEFAULT_CUSTOM_NAME,
+      title: list.name.trim() || t(DEFAULT_CUSTOM_NAME),
       patch: patchLabel,
-      filterLabel: "จัดเอง",
+      filterLabel: t("จัดเอง"),
       tiers: list.tiers.map((r) => ({
         tier: r.label,
         color: r.color,
@@ -244,15 +245,15 @@ export function CustomTierBoard({
     <div className="space-y-4">
       {lanes}
       <div hidden={lanes !== null} className="space-y-4">
-        {lanes === null && <OfficialTierListPiP grid={pipGrid} columns={laneCols} patch={patchLabel} rankLabel="ของฉัน" title={list.name.trim() || DEFAULT_CUSTOM_NAME} />}
+        {lanes === null && <OfficialTierListPiP grid={pipGrid} columns={laneCols} patch={patchLabel} rankLabel={t("ของฉัน")} title={list.name.trim() || t(DEFAULT_CUSTOM_NAME)} />}
         <div className="flex flex-wrap items-end gap-2">
           <label data-tour="custom-name" className="min-w-[10rem] flex-1">
-            <span className="mb-1 block text-xs text-text-faint">ชื่อ Tier List (แสดงบนรูปที่แชร์)</span>
+            <span className="mb-1 block text-xs text-text-faint">{t("ชื่อ Tier List (แสดงบนรูปที่แชร์)")}</span>
             <Input
               value={list.name}
               maxLength={NAME_MAX}
               onChange={(e) => update((l) => ({ ...l, name: e.target.value }))}
-              placeholder={DEFAULT_CUSTOM_NAME}
+              placeholder={t(DEFAULT_CUSTOM_NAME)}
               className="bg-bg"
             />
           </label>
@@ -267,8 +268,7 @@ export function CustomTierBoard({
             )}
           >
             <SlidersHorizontal className="h-4 w-4" />
-            แก้ไขแถว
-          </button>
+            {t("แก้ไขแถว")}</button>
           <button
             type="button"
             onClick={reset}
@@ -278,22 +278,20 @@ export function CustomTierBoard({
             )}
           >
             <RotateCcw className="h-4 w-4" />
-            {confirmReset ? "ยืนยันรีเซ็ต?" : "รีเซ็ต"}
+            {confirmReset ? t("ยืนยันรีเซ็ต?") : t("รีเซ็ต")}
           </button>
         </div>
 
         {laneSwitch}
 
         <div data-tour="custom-dup" className="space-y-1 rounded-card border border-border bg-bg-surface px-3 py-2">
-          <Switch checked={allow} onChange={(next) => void toggleDuplicates(next)} label="อนุญาตให้ฮีโร่อยู่ได้หลาย Tier" />
+          <Switch checked={allow} onChange={(next) => void toggleDuplicates(next)} label={t("อนุญาตให้ฮีโร่อยู่ได้หลาย Tier")} />
           <p className="text-xs text-text-faint">
-            เปิด = ฮีโร่ตัวเดียวอยู่ได้หลาย Tier (เช่น S และ A) · ปิด = 1 ฮีโร่ต่อ 1 Tier
-          </p>
+            {t("เปิด = ฮีโร่ตัวเดียวอยู่ได้หลาย Tier (เช่น S และ A) · ปิด = 1 ฮีโร่ต่อ 1 Tier")}</p>
         </div>
 
         <p className="text-xs text-text-faint">
-          แตะฮีโร่ แล้วเลือก Tier (บนคอมลากวางได้) · ร่างบันทึกในเครื่องอัตโนมัติ กด “บันทึก” เพื่อเก็บในบัญชี
-          {allow ? " · หลาย Tier: ลากวาง = เพิ่ม (ไม่ย้าย) แตะชื่อ Tier ซ้ำเพื่อเอาออก" : ""}
+          {t("แตะฮีโร่ แล้วเลือก Tier (บนคอมลากวางได้) · ร่างบันทึกในเครื่องอัตโนมัติ กด “บันทึก” เพื่อเก็บในบัญชี")}{allow ? t(" · หลาย Tier: ลากวาง = เพิ่ม (ไม่ย้าย) แตะชื่อ Tier ซ้ำเพื่อเอาออก") : ""}
         </p>
 
         <div data-tour="custom-rows" className="space-y-2">
@@ -322,7 +320,7 @@ export function CustomTierBoard({
                 >
                   <TierLabel row={row} className="w-12 shrink-0 self-stretch sm:w-14" />
                   <div className="flex flex-1 flex-wrap content-start gap-1.5">
-                    {ids.length === 0 && <span className="self-center text-xs text-text-faint">ยังไม่มีฮีโร่</span>}
+                    {ids.length === 0 && <span className="self-center text-xs text-text-faint">{t("ยังไม่มีฮีโร่")}</span>}
                     {ids.map((id) => {
                       const h = byId.get(id)!;
                       const isSel = selected?.id === id && (!allow || selected.rowId === row.id);
@@ -338,7 +336,7 @@ export function CustomTierBoard({
                         />
                       );
                     })}
-                    {allow && dragOver === row.id && <span aria-hidden className="self-center text-xs font-medium text-accent">+ เพิ่มที่นี่</span>}
+                    {allow && dragOver === row.id && <span aria-hidden className="self-center text-xs font-medium text-accent">{t("+ เพิ่มที่นี่")}</span>}
                   </div>
                 </div>
                 {editRows && (
@@ -363,7 +361,7 @@ export function CustomTierBoard({
               className="flex w-full items-center justify-center gap-1.5 rounded-card border border-dashed border-border px-3 py-2 text-sm text-text-muted hover:text-text disabled:opacity-50"
             >
               <Plus className="h-4 w-4" />
-              {list.tiers.length >= MAX_ROWS ? `ครบ ${MAX_ROWS} แถวแล้ว` : "เพิ่มแถว"}
+              {list.tiers.length >= MAX_ROWS ? t("ครบ {MAX_ROWS} แถวแล้ว", { MAX_ROWS }) : t("เพิ่มแถว")}
             </button>
           )}
         </div>
@@ -372,7 +370,7 @@ export function CustomTierBoard({
           <div className="sticky bottom-20 z-10 space-y-2 rounded-card border border-accent/50 bg-bg-surface p-3 shadow-card md:bottom-4">
             <div className="flex items-center justify-between gap-2">
               <p className="truncate text-sm font-medium">{selectedHero.name}</p>
-              <button type="button" aria-label="ยกเลิกการเลือก" onClick={() => setSelected(null)} className="text-text-faint hover:text-text">
+              <button type="button" aria-label={t("ยกเลิกการเลือก")} onClick={() => setSelected(null)} className="text-text-faint hover:text-text">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -384,7 +382,7 @@ export function CustomTierBoard({
                     key={row.id}
                     type="button"
                     aria-pressed={isIn}
-                    aria-label={allow ? `${isIn ? "เอาออกจาก" : "เพิ่มใน"}แถว ${row.label} (แถวที่ ${i + 1})` : `ย้ายไปแถว ${row.label} (แถวที่ ${i + 1})`}
+                    aria-label={allow ? t(isIn ? "เอาออกจากแถว {label} (แถวที่ {n})" : "เพิ่มในแถว {label} (แถวที่ {n})", { label: row.label, n: i + 1 }) : t("ย้ายไปแถว {label} (แถวที่ {v})", { label: row.label, v: i + 1 })}
                     onClick={() => {
                       if (allow && isIn) update((l) => ({ ...l, tiers: removeFromRow(l.tiers, selectedHero.id, row.id) }));
                       else place(selectedHero.id, row.id);
@@ -401,24 +399,24 @@ export function CustomTierBoard({
               })}
               {activeRowId && (
                 <>
-                  <button type="button" aria-label="เลื่อนไปซ้าย" onClick={() => update((l) => ({ ...l, tiers: shiftHero(l.tiers, selectedHero.id, -1, activeRowId) }))} className="rounded-md border border-border p-1.5 text-text hover:bg-bg-raised">
+                  <button type="button" aria-label={t("เลื่อนไปซ้าย")} onClick={() => update((l) => ({ ...l, tiers: shiftHero(l.tiers, selectedHero.id, -1, activeRowId) }))} className="rounded-md border border-border p-1.5 text-text hover:bg-bg-raised">
                     <ArrowLeft className="h-4 w-4" />
                   </button>
-                  <button type="button" aria-label="เลื่อนไปขวา" onClick={() => update((l) => ({ ...l, tiers: shiftHero(l.tiers, selectedHero.id, 1, activeRowId) }))} className="rounded-md border border-border p-1.5 text-text hover:bg-bg-raised">
+                  <button type="button" aria-label={t("เลื่อนไปขวา")} onClick={() => update((l) => ({ ...l, tiers: shiftHero(l.tiers, selectedHero.id, 1, activeRowId) }))} className="rounded-md border border-border p-1.5 text-text hover:bg-bg-raised">
                     <ArrowRight className="h-4 w-4" />
                   </button>
                   <button type="button" onClick={() => removePlacement(selectedHero.id, activeRowId)} className="rounded-md border border-border px-3 py-1.5 text-sm text-loss-fg hover:bg-bg-raised">
-                    {allow ? "เอาออกจากแถวนี้" : "เอาออก"}
+                    {allow ? t("เอาออกจากแถวนี้") : t("เอาออก")}
                   </button>
                 </>
               )}
             </div>
             {laneChips.length > 0 && (
               <div className="space-y-1">
-                <p className="text-xs text-text-faint">Tier แยกตามเลน (แยกจาก Tier ด้านบน ไม่เปลี่ยนตามกัน)</p>
+                <p className="text-xs text-text-faint">{t("Tier แยกตามเลน (แยกจาก Tier ด้านบน ไม่เปลี่ยนตามกัน)")}</p>
                 <ul className="flex flex-wrap gap-1">
                   {laneChips.map((c) => (
-                    <li key={c.code} aria-label={`ในเลน ${c.lane} อยู่ Tier ${c.tier}`} className="flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs">
+                    <li key={c.code} aria-label={t("ในเลน {lane} อยู่ Tier {tier}", { lane: c.lane, tier: c.tier })} className="flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs">
                       <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: c.color }} />
                       {c.lane} · {c.tier}
                     </li>
@@ -439,14 +437,14 @@ export function CustomTierBoard({
             extra={shareExtra}
           />
         </div>
-        {totalPlaced === 0 && <p className="-mt-2 text-xs text-text-faint">เลือกฮีโร่เข้า Tier อย่างน้อย 1 ตัวก่อนแชร์</p>}
+        {totalPlaced === 0 && <p className="-mt-2 text-xs text-text-faint">{t("เลือกฮีโร่เข้า Tier อย่างน้อย 1 ตัวก่อนแชร์")}</p>}
 
         <section data-tour="custom-pool" className="space-y-2 rounded-card border border-border bg-bg-surface p-3">
-          <h2 className="font-display text-sm font-semibold">{allow ? `ฮีโร่ทั้งหมด (ใส่ได้หลาย Tier) (${pool.length})` : `ฮีโร่ที่ยังไม่ได้จัด (${pool.length})`}</h2>
-          <SearchField value={query} onChange={setQuery} placeholder="ค้นหาชื่อฮีโร่" ariaLabel="ค้นหาชื่อฮีโร่" />
+          <h2 className="font-display text-sm font-semibold">{allow ? t("ฮีโร่ทั้งหมด (ใส่ได้หลาย Tier) ({length})", { length: pool.length }) : t("ฮีโร่ที่ยังไม่ได้จัด ({length})", { length: pool.length })}</h2>
+          <SearchField value={query} onChange={setQuery} placeholder={t("ค้นหาชื่อฮีโร่")} ariaLabel={t("ค้นหาชื่อฮีโร่")} />
           <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} />
           {pool.length === 0 ? (
-            <p className="text-sm text-text-faint">ไม่พบฮีโร่ที่ตรงกับตัวกรอง</p>
+            <p className="text-sm text-text-faint">{t("ไม่พบฮีโร่ที่ตรงกับตัวกรอง")}</p>
           ) : (
             <div className="grid grid-cols-5 gap-x-1.5 gap-y-2 sm:grid-cols-8 lg:grid-cols-10">
               {pool.map((h) => {
