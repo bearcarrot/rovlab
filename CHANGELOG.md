@@ -28,6 +28,8 @@ Supporter badge for donors and a non-commercial Home while the site runs on Verc
 - `20261129100000_admin_menu_counts.sql`: new read-only, admin-only `admin_menu_counts()` returning the four badge counts in one call (each mirrors the count its admin page already uses). Additive; rollback is `drop function public.admin_menu_counts();`.
 
 ### Fixed
+- The Coach AI button no longer disappears after the screen size changes. It remembers where it was dragged in pixels, and a spot saved on a wider screen (iPad at 50% page zoom, rotating to portrait, a narrower window) left it off-screen. The position is now clamped to the current screen on load, while dragging and on every resize.
+- The Ko-fi / Easy Donate pair is centred under the donation text instead of sitting at the left on wide screens.
 - The "มีอะไรใหม่" menu text no longer shrinks when a modal or Coach AI opens. The Sidebar and drawer now switch text autosizing off for every item inside them, so future menu items are covered too (the same bug hit the group labels and install button in 1.1.3).
 
 ## [1.2.0] - 2026-11-27
