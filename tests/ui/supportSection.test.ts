@@ -25,6 +25,7 @@ test("Home donation block: Ko-fi and Easy Donate side by side, hidden in the And
   assert.doesNotMatch(s, /ซื้อ/);
   // two equal columns, so the buttons never wrap into uneven rows on a 375px phone
   assert.match(s, /showKofi && showEasyDonate \? "grid-cols-2" : "grid-cols-1"/);
+  assert.match(s, /cn\("mx-auto grid w-full gap-2 sm:max-w-md", /, "the pair is centred under the text, not stuck to the left");
   assert.match(s, /<DonateLogoLink href=\{KOFI_URL\} logo=\{KOFI_LOGO_URL\} name="Ko-fi" recolor="invert" \/>/);
   assert.match(s, /<DonateLogoLink href=\{EASYDONATE_URL\} logo=\{EASYDONATE_LOGO_URL\} name="Easy Donate" recolor="white" logoHasName \/>/);
 });

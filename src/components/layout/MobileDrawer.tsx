@@ -36,7 +36,8 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
       />
       <div
         className={cn(
-          "absolute inset-y-0 left-0 flex w-[min(19rem,88vw)] flex-col overflow-y-auto border-r border-border/80 bg-bg-surface shadow-[20px_0_60px_rgba(0,0,0,0.28)] transition-transform duration-200",
+          // text-size-adjust is inherited: menu text keeps its size when a modal / Coach AI locks page scroll (tests/ui/menuTextSize)
+          "absolute inset-y-0 left-0 flex w-[min(19rem,88vw)] flex-col overflow-y-auto border-r border-border/80 bg-bg-surface shadow-[20px_0_60px_rgba(0,0,0,0.28)] transition-transform duration-200 [text-size-adjust:none] [-webkit-text-size-adjust:none]",
           open ? "translate-x-0" : "-translate-x-full"
         )}
         style={{ paddingTop: "env(safe-area-inset-top, 0px)" }}

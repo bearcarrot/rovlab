@@ -139,7 +139,7 @@ export function SupportSection() {
             </p>
             <p className="text-xs text-text-faint">ใส่ชื่อผู้ใช้ RoV LAB ในข้อความ เพื่อรับป้ายผู้สนับสนุน</p>
           </div>
-          <div className={cn("grid gap-2 sm:max-w-md", showKofi && showEasyDonate ? "grid-cols-2" : "grid-cols-1")}>
+          <div className={cn("mx-auto grid w-full gap-2 sm:max-w-md", showKofi && showEasyDonate ? "grid-cols-2" : "grid-cols-1")}>
             {showKofi && <DonateLogoLink href={KOFI_URL} logo={KOFI_LOGO_URL} name="Ko-fi" recolor="invert" />}
             {showEasyDonate && <DonateLogoLink href={EASYDONATE_URL} logo={EASYDONATE_LOGO_URL} name="Easy Donate" recolor="white" logoHasName />}
           </div>
