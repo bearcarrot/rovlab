@@ -102,7 +102,7 @@ enforce that every Thai UI string has an English entry in the right pack.
 **Interfaces:**
 - Consumes: Task 1 (`lang`, `registerPack`, `PackName`, `Pack`).
 - Produces (`src/i18n/index.ts`): re-exports `lang, locale, setLang, LANG_KEY, t, type Lang`. Also:
-  - `function loadPacks(names: PackName[], loaders?: Record<string, () => Promise<{ default: Pack }>>): Promise<void>`. In `th` (or with an empty list) it resolves at once. Otherwise it loads the named packs in parallel, registers each one that succeeds, and **never rejects**. The default `loaders` = `import.meta.glob("./en/*.ts")` keyed by file stem.
+  - `function loadPacks(names: PackName[], loaders?: Record<string, () => Promise<{ default: Pack }>>, lng: Lang = lang): Promise<void>`. When `lng` is `th` (or the list is empty) it resolves at once. Otherwise it loads the named packs in parallel, registers each one that succeeds, and **never rejects**. The default `loaders` = `import.meta.glob("./en/*.ts")` keyed by file stem.
   - Pack files: `import type { Pack } from "../t.ts"; const pack: Pack = {}; export default pack;`
 - Produces (`src/App.tsx`): `lazyNamed(load, name, pack?: PackName)`. In `en` it resolves after `Promise.all([load(), loadPacks(pack ? [pack] : [])])`.
 
@@ -114,7 +114,7 @@ GuideEditor, MyGuides → `learn` · Feed, Notifications → `feed` · PrivacyPo
 CommunityGuidelines → `legal` · Contact, DiscordLink, Settings, NotFound → `misc` · AdminHub → none.
 
 - [ ] **Step 1: Write failing tests.**
-  - `tests/i18n/boot.test.ts`: `loadPacks resolves when a loader rejects`: loaders `{ shell: () => Promise.reject(new Error("offline")), heroes: async () => ({ default: { "ก": "A" } }) }` → resolves, and afterwards `translate("en","ก")` → `"A"`. `loadPacks in Thai mode requests nothing`: a spy loader is never called when imported in node (`lang` is `"th"`). Import `loadPacks` from a node-safe module: put it in `src/i18n/loadPacks.ts` (no `import.meta.glob`), and let `index.ts` pass the glob in.
+  - `tests/i18n/boot.test.ts`: `loadPacks resolves when a loader rejects`: loaders `{ shell: () => Promise.reject(new Error("offline")), heroes: async () => ({ default: { "ก": "A" } }) }` with `lng = "en"` → resolves, and afterwards `translate("en","ก")` → `"A"`. `loadPacks in Thai mode requests nothing`: with `lng = "th"` (and with the default `lang`, which is `"th"` in node) a spy loader is never called. Import `loadPacks` from a node-safe module: put it in `src/i18n/loadPacks.ts` (no `import.meta.glob`), and let `index.ts` pass the glob in.
   - `tests/i18n/routes.test.ts` (reads `src/App.tsx` as text): every `lazyNamed(` call except `AdminHub` has a third argument from `PACK_NAMES`; the mapping matches the table above; every `PACK_NAMES` entry has `src/i18n/en/<name>.ts`; there are no other files in `src/i18n/en/`.
 - [ ] **Step 2: Run** `node --experimental-strip-types --test tests/i18n/boot.test.ts tests/i18n/routes.test.ts`. Expected: FAIL.
 - [ ] **Step 3: Implement.** `main.tsx`: keep `import "@/features/whatsNew/firstVisit"` as the first import, then import `{ lang, loadPacks }` from `@/i18n`. Set `document.documentElement.lang = lang`. Wrap the existing `createRoot(...).render(...)` in `render()`, and call `lang === "en" ? loadPacks(["shell"]).then(render) : render()` (no top-level await). Keep `initAndroidApp()` before render and `registerServiceWorker()` after it. `App.tsx`: add the third argument per the table.
@@ -133,8 +133,8 @@ CommunityGuidelines → `legal` · Contact, DiscordLink, Settings, NotFound → 
   - `type ThaiString = { file: string; line: number; key: string; kind: "literal" | "t-arg" | "jsx-text" | "jsx-attr" | "template" }`
   - `function scanFile(path: string, source: string): { strings: ThaiString[]; moduleScopeT: number[] }`
   - `function inScope(path: string): boolean`: `src/**/*.{ts,tsx}` minus `src/i18n/**`, `src/pages/Admin*.tsx`, `src/features/admin/**`, `src/data/**`, `*.d.ts`
-  - `function packOwners(root: string): Map<string, PackName>`: the file → pack map (algorithm below)
-  - `function loadPacks(root: string): Promise<Map<PackName, Pack>>`: imports `src/i18n/en/*.ts`
+  - `function packOwners(root: string, opts?: { app?: string; main?: string }): Map<string, string>`: the file → pack-name map (algorithm below). Defaults are `src/App.tsx` and `src/main.tsx`
+  - `function readPacks(root: string): Promise<Map<string, Pack>>`: imports `src/i18n/en/*.ts` (named `readPacks`, not `loadPacks`, so it can't be confused with the runtime loader)
 - Produces (`tests/i18n/migrated.ts`): `export const MIGRATED: string[] = []` (path prefixes; later tasks append; Task 15 sets `["src/"]`)
 
 Scanner rules (TypeScript AST via `import ts from "typescript"`):
@@ -158,7 +158,7 @@ Owners algorithm (`packOwners`):
 - `no key in two packs`.
 - `scripts/i18n-report.ts [prefix]` prints missing keys grouped by target pack, as ready-to-paste `"<key>": "",` lines. Run it with `node --experimental-strip-types scripts/i18n-report.ts src/features/draft`.
 
-- [ ] **Step 1: Write failing `tests/i18n/scan.test.ts`** against fixtures: `fixture.tsx` with `<p>สวัสดี</p>` → one `jsx-text` key `"สวัสดี"`; `aria-label="เปิดเมนู"` → `jsx-attr`; `` `เอา ${x} ออก` `` → `template`; `t("ทั้งหมด", undefined, "total")` → `t-arg` key `"total::ทั้งหมด"`; `const L = t("ก")` at top level → `moduleScopeT` has its line; a line with `// i18n-ignore` → nothing. A tiny fixture import graph (`main.tsx` → `a.ts`; route roots `r1.tsx` → `b.ts`, `r2.tsx` → `b.ts`, `r1.tsx` → `c.ts`) → `a`=shell, `b`=shell, `c`=r1's pack. Make `packOwners` accept the root dir and an App-routes source so fixtures can use it.
+- [ ] **Step 1: Write failing `tests/i18n/scan.test.ts`** against fixtures: `fixture.tsx` with `<p>สวัสดี</p>` → one `jsx-text` key `"สวัสดี"`; `aria-label="เปิดเมนู"` → `jsx-attr`; `` `เอา ${x} ออก` `` → `template`; `t("ทั้งหมด", undefined, "total")` → `t-arg` key `"total::ทั้งหมด"`; `const L = t("ก")` at top level → `moduleScopeT` has its line; a line with `// i18n-ignore` → nothing. A tiny fixture import graph (`main.tsx` → `a.ts`; route roots `r1.tsx` → `b.ts`, `r2.tsx` → `b.ts`, `r1.tsx` → `c.ts`) → `a`=shell, `b`=shell, `c`=r1's pack. Call `packOwners(fixtureRoot, { app: "App.tsx", main: "main.tsx" })`.
 - [ ] **Step 2: Run** `node --experimental-strip-types --test tests/i18n/scan.test.ts`. Expected: FAIL.
 - [ ] **Step 3: Implement** `scan.ts`, `migrated.ts`, `coverage.test.ts`, `scripts/i18n-report.ts`.
 - [ ] **Step 4: Run** `node --experimental-strip-types --test tests/i18n/`. Expected: PASS (`MIGRATED` is empty, and the packs are empty). Run the report on `src/` and note the total (about 2,460) in the commit message.
