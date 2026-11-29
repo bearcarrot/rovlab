@@ -1,7 +1,7 @@
 # Bilingual UI (Thai / English): Design Spec (RoV LAB)
 
 Repo: bearcarrot/rovlab · Branch: `1.4.0` (from `main` @ `250952c`, after PR #517) · Path: `docs/superpowers/specs/2026-11-29-bilingual-ui-design.md`
-Status: **approved by the owner (2026-11-29).** Plan: `docs/superpowers/plans/2026-11-29-bilingual-ui.md`. No application code yet, nothing deployed, no migration.
+Status: **approved by the owner (2026-11-29); implemented on branch `1.4.0`** (see §10 for what changed on the way). Plan: `docs/superpowers/plans/2026-11-29-bilingual-ui.md`. Nothing deployed (the `ai-coach` change waits for an approved deploy), no migration.
 The numbers below were measured on `main` @ `250952c` (2026-11-29), and the DB facts were read (read-only) from project `mttcdaiwuasnkqlxbeqs`.
 
 ## 1. Intent
@@ -258,3 +258,29 @@ SEO files, CSP, and the Thai copy itself.
 - English wording, within §6.5.
 - The final Header placement after the 375px check (§6.3).
 - Whether `public/offline.html` gets one English line (needs a service-worker `VERSION` bump if it changes).
+
+## 10. As built (1.4.0, 2026-11-29)
+
+Where the implementation differs from the sections above, or settles something they left open:
+
+- **Resolution order** (§6.1): bots → `?lang=` → saved choice → detection. `?lang=th|en` is read once, removed from the
+  address bar with `history.replaceState`, and saved when storage works. `setLang` uses it when storage throws, so the
+  switch still works in a private window.
+- **LINE** (§6.1): `Line/` is not in the bot list. LINE's in-app browser sends `Line/x` for real people (many Thai users
+  open links there); LINE's link preview already matches the generic patterns.
+- **`t()` signature** (§6.2): `t(th, vars?, ctx?)`. `vars` is `Record<string, unknown>` (values go through `String()`,
+  as the template literals did); `ctx` disambiguates the same Thai with different English, stored as `"ctx::thai"`.
+  `localeOf(lang)` sits next to `locale` for code that takes an explicit language.
+- **Key hashing** (§6.2): built, because the shell pack measured 27.84 kB gzip. Production packs ship `hashKey(thai)`
+  (FNV-1a 32-bit, base36) as keys via a build-only Vite plugin (`scripts/i18n-hash-keys.ts`); dev and tests keep the
+  Thai keys and hash them on registration. A test checks the transform on every pack and that no keys collide.
+- **Budgets, measured on Vercel builds** (`main` 250952c vs `1.4.0` 892491b, Vite gzip sizes):
+  - Shell pack **17.41 kB** gzip, still over the 15 KB budget. The next step, if wanted, is a boot pack (strings the
+    first render can show) plus a "common" pack for strings shared only by lazy routes, loaded in parallel with the
+    route pack: estimated ~13 KB for the boot pack.
+  - Thai mode: Home's entry chunk **+1.51 kB** gzip and no extra request (not strictly "unchanged"); all JS chunks
+    together **+5.38 kB**, the `t()` wrappers spread over the route chunks. English packs total 52.88 kB gzip.
+- **Breadcrumbs** (`PageNav`) translate their labels at render; crumb labels in `App.tsx` stay Thai data.
+- **Unreached files**: Thai in files the app can't reach from `main.tsx` or a route (admin-only services, unused
+  components, the maintenance page whose gate is not mounted) has no English yet. The coverage test reports the count.
+

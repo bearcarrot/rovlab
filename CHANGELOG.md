@@ -2,6 +2,33 @@
 
 All notable changes to RoV LAB are documented here.
 
+## [1.4.0] - 2026-11-29
+
+RoV LAB in Thai and English (spec: `docs/superpowers/specs/2026-11-29-bilingual-ui-design.md`, plan: `docs/superpowers/plans/2026-11-29-bilingual-ui.md`).
+
+### Added
+- English interface. A TH/EN switch sits in the header next to the rank switch, and Settings has a "ภาษา" section with ไทย / English. The choice is saved in `localStorage` (`rovlab:settings:lang`) and the page reloads in the new language; when storage is blocked it reloads with `?lang=` instead, which is then removed from the address bar.
+- First visit: Thai when the browser language is Thai or the time zone is Asia/Bangkok, otherwise English. Search and link-preview bots always get Thai (a saved choice or `?lang=` can't change that), so URLs, SEO and share previews stay Thai. LINE's in-app browser counts as a person, not a bot.
+- `t("ไทย")` (`src/i18n/`): the Thai text is the key. Thai mode returns it as is; English mode looks it up in `src/i18n/en/<pack>.ts` (17 packs: shell plus one per route group) and falls back to the Thai for anything missing. English users load the shell pack before the first render and each route's pack in parallel with its page chunk; Thai users never request a pack.
+- Every UI string in `src/` (admin pages excluded) goes through `t()`, about 2,400 strings: navigation, breadcrumbs, page titles and descriptions, toasts, empty and error states, Draft Assistant, Tier List, Counter Pick, Matchup, Combo, Item Build, Game Analysis, profiles, guides, notifications, the feed, account pages, Settings, What's New (every release note) and the legal pages. Dates and relative times follow the language (`en-GB` in English); role names come from `ROLE_EN`.
+- Legal pages in English start with "This is a translation. The Thai version is the official one."
+- Coach AI answers in English for English users: the client sends `lang`, and `ai-coach` adds an English override to the unchanged Thai system prompt (separate cache entries per language). **Needs an approved `ai-coach` deploy**; until then Coach AI keeps answering in Thai.
+- Guard tests (`tests/i18n/`): every Thai string in `src/` has English in the right pack, no stale or duplicate entries, no `t()` at module scope, language resolution, `t()` behaviour, packs load in parallel with routes, legal notice, key hashing. `scripts/i18n-report.ts` lists what is missing for a path.
+
+### Changed
+- The Settings "ภาษา · Language" note from 1.3.0 (Thai-only site, browser translation steps) is replaced by the real switch.
+- Production builds ship pack keys as short hashes of the Thai text (`hashKey`, FNV-1a), so English packs don't carry the Thai twice (shell pack 27.84 → 17.41 kB gzip). Dev and the tests keep readable keys.
+- `docs/Design.md` rule 8 and §8: Thai-first copy through `t()`, the pack / `ctx` / `// i18n-ignore` / `lang="th"` / module-scope / relative-import rules, and an English column in the terms table.
+
+### Not translated
+- Game data from the database (skills, items, counter reasons, matchup tips, balance notes, Patch Notes text) stays Thai and is marked `lang="th"`. Hero and item names were already English.
+- User content (comments, guides, build and combo notes, Tier List names) is shown as written.
+- Admin pages, and the text of error messages that come from Edge Functions.
+
+### Measured (Vercel builds of `main` 250952c and `1.4.0` 892491b, Vite gzip sizes)
+- Thai mode: the entry chunk (Home's first load) grows by 1.51 kB gzip (242.73 → 244.24 kB) and Home makes no extra request. Across all 123 JS chunks Thai-mode JS grows by 5.38 kB gzip, mostly the `t()` wrappers spread over the route chunks (0–0.5 kB each). The plan had estimated at most 4 KB in total.
+- English mode: the shell pack is 17.41 kB gzip, over the 15 KB budget in the spec. All 17 packs together are 52.88 kB gzip.
+
 ## [1.3.0] - 2026-11-28
 
 Supporter badge for donors and a non-commercial Home while the site runs on Vercel Hobby
