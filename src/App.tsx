@@ -5,56 +5,58 @@ import { AppShell } from "@/layouts/AppShell";
 import { PageNav, type Crumb } from "@/components/layout/PageNav";
 import { RouteMeta } from "@/components/RouteMeta";
 import { RequireAuth } from "@/features/auth/RequireAuth";
+import { loadPacks, type PackName } from "@/i18n";
 // Home เป็นหน้าแรก/LCP จึง import แบบปกติ (ไม่ lazy) เพื่อไม่ให้เกิด request ซ้อนกัน
 import { Home } from "@/pages/Home";
 
 // หน้าอื่นทั้งหมดโหลดตามเส้นทาง (route-level code splitting) เพื่อลด JS ที่ไม่ได้ใช้ในหน้าแรก
 // หน้าเหล่านี้ export แบบ named export จึงแปลงเป็น default ให้ React.lazy
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function lazyNamed<M extends Record<string, any>, K extends keyof M>(load: () => Promise<M>, name: K) {
+// pack: the route's English pack, loaded in parallel with the page chunk (English mode only; Thai resolves at once).
+function lazyNamed<M extends Record<string, any>, K extends keyof M>(load: () => Promise<M>, name: K, pack?: PackName) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return lazy(() => load().then((m) => ({ default: m[name] as ComponentType<any> })));
+  return lazy(() => Promise.all([load(), loadPacks(pack ? [pack] : [])]).then(([m]) => ({ default: m[name] as ComponentType<any> })));
 }
 
-const Heroes = lazyNamed(() => import("@/pages/Heroes"), "Heroes");
-const HeroDetail = lazyNamed(() => import("@/pages/HeroDetail"), "HeroDetail");
-const TierList = lazyNamed(() => import("@/pages/TierList"), "TierList");
-const CounterPick = lazyNamed(() => import("@/pages/CounterPick"), "CounterPick");
-const Combos = lazyNamed(() => import("@/pages/Combos"), "Combos");
-const DraftAssistant = lazyNamed(() => import("@/pages/DraftAssistant"), "DraftAssistant");
-const Matchup = lazyNamed(() => import("@/pages/Matchup"), "Matchup");
-const ItemBuild = lazyNamed(() => import("@/pages/ItemBuild"), "ItemBuild");
-const BuildDetail = lazyNamed(() => import("@/pages/BuildDetail"), "BuildDetail");
-const BuildEditor = lazyNamed(() => import("@/pages/BuildEditor"), "BuildEditor");
-const GameData = lazyNamed(() => import("@/pages/GameData"), "GameData");
-const PatchNotes = lazyNamed(() => import("@/pages/PatchNotes"), "PatchNotes");
-const GameDataDetail = lazyNamed(() => import("@/pages/GameDataDetail"), "GameDataDetail");
-const Favorites = lazyNamed(() => import("@/pages/Favorites"), "Favorites");
-const Matches = lazyNamed(() => import("@/pages/Matches"), "Matches");
-const Profile = lazyNamed(() => import("@/pages/Profile"), "Profile");
-const PlayerProfile = lazyNamed(() => import("@/pages/PlayerProfile"), "PlayerProfile");
-const Login = lazyNamed(() => import("@/pages/Login"), "Login");
-const Register = lazyNamed(() => import("@/pages/Register"), "Register");
-const ForgotPassword = lazyNamed(() => import("@/pages/ForgotPassword"), "ForgotPassword");
-const ResetPassword = lazyNamed(() => import("@/pages/ResetPassword"), "ResetPassword");
-const Stats = lazyNamed(() => import("@/pages/Stats"), "Stats");
-const Learn = lazyNamed(() => import("@/pages/Learn"), "Learn");
-const GuideDetail = lazyNamed(() => import("@/pages/GuideDetail"), "GuideDetail");
-const GuideEditor = lazyNamed(() => import("@/pages/GuideEditor"), "GuideEditor");
-const MyGuides = lazyNamed(() => import("@/pages/MyGuides"), "MyGuides");
+const Heroes = lazyNamed(() => import("@/pages/Heroes"), "Heroes", "heroes");
+const HeroDetail = lazyNamed(() => import("@/pages/HeroDetail"), "HeroDetail", "heroes");
+const TierList = lazyNamed(() => import("@/pages/TierList"), "TierList", "tierlist");
+const CounterPick = lazyNamed(() => import("@/pages/CounterPick"), "CounterPick", "counter");
+const Combos = lazyNamed(() => import("@/pages/Combos"), "Combos", "combo");
+const DraftAssistant = lazyNamed(() => import("@/pages/DraftAssistant"), "DraftAssistant", "draft");
+const Matchup = lazyNamed(() => import("@/pages/Matchup"), "Matchup", "matchup");
+const ItemBuild = lazyNamed(() => import("@/pages/ItemBuild"), "ItemBuild", "build");
+const BuildDetail = lazyNamed(() => import("@/pages/BuildDetail"), "BuildDetail", "build");
+const BuildEditor = lazyNamed(() => import("@/pages/BuildEditor"), "BuildEditor", "build");
+const GameData = lazyNamed(() => import("@/pages/GameData"), "GameData", "gamedata");
+const PatchNotes = lazyNamed(() => import("@/pages/PatchNotes"), "PatchNotes", "gamedata");
+const GameDataDetail = lazyNamed(() => import("@/pages/GameDataDetail"), "GameDataDetail", "gamedata");
+const Favorites = lazyNamed(() => import("@/pages/Favorites"), "Favorites", "profile");
+const Matches = lazyNamed(() => import("@/pages/Matches"), "Matches", "matches");
+const Profile = lazyNamed(() => import("@/pages/Profile"), "Profile", "profile");
+const PlayerProfile = lazyNamed(() => import("@/pages/PlayerProfile"), "PlayerProfile", "profile");
+const Login = lazyNamed(() => import("@/pages/Login"), "Login", "auth");
+const Register = lazyNamed(() => import("@/pages/Register"), "Register", "auth");
+const ForgotPassword = lazyNamed(() => import("@/pages/ForgotPassword"), "ForgotPassword", "auth");
+const ResetPassword = lazyNamed(() => import("@/pages/ResetPassword"), "ResetPassword", "auth");
+const Stats = lazyNamed(() => import("@/pages/Stats"), "Stats", "stats");
+const Learn = lazyNamed(() => import("@/pages/Learn"), "Learn", "learn");
+const GuideDetail = lazyNamed(() => import("@/pages/GuideDetail"), "GuideDetail", "learn");
+const GuideEditor = lazyNamed(() => import("@/pages/GuideEditor"), "GuideEditor", "learn");
+const MyGuides = lazyNamed(() => import("@/pages/MyGuides"), "MyGuides", "learn");
 const AdminHub = lazyNamed(() => import("@/pages/AdminHub"), "AdminHub");
-const Notifications = lazyNamed(() => import("@/pages/Notifications"), "Notifications");
-const Feed = lazyNamed(() => import("@/pages/Feed"), "Feed");
-const UserByHandle = lazyNamed(() => import("@/pages/UserByHandle"), "UserByHandle");
-const NotFound = lazyNamed(() => import("@/pages/NotFound"), "NotFound");
-const PrivacyPolicy = lazyNamed(() => import("@/pages/Legal"), "PrivacyPolicy");
-const TermsOfUse = lazyNamed(() => import("@/pages/Legal"), "TermsOfUse");
-const Disclaimer = lazyNamed(() => import("@/pages/Legal"), "Disclaimer");
-const DataSources = lazyNamed(() => import("@/pages/Legal"), "DataSources");
-const CommunityGuidelines = lazyNamed(() => import("@/pages/Legal"), "CommunityGuidelines");
-const Contact = lazyNamed(() => import("@/pages/Contact"), "Contact");
-const DiscordLink = lazyNamed(() => import("@/pages/DiscordLink"), "DiscordLink");
-const Settings = lazyNamed(() => import("@/pages/Settings"), "Settings");
+const Notifications = lazyNamed(() => import("@/pages/Notifications"), "Notifications", "feed");
+const Feed = lazyNamed(() => import("@/pages/Feed"), "Feed", "feed");
+const UserByHandle = lazyNamed(() => import("@/pages/UserByHandle"), "UserByHandle", "profile");
+const NotFound = lazyNamed(() => import("@/pages/NotFound"), "NotFound", "misc");
+const PrivacyPolicy = lazyNamed(() => import("@/pages/Legal"), "PrivacyPolicy", "legal");
+const TermsOfUse = lazyNamed(() => import("@/pages/Legal"), "TermsOfUse", "legal");
+const Disclaimer = lazyNamed(() => import("@/pages/Legal"), "Disclaimer", "legal");
+const DataSources = lazyNamed(() => import("@/pages/Legal"), "DataSources", "legal");
+const CommunityGuidelines = lazyNamed(() => import("@/pages/Legal"), "CommunityGuidelines", "legal");
+const Contact = lazyNamed(() => import("@/pages/Contact"), "Contact", "misc");
+const DiscordLink = lazyNamed(() => import("@/pages/DiscordLink"), "DiscordLink", "misc");
+const Settings = lazyNamed(() => import("@/pages/Settings"), "Settings", "misc");
 
 const HOME: Crumb = { label: "หน้าแรก", to: "/" };
 const BUILD: Crumb = { label: "Item Build", to: "/build" };
