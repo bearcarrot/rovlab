@@ -37,7 +37,7 @@ export function answerQuality(text: string, lang: CoachLanguage): string[] {
   const latin = (text.match(/[A-Za-z]/g) ?? []).length;
   if (text.trim().length < 24) errors.push("answer_too_short");
   if (lang === "en") {
-    if (latin < 8 || latin / Math.max(1, latin + thai) < 0.12) errors.push("answer_not_english");
+    if (latin < 8 || latin / Math.max(1, latin + thai) < 0.5) errors.push("answer_not_english");
   } else if (thai < 8 || thai / Math.max(1, thai + latin) < 0.12) {
     errors.push("answer_not_thai");
   }
