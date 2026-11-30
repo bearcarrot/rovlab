@@ -80,6 +80,14 @@
   [data-theme="light"] .icon-mono {
     filter: invert(1);
   }
+  /* On a gold fill (selected FilterChip, profile lane badge) the icon takes the fill's text color, accent-fg:
+     dark ink on the dark theme, white on the light theme. */
+  [data-theme="dark"] .icon-mono.icon-on-accent {
+    filter: brightness(0);
+  }
+  [data-theme="light"] .icon-mono.icon-on-accent {
+    filter: brightness(0) invert(1);
+  }
   /* Donation logos are drawn for light backgrounds: lighten them on the dark theme only (SupportSection). */
   [data-theme="dark"] .donate-logo-invert {
     filter: invert(1) hue-rotate(180deg);

@@ -64,7 +64,18 @@ test("Role / Lane icons (FilterIcon) are inverted in the light theme only", () =
   const icon = readFileSync(new URL("../../src/components/FilterIcon.tsx", import.meta.url), "utf8");
   assert.match(icon, /className=\{cn\("icon-mono /);
   assert.match(css, /\[data-theme="light"\] \.icon-mono \{\s*filter: invert\(1\);\s*\}/);
-  assert.doesNotMatch(css, /\[data-theme="dark"\] \.icon-mono/);
+  assert.doesNotMatch(css, /\[data-theme="dark"\] \.icon-mono \{/, "plain icons stay white on dark");
+});
+
+test("on a gold fill (selected chip, profile lane badge) the icon takes the fill's text color in both themes", () => {
+  // accent-fg is dark ink on dark and white on light, so the icon is forced to the same
+  assert.equal(DARK["--accent-fg"], "#0A0B0E");
+  assert.equal(LIGHT["--accent-fg"], "#FFFFFF");
+  assert.match(css, /\[data-theme="dark"\] \.icon-mono\.icon-on-accent \{\s*filter: brightness\(0\);\s*\}/);
+  assert.match(css, /\[data-theme="light"\] \.icon-mono\.icon-on-accent \{\s*filter: brightness\(0\) invert\(1\);\s*\}/);
+  const src = (f: string) => readFileSync(new URL(`../../src/${f}`, import.meta.url), "utf8");
+  assert.match(src("components/ui/filter-chip.tsx"), /className=\{active \? "icon-on-accent" : undefined\}/);
+  assert.match(src("features/profile/LaneChips.tsx"), /bg-accent[^\n]*\n\s*<FilterIcon [^\n]*className="h-5 w-5 icon-on-accent"/);
 });
 
 test("the sheen token is white in dark and ink in light (for faint highlights and hairlines)", () => {

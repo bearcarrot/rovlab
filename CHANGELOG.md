@@ -10,7 +10,7 @@ Light theme and a theme switch (spec: `docs/superpowers/specs/2026-11-30-light-t
 - Light theme (palette B, cool gray): light gray page, white cards, darker gold. Every light text color reaches at least 4.6:1 on the page, card and raised backgrounds (`tests/ui/lightTheme.test.ts` computes it).
 - Settings → ธีม: ตามระบบ / มืด / สว่าง (System / Dark / Light), default System. Switching applies at once; System follows the device while the page is open; Reset returns to System. Saved in `rovlab:settings:theme-mode`.
 - `index.html` sets the theme before first paint with the same rules as the app (tested in `node:vm`), so there is no flash of the wrong theme. The CSP hash for that script is updated in `vercel.json`.
-- White Role / Lane icons are inverted in the light theme (`FilterIcon`, class `icon-mono`). Hero and item images are not.
+- White Role / Lane icons are inverted in the light theme (`FilterIcon`, class `icon-mono`). Hero and item images are not. On a gold fill (selected chip, profile lane badge) the icon takes the fill's text color instead (class `icon-on-accent`): white on light, dark ink on dark. On dark this replaces the old white icon on gold.
 
 ### Changed
 - **Everyone starts on System**, including returning players: the old `rovlab:settings:theme` key held `dark` for every visitor because the V1.1.2 dark lock wrote it, so it is no longer read.

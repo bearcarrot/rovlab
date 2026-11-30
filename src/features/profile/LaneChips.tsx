@@ -30,7 +30,7 @@ export function LaneBadges({ lanes }: { lanes: string[] }) {
         const icon = icons.lanes[lane.value];
         return (
           <span key={lane.value} className={cn("flex items-center gap-1.5 rounded-full border border-accent bg-accent py-1.5 text-xs font-medium text-accent-fg", icon ? "px-2.5" : "px-3")}>
-            <FilterIcon icon={icon} label={icons.laneLabels[lane.value] ?? lane.label} className="h-5 w-5" />
+            <FilterIcon icon={icon} label={icons.laneLabels[lane.value] ?? lane.label} className="h-5 w-5 icon-on-accent" />
             {icons.laneLabels[lane.value] ?? lane.label}
           </span>
         );
