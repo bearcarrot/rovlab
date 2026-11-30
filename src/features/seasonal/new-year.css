@@ -167,3 +167,10 @@ html[data-reduce-motion="true"] .new-year-countdown,
 html[data-reduce-motion="true"] .new-year-greeting,
 html[data-reduce-motion="true"] .new-year-greeting i { animation: none; }
 html[data-reduce-motion="true"] .new-year-fireworks { display: none; }
+
+/* Light theme: the countdown and fireworks are drawn for a night sky, so the show dims the page while it runs
+   (the greeting sits on top of the fireworks layer and needs no scrim of its own). */
+[data-theme="light"] .new-year-countdown,
+[data-theme="light"] .new-year-fireworks {
+  background: rgba(10, 11, 14, 0.55);
+}

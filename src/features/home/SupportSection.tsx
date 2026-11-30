@@ -19,9 +19,10 @@ const btnBase =
 // here; `recolor` lightens them with a CSS filter. Short content so two buttons fit side by side on a 375px phone; the
 // accessible name stays the full Thai label. `logoHasName`: the logo already spells the name (Easy Donate lockup),
 // otherwise the name is written next to it (Ko-fi cup). If the logo can't load, only the name shows.
+// Dark theme only (src/index.css): in the light theme the logos show as drawn.
 const RECOLOR = {
-  invert: "[filter:invert(1)_hue-rotate(180deg)]", // dark -> light, hues kept (Ko-fi's heart stays orange)
-  white: "[filter:brightness(0)_invert(1)]", // whole logo white
+  invert: "donate-logo-invert", // dark -> light, hues kept (Ko-fi's heart stays orange)
+  white: "donate-logo-white", // whole logo white
 } as const;
 
 function DonateLogoLink({

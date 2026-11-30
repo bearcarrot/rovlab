@@ -378,7 +378,7 @@ function Hero({
 
   return (
     <section
-      className="relative overflow-hidden rounded-3xl border border-white/10 bg-bg-surface px-5 py-8 sm:px-8 sm:py-12 lg:px-12 lg:py-14"
+      className="relative overflow-hidden rounded-3xl border border-sheen/10 bg-bg-surface px-5 py-8 sm:px-8 sm:py-12 lg:px-12 lg:py-14"
       style={{
         backgroundImage:
           "radial-gradient(60% 70% at 100% 0%, rgba(232,163,61,0.22), transparent 70%), radial-gradient(55% 60% at 0% 100%, rgba(76,141,255,0.08), transparent 70%)",
@@ -432,7 +432,7 @@ function Hero({
             <Link
               to="/tier-list"
               className={cn(
-                "inline-flex min-h-12 items-center justify-center rounded-xl border border-white/15 bg-white/5 px-6 py-3 text-sm font-medium text-text transition-colors hover:border-accent/50 hover:bg-white/10",
+                "inline-flex min-h-12 items-center justify-center rounded-xl border border-sheen/15 bg-sheen/5 px-6 py-3 text-sm font-medium text-text transition-colors hover:border-accent/50 hover:bg-sheen/10",
                 FOCUS
               )}
             >
@@ -466,8 +466,8 @@ function HeroStat({ label, value, text = false, to }: { label: string; value: nu
   );
 
   const className = cn(
-    "flex flex-col-reverse rounded-xl border border-white/10 bg-white/5 px-3 py-2.5",
-    to && "transition-colors hover:border-accent/50 hover:bg-white/10"
+    "flex flex-col-reverse rounded-xl border border-sheen/10 bg-sheen/5 px-3 py-2.5",
+    to && "transition-colors hover:border-accent/50 hover:bg-sheen/10"
   );
 
   return to ? (
@@ -582,7 +582,7 @@ function TopTierRows({
                       aria-label={h.nameTh}
                       title={h.nameTh}
                       className={cn(
-                        "relative flex aspect-square w-full items-center justify-center rounded-lg bg-bg-raised font-display text-text-faint ring-1 ring-white/10 transition duration-200 hover:z-10 hover:scale-110 hover:ring-2 hover:ring-accent/60",
+                        "relative flex aspect-square w-full items-center justify-center rounded-lg bg-bg-raised font-display text-text-faint ring-1 ring-sheen/10 transition duration-200 hover:z-10 hover:scale-110 hover:ring-2 hover:ring-accent/60",
                         FOCUS
                       )}
                     >

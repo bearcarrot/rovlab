@@ -20,6 +20,8 @@
     --loss-fg: 255 133 137;
     --warn: 251 191 36;
     --shadow-card: 0 1px 0 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px -12px rgba(0, 0, 0, 0.6);
+    /* Faint highlights and hairlines over a surface: white on dark, ink on light (bg-sheen/5, border-sheen/10). */
+    --sheen: 255 255 255;
   }
   /* Light theme (palette B, spec docs/superpowers/specs/2026-11-30-light-theme-design.md §5): the same tokens,
      light values. Components never branch on the theme; tests/ui/lightTheme.test.ts checks values and contrast. */
@@ -40,6 +42,7 @@
     --loss-fg: 185 28 28;
     --warn: 171 79 9;
     --shadow-card: 0 1px 2px 0 rgba(16, 24, 40, 0.05), 0 6px 16px -10px rgba(16, 24, 40, 0.18);
+    --sheen: 17 19 24;
   }
   html, body, #root {
     height: 100%;
@@ -76,6 +79,23 @@
   /* Role and lane icons are white line art (FilterIcon): dark ink on the light theme. Never for hero or item art. */
   [data-theme="light"] .icon-mono {
     filter: invert(1);
+  }
+  /* Donation logos are drawn for light backgrounds: lighten them on the dark theme only (SupportSection). */
+  [data-theme="dark"] .donate-logo-invert {
+    filter: invert(1) hue-rotate(180deg);
+  }
+  [data-theme="dark"] .donate-logo-white {
+    filter: brightness(0) invert(1);
+  }
+  /* Data colors used as text: darker ink in light (effect tags take any admin color; tier orange / blue labels). */
+  [data-theme="light"] .effect-tag {
+    color: color-mix(in srgb, var(--tag) 50%, #111318) !important;
+  }
+  [data-theme="light"] .text-tier-s {
+    color: #C2410C;
+  }
+  [data-theme="light"] .text-tier-c {
+    color: #1D4ED8;
   }
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -156,6 +176,16 @@
     background: rgb(var(--glow) / 0.12);
     color: rgb(var(--glow));
     box-shadow: inset 0 0 0 1px rgb(var(--glow) / 0.3), 0 0 24px -6px rgb(var(--glow) / 0.5);
+  }
+  /* Light theme: the dark theme's pale gold gradients would vanish on white, so the gold gets darker. */
+  [data-theme="light"] .home-gold-text {
+    background-image: linear-gradient(90deg, #7E4F08, #945E0C 40%, #A86A0C 65%, #8A560A 85%, #7E4F08);
+  }
+  [data-theme="light"] .home-cta {
+    background-image: linear-gradient(135deg, #A86A0C, #945E0C 55%, #7E4F08);
+  }
+  [data-theme="light"] .home-glow-tile {
+    color: color-mix(in srgb, rgb(var(--glow)) 55%, #111318);
   }
 }
 

@@ -15,7 +15,7 @@ export function BalanceIcon({ kind, className = "h-4 w-4" }: { kind: BalanceKind
   if (kind === "nerf")
     return <Triangle role="img" aria-label={label} className={`${className} rotate-180 text-loss`} fill="currentColor" />;
   if (kind === "rework")
-    return <HeroHelmetPlusIcon role="img" aria-label={label} className={className} style={{ color: BALANCE_ORANGE }} />;
+    return <HeroHelmetPlusIcon role="img" aria-label={label} className={`${className} text-tier-s`} />;
   return <Scale role="img" aria-label={label} className={`${className} text-rift`} />;
 }
 

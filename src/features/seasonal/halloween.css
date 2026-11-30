@@ -81,3 +81,8 @@
 @media (prefers-reduced-motion: reduce) {
   .hw-embers, .hw-bat { display: none; }
 }
+
+/* Light theme: white webs would vanish on a light page. */
+[data-theme="light"] .hw-web {
+  color: #525A68;
+}

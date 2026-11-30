@@ -73,3 +73,8 @@
   .xmas-snow::after { animation: none; }
   .xmas-santa-flight { display: none; }
 }
+
+/* Light theme: white snow would vanish on a light page. */
+[data-theme="light"] .xmas-snow {
+  filter: brightness(0.55);
+}

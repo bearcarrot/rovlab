@@ -66,3 +66,47 @@ test("Role / Lane icons (FilterIcon) are inverted in the light theme only", () =
   assert.match(css, /\[data-theme="light"\] \.icon-mono \{\s*filter: invert\(1\);\s*\}/);
   assert.doesNotMatch(css, /\[data-theme="dark"\] \.icon-mono/);
 });
+
+test("the sheen token is white in dark and ink in light (for faint highlights and hairlines)", () => {
+  assert.equal(hex(block(":root")["--sheen"]), "#FFFFFF");
+  assert.equal(hex(block('[data-theme="light"]')["--sheen"]), "#111318");
+  assert.match(tw, /sheen:\s*"rgb\(var\(--sheen\) \/ <alpha-value>\)"/);
+});
+
+test("data colors used as text get a darker ink in light", () => {
+  // Effect tags take any admin color: in light the text is mixed with ink so pale tags stay readable.
+  const tag = readFileSync(new URL("../../src/components/EffectTagList.tsx", import.meta.url), "utf8");
+  assert.match(tag, /"effect-tag /);
+  assert.match(tag, /"--tag": color/);
+  assert.match(css, /\[data-theme="light"\] \.effect-tag \{\s*color: color-mix\(in srgb, var\(--tag\) 50%, #111318\) !important;\s*\}/);
+  for (const c of ["#ef4444", "#3b82f6", "#94a3b8", "#a855f7", "#f97316", "#eab308", "#22c55e"]) {
+    const mixed = tint(c.toUpperCase(), "#111318", 0.5);
+    assert.ok(ratio(mixed, "#FFFFFF") >= 4.5 && ratio(mixed, tint(c.toUpperCase(), "#FFFFFF", 0.15)) >= 4.5, `${c} → ${mixed}`);
+  }
+  // Tier orange / blue as text (rework label, matchup compare) use the darker shade in light.
+  assert.match(css, /\[data-theme="light"\] \.text-tier-s \{\s*color: #C2410C;\s*\}/);
+  assert.match(css, /\[data-theme="light"\] \.text-tier-c \{\s*color: #1D4ED8;\s*\}/);
+  const balance = readFileSync(new URL("../../src/features/balance/BalanceIcon.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(balance, /style=\{\{ color: BALANCE_ORANGE \}\}/, "rework icon uses text-tier-s so light can darken it");
+});
+
+test("Home's gold text, gold buttons and glow tiles have light versions that stay readable", () => {
+  const rule = (sel: string) => {
+    const i = css.indexOf(`[data-theme="light"] ${sel} {`);
+    assert.ok(i >= 0, `light rule for ${sel}`);
+    return css.slice(i, css.indexOf("}", i));
+  };
+  const stops = (s: string) => [...s.matchAll(/#[0-9A-Fa-f]{6}/g)].map((m) => m[0].toUpperCase());
+  for (const c of stops(rule(".home-gold-text"))) assert.ok(ratio(c, LIGHT["--bg-surface"]) >= 3 && ratio(c, LIGHT["--bg"]) >= 3, `gold text stop ${c} (large text, 3:1)`);
+  const cta = stops(rule(".home-cta"));
+  assert.ok(cta.length >= 2);
+  for (const c of cta) assert.ok(ratio("#FFFFFF", c) >= 4.4, `white CTA text on ${c}`);
+  assert.match(rule(".home-glow-tile"), /color: color-mix\(in srgb, rgb\(var\(--glow\)\) 55%, #111318\);/);
+});
+
+test("seasonal effects that rely on a dark page have light versions", () => {
+  const read = (f: string) => readFileSync(new URL(`../../src/features/seasonal/${f}`, import.meta.url), "utf8");
+  assert.match(read("christmas.css"), /\[data-theme="light"\] \.xmas-snow \{[^}]*filter: brightness\(0\.55\)/, "white snow turns gray");
+  assert.match(read("halloween.css"), /\[data-theme="light"\] \.hw-web \{[^}]*color: #525A68/, "white webs turn gray");
+  assert.match(read("new-year.css"), /\[data-theme="light"\] \.new-year-countdown,\s*\[data-theme="light"\] \.new-year-fireworks \{[^}]*background: rgba\(10, 11, 14, 0\.55\)/, "the show dims the page like night");
+});
