@@ -12,15 +12,23 @@
     <meta name="theme-color" content="#0A0B0E" />
     <script>
       (function () {
+        // Theme before first paint, same rules as src/features/settings/preferences.ts (tests/settings/theme.test.ts).
+        var mode = "system";
         try {
-          if (localStorage.getItem("rovlab:settings:theme") !== "dark") {
-            localStorage.setItem("rovlab:settings:theme", "dark");
-          }
+          var saved = window.localStorage.getItem("rovlab:settings:theme-mode");
+          if (saved === "dark" || saved === "light") mode = saved;
         } catch (e) {}
-        document.documentElement.dataset.theme = "dark";
-        document.documentElement.classList.add("dark");
+        var light = false;
+        try {
+          light = window.matchMedia("(prefers-color-scheme: light)").matches;
+        } catch (e) {}
+        var theme = mode === "system" ? (light ? "light" : "dark") : mode;
+        var root = document.documentElement;
+        root.dataset.theme = theme;
+        root.classList.toggle("dark", theme === "dark");
+        root.style.colorScheme = theme;
         var themeMeta = document.querySelector('meta[name="theme-color"]');
-        if (themeMeta) themeMeta.content = "#0A0B0E";
+        if (themeMeta) themeMeta.content = theme === "light" ? "#F2F4F7" : "#0A0B0E";
       })();
     </script>
     <link rel="icon" href="/v1/favicon.ico" sizes="any" />
