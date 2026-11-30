@@ -1,7 +1,7 @@
 # Light theme and theme switch (system / dark / light): Design Spec (RoV LAB)
 
 Repo: bearcarrot/rovlab · Branch: `1.5.0` (from `main` @ `0715893`, after PR #520) · Path: `docs/superpowers/specs/2026-11-30-light-theme-design.md`
-Status: **draft, waiting for the owner's approval.** No application code yet.
+Status: **approved by the owner (2026-11-30)**, with §11 answered: everyone starts on System. Plan: `docs/superpowers/plans/2026-11-30-light-theme.md`.
 
 ## 1. Intent
 
@@ -19,6 +19,7 @@ a separate project with a **whole token set** and an **audit of every component*
 | First visit | **Follow the device** (`prefers-color-scheme`) |
 | Role / Lane icons | White icons are **inverted** in the light theme (hero and item images are not) |
 | Branch | `1.5.0`, separate from the 1.4.x language work |
+| Returning players (§11) | **Everyone starts on System**, including players who visited before (their saved `dark` was written by the dark lock) |
 
 ## 3. Goals, non-goals, anti-goals
 
