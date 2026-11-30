@@ -5,7 +5,7 @@ All notable changes to RoV LAB are documented here.
 ## [Unreleased]
 
 ### Changed
-- English: the shell pack (loaded before the first render) now holds only strings the first render can show. Strings shared by several lazy routes moved to a new `common` pack that loads with every route pack, in parallel with the page chunk. Shell pack ~17.4 → ~13.1 kB gzip (estimated from the hashed source; the 15 KB budget is met), common ~5.1 kB. Thai users still load no pack.
+- English: the shell pack (loaded before the first render) now holds only strings the first render can show. Strings shared by several lazy routes moved to a new `common` pack that loads with every route pack, in parallel with the page chunk. Shell pack 17.41 → 13.12 kB gzip on the Vercel build of 0319e53 (the 15 KB budget is met); common ~5.1 kB (estimated). Thai users still load no pack.
 
 ## [1.4.0] - 2026-11-29
 
