@@ -114,3 +114,11 @@ test("the index.html boot script sets the same theme as the app for every saved 
     assert.deepEqual(state(boot), state(g), `${store === "blocked" ? "blocked" : JSON.stringify([...store])} prefersLight=${light}`);
   }
 });
+
+test("the boot <style> doesn't pin body text white (unlayered CSS beats Tailwind's layered body color)", () => {
+  const html = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
+  const style = html.match(/<style>([\s\S]*?)<\/style>/)?.[1] ?? "";
+  assert.doesNotMatch(style, /\bbody\b[^{]*\{[^}]*\bcolor\s*:/, "body color comes from the theme tokens (text-text)");
+  assert.match(style, /html\{[^}]*background:#0a0b0e;color:#f2f3f5/);
+  assert.match(style, /html\[data-theme="light"\]\{[^}]*background:#f2f4f7;color:#111318/);
+});

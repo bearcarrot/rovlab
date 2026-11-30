@@ -71,9 +71,12 @@
       <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet" />
     </noscript>
     <!-- PSI: สไตล์ขั้นต่ำสำหรับหน้าจอเริ่มต้น (#boot) ให้เบราว์เซอร์ paint ได้ทันทีที่ parse HTML เสร็จ โดยไม่ต้องรอ JS/CSS หลัก
+         สีอยู่ที่ html เท่านั้น: style นี้ไม่อยู่ใน @layer จึงชนะ body { text-text } ของ Tailwind ถ้าใส่สีที่ body ตัวหนังสือจะค้างเป็นสีขาวในธีมสว่าง
          CSS หลักของแอปถูก inline เข้า <head> ตอน build (ดู vite.config.ts) -->
     <style>
-      html,body{margin:0;background:#0a0b0e;color:#f2f3f5}
+      body{margin:0}
+      html{background:#0a0b0e;color:#f2f3f5}
+      html[data-theme="light"]{background:#f2f4f7;color:#111318}
       #boot{display:flex;align-items:center;justify-content:center;min-height:100vh;font:600 20px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.02em}
     </style>
   </head>
