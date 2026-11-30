@@ -59,3 +59,10 @@ test("the card shadow is a token with a light value", () => {
   assert.match(block(":root")["--shadow-card"] ?? "", /rgba\(255,\s*255,\s*255,\s*0\.03\) inset/, "dark keeps today's shadow");
   assert.doesNotMatch(block('[data-theme="light"]')["--shadow-card"] ?? "inset", /inset/);
 });
+
+test("Role / Lane icons (FilterIcon) are inverted in the light theme only", () => {
+  const icon = readFileSync(new URL("../../src/components/FilterIcon.tsx", import.meta.url), "utf8");
+  assert.match(icon, /className=\{cn\("icon-mono /);
+  assert.match(css, /\[data-theme="light"\] \.icon-mono \{\s*filter: invert\(1\);\s*\}/);
+  assert.doesNotMatch(css, /\[data-theme="dark"\] \.icon-mono/);
+});

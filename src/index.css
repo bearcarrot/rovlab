@@ -73,6 +73,10 @@
 }
 
 @layer utilities {
+  /* Role and lane icons are white line art (FilterIcon): dark ink on the light theme. Never for hero or item art. */
+  [data-theme="light"] .icon-mono {
+    filter: invert(1);
+  }
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 }
