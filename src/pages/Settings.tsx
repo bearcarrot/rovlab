@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { AlertTriangle, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -6,8 +6,10 @@ import { FilterChip } from "@/components/ui/filter-chip";
 import { lang, setLang, t } from "@/i18n";
 import { useToast } from "@/components/ui/toast";
 import {
+  THEME_CHANGE_EVENT,
   readActivitySoundsEnabled,
   readReducedMotionEnabled,
+  readThemeMode,
   readSoundEnabled,
   readSeasonalEventsEnabled,
   resetSettings,
@@ -15,6 +17,8 @@ import {
   setReducedMotionEnabled,
   setSoundEnabled,
   setSeasonalEventsEnabled,
+  setThemeMode,
+  type ThemeMode,
 } from "@/features/settings/preferences";
 
 function Toggle({
@@ -91,6 +95,14 @@ export function Settings() {
   const [soundEnabled, setSoundEnabledState] = useState(readSoundEnabled);
   const [activitySoundsEnabled, setActivitySoundsEnabledState] = useState(readActivitySoundsEnabled);
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
+  const [themeMode, setThemeModeState] = useState<ThemeMode>(readThemeMode);
+
+  // setThemeMode (here or anywhere else) applies the theme and fires THEME_CHANGE_EVENT; the chips follow it.
+  useEffect(() => {
+    const sync = () => setThemeModeState(readThemeMode());
+    window.addEventListener(THEME_CHANGE_EVENT, sync);
+    return () => window.removeEventListener(THEME_CHANGE_EVENT, sync);
+  }, []);
 
   const handleSeasonalEventsChange = (enabled: boolean) => {
     setSeasonalEventsEnabledState(enabled);
@@ -119,6 +131,7 @@ export function Settings() {
       setReducedMotionEnabledState(false);
       setSoundEnabledState(true);
       setActivitySoundsEnabledState(true);
+      setThemeModeState("system");
       setResetDialogOpen(false);
       toast.success(t("คืนค่าการตั้งค่าเริ่มต้นแล้ว"));
     } catch {
@@ -159,6 +172,16 @@ export function Settings() {
           description={t("ลดแอนิเมชันและเอฟเฟกต์ที่ไม่จำเป็นทั่วทั้งแอป")}
         >
           <Toggle label={t("ลดการเคลื่อนไหว")} enabled={reducedMotionEnabled} onChange={handleReducedMotionChange} />
+        </SettingRow>
+      </Section>
+
+      <Section title={t("ธีม")}>
+        <SettingRow title={t("ธีมของแอป")} description={t("ตามระบบจะเปลี่ยนตามโหมดมืด/สว่างของเครื่อง")}>
+          <div className="flex shrink-0 flex-wrap justify-end gap-2">
+            <FilterChip active={themeMode === "system"} onClick={() => setThemeMode("system")} label={t("ตามระบบ")} />
+            <FilterChip active={themeMode === "dark"} onClick={() => setThemeMode("dark")} label={t("มืด")} />
+            <FilterChip active={themeMode === "light"} onClick={() => setThemeMode("light")} label={t("สว่าง")} />
+          </div>
         </SettingRow>
       </Section>
 
