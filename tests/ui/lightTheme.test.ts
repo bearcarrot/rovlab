@@ -110,3 +110,10 @@ test("seasonal effects that rely on a dark page have light versions", () => {
   assert.match(read("halloween.css"), /\[data-theme="light"\] \.hw-web \{[^}]*color: #525A68/, "white webs turn gray");
   assert.match(read("new-year.css"), /\[data-theme="light"\] \.new-year-countdown,\s*\[data-theme="light"\] \.new-year-fireworks \{[^}]*background: rgba\(10, 11, 14, 0\.55\)/, "the show dims the page like night");
 });
+
+test("the white Google button gets a border and a soft shadow on the light theme only", () => {
+  const btn = readFileSync(new URL("../../src/components/GoogleIdTokenButton.tsx", import.meta.url), "utf8");
+  assert.match(btn, /const whiteBtnCls =\s*"google-btn /);
+  assert.match(css, /\[data-theme="light"\] \.google-btn \{\s*border-color: rgb\(var\(--border\)\);\s*box-shadow: [^;]+;\s*\}/);
+  assert.doesNotMatch(css, /\[data-theme="dark"\] \.google-btn/);
+});

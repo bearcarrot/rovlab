@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { AlertTriangle, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FilterChip } from "@/components/ui/filter-chip";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { lang, setLang, t } from "@/i18n";
 import { useToast } from "@/components/ui/toast";
 import {
@@ -177,11 +177,16 @@ export function Settings() {
 
       <Section title={t("ธีม")}>
         <SettingRow title={t("ธีมของแอป")} description={t("ตามระบบจะเปลี่ยนตามโหมดมืด/สว่างของเครื่อง")}>
-          <div className="flex shrink-0 flex-wrap justify-end gap-2">
-            <FilterChip active={themeMode === "system"} onClick={() => setThemeMode("system")} label={t("ตามระบบ")} />
-            <FilterChip active={themeMode === "dark"} onClick={() => setThemeMode("dark")} label={t("มืด")} />
-            <FilterChip active={themeMode === "light"} onClick={() => setThemeMode("light")} label={t("สว่าง")} />
-          </div>
+          <SegmentedControl
+            label={t("ธีมของแอป")}
+            value={themeMode}
+            onChange={setThemeMode}
+            options={[
+              { value: "system", label: t("ตามระบบ") },
+              { value: "dark", label: t("มืด") },
+              { value: "light", label: t("สว่าง") },
+            ]}
+          />
         </SettingRow>
       </Section>
 
@@ -190,9 +195,16 @@ export function Settings() {
           title={t("ภาษาที่ใช้แสดง")}
           description={t("ชื่อฮีโร่และไอเทมเป็นชื่ออังกฤษในเกมเสมอ ข้อมูลเกมยังเป็นภาษาไทย")}
         >
-          <div translate="no" className="flex shrink-0 gap-2">
-            <FilterChip active={lang === "th"} onClick={() => lang !== "th" && setLang("th")} label="ไทย" /> {/* i18n-ignore: each language named in itself */}
-            <FilterChip active={lang === "en"} onClick={() => lang !== "en" && setLang("en")} label="English" />
+          <div translate="no" className="shrink-0">
+            <SegmentedControl
+              label={t("ภาษาที่ใช้แสดง")}
+              value={lang}
+              onChange={setLang}
+              options={[
+                { value: "th", label: "ไทย" }, // i18n-ignore: each language named in itself
+                { value: "en", label: "English" },
+              ]}
+            />
           </div>
         </SettingRow>
       </Section>

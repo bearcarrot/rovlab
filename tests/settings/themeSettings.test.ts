@@ -5,10 +5,11 @@ import { readFileSync } from "node:fs";
 // Spec §6: Settings has a theme section with System / Dark / Light chips; switching applies at once; reset → System.
 const src = readFileSync(new URL("../../src/pages/Settings.tsx", import.meta.url), "utf8");
 
-test("Settings has a theme section with three chips wired to setThemeMode", () => {
+test("Settings has a theme section with three choices wired to setThemeMode", () => {
   assert.ok(src.includes('<Section title={t("ธีม")}>'));
+  assert.match(src, /value=\{themeMode\}\s+onChange=\{setThemeMode\}/);
   for (const [label, mode] of [["ตามระบบ", "system"], ["มืด", "dark"], ["สว่าง", "light"]]) {
-    assert.match(src, new RegExp(`active=\\{themeMode === "${mode}"\\}.*setThemeMode\\("${mode}"\\).*label=\\{t\\("${label}"\\)\\}`), label);
+    assert.ok(src.includes(`{ value: "${mode}", label: t("${label}") }`), label);
   }
   assert.match(src, /useState<ThemeMode>\(readThemeMode\)/);
 });

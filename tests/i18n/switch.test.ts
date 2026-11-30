@@ -28,8 +28,8 @@ test("the switch is a dropdown the same height as the rank select with flags in 
 test("Settings has a real language picker instead of the 1.3.0 Thai-only note", () => {
   const settings = read("src/pages/Settings.tsx");
   assert.ok(!settings.includes("ตอนนี้มีแค่ภาษาไทย"));
-  assert.match(settings, /label="ไทย".*i18n-ignore/);
-  assert.match(settings, /label="English"/);
-  assert.equal((settings.match(/setLang\("(th|en)"\)/g) ?? []).length, 2);
+  assert.match(settings, /\{ value: "th", label: "ไทย" \},.*i18n-ignore/);
+  assert.match(settings, /\{ value: "en", label: "English" \}/);
+  assert.match(settings, /value=\{lang\}\s+onChange=\{setLang\}/);
   assert.ok(settings.includes('t("ภาษาที่ใช้แสดง")'));
 });
