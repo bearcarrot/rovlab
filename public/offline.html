@@ -7,7 +7,9 @@
     <meta name="robots" content="noindex" />
     <title>ไม่มีการเชื่อมต่ออินเทอร์เน็ต | RoV LAB</title>
     <!-- หน้านี้ถูกแคชโดย public/sw.js และแสดงเมื่อเปิดหน้าตอนออฟไลน์ ห้ามพึ่งไฟล์อื่นที่อาจโหลดไม่ได้ -->
-    <!-- สคริปต์ได้ตัวเดียว: สคริปต์ธีมที่คัดลอกจาก index.html ทุกตัวอักษร (CSP อนุญาตด้วย hash เดียวกัน) แก้ที่ index.html แล้วคัดลอกมาที่นี่ -->
+    <!-- สคริปต์มีสองตัว และ CSP อนุญาตด้วย hash ใน vercel.json (tests/security/csp.test.ts):
+         1) ธีม: คัดลอกจาก index.html ทุกตัวอักษร แก้ที่ index.html แล้วคัดลอกมาที่นี่
+         2) ภาษา: กฎเดียวกับ src/i18n/lang.ts (tests/pwa/offlineLang.test.ts) แก้แล้วต้องเปลี่ยน hash ใน vercel.json -->
     <!-- แก้ไฟล์นี้ต้องเปลี่ยน VERSION ใน public/sw.js และบันทึก hash ใหม่ใน tests/pwa/serviceWorker.test.ts ไม่อย่างนั้นคนที่ติดตั้งแล้วจะเห็นหน้าเก่า -->
     <script>
       (function () {
@@ -30,6 +32,43 @@
         if (themeMeta) themeMeta.content = theme === "light" ? "#F2F4F7" : "#0A0B0E";
       })();
     </script>
+    <script>
+      (function () {
+        // Language, same rules as resolveLang in src/i18n/lang.ts: ?lang=, saved choice, Thai browser or Asia/Bangkok, else English.
+        // Bots never run the service worker, so the bot rule is left out. Read-only: the app saves ?lang= on the next online visit.
+        var lang = "th";
+        try {
+          var param = null;
+          try {
+            param = new URL(window.location.href).searchParams.get("lang");
+          } catch (e) {}
+          var saved = null;
+          try {
+            saved = window.localStorage.getItem("rovlab:settings:lang");
+          } catch (e) {}
+          var chosen = param === "th" || param === "en" ? param : saved === "th" || saved === "en" ? saved : null;
+          if (chosen) {
+            lang = chosen;
+          } else {
+            var nav = window.navigator;
+            var languages = nav.languages && nav.languages.length ? nav.languages : nav.language ? [nav.language] : [];
+            var thai = false;
+            for (var i = 0; i < languages.length; i++) {
+              if (String(languages[i]).toLowerCase().indexOf("th") === 0) thai = true;
+            }
+            var timeZone;
+            try {
+              timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+            } catch (e) {}
+            lang = thai || timeZone === "Asia/Bangkok" ? "th" : "en";
+          }
+        } catch (e) {}
+        if (lang === "en") {
+          document.documentElement.lang = "en";
+          document.title = "No internet connection | RoV LAB";
+        }
+      })();
+    </script>
     <!-- สีตาม token ใน src/index.css ทั้งธีมมืดและสว่าง (ใช้ Tailwind ไม่ได้ เพราะหน้านี้ไม่โหลด CSS ของแอป) tests/pwa/offlineTheme.test.ts เทียบค่าให้ -->
     <style>
       :root {
@@ -47,6 +86,9 @@
         --shadow-card: 0 1px 2px 0 rgba(16, 24, 40, 0.05), 0 6px 16px -10px rgba(16, 24, 40, 0.18);
       }
       * { box-sizing: border-box; }
+      /* Thai and English sit side by side; the language script sets <html lang>, and only that language shows */
+      :root[lang="en"] [data-th],
+      :root:not([lang="en"]) [data-en] { display: none; }
       html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); }
       body {
         display: flex; min-height: 100vh; min-height: 100dvh; align-items: center; justify-content: center;
@@ -107,19 +149,19 @@
           <path d="m2 2 20 20" />
         </svg>
       </div>
-      <h1>ไม่มีการเชื่อมต่ออินเทอร์เน็ต</h1>
-      <p class="lead">RoV LAB ต้องใช้อินเทอร์เน็ตเพื่อโหลดข้อมูลฮีโร่และสถิติล่าสุด</p>
-      <section class="checks" aria-label="สิ่งที่ลองตรวจสอบได้">
-        <h2>ลองตรวจสอบ</h2>
+      <h1><span data-th>ไม่มีการเชื่อมต่ออินเทอร์เน็ต</span><span data-en lang="en">No internet connection</span></h1>
+      <p class="lead"><span data-th>RoV LAB ต้องใช้อินเทอร์เน็ตเพื่อโหลดข้อมูลฮีโร่และสถิติล่าสุด</span><span data-en lang="en">RoV LAB needs the internet to load the latest hero data and stats.</span></p>
+      <section class="checks" aria-labelledby="checks-title">
+        <h2 id="checks-title"><span data-th>ลองตรวจสอบ</span><span data-en lang="en">Things to check</span></h2>
         <ul>
-          <li>เปิด Wi-Fi หรือเน็ตมือถืออยู่</li>
-          <li>ปิดโหมดเครื่องบินแล้ว</li>
-          <li>อยู่ในจุดที่สัญญาณดี</li>
+          <li><span data-th>เปิด Wi-Fi หรือเน็ตมือถืออยู่</span><span data-en lang="en">Wi-Fi or mobile data is on</span></li>
+          <li><span data-th>ปิดโหมดเครื่องบินแล้ว</span><span data-en lang="en">Airplane mode is off</span></li>
+          <li><span data-th>อยู่ในจุดที่สัญญาณดี</span><span data-en lang="en">You're somewhere with a good signal</span></li>
         </ul>
       </section>
       <!-- href ว่าง = โหลด URL เดิมที่ผู้ใช้พยายามเปิด (service worker ตอบหน้านี้แทน URL นั้น) -->
-      <a class="retry" href="">ลองอีกครั้ง</a>
-      <p class="note">กดลองอีกครั้งเมื่อเน็ตกลับมา · จะเปิดหน้าเดิมที่กดไว้</p>
+      <a class="retry" href=""><span data-th>ลองอีกครั้ง</span><span data-en lang="en">Try again</span></a>
+      <p class="note"><span data-th>กดลองอีกครั้งเมื่อเน็ตกลับมา · จะเปิดหน้าเดิมที่กดไว้</span><span data-en lang="en">Tap Try again when you're back online · it reopens the page you wanted</span></p>
     </main>
   </body>
 </html>

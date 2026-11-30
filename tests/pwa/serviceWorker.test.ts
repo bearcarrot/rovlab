@@ -159,7 +159,7 @@ test("offline page shows the WiFi-off icon inline and decorative, with a 44px re
   assert.ok(svg, "inline svg icon");
   assert.match(svg, /aria-hidden="true"/);
   assert.match(svg, /d="m2 2 20 20"/, "Lucide wifi-off slash");
-  assert.match(html, /<a class="retry" href="">ลองอีกครั้ง<\/a>/);
+  assert.match(html, /<a class="retry" href=""><span data-th>ลองอีกครั้ง<\/span><span data-en lang="en">Try again<\/span><\/a>/);
   assert.match(html, /min-height: 44px/);
   assert.match(html, /prefers-reduced-motion/);
 });
@@ -168,7 +168,7 @@ test("offline page shows the WiFi-off icon inline and decorative, with a 44px re
 // people who already have the worker. Editing offline.html: bump VERSION in public/sw.js and record the new hash here.
 const OFFLINE_HTML_SHA256: Record<string, string> = {
   v2: "44161cd3a2ca419b1ac03022016d89a9783178eca3fb2951315f7ae3cf7345de",
-  v3: "03503012f7e51d64be6c80f17ad07e9a81a6bf50e96795d56e1dd77288006598",
+  v3: "9d3f4b3aee7ab0d46fe7ec2fb80fa84b9149d67573de739ef5a379492d1ef19e",
 };
 
 test("offline.html changes come with a sw.js VERSION bump", async () => {

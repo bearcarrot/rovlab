@@ -24,7 +24,7 @@ test("the offline page runs the same theme script as index.html, after the theme
   const body = script(offline);
   assert.ok(body, "offline page has the theme script");
   assert.equal(body, script(index), "byte-identical, so the CSP hash for index.html covers it");
-  assert.equal([...offline.matchAll(/<script\b/g)].length, 1, "no other script");
+  assert.equal([...offline.matchAll(/<script\b/g)].length, 2, "theme script first, then the language script (tests/pwa/offlineLang.test.ts)");
   assert.ok(offline.indexOf('name="theme-color"') < offline.indexOf("<script>"));
 });
 
