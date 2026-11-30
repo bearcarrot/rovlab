@@ -2,10 +2,25 @@
 
 All notable changes to RoV LAB are documented here.
 
-## [Unreleased]
+## [1.5.0] - 2026-11-30
+
+Light theme and a theme switch (spec: `docs/superpowers/specs/2026-11-30-light-theme-design.md`, plan: `docs/superpowers/plans/2026-11-30-light-theme.md`).
+
+### Added
+- Light theme (palette B, cool gray): light gray page, white cards, darker gold. Every light text color reaches at least 4.6:1 on the page, card and raised backgrounds (`tests/ui/lightTheme.test.ts` computes it).
+- Settings → ธีม: ตามระบบ / มืด / สว่าง (System / Dark / Light), default System. Switching applies at once; System follows the device while the page is open; Reset returns to System. Saved in `rovlab:settings:theme-mode`.
+- `index.html` sets the theme before first paint with the same rules as the app (tested in `node:vm`), so there is no flash of the wrong theme. The CSP hash for that script is updated in `vercel.json`.
+- White Role / Lane icons are inverted in the light theme (`FilterIcon`, class `icon-mono`). Hero and item images are not.
 
 ### Changed
+- **Everyone starts on System**, including returning players: the old `rovlab:settings:theme` key held `dark` for every visitor because the V1.1.2 dark lock wrote it, so it is no longer read.
+- New tokens: `--shadow-card` (card shadow; dark value unchanged) and `--sheen` (white on dark, ink on light) for faint highlights and hairlines.
+- Light-only versions for colors that assumed a dark page: Home gold text, gold buttons and glow tiles; effect tags; tier orange / blue text; Christmas snow, Halloween webs and a night scrim for the New Year show. Donation logo filters now apply in the dark theme only.
+- `tests/ui/designSystem.test.ts`: colors outside the tokens are allowed only in reviewed files, each with its reason.
 - English: the shell pack (loaded before the first render) now holds only strings the first render can show. Strings shared by several lazy routes moved to a new `common` pack that loads with every route pack, in parallel with the page chunk. Shell pack 17.41 → 13.12 kB gzip on the Vercel build of 0319e53 (the 15 KB budget is met); common ~5.1 kB (estimated). Thai users still load no pack.
+
+### Not changed
+- The dark theme looks the same. Share images, the PWA manifest colors and the Android splash stay dark.
 
 ## [1.4.0] - 2026-11-29
 

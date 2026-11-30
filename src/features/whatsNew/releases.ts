@@ -12,6 +12,11 @@ export type Release = { version: string; date: string; items: ReleaseItem[] };
 
 export const RELEASES: Release[] = [
   {
+    version: "1.5.0",
+    date: "2026-11-30",
+    items: [{ text: "เพิ่มธีมสว่าง ตั้งต้นตามระบบของเครื่อง เปลี่ยนเป็นมืดหรือสว่างได้ในหน้าตั้งค่า" }],
+  },
+  {
     version: "1.4.0",
     date: "2026-11-29",
     items: [{ text: "เลือกภาษาอังกฤษได้แล้ว กดปุ่ม EN ด้านบน หรือในหน้าตั้งค่า" }],

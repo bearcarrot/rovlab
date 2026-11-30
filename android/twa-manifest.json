@@ -21,9 +21,9 @@
     "path": "./upload-keystore.jks",
     "alias": "upload"
   },
-  "appVersion": "1.4.0",
-  "appVersionName": "1.4.0",
-  "appVersionCode": 4,
+  "appVersion": "1.5.0",
+  "appVersionName": "1.5.0",
+  "appVersionCode": 5,
   "shortcuts": [
     {
       "name": "Tier List",

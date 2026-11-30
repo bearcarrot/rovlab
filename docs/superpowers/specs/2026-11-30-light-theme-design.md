@@ -1,7 +1,7 @@
 # Light theme and theme switch (system / dark / light): Design Spec (RoV LAB)
 
 Repo: bearcarrot/rovlab · Branch: `1.5.0` (from `main` @ `0715893`, after PR #520) · Path: `docs/superpowers/specs/2026-11-30-light-theme-design.md`
-Status: **approved by the owner (2026-11-30)**, with §11 answered: everyone starts on System. Plan: `docs/superpowers/plans/2026-11-30-light-theme.md`.
+Status: **approved by the owner (2026-11-30)**, with §11 answered: everyone starts on System. **Implemented on branch `1.5.0`.** Plan: `docs/superpowers/plans/2026-11-30-light-theme.md`.
 
 ## 1. Intent
 
