@@ -33,6 +33,16 @@ test("every inline <script> in index.html is covered by a hash in the CSP", () =
   }
 });
 
+test("the offline page's inline script is covered by the same CSP (the service worker serves it with these headers)", () => {
+  const offline = readFileSync("public/offline.html", "utf8");
+  const inline = [...offline.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)];
+  assert.ok(inline.length >= 1);
+  for (const [, body] of inline) {
+    const hash = `'sha256-${createHash("sha256").update(body).digest("base64")}'`;
+    assert.ok(csp.includes(hash), `offline.html inline script hash missing from CSP: ${hash}`);
+  }
+});
+
 test("index.html has no inline event handler attributes (blocked by script-src-attr 'none')", () => {
   assert.doesNotMatch(html, /\son(load|click|error|submit|change)=/i);
 });

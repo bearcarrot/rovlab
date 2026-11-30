@@ -82,8 +82,8 @@ async function dispatch(handlers: Record<string, Handler>, type: string, extra: 
 test("install caches only the offline page, fresh from the network, then activates without waiting", async () => {
   const sw = loadWorker({ fetch: async () => ({}) });
   await dispatch(sw.handlers, "install");
-  assert.deepEqual([...sw.stores.keys()], ["rovlab-offline-v2"]);
-  const store = sw.stores.get("rovlab-offline-v2")!;
+  assert.deepEqual([...sw.stores.keys()], ["rovlab-offline-v3"]);
+  const store = sw.stores.get("rovlab-offline-v3")!;
   assert.deepEqual([...store.keys()], ["/offline.html"]);
   assert.equal(sw.calls.skipWaiting, 1);
 });
@@ -92,10 +92,10 @@ test("activate removes old rovlab caches only, enables navigation preload and cl
   const sw = loadWorker({ fetch: async () => ({}) });
   await dispatch(sw.handlers, "install");
   // seed the previous version (what installed users have) and an unrelated cache
-  sw.stores.set("rovlab-offline-v1", new Map());
+  sw.stores.set("rovlab-offline-v2", new Map());
   sw.stores.set("someone-else", new Map());
   await dispatch(sw.handlers, "activate");
-  assert.deepEqual(sw.calls.deleted, ["rovlab-offline-v1"]);
+  assert.deepEqual(sw.calls.deleted, ["rovlab-offline-v2"]);
   assert.equal(sw.calls.preloadEnabled, 1);
   assert.equal(sw.calls.claim, 1);
 });
@@ -144,9 +144,10 @@ test("offline navigation shows the cached offline page", async () => {
   assert.deepEqual(res, { offlineFor: "/offline.html" });
 });
 
-test("offline page is self-contained: no scripts (CSP) and no external files", () => {
+test("offline page is self-contained: only the theme script (covered by the CSP hash) and no external files", () => {
   const html = read("public/offline.html");
-  assert.doesNotMatch(html, /<script\b/i);
+  // the one script is index.html's theme script, byte for byte (tests/pwa/offlineTheme.test.ts, tests/security/csp.test.ts)
+  assert.doesNotMatch(html, /<script\b[^>]*\bsrc=/i);
   assert.doesNotMatch(html, /\son[a-z]+=/i, "no inline event handlers");
   assert.doesNotMatch(html, /<(link|img)\b[^>]*(href|src)=/i, "no files that may not load offline");
   assert.match(html, /lang="th"/);
@@ -167,6 +168,7 @@ test("offline page shows the WiFi-off icon inline and decorative, with a 44px re
 // people who already have the worker. Editing offline.html: bump VERSION in public/sw.js and record the new hash here.
 const OFFLINE_HTML_SHA256: Record<string, string> = {
   v2: "44161cd3a2ca419b1ac03022016d89a9783178eca3fb2951315f7ae3cf7345de",
+  v3: "03503012f7e51d64be6c80f17ad07e9a81a6bf50e96795d56e1dd77288006598",
 };
 
 test("offline.html changes come with a sw.js VERSION bump", async () => {
