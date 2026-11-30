@@ -64,7 +64,7 @@ const REVIEWED_COLOR_FILES: Record<string, string> = {
   "pages/Settings.tsx": "switch-knob", "features/community/Switch.tsx": "switch-knob", "features/draft/RankPanel.tsx": "switch-knob",
   // brand marks with fixed colors
   "components/GoogleIcon.tsx": "brand", "components/GoogleIdTokenButton.tsx": "brand", "components/VerifiedBadge.tsx": "brand",
-  "components/layout/LanguageToggle.tsx": "brand (flags)", "features/profile/ContactAppIcon.tsx": "brand",
+  "features/profile/ContactAppIcon.tsx": "brand",
   "features/coach/CoachFab.tsx": "brand (Coach art)", "features/coach/CoachFabLoader.tsx": "brand (Coach art)",
   // data colors (enchantment trees, rune colors, neutral tier, balance kinds), not page text
   "features/build/EnchantmentBoard.tsx": "data", "features/build/buildView.tsx": "data", "features/tierlist/LaneGrid.tsx": "data",
