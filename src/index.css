@@ -19,6 +19,27 @@
     --loss: 229 72 77;
     --loss-fg: 255 133 137;
     --warn: 251 191 36;
+    --shadow-card: 0 1px 0 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px -12px rgba(0, 0, 0, 0.6);
+  }
+  /* Light theme (palette B, spec docs/superpowers/specs/2026-11-30-light-theme-design.md §5): the same tokens,
+     light values. Components never branch on the theme; tests/ui/lightTheme.test.ts checks values and contrast. */
+  [data-theme="light"] {
+    color-scheme: light;
+    --bg: 242 244 247;
+    --bg-surface: 255 255 255;
+    --bg-raised: 235 238 243;
+    --border: 220 224 230;
+    --text: 17 19 24;
+    --text-muted: 82 90 104;
+    --text-faint: 100 106 119;
+    --accent: 148 94 12;
+    --accent-fg: 255 255 255;
+    --rift: 32 95 235;
+    --win: 20 122 58;
+    --loss: 204 33 33;
+    --loss-fg: 185 28 28;
+    --warn: 171 79 9;
+    --shadow-card: 0 1px 2px 0 rgba(16, 24, 40, 0.05), 0 6px 16px -10px rgba(16, 24, 40, 0.18);
   }
   html, body, #root {
     height: 100%;
