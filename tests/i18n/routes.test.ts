@@ -29,3 +29,8 @@ test("each pack name has exactly one file in src/i18n/en/", () => {
   const files = readdirSync(new URL("../../src/i18n/en/", import.meta.url)).sort();
   assert.deepEqual(files, [...PACK_NAMES].map((n) => `${n}.ts`).sort());
 });
+
+test("a route with a pack also loads the common pack, in parallel with the page chunk", () => {
+  assert.match(app, /loadPacks\(pack \? \[pack, "common"\] : \[\]\)/);
+  assert.match(app, /Promise\.all\(\[load\(\), loadPacks\(/);
+});

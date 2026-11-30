@@ -119,6 +119,7 @@ const pack: Pack = {  // enchantment rules (lib/enchantmentRules)
   "เลือกฮีโร่เพื่อดูบิลด์แนะนำ หรือสร้างบิลด์ของคุณเอง": "Pick a hero to see recommended builds, or make your own",
   "รายละเอียดบิลด์": "Build details",
   "เลือกฮีโร่ด้านบนเพื่อดูบิลด์": "Pick a hero above to see builds",
+  "จาก": "from",
 };
 
 export default pack;

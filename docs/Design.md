@@ -455,7 +455,7 @@ export function getThings(): Promise<Thing[]> {
 ### 8.0 สองภาษา: `t()` และ pack คำแปล
 
 - **ข้อความ UI ทุกข้อความผ่าน `t()`** จาก `@/i18n`: เขียนข้อความไทยเป็น key ตรง ๆ เช่น `t("บันทึกแล้ว")` ตัวแปรใช้ `{ชื่อ}`: `t("{n} นาทีที่แล้ว", { n })` ห้ามต่อ string ไทยด้วย `+` หรือ template literal
-- คำแปลอังกฤษอยู่ใน `src/i18n/en/<pack>.ts` (key = ข้อความไทย) pack ผูกกับ route ใน `App.tsx` (`lazyNamed(..., "<pack>")`) ข้อความที่หลายหน้าใช้อยู่ใน `shell` · `tests/i18n/coverage.test.ts` ไม่ผ่านถ้ามีข้อความไทยที่ไม่มีคำแปล คำแปลที่ไม่มีใครใช้แล้ว หรือวางผิด pack (ดูว่าขาดอะไร: `node --experimental-strip-types scripts/i18n-report.ts src/`)
+- คำแปลอังกฤษอยู่ใน `src/i18n/en/<pack>.ts` (key = ข้อความไทย) pack ผูกกับ route ใน `App.tsx` (`lazyNamed(..., "<pack>")`) ข้อความที่ render แรกใช้ (Header, เมนู, AppShell) อยู่ใน `shell` ข้อความที่หลายหน้า lazy ใช้ร่วมกันอยู่ใน `common` (โหลดพร้อม pack ของทุก route) · `tests/i18n/coverage.test.ts` ไม่ผ่านถ้ามีข้อความไทยที่ไม่มีคำแปล คำแปลที่ไม่มีใครใช้แล้ว หรือวางผิด pack (ดูว่าขาดอะไร: `node --experimental-strip-types scripts/i18n-report.ts src/`)
 - คนไทยไม่โหลด pack อังกฤษเลย (`t()` คืนข้อความไทยทันที) · สลับภาษา = บันทึกค่าแล้ว reload · bot เห็นภาษาไทยเสมอ และ URL ไม่มี `/en/`
 - **ห้ามเรียก `t()` ที่ระดับ module** (นอก function/component) เพราะ pack อังกฤษยังไม่โหลดตอน import ค่าคงที่ไทยระดับ module (เช่น `LABEL = { easy: "ง่าย" }`) เก็บเป็นภาษาไทยไว้ แล้วแปลตอนแสดง: `{t(LABEL[x])}`
 - คำไทยเดียวกันแต่ความหมายต่างกัน ใช้ `ctx`: `t("ติดต่อเรา", undefined, "inline")` → key ใน pack คือ `"inline::ติดต่อเรา"`

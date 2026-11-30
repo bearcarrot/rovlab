@@ -145,8 +145,9 @@ export function packOwners(root: string, opts: { app?: string; main?: string } =
   walk([main], "shell");
   const result = new Map<string, string>();
   for (const [file, set] of owners) {
+    // shell: reached from main.tsx (the first render needs it); common: shared by several lazy routes only.
     const [only] = set;
-    result.set(file, set.size === 1 && only !== "shell" ? only : "shell");
+    result.set(file, set.has("shell") ? "shell" : set.size === 1 ? only : "common");
   }
   return result;
 }
@@ -179,10 +180,13 @@ export async function scanRepo(root: string) {
   }
   const targetPack = (key: string) => {
     const set = usedBy.get(key);
-    if (!set || set.size !== 1) return "shell";
+    if (!set || set.size === 0 || set.has("shell")) return "shell";
+    if (set.size > 1) return "common";
     const [only] = set;
     return only;
   };
-  const hasEnglish = (key: string, owner: string) => key in (packs.get(owner) ?? {}) || key in (packs.get("shell") ?? {});
+  // A route file can read its own pack, common (loaded with every route) and shell; shell files only shell.
+  const hasEnglish = (key: string, owner: string) =>
+    (owner !== "shell" && (key in (packs.get(owner) ?? {}) || key in (packs.get("common") ?? {}))) || key in (packs.get("shell") ?? {});
   return { files, scans, owners, packs, usedBy, targetPack, hasEnglish };
 }

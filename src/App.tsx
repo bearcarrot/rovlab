@@ -15,7 +15,7 @@ import { Home } from "@/pages/Home";
 // pack: the route's English pack, loaded in parallel with the page chunk (English mode only; Thai resolves at once).
 function lazyNamed<M extends Record<string, any>, K extends keyof M>(load: () => Promise<M>, name: K, pack?: PackName) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return lazy(() => Promise.all([load(), loadPacks(pack ? [pack] : [])]).then(([m]) => ({ default: m[name] as ComponentType<any> })));
+  return lazy(() => Promise.all([load(), loadPacks(pack ? [pack, "common"] : [])]).then(([m]) => ({ default: m[name] as ComponentType<any> })));
 }
 
 const Heroes = lazyNamed(() => import("@/pages/Heroes"), "Heroes", "heroes");
