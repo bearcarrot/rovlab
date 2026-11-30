@@ -1,6 +1,7 @@
-// English pack names: one shell pack (loaded before first render) and one per group of lazy routes (src/App.tsx).
+// English pack names: shell (loaded before the first render), common (strings shared by several lazy routes,
+// loaded with every route pack) and one per group of lazy routes (src/App.tsx).
 export const PACK_NAMES = [
-  "shell", "heroes", "tierlist", "counter", "combo", "draft", "matchup", "build", "gamedata",
+  "shell", "common", "heroes", "tierlist", "counter", "combo", "draft", "matchup", "build", "gamedata",
   "matches", "profile", "auth", "stats", "learn", "feed", "legal", "misc",
 ] as const;
 

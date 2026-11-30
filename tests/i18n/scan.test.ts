@@ -28,13 +28,13 @@ test("t() at module scope is reported by line; t() inside components is not", ()
   assert.deepEqual(moduleScopeT, [3]);
 });
 
-test("pack owners: shared files go to the shell, single-route files to their pack", () => {
+test("pack owners: first-render files go to shell, files shared only by lazy routes to common, single-route files to their pack", () => {
   const root = fileURLToPath(new URL("./fixtures/graph/", import.meta.url));
   const owners = packOwners(root, { app: "App.tsx", main: "main.tsx" });
   assert.equal(owners.get("main.tsx"), "shell");
   assert.equal(owners.get("App.tsx"), "shell");
   assert.equal(owners.get("a.ts"), "shell");
-  assert.equal(owners.get("b.ts"), "shell");
+  assert.equal(owners.get("b.ts"), "common", "shared by r1 and r2 only");
   assert.equal(owners.get("c.ts"), "p1");
   assert.equal(owners.get("r1.tsx"), "p1");
   assert.equal(owners.get("r2.tsx"), "p2");

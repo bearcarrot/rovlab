@@ -44,10 +44,9 @@ test("no stale English entries (every key still appears in the source)", () => {
   assert.deepEqual(bad, [], list(bad));
 });
 
-test("entries sit in the right pack (shared strings in shell)", () => {
+test("entries sit in the right pack (first render in shell, shared lazy strings in common)", () => {
   const bad: string[] = [];
   for (const [pack, entries] of repo.packs) {
-    if (pack === "shell") continue;
     for (const key of Object.keys(entries)) {
       const target = repo.targetPack(key);
       if (target !== pack) bad.push(`${key}: in ${pack}, belongs in ${target}`);

@@ -275,7 +275,7 @@ Where the implementation differs from the sections above, or settles something t
   (FNV-1a 32-bit, base36) as keys via a build-only Vite plugin (`scripts/i18n-hash-keys.ts`); dev and tests keep the
   Thai keys and hash them on registration. A test checks the transform on every pack and that no keys collide.
 - **Budgets, measured on Vercel builds** (`main` 250952c vs `1.4.0` 892491b, Vite gzip sizes):
-  - Shell pack **17.41 kB** gzip, still over the 15 KB budget. The next step, if wanted, is a boot pack (strings the
+  - Shell pack **17.41 kB** gzip in 1.4.0, over the 15 KB budget. After 1.4.0 the split below was done (owner's call, 2026-11-30): shell 13.12 kB gzip (Vercel build of 0319e53), common ~5.1 kB (estimated). The next step, if wanted, is a boot pack (strings the
     first render can show) plus a "common" pack for strings shared only by lazy routes, loaded in parallel with the
     route pack: estimated ~13 KB for the boot pack.
   - Thai mode: Home's entry chunk **+1.51 kB** gzip and no extra request (not strictly "unchanged"); all JS chunks
