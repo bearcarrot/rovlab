@@ -8,7 +8,7 @@
 
 ## 0. กฎ 12 ข้อที่ต้องจำ
 
-1. **Dark theme อย่างเดียว** ใช้ token สี (`bg-bg-surface`, `text-text-muted`, `text-accent`, `text-warn` …) ห้ามใส่ hex หรือสี Tailwind ดิบ (`red-400`, `amber-400`) (มีเทสต์ `tests/ui/designSystem.test.ts`)
+1. **ธีมมืดและสว่างใช้ token ชุดเดียวกัน** (`bg-bg-surface`, `text-text-muted`, `text-accent`, `text-warn` …) ห้ามใส่ hex, สี Tailwind ดิบ (`red-400`, `amber-400`), หรือ `text-white` / `bg-white/5` บนพื้นของแอป และห้ามใช้คลาส `dark:` / `light:` ในคอมโพเนนต์ (หัวข้อ 3.2, มีเทสต์ `tests/ui/designSystem.test.ts`)
 2. **Mobile-first** ทุกอย่างต้องใช้ได้บนมือถือก่อน ปุ่มหรือช่องที่กดได้สูงอย่างน้อย 44px (`min-h-11` / `h-11`)
 3. หน้าใหม่ใช้ **Page template** ในหัวข้อ 6.1: ครอบด้วย `mx-auto w-full max-w-5xl space-y-5 pb-4` แล้วตามด้วย header (h1 + คำอธิบาย)
 4. ใช้ primitive ใน `src/components/ui/*` ก่อนเขียน markup เอง: `Button`, `Input`, `Textarea`, `Select`, `SearchField`, `FilterChip`, `Badge`, `Card`, `ConfirmDialog`, `useToast`
@@ -110,9 +110,27 @@ Import alias: `@/` = `src/`
 
 ### 3.2 Theme
 
-- **Dark อย่างเดียว** ตั้งแต่ V1.1.2 (`docs/V1.1.2-theme-fallback.md`) สคริปต์ใน `index.html` บังคับ `data-theme="dark"` และ class `dark` ก่อน paint
-- **ตัดสินใจแล้ว (2026-11-27):** Light theme ถูกถอดออกเพราะทำออกมายังไม่ดีพอ ยังไม่มีแผนเอากลับมาในตอนนี้
-- ห้ามเพิ่ม token หรือ override สำหรับ light mode หรือคลาส `dark:` ใหม่ ถ้าจะทำ Light theme ใหม่ ให้ทำเป็นโปรเจกต์แยกที่ออกแบบ token ทั้งชุดและไล่ตรวจทุกคอมโพเนนต์ ไม่ใช่แก้ทีละจุด
+ตั้งแต่ 1.5.0 มี 3 แบบ: **ตามระบบ (ค่าเริ่มต้น) / มืด / สว่าง** เลือกได้ใน Settings (spec: `docs/superpowers/specs/2026-11-30-light-theme-design.md`)
+
+- **ธีมสว่าง = สลับค่า token** ใน `[data-theme="light"]` (`src/index.css`) คอมโพเนนต์ไม่ต้องรู้ว่าเป็นธีมไหน ค่าสีสว่างอยู่ในตารางนี้:
+
+| Token | มืด | สว่าง |
+|---|---|---|
+| `--bg` / `--bg-surface` / `--bg-raised` | `#0A0B0E` / `#14161B` / `#1C1F26` | `#F2F4F7` / `#FFFFFF` / `#EBEEF3` |
+| `--border` | `#262A33` | `#DCE0E6` |
+| `--text` / `--text-muted` / `--text-faint` | `#F2F3F5` / `#8B909B` / `#7D838F` | `#111318` / `#525A68` / `#646A77` |
+| `--accent` / `--accent-fg` | `#E8A33D` / `#0A0B0E` | `#945E0C` / `#FFFFFF` |
+| `--rift` / `--win` / `--warn` / `--loss` / `--loss-fg` | (ตาม 3.1) | `#205FEB` / `#147A3A` / `#AB4F09` / `#CC2121` / `#B91C1C` |
+| `--shadow-card` | เงาเดิม + inset highlight | เงาเทาอ่อน ไม่มี inset |
+| `--sheen` | ขาว | หมึก `#111318` (ใช้แทน `white/5`, `white/10`: `bg-sheen/5`, `border-sheen/10`) |
+
+- สีตัวอักษรสว่างทุกตัวต้องได้อย่างน้อย 4.6:1 บนพื้นทุกแบบ (`tests/ui/lightTheme.test.ts`) ถ้าแก้ค่า ต้องให้เทสต์ผ่าน
+- ธีมถูกตั้งก่อน paint ใน `index.html` ด้วยกติกาเดียวกับ `src/features/settings/preferences.ts` (`readThemeMode`, `resolveTheme`, `setThemeMode`) ถ้าแก้สคริปต์นั้น **ต้องอัปเดต sha256 ใน CSP ของ `vercel.json`** (`tests/security/csp.test.ts` บอกค่าใหม่)
+- ข้อยกเว้นที่ใช้สีนอก token ได้ (ต้องอยู่ในรายชื่อ `REVIEWED_COLOR_FILES` ของ `tests/ui/designSystem.test.ts` พร้อมเหตุผล): ตัวอักษรขาวบนพื้นสีเข้มอิ่ม (tier, `bg-loss`) · ปุ่มเลื่อนสวิตช์ · สีแบรนด์ (Google, ธง, แอปติดต่อ) · สีข้อมูล (สาย enchantment, สีรูน) · พื้นที่ที่เป็นภาพ (แบนเนอร์โปรไฟล์, PiP) · เอฟเฟกต์เทศกาล ส่วนฉากหลังมืด `bg-black/NN` และเงา `rgba(0,0,0,…)` ใช้ได้ทั้งสองธีม
+- ไอคอน Role / Lane สีขาว: `FilterIcon` ใส่คลาส `icon-mono` แล้วธีมสว่างกลับสีให้ **ห้ามใส่กับภาพฮีโร่หรือไอเทม**
+- สีข้อมูลที่ใช้เป็นตัวอักษร (effect tag, `text-tier-s`, `text-tier-c`) และ gradient ทองของหน้าแรก มีค่าเฉพาะธีมสว่างใน `src/index.css`
+- รูปแชร์ (canvas), สี manifest ของ PWA และแอป Android ยังเป็นธีมมืด
+- ประวัติ: ธีมสว่างรุ่นแรกถูกถอดใน V1.1.2 (`docs/V1.1.2-theme-fallback.md`) เพราะคอมโพเนนต์หลายตัวคิดว่าพื้นมืดเสมอ รุ่น 1.5.0 แก้ด้วย token ชุดเดียว + ไล่ตรวจทุกไฟล์ + เทสต์กันไว้
 
 ### 3.3 Typography
 
@@ -565,7 +583,7 @@ export function getThings(): Promise<Thing[]> {
 | Field class ต่อไฟล์ | หลายไฟล์มี `FIELD` / `INPUT_CLASS` / `ctl` ของตัวเอง (ส่วนใหญ่ 16px แล้ว) และฟอร์มแอดมินยังเป็น native input | ค่อยย้ายไป `Input` / `Textarea` / `Select` เมื่อแก้ไฟล์นั้น |
 | ตาราง OCR review | `ScanReview` ใช้ช่อง 14px ในตาราง (อาจซูมบน iOS) | ทดสอบบน iPhone ก่อนเปลี่ยนขนาด เพราะกระทบความกว้างตาราง |
 | ฟีเจอร์ที่ไม่ได้ต่อเข้า UI | `MaintenanceGate` ถูกถอดออก (PR #437) แต่แท็บแอดมิน “บำรุงรักษา” ยังตั้งเวลาได้ · `PublishDataCard` (R2 snapshot) ไม่มีหน้าไหนใช้ | ตัดสินใจว่าจะต่อกลับหรือเอาแท็บ/การ์ดออก |
-| Theme | Project Instructions (Core Rule 4) ยังพูดถึง light theme | Dark only (§3.2) |
+| Theme | Project Instructions (Core Rule 4) พูดถึง light theme | มีทั้งมืดและสว่างตั้งแต่ 1.5.0 (§3.2) |
 | Reserved handle | `RESERVED_USERNAMES` และ `is_reserved_handle()` ไม่รวมชื่อ route (`heroes`, `draft`, `build` …) | ระวังตอนเพิ่ม route ระดับบน (§10 ข้อ 2) ถ้าจะแก้ต้องมี migration |
 | Form label | Login ใช้ placeholder แทน label | ใช้ label แบบ Contact (§6.7) |
 

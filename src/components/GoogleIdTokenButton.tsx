@@ -6,9 +6,9 @@ import { t } from "@/i18n";
 /** Google OAuth Client ID (Web) */
 export const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
 
-/** Solid white button (same sizing as the site's other auth buttons) */
+/** Solid white button (same sizing as the site's other auth buttons); google-btn adds an edge on the light theme (index.css) */
 const whiteBtnCls =
-  "flex w-full items-center justify-center gap-2 rounded-lg border border-white bg-white py-2.5 text-sm font-medium text-neutral-900 disabled:opacity-60";
+  "google-btn flex w-full items-center justify-center gap-2 rounded-lg border border-white bg-white py-2.5 text-sm font-medium text-neutral-900 disabled:opacity-60";
 
 interface CredentialResponse {
   credential: string;

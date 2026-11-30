@@ -12,15 +12,23 @@
     <meta name="theme-color" content="#0A0B0E" />
     <script>
       (function () {
+        // Theme before first paint, same rules as src/features/settings/preferences.ts (tests/settings/theme.test.ts).
+        var mode = "system";
         try {
-          if (localStorage.getItem("rovlab:settings:theme") !== "dark") {
-            localStorage.setItem("rovlab:settings:theme", "dark");
-          }
+          var saved = window.localStorage.getItem("rovlab:settings:theme-mode");
+          if (saved === "dark" || saved === "light") mode = saved;
         } catch (e) {}
-        document.documentElement.dataset.theme = "dark";
-        document.documentElement.classList.add("dark");
+        var light = false;
+        try {
+          light = window.matchMedia("(prefers-color-scheme: light)").matches;
+        } catch (e) {}
+        var theme = mode === "system" ? (light ? "light" : "dark") : mode;
+        var root = document.documentElement;
+        root.dataset.theme = theme;
+        root.classList.toggle("dark", theme === "dark");
+        root.style.colorScheme = theme;
         var themeMeta = document.querySelector('meta[name="theme-color"]');
-        if (themeMeta) themeMeta.content = "#0A0B0E";
+        if (themeMeta) themeMeta.content = theme === "light" ? "#F2F4F7" : "#0A0B0E";
       })();
     </script>
     <link rel="icon" href="/v1/favicon.ico" sizes="any" />
@@ -63,9 +71,12 @@
       <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet" />
     </noscript>
     <!-- PSI: สไตล์ขั้นต่ำสำหรับหน้าจอเริ่มต้น (#boot) ให้เบราว์เซอร์ paint ได้ทันทีที่ parse HTML เสร็จ โดยไม่ต้องรอ JS/CSS หลัก
+         สีอยู่ที่ html เท่านั้น: style นี้ไม่อยู่ใน @layer จึงชนะ body { text-text } ของ Tailwind ถ้าใส่สีที่ body ตัวหนังสือจะค้างเป็นสีขาวในธีมสว่าง
          CSS หลักของแอปถูก inline เข้า <head> ตอน build (ดู vite.config.ts) -->
     <style>
-      html,body{margin:0;background:#0a0b0e;color:#f2f3f5}
+      body{margin:0}
+      html{background:#0a0b0e;color:#f2f3f5}
+      html[data-theme="light"]{background:#f2f4f7;color:#111318}
       #boot{display:flex;align-items:center;justify-content:center;min-height:100vh;font:600 20px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.02em}
     </style>
   </head>

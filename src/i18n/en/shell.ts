@@ -664,6 +664,8 @@ const pack: Pack = {
   "เลือกภาษาอังกฤษได้แล้ว กดปุ่ม EN ด้านบน หรือในหน้าตั้งค่า": "RoV LAB now speaks English. Tap EN at the top, or switch in Settings.",
   // Language dropdown
   "ภาษา: {label}": "Language: {label}",
+  // What's New 1.5.0
+  "เพิ่มธีมสว่าง ตั้งต้นตามระบบของเครื่อง เปลี่ยนเป็นมืดหรือสว่างได้ในหน้าตั้งค่า": "Light theme is here. It follows your device; switch to dark or light in Settings.",
 };
 
 export default pack;

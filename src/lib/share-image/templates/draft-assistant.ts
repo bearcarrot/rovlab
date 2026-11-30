@@ -93,8 +93,9 @@ export const draftAssistantTemplate: ImageTemplate<DraftImageData> = {
       const total = physical + magic, pw = total > 0 ? (physical / total) * damageW : damageW / 2;
       fillRound(ctx, ax + 112, y, damageW, 9, 5, COLORS.raised);
       ctx.save(); ctx.beginPath(); ctx.roundRect(ax + 112, y, damageW, 9, 5); ctx.clip();
-      ctx.fillStyle = COLORS.rift; ctx.fillRect(ax + 112, y, pw, 9);
-      ctx.fillStyle = COLORS.accent; ctx.fillRect(ax + 112 + pw, y, damageW - pw, 9); ctx.restore();
+      // physical red, magic blue (same as TeamMeters)
+      ctx.fillStyle = COLORS.loss; ctx.fillRect(ax + 112, y, pw, 9);
+      ctx.fillStyle = COLORS.rift; ctx.fillRect(ax + 112 + pw, y, damageW - pw, 9); ctx.restore();
     };
     drawDamage(tr("ทีมคุณ"), d.damage.physical, d.damage.magic, damageY + 10);
     drawDamage(tr("ศัตรู"), d.damage.enemyPhysical, d.damage.enemyMagic, damageY + 31);

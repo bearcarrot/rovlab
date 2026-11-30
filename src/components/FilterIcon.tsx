@@ -30,7 +30,7 @@ export function FilterIcon({ icon, label, className, fallback, onError }: Props)
         loading="lazy"
         decoding="async"
         referrerPolicy="no-referrer"
-        className={cn("h-5 w-5 shrink-0 object-contain", className)}
+        className={cn("icon-mono h-5 w-5 shrink-0 object-contain", className)}
         onError={() => {
           setFailed(true);
           onError?.();

@@ -45,7 +45,9 @@ export function FilterChip({
       title={label}
       className={filterChipClass(active, size)}
     >
-      {showIcon && <FilterIcon icon={icon} label={label} onError={() => setFailed(true)} />}
+      {showIcon && (
+        <FilterIcon icon={icon} label={label} className={active ? "icon-on-accent" : undefined} onError={() => setFailed(true)} />
+      )}
       <span className={showIcon && !showLabel && size === "sm" ? "hidden sm:inline" : undefined}>{label}</span>
     </button>
   );

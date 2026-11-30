@@ -40,9 +40,13 @@ test("donation logo button: opens a new tab safely, named for screen readers, ne
   assert.match(c, /aria-label=\{t\("สนับสนุนผ่าน \{name\} \(เปิดในแท็บใหม่\)", \{ name \}\)\}/);
   assert.match(c, /border-accent\/40 bg-accent\/10[^"]*text-accent/, "the button itself keeps the gold theme style");
   assert.doesNotMatch(c, /bg-white/, "transparent logos sit straight on the button, no white tile");
-  // the logos' dark parts (Ko-fi cup outline, the word "donate") would vanish on the dark button
-  assert.match(c, /invert: "\[filter:invert\(1\)_hue-rotate\(180deg\)\]"/, "Ko-fi: dark parts turn light, the heart keeps its color");
-  assert.match(c, /white: "\[filter:brightness\(0\)_invert\(1\)\]"/, "Easy Donate: all white");
+  // the logos' dark parts (Ko-fi cup outline, the word "donate") would vanish on the dark button; the logos are drawn
+  // for light backgrounds, so the filters apply in the dark theme only (src/index.css)
+  assert.match(c, /invert: "donate-logo-invert"/);
+  assert.match(c, /white: "donate-logo-white"/);
+  const css = read("src/index.css");
+  assert.match(css, /\[data-theme="dark"\] \.donate-logo-invert \{\s*filter: invert\(1\) hue-rotate\(180deg\);\s*\}/, "Ko-fi: dark parts turn light, the heart keeps its color");
+  assert.match(css, /\[data-theme="dark"\] \.donate-logo-white \{\s*filter: brightness\(0\) invert\(1\);\s*\}/, "Easy Donate: all white");
   assert.match(c, /alt=""/);
   assert.match(c, /loading="lazy"/);
   assert.match(c, /referrerPolicy="no-referrer"/, "the provider CDN is not told which page the visitor is on");

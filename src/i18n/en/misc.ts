@@ -56,6 +56,13 @@ const pack: Pack = {
   "การตั้งค่าที่คุณปรับไว้จะถูกคืนเป็นค่าเริ่มต้นทั้งหมด และไม่สามารถย้อนกลับได้": "All your settings will go back to default. This can't be undone.",
   "ปิดหน้าต่าง": "Close",
   "ยืนยันคืนค่า": "Confirm reset",
+  // Theme (1.5.0)
+  "ธีม": "Theme",
+  "ธีมของแอป": "App theme",
+  "ตามระบบจะเปลี่ยนตามโหมดมืด/สว่างของเครื่อง": "System follows your device's dark or light mode",
+  "ตามระบบ": "System",
+  "มืด": "Dark",
+  "สว่าง": "Light",
 };
 
 export default pack;

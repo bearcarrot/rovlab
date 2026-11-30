@@ -69,7 +69,7 @@ export function DiscordLink() {
           <div className="space-y-3" role="status" aria-live="polite">
             <p className="font-medium text-text">{t("เชื่อมบัญชี RoV LAB สำเร็จ")}</p>
             <p className="text-sm leading-6 text-text-muted">{t("กลับไปที่ Discord แล้วใช้คำสั่ง /profile เพื่อดูข้อมูลบัญชีของคุณ")}</p>
-            <Link to="/profile" className="inline-flex min-h-10 items-center justify-center rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-black">
+            <Link to="/profile" className="inline-flex min-h-10 items-center justify-center rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-fg">
               {t("ไปที่โปรไฟล์ RoV LAB")}</Link>
           </div>
         ) : (
@@ -90,7 +90,7 @@ export function DiscordLink() {
                   type="button"
                   onClick={confirmLink}
                   disabled={busy || !session?.access_token}
-                  className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-black transition-opacity disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-accent-fg transition-opacity disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {busy ? t("กำลังเชื่อมบัญชี...") : t("ยืนยันเชื่อมบัญชี")}
                 </button>

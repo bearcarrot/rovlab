@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { cn } from "@/lib/utils";
 import { sortTags, tagColor, type EffectTag } from "@/lib/effectTags";
 import { getEffectTagColors } from "@/services/effectTagStyles";
@@ -22,8 +22,8 @@ export function useEffectTagColors(): Record<string, string> {
 export function EffectTagBadge({ name, color, className }: { name: string; color: string; className?: string }) {
   return (
     <span
-      className={cn("inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] font-medium leading-none", className)}
-      style={{ color, borderColor: `${color}66`, backgroundColor: `${color}26` }}
+      className={cn("effect-tag inline-flex items-center rounded-md border px-1.5 py-0.5 text-[11px] font-medium leading-none", className)}
+      style={{ color, borderColor: `${color}66`, backgroundColor: `${color}26`, "--tag": color } as CSSProperties}
     >
       {name}
     </span>
