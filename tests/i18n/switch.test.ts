@@ -1,28 +1,26 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 
 // Run: node --experimental-strip-types --test tests/i18n/switch.test.ts
 
 const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
+const walk = (dir: string): string[] =>
+  readdirSync(new URL(`../../${dir}`, import.meta.url)).flatMap((name) => {
+    const p = `${dir}/${name}`;
+    return statSync(new URL(`../../${p}`, import.meta.url)).isDirectory() ? walk(p) : [p];
+  });
 
-test("the header shows the language switch before the rank switch", () => {
+test("the language is changed only in Settings: no switch in the header (owner, 1.5.2)", () => {
   const header = read("src/components/layout/Header.tsx");
-  assert.match(header, /import \{ LanguageToggle \} from "@\/components\/layout\/LanguageToggle";/);
-  const a = header.indexOf("<LanguageToggle");
-  const b = header.indexOf("<RankToggle");
-  assert.ok(a > 0 && b > a, "LanguageToggle renders before RankToggle");
-});
-
-test("the switch is a dropdown the same height as the rank select with flags in the button and the menu, never translated", () => {
-  const toggle = read("src/components/layout/LanguageToggle.tsx");
-  for (const s of ['translate="no"', "aria-label", "h-9", "DropdownMenu", "DropdownMenuTrigger", "DropdownMenuItem", "<Flag", '"English"', '"ไทย"', "setLang(", "aria-checked"]) {
-    assert.ok(toggle.includes(s), s);
-  }
-  // Flags are inline SVG: Windows doesn't draw flag emoji.
-  assert.ok(!/🇹🇭|🇬🇧|🇺🇸/.test(toggle));
-  assert.match(toggle, /"ไทย".*i18n-ignore/);
-  assert.match(toggle, /<Flag lang=\{lang\}/, "the trigger shows the current language's flag");
+  assert.ok(!header.includes("LanguageToggle"), "header has no language switch");
+  assert.ok(!existsSync(new URL("../../src/components/layout/LanguageToggle.tsx", import.meta.url)), "component removed");
+  const callers = walk("src").filter((f) => /\.tsx?$/.test(f) && !f.startsWith("src/i18n/") && /\bsetLang\b/.test(read(f)));
+  assert.deepEqual(callers, ["src/pages/Settings.tsx"]);
+  // What's New history must not send players to a button that is gone
+  const releases = read("src/features/whatsNew/releases.ts");
+  assert.ok(!releases.includes("ปุ่ม EN"));
+  assert.ok(releases.includes('"เลือกภาษาอังกฤษได้แล้วในหน้าตั้งค่า"'));
 });
 
 test("Settings has a real language picker instead of the 1.3.0 Thai-only note", () => {

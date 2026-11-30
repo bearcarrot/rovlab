@@ -161,6 +161,8 @@ t(th: string, vars?: Record<string, string | number>): string
 
 ### 6.3 Language switch UI
 
+> Superseded in 1.5.2 (owner's call): the header switch is removed; the language is changed only in Settings.
+
 - **Header:** a compact button left of `RankToggle`, at least 44×44 px. It shows the *other* language: `EN` in Thai
   mode, `TH` in English mode. Its aria-label is "Switch to English" / "เปลี่ยนเป็นภาษาไทย", and it carries
   `translate="no"`. Tapping it calls `setLang()`, which reloads the page.

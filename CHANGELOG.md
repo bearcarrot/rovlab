@@ -7,6 +7,7 @@ All notable changes to RoV LAB are documented here.
 ### Changed
 - The offline page (`public/offline.html`) follows the app theme: the saved System / Dark / Light choice, else the device. It runs the same theme script as `index.html`, copied byte for byte, so the existing CSP hash covers it and `vercel.json` is unchanged. Its colors are the app tokens for both themes (`tests/pwa/offlineTheme.test.ts`); the dark page is pixel-identical to before. Service worker cache `rovlab-offline-v2` → `v3` so installed copies pick up the new page.
 - The offline page is in Thai or English by the app's rules (`?lang=`, the saved choice, a Thai browser or Asia/Bangkok, else English; `tests/pwa/offlineLang.test.ts` runs it against `resolveLang`). Both texts are in the page and CSS shows one by `<html lang>`; the checklist is named by its visible heading. The language script's hash is added to the CSP `script-src` in `vercel.json`.
+- The language switch is removed from the header (the owner found the top bar crowded); the language is changed only in Settings → ภาษาที่ใช้แสดง. `LanguageToggle.tsx` is deleted. The 1.4.0 What's New note now points to Settings instead of the old EN button.
 
 ## [1.5.0] - 2026-11-30
 
