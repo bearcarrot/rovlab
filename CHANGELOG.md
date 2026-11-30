@@ -17,6 +17,7 @@ Light theme and a theme switch (spec: `docs/superpowers/specs/2026-11-30-light-t
 - New tokens: `--shadow-card` (card shadow; dark value unchanged) and `--sheen` (white on dark, ink on light) for faint highlights and hairlines.
 - Light-only versions for colors that assumed a dark page: Home gold text, gold buttons and glow tiles; effect tags; tier orange / blue text; Christmas snow, Halloween webs and a night scrim for the New Year show. Donation logo filters now apply in the dark theme only.
 - `tests/ui/designSystem.test.ts`: colors outside the tokens are allowed only in reviewed files, each with its reason.
+- Team damage bar (Draft Assistant, the Home preview, the community Draft spotlight and the Draft share image): physical damage is red and magic damage is blue, the same as the skill tags, with a color dot by each label. Before, physical was blue and magic gold.
 - Settings theme and language choices, and the Draft mode switch, are one joined segmented control (`SegmentedControl`, `src/components/ui/segmented-control.tsx`) instead of separate chips. The white Google sign-in button gets the input border and a soft shadow in the light theme.
 - English: the shell pack (loaded before the first render) now holds only strings the first render can show. Strings shared by several lazy routes moved to a new `common` pack that loads with every route pack, in parallel with the page chunk. Shell pack 17.41 → 13.12 kB gzip on the Vercel build of 0319e53 (the 15 KB budget is met); common ~5.1 kB (estimated). Thai users still load no pack.
 
