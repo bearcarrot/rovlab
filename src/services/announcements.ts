@@ -1,5 +1,6 @@
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { isCacheBypassed } from "@/lib/ttlCache";
+import { queueEdgePurge } from "@/services/edgeCache";
 import type { Announcement, Status } from "@/features/announcements/types";
 import { ERROR_TH, type SaveInput } from "@/features/announcements/form";
 import { checkImageFile, objectNameFromUrl } from "@/features/announcements/upload";
@@ -140,6 +141,7 @@ export async function saveAnnouncement(id: string | null, input: SaveInput): Pro
     p_ends_at: input.endsAt,
   });
   if (error) throw toError(error, t("บันทึกประกาศไม่สำเร็จ"));
+  queueEdgePurge(["announcements"]);
   return data as unknown as string;
 }
 
@@ -147,6 +149,7 @@ export async function setAnnouncementStatus(id: string, status: Status): Promise
   ensureConfigured();
   const { error } = await supabase.rpc("admin_set_announcement_status", { p_id: id, p_status: status });
   if (error) throw toError(error, t("เปลี่ยนสถานะไม่สำเร็จ"));
+  queueEdgePurge(["announcements"]);
 }
 
 // Returns the deleted row's media_url so the caller can clean up storage (see features/announcements/cleanup.ts).
@@ -154,6 +157,7 @@ export async function deleteAnnouncement(id: string): Promise<string | null> {
   ensureConfigured();
   const { data, error } = await supabase.rpc("admin_delete_announcement", { p_id: id });
   if (error) throw toError(error, t("ลบประกาศไม่สำเร็จ"));
+  queueEdgePurge(["announcements"]);
   return (data ?? null) as unknown as string | null;
 }
 

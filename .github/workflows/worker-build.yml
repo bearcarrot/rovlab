@@ -1,0 +1,37 @@
+name: Worker build
+
+# Wrangler dry-run of the Cloudflare request proxy: bundles src/index.ts and validates wrangler.toml with a real Wrangler,
+# without deploying and without Cloudflare credentials. Runs only when the Worker or this file changes (Actions minutes).
+on:
+  pull_request:
+    paths:
+      - "cloudflare/request-proxy/**"
+      - ".github/workflows/worker-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  wrangler-dry-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: cloudflare/request-proxy
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npx --yes wrangler@4 --version
+      # Fails on bundling errors. Also fails when Wrangler does not recognise a config field: an unknown [cache] block
+      # (Wrangler older than 4.69) would mean /api/sb is not cached at all after a deploy.
+      - name: wrangler deploy --dry-run
+        run: |
+          npx --yes wrangler@4 deploy --dry-run --outdir dist 2>&1 | tee build.log
+          if grep -qi "unexpected fields" build.log; then
+            echo "::error::Wrangler does not recognise a field in wrangler.toml"
+            exit 1
+          fi
+          ls -l dist

@@ -1,0 +1,108 @@
+name: Worker deploy
+
+# Manual deploy (or rollback) of the Cloudflare request proxy Worker from main.
+# Actions → Worker deploy → Run workflow → action = deploy | rollback, confirm = yes.
+# Needs the CLOUDFLARE_API_TOKEN secret (Workers Scripts edit; zone read + Workers Routes edit for the route check).
+# Optional CLOUDFLARE_ACCOUNT_ID secret if Wrangler cannot work out the account from the token.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "deploy = deploy main's Worker; rollback = back to the previous Worker version"
+        type: choice
+        options: [deploy, rollback]
+        default: deploy
+      confirm:
+        description: 'Type "yes" to run'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: worker-deploy
+  cancel-in-progress: false
+
+jobs:
+  worker:
+    # Only merged code, only when confirmed.
+    if: github.ref == 'refs/heads/main' && inputs.confirm == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: cloudflare/request-proxy
+        shell: bash
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      SCRIPT: rovlab-request-proxy
+      ZONE_NAME: rovlab.app
+      CF_API: https://api.cloudflare.com/client/v4
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Credentials
+        env:
+          ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::error::Secret CLOUDFLARE_API_TOKEN is missing"; exit 1; fi
+          if [ -n "$ACCOUNT_ID" ]; then echo "CLOUDFLARE_ACCOUNT_ID=$ACCOUNT_ID" >> "$GITHUB_ENV"; fi
+          npx --yes wrangler@4 --version
+
+      # Production routes (rovlab.app/api/sb, /sb-rest/*, /api/public-*) are attached outside wrangler.toml. Record them so
+      # they can be put back if a deploy ever drops them. Skipped with a warning if the token cannot read the zone.
+      - name: Routes before
+        run: |
+          api() { curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" "$@"; }
+          zone=$(api "$CF_API/zones?name=$ZONE_NAME" | jq -r '.result[0].id // empty')
+          if [ -z "$zone" ]; then echo "::warning::Token cannot read zone $ZONE_NAME; route check skipped"; exit 0; fi
+          res=$(api "$CF_API/zones/$zone/workers/routes")
+          if [ "$(echo "$res" | jq -r '.success')" != "true" ]; then echo "::warning::Token cannot read Workers routes; route check skipped"; exit 0; fi
+          echo "ZONE_ID=$zone" >> "$GITHUB_ENV"
+          echo "$res" | jq '[.result[] | select(.script == env.SCRIPT) | .pattern]' > "$RUNNER_TEMP/routes-before.json"
+          echo "Routes on $SCRIPT:"; cat "$RUNNER_TEMP/routes-before.json"
+
+      - name: Deploy
+        if: inputs.action == 'deploy'
+        # --strict: stop instead of overriding settings changed in the dashboard (keep_vars already protects variables).
+        run: npx --yes wrangler@4 deploy --strict --message "GitHub Actions ${GITHUB_SHA::7}"
+
+      - name: Rollback
+        if: inputs.action == 'rollback'
+        run: npx --yes wrangler@4 rollback --message "Rollback via GitHub Actions"
+
+      - name: Routes after
+        if: always() && env.ZONE_ID != ''
+        run: |
+          api() { curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" "$@"; }
+          after=$(api "$CF_API/zones/$ZONE_ID/workers/routes" | jq '[.result[]? | select(.script == env.SCRIPT) | .pattern]')
+          echo "Routes on $SCRIPT after:"; echo "$after"
+          jq -r --argjson a "$after" '. - $a | .[]' "$RUNNER_TEMP/routes-before.json" | while IFS= read -r pattern; do
+            echo "::warning::Route $pattern disappeared, adding it back"
+            api -X POST "$CF_API/zones/$ZONE_ID/workers/routes" \
+              --data "$(jq -n --arg p "$pattern" --arg s "$SCRIPT" '{pattern: $p, script: $s}')" | jq -c '{success, errors}'
+          done
+
+      # The same /api/sb URL twice: the Worker must answer (not Vercel) and the repeat must be a Workers Cache HIT.
+      - name: Smoke test
+        if: inputs.action == 'deploy'
+        run: |
+          url="https://$ZONE_NAME/api/sb?t=patches&q=select%3Dcode%26limit%3D1"
+          for i in 1 2 3 4; do
+            h=$(curl -sS -D - -o /dev/null "$url" | tr -d '\r')
+            status=$(echo "$h" | awk 'tolower($1)=="cf-cache-status:" {print $2}')
+            echo "request $i: $(echo "$h" | head -1) cf-cache-status=${status:-none}"
+            if echo "$h" | grep -qi '^cf-mitigated:'; then
+              echo "::warning::Request was challenged by Cloudflare bot protection; check cf-cache-status from a browser instead"; exit 0
+            fi
+            if echo "$h" | grep -qi '^x-vercel-id:'; then
+              echo "::error::/api/sb was answered by Vercel, not the Worker (route missing)"; exit 1
+            fi
+            if [ "$i" -gt 1 ] && [ "$status" = "HIT" ]; then echo "Workers Cache is serving /api/sb"; exit 0; fi
+            sleep 3
+          done
+          echo "::error::No cache HIT on a repeated /api/sb request. Run this workflow with action=rollback, or set WORKERS_CACHE=off in the dashboard."
+          exit 1

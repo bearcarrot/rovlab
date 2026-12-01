@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Check, Download, Pencil, Save, Trash2, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { queueEdgePurge } from "@/services/edgeCache";
 import { getLatestPatch } from "@/services/meta";
 import { getProSources, refreshProSources, type ProSource } from "@/services/proSources";
 import { DEFAULT_PRO_SOURCE_KEY } from "@/features/proStats/sourceKey";
@@ -103,6 +104,7 @@ export function ProStatsImport() {
         toast.error(`บันทึกไม่สำเร็จ: ${error.message}`);
         return;
       }
+      queueEdgePurge(["hero_stats"]);
       const result = data as Result;
       toast.success(`บันทึกสถิติ ${previewSource.displayName} แล้ว ${result.stats} ฮีโร่ (แพตช์ ${patch.code})`);
       if (result.unmatched.length > 0) toast.error(`ข้าม ${result.unmatched.length} ชื่อที่ไม่ตรงกับฮีโร่ในฐานข้อมูล: ${result.unmatched.join(", ")}`);

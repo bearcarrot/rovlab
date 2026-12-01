@@ -133,3 +133,38 @@ export async function syncOnSignIn(deps: {
   store.clearPending(pendingBefore.filter((id) => server.has(id)));
   return store.ids();
 }
+
+// Sign-in reconciliation reads announcement_dismissals once per page load per signed-in user, although dismissals rarely
+// change. This remembers (per device) when the last successful reconciliation happened, so a reload within SYNC_EVERY_MS
+// skips the read. It always syncs again when: another account, pending pushes, or the device holds a different number of
+// dismissals than at the last sync (e.g. ones made while signed out). Only what another device dismissed can show up late.
+const SYNC_KEY = "rovlab:announcements:synced:v1";
+export const SYNC_EVERY_MS = 12 * 60 * 60 * 1000;
+
+export type SyncThrottle = {
+  due(uid: string, localCount: number, pendingCount: number): boolean;
+  mark(uid: string, localCount: number): void;
+};
+
+export function createSyncThrottle(storage: StorageLike | null, now: () => number = Date.now): SyncThrottle {
+  return {
+    due(uid, localCount, pendingCount) {
+      if (pendingCount > 0 || storage === null) return true;
+      try {
+        const p = JSON.parse(storage.getItem(SYNC_KEY) ?? "null");
+        const fresh = p !== null && typeof p === "object" && p.uid === uid && typeof p.at === "number" && now() - p.at < SYNC_EVERY_MS;
+        return !(fresh && p.count === localCount);
+      } catch {
+        return true; // unreadable: sync as before
+      }
+    },
+    mark(uid, localCount) {
+      if (storage === null) return;
+      try {
+        storage.setItem(SYNC_KEY, JSON.stringify({ uid, at: now(), count: localCount }));
+      } catch {
+        // storage full or blocked: the next load simply syncs again
+      }
+    },
+  };
+}

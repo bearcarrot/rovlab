@@ -3,6 +3,21 @@ main = "src/index.ts"
 compatibility_date = "2026-11-15"
 workers_dev = true
 preview_urls = true
+# Keep any plain variables set in the dashboard; only WORKERS_CACHE below is managed here. Secrets are never affected.
+keep_vars = true
+
+# Workers Cache: Cloudflare serves cached /api/sb responses without running the Worker (tiered, one cache for every
+# data center) and ctx.cache.purge() clears it globally. Requires Wrangler 4.69.0+ (an older Wrangler does not apply this
+# block, and /api/sb would then reach Supabase on every request), so check `npx wrangler --version` before deploying.
+# Each deployed version starts with an empty cache.
+[cache]
+enabled = true
+
+[vars]
+# Must stay "on" only while [cache] is enabled: it switches /api/sb from caches.default to Workers Cache and enables the
+# admin purge (POST /api/sb). Instant rollback: set it to "off" in the dashboard (previous per-data-center behaviour);
+# the next `wrangler deploy` sets it back to the value here.
+WORKERS_CACHE = "on"
 
 # Production routes are intentionally not configured here.
 # After preview validation and explicit approval, attach:

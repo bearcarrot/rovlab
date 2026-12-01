@@ -1,5 +1,5 @@
 import { createAnnouncementStore, type PersistedAnnouncements } from "./schedule";
-import { createDismissalStore, type DismissalStore, type StorageLike } from "./dismissals";
+import { createDismissalStore, createSyncThrottle, type DismissalStore, type StorageLike } from "./dismissals";
 import { fetchActiveAnnouncements, fetchSchedule } from "@/services/announcements";
 import { readSiteCache, writeSiteCache } from "@/lib/sitePersist";
 
@@ -46,6 +46,7 @@ function browserStorage(): StorageLike | null {
 }
 
 export const dismissalStore: DismissalStore = createDismissalStore(browserStorage());
+export const dismissalSync = createSyncThrottle(browserStorage());
 
 // The dismissal store is not reactive on its own. This keeps a cached Set (stable identity between changes) for
 // useSyncExternalStore and replaces it whenever a dismissal is added or reconciled.

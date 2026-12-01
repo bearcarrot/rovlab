@@ -8,6 +8,7 @@ import { selectVisible } from "./visibility";
 import {
   announcementStore,
   dismissalStore,
+  dismissalSync,
   getDismissed,
   notifyDismissalsChanged,
   subscribeDismissals,
@@ -29,12 +30,20 @@ export function useAnnouncements(): {
   const toast = useToast();
 
   // Sign-in: adopt local-only dismissals, mirror the server's, retry pending ones. Also retried when the browser comes back online.
+  // Skipped when this device already reconciled this account recently with nothing new to push (see createSyncThrottle).
   useEffect(() => {
     if (uid === null) return;
     let alive = true;
     const run = () => {
-      void syncOnSignIn({ store: dismissalStore, fetchServerIds: fetchMyDismissals, push: pushDismissals })
+      let fetched = false;
+      const fetchServerIds = async () => {
+        const ids = await fetchMyDismissals();
+        fetched = true;
+        return ids;
+      };
+      void syncOnSignIn({ store: dismissalStore, fetchServerIds, push: pushDismissals })
         .then(() => {
+          if (fetched && dismissalStore.pending().length === 0) dismissalSync.mark(uid, dismissalStore.ids().size);
           if (alive) notifyDismissalsChanged();
         })
         .catch(() => {});
@@ -42,7 +51,7 @@ export function useAnnouncements(): {
     const onOnline = () => {
       if (dismissalStore.pending().length > 0) run();
     };
-    run();
+    if (dismissalSync.due(uid, dismissalStore.ids().size, dismissalStore.pending().length)) run();
     window.addEventListener("online", onOnline);
     return () => {
       alive = false;

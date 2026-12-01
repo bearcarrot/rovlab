@@ -12,6 +12,7 @@ import { uploadCatalogImage } from "@/lib/r2Upload";
 import { EFFECT_COLOR_PRESETS, safeHex, tagColor, tagNames } from "@/lib/effectTags";
 import { clearFilterIconsCache, sortByOrder } from "@/services/filterIcons";
 import { clearEffectTagStylesCache } from "@/services/effectTagStyles";
+import { queueEdgePurge } from "@/services/edgeCache";
 import { useToast } from "@/components/ui/toast";
 import { Select } from "@/components/ui/select";
 import type { HeroLane, HeroRole } from "@/types/hero";
@@ -678,6 +679,7 @@ export function Editor({
         orig.current[row.id] = { ...orig.current[row.id], [c.k]: val };
         if (cfg.table === "hero_roles" || cfg.table === "hero_lanes") clearFilterIconsCache();
         if (cfg.table === TAG_STYLES_TABLE) clearEffectTagStylesCache();
+        queueEdgePurge([cfg.table]); // visitors' Cloudflare copy (no-op for tables that are not edge-cached)
         ok(`บันทึก ${c.label ?? c.k} แล้ว`);
       }
     } catch (error) {
@@ -698,6 +700,7 @@ export function Editor({
     if (error) err(error.message);
     else {
       if (cfg.table === TAG_STYLES_TABLE) clearEffectTagStylesCache();
+      queueEdgePurge([cfg.table]);
       ok("ลบแล้ว");
       void load();
     }
@@ -726,6 +729,7 @@ export function Editor({
     if (error) err(error.message);
     else {
       if (cfg.table === TAG_STYLES_TABLE) clearEffectTagStylesCache();
+      queueEdgePurge([cfg.table]);
       setDraft(blank());
       setShowAdd(false);
       ok("เพิ่มแล้ว");
@@ -792,6 +796,7 @@ export function Editor({
     const res = await Promise.all(moves.map((m) => db.from(cfg.table).update(m.patch).eq("id", m.id)));
     const bad = res.find((x: { error: { message: string } | null }) => x.error);
     if (bad) err(`ย้ายไม่สำเร็จ: ${bad.error.message}`);
+    queueEdgePurge([cfg.table]);
     void load();
   }
 
@@ -803,6 +808,7 @@ export function Editor({
       .insert({ patch_id: patchV, rank_tier: rankV, lane: listLane });
     if (error) err(error.message);
     else {
+      queueEdgePurge([cfg.filter!.table]);
       ok("สร้าง Tier List แล้ว");
       loadOpts();
     }

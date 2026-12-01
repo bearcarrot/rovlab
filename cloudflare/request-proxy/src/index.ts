@@ -3,8 +3,19 @@ export interface Env {
   SUPABASE_ANON_KEY: string;
   CF_ANALYTICS_TOKEN?: string;
   CF_ZONE_ID?: string;
+  // "on" only together with `[cache] enabled = true` in wrangler.toml (both are set there). Anything else keeps the
+  // previous behaviour exactly: per-data-center caches.default, short TTLs, no purge endpoint.
+  WORKERS_CACHE?: string;
 }
 
+// The subset of the execution context this Worker uses. `cache` is Workers Cache (ctx.cache.purge purges every data center).
+type PurgeResult = { success: boolean; errors?: { code?: number; message?: string }[] };
+export interface Ctx {
+  cache?: { purge(options: { tags: string[] }): Promise<PurgeResult> };
+}
+
+// Legacy (WORKERS_CACHE off) per-data-center TTLs, unchanged. With Workers Cache on, every table below uses EDGE_TTL instead,
+// because an admin save purges the affected tags right away (see handlePurge).
 const PROXY_TTL: Record<string, [number, number]> = {
   // Stable game data: refresh every 6 hours.
   heroes: [21600, 86400],
@@ -15,12 +26,60 @@ const PROXY_TTL: Record<string, [number, number]> = {
   hero_abilities: [21600, 86400],
   hero_roles: [21600, 86400],
   hero_lanes: [21600, 86400],
+  effect_tag_styles: [21600, 86400],
   // Admin-imported stats: refresh every 6 hours.
   hero_stats: [21600, 86400],
-  // Community tier lists can change more often.
+  // Official (admin-curated) tier lists. Community/user tier lists live in other tables and are never proxied.
   tier_lists: [300, 1800],
   tier_list_entries: [300, 1800],
 };
+
+// Workers Cache (tiered, purged globally by tag). Long on purpose: freshness comes from the admin purge, the TTL is only a
+// safety net in case a purge is missed. Browsers still get max-age=0, so a purge reaches every visitor on their next request.
+const EDGE_TTL = 604800; // 7 days
+const EDGE_SWR = 86400;
+const ANNOUNCEMENT_EDGE_TTL = 86400; // still cut at the next scheduled start/end (boundary TTL below)
+// Purge targets: every proxied table plus the announcement snapshot. Tags are "sb" (everything) and "sb-<table>".
+const PURGEABLE = new Set([...Object.keys(PROXY_TTL), "announcements"]);
+const MAX_PURGE_TABLES = 20;
+const JWT_SHAPE = /^[A-Za-z0-9_-]{2,2048}\.[A-Za-z0-9_-]{2,4096}\.[A-Za-z0-9_-]{2,1024}$/;
+
+function workersCacheOn(env: Env): boolean {
+  return env.WORKERS_CACHE === "on";
+}
+
+// Cache tags of one proxied read: the table itself plus every other proxied table embedded in `select`
+// (e.g. hero_counters?select=...,counter_hero:heroes!fk(...) is also tagged sb-heroes, so renaming a hero purges it too).
+export function tagsForQuery(table: string, query: string): string[] {
+  const tags = new Set(["sb", `sb-${table}`]);
+  let select = "";
+  try {
+    select = new URLSearchParams(query).get("select") ?? "";
+  } catch {
+    select = "";
+  }
+  for (const other of Object.keys(PROXY_TTL)) {
+    if (other !== table && new RegExp(`(^|[,(:!])${other}[!(]`).test(select)) tags.add(`sb-${other}`);
+  }
+  return [...tags];
+}
+
+// Body: { "purge": "all" } or { "purge": ["tier_list_entries", "announcements", ...] }. Returns null when invalid.
+export function purgeTags(body: unknown): string[] | null {
+  const purge = (body as { purge?: unknown } | null)?.purge;
+  if (purge === "all") return ["sb"];
+  if (!Array.isArray(purge) || purge.length === 0 || purge.length > MAX_PURGE_TABLES) return null;
+  if (!purge.every((t) => typeof t === "string" && PURGEABLE.has(t))) return null;
+  return [...new Set(purge.map((t) => `sb-${t}`))];
+}
+
+function edgeCached(response: Response, ttl: number, swr: number, tags: string[]): Response {
+  const headers = new Headers(response.headers);
+  headers.set("cache-control", "public, max-age=0");
+  headers.set("cloudflare-cdn-cache-control", `public, max-age=${ttl}${swr > 0 ? `, stale-while-revalidate=${swr}` : ""}`);
+  headers.set("cache-tag", tags.join(","));
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
 
 const MAX_QUERY = 2000;
 const BAD_QUERY = /[\u0000-\u001f\u007f#]/;
@@ -164,7 +223,9 @@ async function cachedPublicRead(request: Request, ttl: number, swr: number, load
   return response;
 }
 
-async function announcementSnapshot(env: Env): Promise<Response> {
+// maxTtl: 60 s for the legacy per-data-center cache, ANNOUNCEMENT_EDGE_TTL with Workers Cache. Either way the TTL is cut at the
+// next scheduled start/end, so a scheduled announcement still appears/disappears on time without a purge.
+async function announcementSnapshot(env: Env, maxTtl = ANNOUNCEMENT_TTL_SECONDS): Promise<Response> {
   const base = env.SUPABASE_URL.replace(/\/+$/, "");
   const headers = supabaseHeaders(env.SUPABASE_ANON_KEY);
   const scheduleHeaders = supabaseHeaders(env.SUPABASE_ANON_KEY);
@@ -208,50 +269,113 @@ async function announcementSnapshot(env: Env): Promise<Response> {
     return plain(502, "Invalid announcement schedule");
   }
   const boundaryTtl = nextChange === null
-    ? ANNOUNCEMENT_TTL_SECONDS
+    ? maxTtl
     : Math.floor((nextChange - serverNow - (Date.now() - startedAt)) / 1000) - 1;
-  const ttl = Math.max(0, Math.min(ANNOUNCEMENT_TTL_SECONDS, boundaryTtl));
+  const ttl = Math.max(0, Math.min(maxTtl, boundaryTtl));
   return json(200, {
     items,
     schedule: { serverNow: schedule.server_now, nextChange: schedule.next_change ?? null },
   }, ttl > 0 ? `public, max-age=0, s-maxage=${ttl}, stale-while-revalidate=0` : "no-store");
 }
 
-async function handleApiSb(request: Request, env: Env): Promise<Response> {
-  if (request.method !== "GET") return plain(405, "Method not allowed", { allow: "GET" });
+// s-maxage of a response this Worker built, or 0 (no-store / error / missing).
+function sMaxAge(response: Response): number {
+  const m = /s-maxage=(\d+)/.exec(response.headers.get("cache-control") ?? "");
+  return response.ok && m ? Number(m[1]) : 0;
+}
+
+async function loadTable(env: Env, table: string, query: string, ttl: number, swr: number): Promise<Response> {
+  try {
+    const upstream = await fetch(`${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/${table}?${query}`, {
+      headers: supabaseHeaders(env.SUPABASE_ANON_KEY),
+    });
+    const body = await upstream.text();
+    if (!upstream.ok) {
+      logProxyError(`supabase:${table}:${upstream.status}`, {
+        event: "supabase_proxy_response_error", resource: table, status: upstream.status,
+      });
+    }
+    return new Response(body, {
+      status: upstream.status,
+      headers: {
+        "content-type": upstream.headers.get("content-type") ?? "application/json",
+        "cache-control": upstream.ok ? `public, max-age=0, s-maxage=${ttl}, stale-while-revalidate=${swr}` : "no-store",
+      },
+    });
+  } catch (error) {
+    logProxyError(`supabase:${table}`, { event: "supabase_proxy_error", resource: table, reason: errorName(error) });
+    return plain(502, "Upstream unavailable");
+  }
+}
+
+async function handleApiSb(request: Request, env: Env, ctx?: Ctx): Promise<Response> {
+  if (request.method === "POST") return handlePurge(request, env, ctx);
+  if (request.method !== "GET") return plain(405, "Method not allowed", { allow: "GET, POST" });
   const url = new URL(request.url);
   const table = url.searchParams.get("t") ?? "";
   const query = url.searchParams.get("q") ?? "";
+  const edge = workersCacheOn(env);
   if (table === "announcement_snapshot") {
     if (query) return plain(400, "Unexpected query");
-    return cachedPublicRead(request, ANNOUNCEMENT_TTL_SECONDS, 0, () => announcementSnapshot(env));
+    if (!edge) return cachedPublicRead(request, ANNOUNCEMENT_TTL_SECONDS, 0, () => announcementSnapshot(env));
+    // Workers Cache sits in front of this Worker; caches.default is skipped so a purge can never be undone by a stale local copy.
+    const response = await announcementSnapshot(env, ANNOUNCEMENT_EDGE_TTL);
+    const ttl = sMaxAge(response);
+    return ttl > 0 ? edgeCached(response, ttl, 0, ["sb", "sb-announcements"]) : response;
   }
   if (!Object.prototype.hasOwnProperty.call(PROXY_TTL, table)) return plain(403, "Table not allowed");
   if (!query || query.length > MAX_QUERY || BAD_QUERY.test(query)) return plain(400, "Bad query");
   const [ttl, swr] = PROXY_TTL[table];
-  return cachedPublicRead(request, ttl, swr, async () => {
-    try {
-      const upstream = await fetch(`${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/${table}?${query}`, {
-        headers: supabaseHeaders(env.SUPABASE_ANON_KEY),
-      });
-      const body = await upstream.text();
-      if (!upstream.ok) {
-        logProxyError(`supabase:${table}:${upstream.status}`, {
-          event: "supabase_proxy_response_error", resource: table, status: upstream.status,
-        });
-      }
-      return new Response(body, {
-        status: upstream.status,
-        headers: {
-          "content-type": upstream.headers.get("content-type") ?? "application/json",
-          "cache-control": upstream.ok ? `public, max-age=0, s-maxage=${ttl}, stale-while-revalidate=${swr}` : "no-store",
-        },
-      });
-    } catch (error) {
-      logProxyError(`supabase:${table}`, { event: "supabase_proxy_error", resource: table, reason: errorName(error) });
-      return plain(502, "Upstream unavailable");
-    }
-  });
+  if (!edge) return cachedPublicRead(request, ttl, swr, () => loadTable(env, table, query, ttl, swr));
+  const response = await loadTable(env, table, query, ttl, swr);
+  return response.ok ? edgeCached(response, EDGE_TTL, EDGE_SWR, tagsForQuery(table, query)) : response;
+}
+
+// POST /api/sb with { purge: "all" | string[] } and the admin's own Supabase access token. Reuses the existing /api/sb route,
+// so no new Cloudflare route is needed. Only admins (Supabase rpc is_admin with their token) may purge; nothing is cached here.
+async function handlePurge(request: Request, env: Env, ctx?: Ctx): Promise<Response> {
+  if (!workersCacheOn(env) || typeof ctx?.cache?.purge !== "function") return json(501, { ok: false, error: "cache_disabled" });
+  const auth = request.headers.get("authorization") ?? "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  if (!JWT_SHAPE.test(token) || token === env.SUPABASE_ANON_KEY) return json(401, { ok: false, error: "unauthorized" });
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return json(400, { ok: false, error: "bad_request" });
+  }
+  const tags = purgeTags(body);
+  if (!tags) return json(400, { ok: false, error: "bad_request" });
+
+  let isAdmin = false;
+  try {
+    const upstream = await fetch(`${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/rpc/is_admin`, {
+      method: "POST",
+      headers: { apikey: env.SUPABASE_ANON_KEY, Authorization: `Bearer ${token}`, "content-type": "application/json", Accept: "application/json" },
+      body: "{}",
+      signal: AbortSignal.timeout(5000),
+    });
+    isAdmin = upstream.ok && (await upstream.json()) === true;
+  } catch (error) {
+    logProxyError("purge:auth", { event: "cache_purge_auth_error", reason: errorName(error) });
+    return json(502, { ok: false, error: "auth_unavailable" });
+  }
+  if (!isAdmin) return json(403, { ok: false, error: "forbidden" });
+
+  let result: PurgeResult;
+  try {
+    result = await ctx.cache.purge({ tags });
+  } catch (error) {
+    logProxyError("purge:call", { event: "cache_purge_error", reason: errorName(error) });
+    return json(502, { ok: false, error: "purge_failed" });
+  }
+  if (!result?.success) {
+    const first = result?.errors?.[0];
+    const rateLimited = /rate/i.test(first?.message ?? "");
+    logProxyError("purge:result", { event: "cache_purge_failed", code: first?.code ?? 0, rateLimited: rateLimited ? 1 : 0 });
+    return json(rateLimited ? 429 : 502, { ok: false, error: rateLimited ? "rate_limited" : "purge_failed" });
+  }
+  return json(200, { ok: true, tags });
 }
 
 async function handleSbRest(request: Request, env: Env): Promise<Response> {
@@ -297,8 +421,16 @@ async function handleSbRest(request: Request, env: Env): Promise<Response> {
       return plain(502, "Supabase REST unavailable");
     }
   };
-  if (isPublicAnonRead) return cachedPublicRead(request, cacheTtl, cacheSwr, load);
-  return load();
+  const response = isPublicAnonRead ? await cachedPublicRead(request, cacheTtl, cacheSwr, load) : await load();
+  // Workers Cache keys ignore Authorization, so pass-through responses (user data, RPCs, the anon fallback reads) must never be
+  // stored there. Their own per-data-center caches.default copy above is unchanged; only what leaves the Worker is marked private.
+  return workersCacheOn(env) ? privateCopy(response) : response;
+}
+
+function privateCopy(response: Response): Response {
+  const headers = new Headers(response.headers);
+  headers.set("cache-control", "private, no-store");
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
 function validPublicRequest(request: Request): Response | null {
@@ -424,10 +556,10 @@ async function handlePublicSponsors(request: Request, env: Env): Promise<Respons
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx?: Ctx): Promise<Response> {
     if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return plain(503, "Proxy is not configured");
     const path = new URL(request.url).pathname;
-    if (path === "/api/sb") return handleApiSb(request, env);
+    if (path === "/api/sb") return handleApiSb(request, env, ctx);
     if (path === "/api/public-visitors") return handlePublicVisitors(request, env);
     if (path === "/api/public-stats") return handlePublicStats(request, env);
     if (path === "/api/public-sponsors") return handlePublicSponsors(request, env);

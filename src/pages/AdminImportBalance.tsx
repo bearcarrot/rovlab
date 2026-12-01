@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { queueEdgePurge } from "@/services/edgeCache";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useCallback, useEffect, useState } from "react";
 import { FileUp, Trash2 } from "lucide-react";
@@ -187,6 +188,7 @@ export function AdminImportBalance() {
       toast.error(`นำเข้าไม่สำเร็จ: ${e.message}`);
       return;
     }
+    queueEdgePurge(["hero_balance_changes", "patches"]);
     // ผลทั้งหมดแจ้งด้วย toast (ไม่มีการ์ดผลลัพธ์ inline ซ้ำ)
     const r = data as { saved: number; unmatched: { id: number; name: string }[] };
     toast.success(`นำเข้ารายการปรับสมดุลแล้ว ${r.saved} รายการ`);
@@ -198,6 +200,7 @@ export function AdminImportBalance() {
     const { error: e } = await db.from("hero_balance_changes").update({ kind }).eq("id", id);
     if (e) toast.error(`แก้ประเภทไม่สำเร็จ: ${e.message}`);
     else {
+      queueEdgePurge(["hero_balance_changes"]);
       setSaved((s) => s.map((x) => (x.id === id ? { ...x, kind } : x)));
       toast.success("แก้ประเภทแล้ว");
     }
@@ -208,6 +211,7 @@ export function AdminImportBalance() {
     setDelId(null);
     if (e) toast.error(`ลบไม่สำเร็จ: ${e.message}`);
     else {
+      queueEdgePurge(["hero_balance_changes"]);
       setSaved((s) => s.filter((x) => x.id !== id));
       toast.success("ลบแล้ว");
     }

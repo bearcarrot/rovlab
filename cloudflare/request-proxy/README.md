@@ -33,7 +33,29 @@ The visitors endpoint returns \`{ "visitors": null }\` with \`503 no-store\` if 
 
 Errors are not cached. A per-isolate 5-minute cooldown prevents repeated upstream calls after failures; a last-good response may be served briefly when available. Visitor fallback is restricted to the same Bangkok calendar day. Sponsor fields are revalidated before being returned; links must be HTTPS and logos must be hosted on \`assets.rovlab.app\`.
 
-Game-data TTLs are aligned with the currently deployed Worker: stable/imported data (including \`hero_stats\`, \`hero_roles\`, and \`hero_lanes\`) 6 hours; tier-list community data 5 minutes.
+Game-data TTLs are aligned with the currently deployed Worker: stable/imported data (including \`hero_stats\`, \`hero_roles\`, and \`hero_lanes\`) 6 hours; official tier lists 5 minutes. These are the legacy (`WORKERS_CACHE` off) values.
+
+## Workers Cache + admin purge (`WORKERS_CACHE = "on"`)
+
+`wrangler.toml` enables [Workers Cache](https://developers.cloudflare.com/workers/cache/) (`[cache] enabled = true`, Wrangler 4.69.0+) together with the `WORKERS_CACHE = "on"` variable. In that mode:
+
+- `/api/sb` responses are cached by Workers Cache in front of the Worker (tiered: one fill serves every data center) instead of `caches.default` (one copy per data center). Edge TTL: 7 days for proxied tables, 1 day for the announcement snapshot (still cut at the next scheduled start/end). Browsers get `max-age=0`, so a purge reaches visitors on their next request (the site's own localStorage cache still applies: 15 minutes for most keys, 6 hours for the hero list and draft relations).
+- Each response carries `Cache-Tag: sb,sb-<table>` plus `sb-<other table>` for every proxied table embedded in `select` (e.g. hero counters embed `heroes`). The announcement snapshot is `sb,sb-announcements`.
+- `POST /api/sb` with `{ "purge": "all" }` or `{ "purge": ["tier_list_entries", "announcements", ...] }` and the admin's Supabase access token (`Authorization: Bearer <token>`) purges those tags in every data center via `ctx.cache.purge()`. The Worker checks `rpc/is_admin` with that token first. It reuses the existing `/api/sb` route, so no new route is needed. Workers Cache purges always use the Free-tier rate limit (5 requests/minute, bursts up to 25), so the site batches admin saves into one purge a few seconds after the last save.
+- `/sb-rest/*` responses leave the Worker as `private, no-store` (Workers Cache keys ignore `Authorization`); its own `caches.default` copy of anonymous public reads is unchanged.
+- `/api/public-*` keep using `caches.default` as before.
+
+The admin site purges automatically after saving announcements, tier lists and other proxied game data (`src/services/edgeCache.ts`), and Admin → ตั้งค่า → บำรุงรักษา has a manual purge button.
+
+### Deploy checklist (separate, explicit step)
+
+From GitHub: **Actions → Worker deploy → Run workflow** on `main` (`action = deploy`, `confirm = yes`). It runs `wrangler deploy --strict` with the `CLOUDFLARE_API_TOKEN` secret (plus `CLOUDFLARE_ACCOUNT_ID` if set), records the Worker's zone routes before and re-adds any that disappear, then runs the smoke test below. `action = rollback` runs `wrangler rollback` to the previous version. Pull requests that touch the Worker get a `wrangler deploy --dry-run` build (`worker-build.yml`).
+
+
+1. `npx wrangler --version` must be 4.69.0 or newer. An older Wrangler does not apply the `[cache]` block, and `/api/sb` would then reach Supabase on every request.
+2. Deploy, then request the same `/api/sb?t=...` URL twice: the second response must show `cf-cache-status: HIT`.
+3. In the admin panel, press the manual purge button once and confirm it reports success; the next request for that URL should be a `MISS`, then `HIT` again.
+4. Instant rollback without a deploy: set `WORKERS_CACHE` to `off` in the dashboard (back to the legacy per-data-center cache). `wrangler rollback` restores the previous version entirely.
 
 ## Preview validation
 

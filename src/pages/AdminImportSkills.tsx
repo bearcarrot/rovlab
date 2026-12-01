@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Check, FileUp } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { queueEdgePurge } from "@/services/edgeCache";
 import { useToast } from "@/components/ui/toast";
 import { GameFetchCard, type GameHero } from "@/features/admin/GameFetchCard";
 import { buildAbilityRows, parseSkillsMap, type AbilityRow, type Existing, type Skill } from "@/lib/skills";
@@ -114,12 +115,14 @@ export function AdminImportSkills() {
       const { error } = await db.from("hero_abilities").upsert(chunk, { onConflict: "hero_id,slot" });
       if (error) {
         setBusy(false);
+        if (ok > 0) queueEdgePurge(["hero_abilities"]); // earlier chunks were saved
         toast.error(`นำเข้าไม่สำเร็จ: ${error.message}${ok > 0 ? ` (บันทึกไปแล้ว ${ok} แถว)` : ""}`);
         return;
       }
       ok += chunk.length;
     }
     setBusy(false);
+    queueEdgePurge(["hero_abilities"]);
     const ex = prepared.reduce((n, p) => n + p.ex, 0);
     const skipped = prepared.reduce((n, p) => n + p.skipped, 0);
     toast.success(`นำเข้าสกิลแล้ว ${ok} แถว จาก ${prepared.length} ฮีโร่${ex ? ` (ร่างเสริม -ex ${ex})` : ""}${skipped ? ` · ข้าม ${skipped} สกิลที่ไม่ใช่ช่อง passive/1-4` : ""}`);
