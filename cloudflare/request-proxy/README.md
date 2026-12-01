@@ -49,6 +49,9 @@ The admin site purges automatically after saving announcements, tier lists and o
 
 ### Deploy checklist (separate, explicit step)
 
+From GitHub: **Actions → Worker deploy → Run workflow** on `main` (`action = deploy`, `confirm = yes`). It runs `wrangler deploy --strict` with the `CLOUDFLARE_API_TOKEN` secret (plus `CLOUDFLARE_ACCOUNT_ID` if set), records the Worker's zone routes before and re-adds any that disappear, then runs the smoke test below. `action = rollback` runs `wrangler rollback` to the previous version. Pull requests that touch the Worker get a `wrangler deploy --dry-run` build (`worker-build.yml`).
+
+
 1. `npx wrangler --version` must be 4.69.0 or newer. An older Wrangler does not apply the `[cache]` block, and `/api/sb` would then reach Supabase on every request.
 2. Deploy, then request the same `/api/sb?t=...` URL twice: the second response must show `cf-cache-status: HIT`.
 3. In the admin panel, press the manual purge button once and confirm it reports success; the next request for that URL should be a `MISS`, then `HIT` again.
