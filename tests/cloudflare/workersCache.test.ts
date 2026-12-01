@@ -1,0 +1,210 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import handler, { purgeTags, tagsForQuery, type Ctx } from "../../cloudflare/request-proxy/src/index.ts";
+
+// Run: node --experimental-strip-types --test tests/cloudflare/workersCache.test.ts
+
+type CacheLike = {
+  match: (key: Request) => Promise<Response | undefined>;
+  put: (key: Request, response: Response) => Promise<void>;
+};
+
+const ON = { SUPABASE_URL: "https://project.supabase.co", SUPABASE_ANON_KEY: "anon-key", WORKERS_CACHE: "on" };
+const OFF = { SUPABASE_URL: "https://project.supabase.co", SUPABASE_ANON_KEY: "anon-key" };
+const ADMIN_JWT = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhZG1pbiJ9.c2lnbmF0dXJl";
+const globals = globalThis as typeof globalThis & { caches?: { default: CacheLike } };
+
+// caches.default that records use; fetch replaced per test; everything restored afterwards.
+async function withWorker<T>(run: (used: { match: number; put: number }) => Promise<T>): Promise<T> {
+  const previousCache = globals.caches;
+  const previousFetch = globalThis.fetch;
+  const previousError = console.error;
+  const used = { match: 0, put: 0 };
+  const stored = new Map<string, Response>();
+  globals.caches = {
+    default: {
+      match: async (key) => { used.match++; return stored.get(key.url)?.clone(); },
+      put: async (key, response) => { used.put++; stored.set(key.url, response.clone()); },
+    },
+  };
+  console.error = () => {};
+  try {
+    return await run(used);
+  } finally {
+    globals.caches = previousCache;
+    globalThis.fetch = previousFetch;
+    console.error = previousError;
+  }
+}
+
+function purgeCtx(result = { success: true }) {
+  const calls: { tags: string[] }[] = [];
+  const ctx: Ctx = { cache: { purge: async (options) => { calls.push(options); return result; } } };
+  return { ctx, calls };
+}
+
+const COUNTERS_Q = "select=strength%2Ccounter_hero%3Aheroes%21hero_counters_counter_hero_id_fkey%28slug%2Cname%29&hero_id=eq.abc";
+
+test("tagsForQuery: own table, everything tag, and embedded proxied tables only", () => {
+  assert.deepEqual(tagsForQuery("hero_counters", COUNTERS_Q), ["sb", "sb-hero_counters", "sb-heroes"]);
+  assert.deepEqual(
+    tagsForQuery("hero_balance_changes", "select=id%2Cpatches%28code%29&hero_id=eq.x"),
+    ["sb", "sb-hero_balance_changes", "sb-patches"],
+  );
+  // a column or FK name that merely contains a table name is not an embed
+  assert.deepEqual(
+    tagsForQuery("hero_synergies", "select=reason%2Cpartner%3Aheroes%21hero_synergies_partner_hero_id_fkey%28slug%29"),
+    ["sb", "sb-hero_synergies", "sb-heroes"],
+  );
+  assert.deepEqual(tagsForQuery("tier_lists", "select=id%2Clane&patch_id=eq.p"), ["sb", "sb-tier_lists"]);
+});
+
+test("purgeTags: 'all', allowlisted tables, and rejects anything else", () => {
+  assert.deepEqual(purgeTags({ purge: "all" }), ["sb"]);
+  assert.deepEqual(purgeTags({ purge: ["tier_list_entries", "announcements", "tier_list_entries"] }), [
+    "sb-tier_list_entries",
+    "sb-announcements",
+  ]);
+  assert.equal(purgeTags({ purge: ["profiles"] }), null);
+  assert.equal(purgeTags({ purge: [] }), null);
+  assert.equal(purgeTags({ purge: "heroes" }), null);
+  assert.equal(purgeTags({ purge: Array.from({ length: 21 }, () => "heroes") }), null);
+  assert.equal(purgeTags(null), null);
+});
+
+test("Workers Cache on: table read skips caches.default and carries a long edge TTL, max-age=0 for browsers and tags", () =>
+  withWorker(async (used) => {
+    let fetches = 0;
+    globalThis.fetch = (async () => { fetches++; return Response.json([{ strength: 3 }]); }) as typeof fetch;
+    const response = await handler.fetch(new Request(`https://rovlab.app/api/sb?t=hero_counters&q=${encodeURIComponent(COUNTERS_Q)}`), ON);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("cache-control"), "public, max-age=0");
+    assert.equal(response.headers.get("cloudflare-cdn-cache-control"), "public, max-age=604800, stale-while-revalidate=86400");
+    assert.equal(response.headers.get("cache-tag"), "sb,sb-hero_counters,sb-heroes");
+    assert.deepEqual(await response.json(), [{ strength: 3 }]);
+    assert.equal(fetches, 1);
+    assert.deepEqual(used, { match: 0, put: 0 });
+  }));
+
+test("Workers Cache on: upstream errors are never cached or tagged", () =>
+  withWorker(async () => {
+    globalThis.fetch = (async () => new Response("boom", { status: 500 })) as typeof fetch;
+    const response = await handler.fetch(new Request("https://rovlab.app/api/sb?t=heroes&q=select%3Did"), ON);
+    assert.equal(response.status, 500);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.equal(response.headers.get("cloudflare-cdn-cache-control"), null);
+    assert.equal(response.headers.get("cache-tag"), null);
+  }));
+
+test("Workers Cache on: announcement snapshot is tagged and still cut at the next scheduled change", () =>
+  withWorker(async () => {
+    const serverNow = new Date().toISOString();
+    const soon = new Date(Date.now() + 120_000).toISOString(); // next start/end in 2 minutes
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      return url.includes("get_announcement_schedule")
+        ? Response.json({ server_now: serverNow, next_change: soon })
+        : Response.json([{ id: "a1" }]);
+    }) as typeof fetch;
+    const response = await handler.fetch(new Request("https://rovlab.app/api/sb?t=announcement_snapshot"), ON);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("cache-tag"), "sb,sb-announcements");
+    const edge = response.headers.get("cloudflare-cdn-cache-control") ?? "";
+    const ttl = Number(/max-age=(\d+)/.exec(edge)?.[1]);
+    assert.ok(ttl > 100 && ttl < 120, `ttl ${ttl} should end just before the scheduled change`);
+    assert.doesNotMatch(edge, /stale-while-revalidate/);
+  }));
+
+test("Workers Cache on: no scheduled change means one day at the edge", () =>
+  withWorker(async () => {
+    globalThis.fetch = (async (input: RequestInfo | URL) =>
+      String(input).includes("get_announcement_schedule")
+        ? Response.json({ server_now: new Date().toISOString(), next_change: null })
+        : Response.json([])) as typeof fetch;
+    const response = await handler.fetch(new Request("https://rovlab.app/api/sb?t=announcement_snapshot"), ON);
+    assert.equal(response.headers.get("cloudflare-cdn-cache-control"), "public, max-age=86400");
+  }));
+
+test("Workers Cache off: behaviour is unchanged (caches.default, legacy headers, no purge)", () =>
+  withWorker(async (used) => {
+    globalThis.fetch = (async () => Response.json([{ id: "t" }])) as typeof fetch;
+    const response = await handler.fetch(new Request("https://rovlab.app/api/sb?t=tier_lists&q=select%3Did"), OFF);
+    assert.equal(response.headers.get("cache-control"), "public, max-age=0, s-maxage=300, stale-while-revalidate=1800");
+    assert.equal(response.headers.get("cloudflare-cdn-cache-control"), null);
+    assert.equal(response.headers.get("cache-tag"), null);
+    assert.equal(used.put, 1);
+
+    const { ctx, calls } = purgeCtx();
+    const purge = await handler.fetch(
+      new Request("https://rovlab.app/api/sb", { method: "POST", headers: { authorization: `Bearer ${ADMIN_JWT}` }, body: '{"purge":"all"}' }),
+      OFF,
+      ctx,
+    );
+    assert.equal(purge.status, 501);
+    assert.equal(calls.length, 0);
+  }));
+
+function purgeRequest(body: string, token: string | null = ADMIN_JWT) {
+  const headers: Record<string, string> = { "content-type": "application/json" };
+  if (token !== null) headers.authorization = `Bearer ${token}`;
+  return new Request("https://rovlab.app/api/sb", { method: "POST", headers, body });
+}
+
+test("purge: admin token verified with Supabase is_admin, then the tags are purged globally", () =>
+  withWorker(async () => {
+    const seen: { url: string; auth: string | null; apikey: string | null }[] = [];
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const h = new Headers(init?.headers);
+      seen.push({ url: String(input), auth: h.get("authorization"), apikey: h.get("apikey") });
+      return Response.json(true);
+    }) as typeof fetch;
+    const { ctx, calls } = purgeCtx();
+    const response = await handler.fetch(purgeRequest('{"purge":["tier_list_entries","tier_lists"]}'), ON, ctx);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { ok: true, tags: ["sb-tier_list_entries", "sb-tier_lists"] });
+    assert.deepEqual(calls, [{ tags: ["sb-tier_list_entries", "sb-tier_lists"] }]);
+    assert.deepEqual(seen, [{ url: "https://project.supabase.co/rest/v1/rpc/is_admin", auth: `Bearer ${ADMIN_JWT}`, apikey: "anon-key" }]);
+  }));
+
+test("purge: refused without a user token, for the anon key, for bad bodies and for non-admins", () =>
+  withWorker(async () => {
+    let supabaseCalls = 0;
+    globalThis.fetch = (async () => { supabaseCalls++; return Response.json(false); }) as typeof fetch;
+    const { ctx, calls } = purgeCtx();
+    assert.equal((await handler.fetch(purgeRequest('{"purge":"all"}', null), ON, ctx)).status, 401);
+    assert.equal((await handler.fetch(purgeRequest('{"purge":"all"}', "anon-key"), ON, ctx)).status, 401);
+    assert.equal((await handler.fetch(purgeRequest('{"purge":["profiles"]}'), ON, ctx)).status, 400);
+    assert.equal((await handler.fetch(purgeRequest("not json"), ON, ctx)).status, 400);
+    assert.equal(supabaseCalls, 0, "nothing reaches Supabase before the token and body are valid");
+    assert.equal((await handler.fetch(purgeRequest('{"purge":"all"}'), ON, ctx)).status, 403);
+    assert.equal(supabaseCalls, 1);
+    assert.equal(calls.length, 0);
+  }));
+
+test("purge: rate limits and missing Workers Cache are reported, not hidden", () =>
+  withWorker(async () => {
+    globalThis.fetch = (async () => Response.json(true)) as typeof fetch;
+    const limited = purgeCtx({ success: false, errors: [{ code: 1234, message: "Rate limited, try again later" }] } as never);
+    const r1 = await handler.fetch(purgeRequest('{"purge":"all"}'), ON, limited.ctx);
+    assert.equal(r1.status, 429);
+    assert.deepEqual(await r1.json(), { ok: false, error: "rate_limited" });
+    const r2 = await handler.fetch(purgeRequest('{"purge":"all"}'), ON, {});
+    assert.equal(r2.status, 501);
+  }));
+
+test("Workers Cache on: /sb-rest pass-through responses leave the Worker as private, no-store", () =>
+  withWorker(async () => {
+    globalThis.fetch = (async () => Response.json([{ id: "me" }], { headers: { "cache-control": "max-age=60" } })) as typeof fetch;
+    const user = await handler.fetch(
+      new Request("https://rovlab.app/sb-rest/profiles?select=*", { headers: { apikey: "anon-key", authorization: `Bearer ${ADMIN_JWT}` } }),
+      ON,
+    );
+    assert.equal(user.headers.get("cache-control"), "private, no-store");
+    assert.deepEqual(await user.json(), [{ id: "me" }]);
+
+    const anonPublic = await handler.fetch(
+      new Request("https://rovlab.app/sb-rest/heroes?select=id", { headers: { apikey: "anon-key" } }),
+      ON,
+    );
+    assert.equal(anonPublic.headers.get("cache-control"), "private, no-store");
+  }));
