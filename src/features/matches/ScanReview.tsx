@@ -10,8 +10,9 @@ import { t } from "@/i18n";
 // Review screen: shows what OCR read, lets the user fix any cell, then save. Nothing is saved before the user confirms.
 // Field-level problems stay inline here (validation); the outcome of actions (scan/save/delete) is reported with toasts.
 
+// text-base on phones: iOS zooms in on a focused field smaller than 16px (same rule as the shared Input)
 const FIELD =
-  "w-full rounded-md border border-border bg-bg px-2 py-1.5 text-sm text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+  "w-full rounded-md border border-border bg-bg px-2 py-1.5 text-base text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:text-sm";
 
 function Num({
   value,

@@ -15,6 +15,7 @@ All notable changes to RoV LAB are documented here.
 
 ### Fixed
 - Typing in the username (@handle) field no longer zooms the page on iPhone: the field is 16px on phones (14px from `sm`), like the shared `Input` (`tests/community/handleInputZoom.test.ts`).
+- Same fix for the other fields that were 14px on phones: every Game Analysis review field (result, score, game time, match date, K/D/A/Gold/rating, hero name), the item search box in the item picker, and the time box in the date-time picker (`tests/matches/reviewInputZoom.test.ts`). A site-wide check found no other text field under 16px on phones; the shared `Select` is a Radix button, so it never triggered the zoom.
 - Game Analysis review: no more empty strip on the right of the page on phones after uploading a screenshot. The K/D/A/Gold/rating header icons in the 720px review table carry `sr-only` labels (`position: absolute`); with no positioned ancestor they escaped the table's scroll box and the page's overflow clipping and stretched the page to the table's width. The scroll box is now `relative` (`tests/matches/reviewTableOverflow.test.ts`).
 
 ## [1.5.0] - 2026-11-30
