@@ -6,9 +6,9 @@ import { setCacheBypass } from "@/lib/ttlCache";
 type Result = { ok: boolean; err: string };
 
 // Sidebar / MobileDrawer / AdminHub / Admin / ตัวนับข้อความติดต่อ ใช้ hook นี้พร้อมกัน
-// → แชร์ผล RPC เดียวต่อผู้ใช้ (request ที่กำลังวิ่งหรือเพิ่งเสร็จภายใน 30 วินาที) แทนการยิงซ้ำทุก component
-// TTL สั้นพอให้การให้/ถอนสิทธิ์แอดมินมีผลเมื่อเปิดหน้าใหม่ ส่วนผลที่ error จะไม่ถูกเก็บ
-const SHARE_MS = 30_000;
+// → แชร์ผล RPC เดียวต่อผู้ใช้ภายใน 30 นาที (เดิม 30 วินาที ทำให้เปลี่ยนหน้าแล้วยิงซ้ำ) ล้างทันทีเมื่อออกจากระบบ/สลับบัญชี
+// การให้/ถอนสิทธิ์แอดมินมีผลเมื่อรีโหลดหน้าหรือครบ 30 นาที (ผลนี้ใช้แค่ซ่อน/แสดงเมนู สิทธิ์จริงอยู่ที่ RLS) ผลที่ error จะไม่ถูกเก็บ
+const SHARE_MS = 30 * 60_000;
 let shared: { uid: string; at: number; p: Promise<Result> } | null = null;
 
 function checkAdmin(uid: string): Promise<Result> {
