@@ -11,7 +11,8 @@ type CacheLike = {
 
 const ON = { SUPABASE_URL: "https://project.supabase.co", SUPABASE_ANON_KEY: "anon-key", WORKERS_CACHE: "on" };
 const OFF = { SUPABASE_URL: "https://project.supabase.co", SUPABASE_ANON_KEY: "anon-key" };
-const ADMIN_JWT = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhZG1pbiJ9.c2lnbmF0dXJl";
+// Three dot-separated segments: passes the Worker's token-shape check. Deliberately not a real-looking JWT (secret scanners).
+const ADMIN_JWT = ["header", "payload", "signature"].join(".");
 const globals = globalThis as typeof globalThis & { caches?: { default: CacheLike } };
 
 // caches.default that records use; fetch replaced per test; everything restored afterwards.

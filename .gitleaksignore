@@ -1,0 +1,3 @@
+# False positive: a fake three-segment test token (no real key, payload {"sub":"admin"}) in the first version of
+# tests/cloudflare/workersCache.test.ts. The fixture was replaced in a later commit; this line keeps the history scan green.
+1a4f3ed3efbf5613c710a2cec40caffd8ea0fc2f:tests/cloudflare/workersCache.test.ts:jwt:14
