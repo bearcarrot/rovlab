@@ -66,7 +66,9 @@ function TeamTable({
       <h3 className={cn("font-display text-sm font-medium", blue ? "text-rift" : "text-loss")}>
         {blue ? t("ทีมฟ้า (ทีมของคุณ)") : t("ทีมแดง")}
       </h3>
-      <div className="overflow-x-auto rounded-lg border border-border">
+      {/* relative: the header icons' sr-only labels are position:absolute; without a positioned box here they escape this
+          scroll box and widen the whole page on phones (empty strip on the right in iOS Safari) */}
+      <div className="relative overflow-x-auto rounded-lg border border-border">
         <table className="w-full min-w-[720px] text-sm">
           <thead>
             <tr className={cn("text-left text-[11px]", blue ? "bg-rift/25" : "bg-loss/25")}>

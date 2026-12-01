@@ -13,6 +13,10 @@ All notable changes to RoV LAB are documented here.
 - The offline page is in Thai or English by the app's rules (`?lang=`, the saved choice, a Thai browser or Asia/Bangkok, else English; `tests/pwa/offlineLang.test.ts` runs it against `resolveLang`). Both texts are in the page and CSS shows one by `<html lang>`; the checklist is named by its visible heading. The language script's hash is added to the CSP `script-src` in `vercel.json`.
 - The language switch is removed from the header (the owner found the top bar crowded); the language is changed only in Settings → ภาษาที่ใช้แสดง. `LanguageToggle.tsx` is deleted. The 1.4.0 What's New note now points to Settings instead of the old EN button.
 
+### Fixed
+- Typing in the username (@handle) field no longer zooms the page on iPhone: the field is 16px on phones (14px from `sm`), like the shared `Input` (`tests/community/handleInputZoom.test.ts`).
+- Game Analysis review: no more empty strip on the right of the page on phones after uploading a screenshot. The K/D/A/Gold/rating header icons in the 720px review table carry `sr-only` labels (`position: absolute`); with no positioned ancestor they escaped the table's scroll box and the page's overflow clipping and stretched the page to the table's width. The scroll box is now `relative` (`tests/matches/reviewTableOverflow.test.ts`).
+
 ## [1.5.0] - 2026-11-30
 
 Light theme and a theme switch (spec: `docs/superpowers/specs/2026-11-30-light-theme-design.md`, plan: `docs/superpowers/plans/2026-11-30-light-theme.md`).
