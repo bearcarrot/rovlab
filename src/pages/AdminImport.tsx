@@ -205,8 +205,9 @@ export function AdminImport() {
       toast.error(`นำเข้าไม่สำเร็จ: ${e.message}`);
       return;
     }
-    // สถิติ / tier / Tier List ทางการ / เคาน์เตอร์ / วันที่ของแพตช์ เปลี่ยนพร้อมกัน → ล้าง cache หน้าเว็บทั้งหมด
-    queueEdgePurge("all");
+    // ล้าง cache หน้าเว็บเฉพาะตารางที่ RPC นำเข้าแก้ (admin_import_rank_list[_with_game_date]): สถิติ, Tier List ทางการ,
+    // เคาน์เตอร์ (เมื่อติ๊ก) และวันที่อัปเดตของแพตช์ — สกิล/คอมโบ/ปรับสมดุล/ประกาศ ไม่ต้องเติม cache ใหม่ทุกวัน
+    queueEdgePurge(["hero_stats", "tier_lists", "tier_list_entries", "patches", ...(counters ? ["hero_counters"] : [])]);
     // ผลทั้งหมดแจ้งด้วย toast (ไม่มีการ์ดผลลัพธ์ inline ซ้ำ)
     const r = data as Result;
     const parts = [`แพตช์ ${patchCode} · แรงก์ ${rank}`];
