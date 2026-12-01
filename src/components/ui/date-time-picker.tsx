@@ -75,7 +75,7 @@ export function DateTimePicker({ label, value, onChange, className }: DateTimePi
                   const date = selected ?? new Date();
                   onChange(toLocalDateTime(withDate(date, event.target.value)));
                 }}
-                className="h-9 rounded-md border border-border bg-bg-raised px-2 text-sm text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="h-9 rounded-md border border-border bg-bg-raised px-2 text-base text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent sm:text-sm"
               />
             </label>
             <button

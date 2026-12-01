@@ -56,7 +56,8 @@ export function HandleCard({ userId }: { userId: string }) {
     <div className="space-y-1.5">
       <p className="text-sm font-medium">{t("ชื่อผู้ใช้")}</p>
       <div className="flex gap-2">
-        <div className="flex flex-1 items-center rounded-lg border border-border bg-bg px-3 text-sm focus-within:border-accent/60">
+        {/* text-base on phones: iOS zooms in on a focused field smaller than 16px (same rule as the shared Input) */}
+        <div className="flex flex-1 items-center rounded-lg border border-border bg-bg px-3 text-base focus-within:border-accent/60 sm:text-sm">
           <span className="text-text-faint">@</span>
           <input
             value={value}
