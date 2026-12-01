@@ -15,6 +15,10 @@ on:
       confirm:
         description: 'Type "yes" to run'
         required: true
+      force:
+        description: "Overwrite a Worker last changed outside Wrangler (dashboard / script API). Leave off normally."
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -67,8 +71,14 @@ jobs:
 
       - name: Deploy
         if: inputs.action == 'deploy'
-        # --strict: stop instead of overriding settings changed in the dashboard (keep_vars already protects variables).
-        run: npx --yes wrangler@4 deploy --strict --message "GitHub Actions ${GITHUB_SHA::7}"
+        # --strict (default): stop instead of overriding edits made in the dashboard or via the script API.
+        # keep_vars protects variables and Wrangler never deletes secrets; force only skips that stop.
+        env:
+          FORCE: ${{ inputs.force }}
+        run: |
+          strict="--strict"
+          if [ "$FORCE" = "true" ]; then strict=""; echo "::warning::force: overriding edits made outside Wrangler"; fi
+          npx --yes wrangler@4 deploy $strict --message "GitHub Actions ${GITHUB_SHA::7}"
 
       - name: Rollback
         if: inputs.action == 'rollback'
