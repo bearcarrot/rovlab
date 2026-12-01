@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { queueEdgePurge } from "@/services/edgeCache";
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, Check, FileUp, Link2 } from "lucide-react";
@@ -178,6 +179,7 @@ export function AdminImport() {
     const { error: e } = await db.from("heroes").update({ hero_id: r.id }).eq("id", uuid);
     if (e) toast.error(`ผูกฮีโร่ไม่สำเร็จ: ${e.message}`);
     else {
+      queueEdgePurge(["heroes"]);
       toast.success(`ผูก ${r.name} แล้ว`);
       await loadHeroes();
     }
@@ -203,6 +205,8 @@ export function AdminImport() {
       toast.error(`นำเข้าไม่สำเร็จ: ${e.message}`);
       return;
     }
+    // สถิติ / tier / Tier List ทางการ / เคาน์เตอร์ / วันที่ของแพตช์ เปลี่ยนพร้อมกัน → ล้าง cache หน้าเว็บทั้งหมด
+    queueEdgePurge("all");
     // ผลทั้งหมดแจ้งด้วย toast (ไม่มีการ์ดผลลัพธ์ inline ซ้ำ)
     const r = data as Result;
     const parts = [`แพตช์ ${patchCode} · แรงก์ ${rank}`];

@@ -12,6 +12,7 @@ import { useToast } from "@/components/ui/toast";
 import { cn } from "@/lib/utils";
 import { bangkokLocalToIso, isoToBangkokLocal } from "@/features/announcements/time";
 import { MaintenancePage } from "@/features/maintenance/MaintenancePage";
+import { EdgeCacheCard } from "@/features/admin/EdgeCacheCard";
 import { invalidateMaintenance } from "@/features/maintenance/store";
 import {
   ETA_MAX,
@@ -270,7 +271,16 @@ export function AdminMaintenance() {
     void invalidateMaintenance();
   }
 
-  if (q.status === "loading") return <Skeleton className="h-64" />;
-  if (q.status === "error") return <ErrorState message={q.message} onRetry={q.refetch} />;
-  return <Panel data={q.data} onChanged={changed} onRefresh={q.refetch} />;
+  const panel =
+    q.status === "loading" ? <Skeleton className="h-64" />
+    : q.status === "error" ? <ErrorState message={q.message} onRetry={q.refetch} />
+    : <Panel data={q.data} onChanged={changed} onRefresh={q.refetch} />;
+  return (
+    <div className="space-y-5 sm:space-y-6">
+      {panel}
+      <div className="mx-auto w-full max-w-5xl">
+        <EdgeCacheCard />
+      </div>
+    </div>
+  );
 }

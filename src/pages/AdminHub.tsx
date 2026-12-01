@@ -17,6 +17,8 @@ import { useIsSuperAdmin } from "@/features/auth/useIsSuperAdmin";
 import { useAdminMenuCounts } from "@/features/auth/useAdminMenuCounts";
 import type { AdminMenuCounts } from "@/features/auth/adminMenuCounts";
 import { usePersistedState } from "@/hooks/usePersistedState";
+import { useToast } from "@/components/ui/toast";
+import { onEdgePurgeProblem } from "@/services/edgeCache";
 
 type Mode = "dashboard" | "users" | "coach" | "contact" | "reports" | "settings" | "game" | "community" | "edit" | "import" | "rank";
 type SettingsTab = "announce" | "sponsors" | "maintenance";
@@ -58,6 +60,19 @@ export function AdminHub() {
   // เปิด Community จากการ์ด "Combo ที่ซ่อนอยู่" ใน Dashboard ให้เริ่มที่ชิป Combo เลย (กดแท็บโหมดเองจะกลับไปเริ่มที่ Draft)
   const [communityStart, setCommunityStart] = useState<CommunityTab | undefined>(undefined);
   const [selectedAdminUserId, setSelectedAdminUserId] = useState<string | null>(null);
+  const toast = useToast();
+  // บันทึกในหน้าแอดมินจะล้าง cache ของ Cloudflare ให้อัตโนมัติ (services/edgeCache.ts) แจ้งเฉพาะตอนที่ล้างไม่ผ่าน
+  useEffect(
+    () =>
+      onEdgePurgeProblem((outcome) =>
+        toast.error(
+          outcome === "rate_limited"
+            ? "ล้าง cache หน้าเว็บถี่เกินไป รอ 1 นาทีแล้วกด “ล้าง cache ทั้งหมด” ในตั้งค่า › บำรุงรักษา"
+            : "ล้าง cache หน้าเว็บไม่สำเร็จ ผู้เข้าชมอาจยังเห็นข้อมูลเก่า กด “ล้าง cache ทั้งหมด” ในตั้งค่า › บำรุงรักษา",
+        ),
+      ),
+    [toast],
+  );
   const savedRaw = saved as string;
   const [settingsTab, setSettingsTab] = usePersistedState<SettingsTab>(
     "admin:settings-tab",
