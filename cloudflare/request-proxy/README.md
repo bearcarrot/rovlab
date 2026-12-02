@@ -12,6 +12,10 @@ This Worker consolidates public read-only API traffic and the Supabase REST prox
 
 The three public endpoints keep their existing response shapes and URLs, so the Home page does not need a client change. The Vercel handlers remain in the repository as rollback/fallback implementations until the Cloudflare routes are verified.
 
+### Request limit failure mode: fail open
+
+Every route of this Worker is set to **fail open** (`request_limit_fail_open: true`, changed 2026-12-02; all seven were fail closed before). The Workers Free plan allows 100,000 requests a day per account, resetting at 00:00 UTC (07:00 in Bangkok), and Workers Cache hits count. Past that limit a fail-open route skips the Worker and the request goes to Vercel, which serves the same paths: `api/sb.ts`, `api/public-*.ts` and the `/sb-rest/*` rewrite in `vercel.json`. A fail-closed route would answer Cloudflare error 1027 instead, so signed-in players could not load or save their own data until the reset. Usage for reference: 62k–79k requests a day on 29 Nov–1 Dec 2026, so only the part above 100k on a spike day would reach Vercel (Hobby: 1M edge requests a month). The deploy workflow warns about any fail-closed route and re-adds a dropped route as fail open.
+
 ## Worker secrets
 
 Set these secrets on the Worker (never commit their values):
