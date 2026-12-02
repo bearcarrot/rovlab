@@ -747,7 +747,10 @@ export function Editor({
       .from(cfg.table)
       .insert({ [cfg.filter!.col]: fv, item_id: itemId, phase, reason: "", sort_order: nextSort() });
     if (error) err(error.message);
-    else void load();
+    else {
+      queueEdgePurge([cfg.table]); // item_build_items / item_build_rune → purges cached item_builds
+      void load();
+    }
   }
 
   // รูนในบิลด์: รูนที่มีอยู่แล้วในบิลด์ = จำนวน +1, ยังไม่มี = เพิ่มแถวใหม่จำนวน 1
@@ -758,7 +761,10 @@ export function Editor({
       ? await db.from(cfg.table).update({ quantity: (Number(existing.quantity) || 0) + 1 }).eq("id", existing.id)
       : await db.from(cfg.table).insert({ [cfg.filter!.col]: fv, rune_id: runeId, quantity: 1, sort_order: nextSort() });
     if (error) err(error.message);
-    else void load();
+    else {
+      queueEdgePurge([cfg.table]); // item_build_items / item_build_rune → purges cached item_builds
+      void load();
+    }
   }
 
   // รูนในบิลด์: เติมรูนเดียวกันทีเดียวหลายช่อง (ลากรูนจากคอลัมน์เลือกไปวางที่แถวสี / โหมดแตะเติมเต็ม) จำนวนช่องที่เติมคำนวณใน RuneSlots ตามที่เหลือของสีนั้น
@@ -769,7 +775,10 @@ export function Editor({
       ? await db.from(cfg.table).update({ quantity: (Number(existing.quantity) || 0) + count }).eq("id", existing.id)
       : await db.from(cfg.table).insert({ [cfg.filter!.col]: fv, rune_id: runeId, quantity: count, sort_order: nextSort() });
     if (error) err(error.message);
-    else void load();
+    else {
+      queueEdgePurge([cfg.table]); // item_build_items / item_build_rune → purges cached item_builds
+      void load();
+    }
   }
 
   // ลดจำนวนรูนทีละ 1 ถึง 0 = ลบแถว
@@ -780,7 +789,10 @@ export function Editor({
         ? await db.from(cfg.table).delete().eq("id", row.id)
         : await db.from(cfg.table).update({ quantity: n - 1 }).eq("id", row.id);
     if (error) err(error.message);
-    else void load();
+    else {
+      queueEdgePurge([cfg.table]); // item_build_items / item_build_rune → purges cached item_builds
+      void load();
+    }
   }
 
   // ลากย้ายช่อง: BuildSlots คำนวณว่าแถวไหนต้องเปลี่ยน phase / sort_order แล้วส่งมาที่นี่

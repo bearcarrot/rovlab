@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { queueEdgePurge } from "@/services/edgeCache";
 import { useToast } from "@/components/ui/toast";
 import { explainDbError } from "@/lib/catalogAdmin";
 import type { EnchOpt, SelectionType } from "@/lib/enchantmentRules";
@@ -104,6 +105,7 @@ export function BuildEnchantmentEditor({ build: buildProp, heroName: heroNamePro
       toast.error(`บันทึกไม่สำเร็จ: ${explain(error)}`);
       return false;
     }
+    queueEdgePurge(["item_build_enchantments"]); // → purges cached item_builds
     toast.success(okMsg);
     setReloadKey((k) => k + 1);
     return true;

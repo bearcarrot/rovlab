@@ -33,6 +33,8 @@ const PROXY_TTL: Record<string, [number, number]> = {
   challenger_spells: [21600, 86400],
   enchantments: [21600, 86400],
   enchantment_trees: [21600, 86400],
+  // Official hero builds; their item/rune/enchantment rows are embedded in the select (tagged via the embedded tables).
+  item_builds: [21600, 86400],
   // Admin-imported stats: refresh every 6 hours.
   hero_stats: [21600, 86400],
   // Official (admin-curated) tier lists. Community/user tier lists live in other tables and are never proxied.

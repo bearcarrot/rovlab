@@ -60,6 +60,19 @@ test("tagsForQuery: own table, everything tag, and embedded proxied tables only"
   assert.deepEqual(tagsForQuery("tier_lists", "select=id%2Clane&patch_id=eq.p"), ["sb", "sb-tier_lists"]);
 });
 
+test("tagsForQuery: an official build response is purged by edits to any catalog table it embeds", () => {
+  const select =
+    "id,created_at,source,patches(code,released_at),rune(name,description,icon_url,color)," +
+    "item_build_items(phase,reason,sort_order,items(slug)),item_build_rune(quantity,reason,sort_order,rune(name,description,icon_url,color))," +
+    "challenger_spells(slug,name,name_th,description,cooldown_seconds,status,icon_url,verified_at)," +
+    "item_build_enchantments(selection_type,sort_order,enchantments(slug,name,name_th,description,tier_level,category,status,icon_url,verified_at))";
+  const q = new URLSearchParams({ select, hero_id: "eq.abc" }).toString();
+  assert.deepEqual(
+    tagsForQuery("item_builds", q).sort(),
+    ["sb", "sb-challenger_spells", "sb-enchantments", "sb-item_builds", "sb-items", "sb-patches", "sb-rune"].sort(),
+  );
+});
+
 test("purgeTags: 'all', allowlisted tables, and rejects anything else", () => {
   assert.deepEqual(purgeTags({ purge: "all" }), ["sb"]);
   assert.deepEqual(purgeTags({ purge: ["tier_list_entries", "announcements", "tier_list_entries"] }), [

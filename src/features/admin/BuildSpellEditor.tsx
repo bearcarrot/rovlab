@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { queueEdgePurge } from "@/services/edgeCache";
 import { useToast } from "@/components/ui/toast";
 import { explainDbError, verifyState, VERIFY_LABEL } from "@/lib/catalogAdmin";
 import { SpellPicker, type SpellOpt } from "@/features/build/SpellPicker";
@@ -85,6 +86,7 @@ export function BuildSpellEditor({ build: buildProp, heroName: heroNameProp, onC
       toast.error(`บันทึกไม่สำเร็จ: ${explainDbError(error)}`);
       return;
     }
+    queueEdgePurge(["item_builds"]);
     toast.success(spellId ? "ตั้งสกิลชาเลนเจอร์แล้ว" : "ล้างสกิลชาเลนเจอร์แล้ว");
     setReloadKey((k) => k + 1);
     onChanged?.();
