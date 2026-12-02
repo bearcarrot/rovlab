@@ -5,6 +5,7 @@ import { AlertCircle, ChevronLeft, ChevronRight, Loader2, Plus, Search, ShieldCh
 import { supabase } from "@/lib/supabase";
 import { uploadCatalogImage } from "@/lib/r2Upload";
 import { useToast } from "@/components/ui/toast";
+import { queueEdgePurge } from "@/services/edgeCache";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { deleteRankAsset, listRankAssets, saveRankAsset, type RankAsset } from "@/services/rankAssets";
 import {
@@ -180,6 +181,7 @@ function EditorModal({ kind, row, trees, onClose, onSaved }: { kind: CatalogKind
       toast.error(`${failMsg}: ${explainDbError(error)}`);
       return false;
     }
+    queueEdgePurge([table]); // Cloudflare copy of the public catalog
     toast.success(okMsg);
     onSaved();
     return true;

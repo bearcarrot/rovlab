@@ -27,6 +27,12 @@ const PROXY_TTL: Record<string, [number, number]> = {
   hero_roles: [21600, 86400],
   hero_lanes: [21600, 86400],
   effect_tag_styles: [21600, 86400],
+  // Game catalog (items, runes, spells, enchantments): public read using (true), admin-edited.
+  items: [21600, 86400],
+  rune: [21600, 86400],
+  challenger_spells: [21600, 86400],
+  enchantments: [21600, 86400],
+  enchantment_trees: [21600, 86400],
   // Admin-imported stats: refresh every 6 hours.
   hero_stats: [21600, 86400],
   // Official (admin-curated) tier lists. Community/user tier lists live in other tables and are never proxied.
