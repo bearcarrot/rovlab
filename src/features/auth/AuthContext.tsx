@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import type { Session, User } from "@supabase/supabase-js";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import { authCallbackUrl } from "@/features/auth/nav";
+import { hasPushDevice } from "@/features/push/support";
 
 interface AuthResult {
   error: string | null;
@@ -113,6 +114,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { error: error?.message ?? null, code: error?.code };
     },
     async signOut() {
+      // Push on this device belongs to the member signing out: remove it so a shared browser stops showing their
+      // replies. Best effort and capped at 3 s, so sign-out never hangs on the network.
+      if (hasPushDevice()) {
+        const stop = import("@/features/push/push").then((m) => m.disablePush()).catch(() => {});
+        await Promise.race([stop, new Promise((resolve) => setTimeout(resolve, 3000))]);
+      }
       await supabase.auth.signOut();
     },
   };

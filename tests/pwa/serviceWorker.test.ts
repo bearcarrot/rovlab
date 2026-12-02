@@ -12,7 +12,25 @@ const SW_SOURCE = read("public/sw.js");
 
 type Handler = (event: Record<string, unknown>) => void;
 
-function loadWorker(opts: { fetch: (req: unknown) => Promise<unknown>; preload?: Promise<unknown> }) {
+type FakeClient = { url: string; messages: unknown[]; navigated: string[]; focus: () => Promise<unknown>; navigate: (u: string) => Promise<unknown>; postMessage: (m: unknown) => void };
+
+function fakeClient(url: string, opts: { navigateFails?: boolean } = {}): FakeClient {
+  const c: FakeClient = {
+    url,
+    messages: [],
+    navigated: [],
+    focus: async () => c,
+    navigate: async (u: string) => {
+      if (opts.navigateFails) throw new TypeError("not controlled");
+      c.navigated.push(u);
+      return c;
+    },
+    postMessage: (m: unknown) => void c.messages.push(m),
+  };
+  return c;
+}
+
+function loadWorker(opts: { fetch: (req: unknown) => Promise<unknown>; preload?: Promise<unknown>; windows?: FakeClient[] }) {
   const handlers: Record<string, Handler> = {};
   const stores = new Map<string, Map<string, unknown>>();
   const calls = { claim: 0, skipWaiting: 0, preloadEnabled: 0, deleted: [] as string[], fetched: [] as unknown[] };
@@ -39,11 +57,22 @@ function loadWorker(opts: { fetch: (req: unknown) => Promise<unknown>; preload?:
       return undefined;
     },
   };
+  const shown: { title: string; options: Record<string, unknown> }[] = [];
+  const opened: string[] = [];
+  const windows: FakeClient[] = opts.windows ?? [];
   const self = {
+    location: { origin: "https://rovlab.app" },
     addEventListener: (type: string, fn: Handler) => (handlers[type] = fn),
     skipWaiting: async () => void calls.skipWaiting++,
-    clients: { claim: async () => void calls.claim++ },
-    registration: { navigationPreload: { enable: async () => void calls.preloadEnabled++ } },
+    clients: {
+      claim: async () => void calls.claim++,
+      matchAll: async () => windows,
+      openWindow: async (url: string) => void opened.push(url),
+    },
+    registration: {
+      navigationPreload: { enable: async () => void calls.preloadEnabled++ },
+      showNotification: async (title: string, options: Record<string, unknown>) => void shown.push({ title, options }),
+    },
   };
   class FakeRequest {
     url: string;
@@ -63,8 +92,8 @@ function loadWorker(opts: { fetch: (req: unknown) => Promise<unknown>; preload?:
       return opts.fetch(req);
     },
   };
-  vm.runInNewContext(SW_SOURCE, sandbox, { filename: "sw.js" });
-  return { handlers, stores, calls };
+  vm.runInNewContext(SW_SOURCE, { ...sandbox, URL }, { filename: "sw.js" });
+  return { handlers, stores, calls, shown, opened };
 }
 
 async function dispatch(handlers: Record<string, Handler>, type: string, extra: Record<string, unknown> = {}) {
@@ -82,8 +111,8 @@ async function dispatch(handlers: Record<string, Handler>, type: string, extra: 
 test("install caches only the offline page, fresh from the network, then activates without waiting", async () => {
   const sw = loadWorker({ fetch: async () => ({}) });
   await dispatch(sw.handlers, "install");
-  assert.deepEqual([...sw.stores.keys()], ["rovlab-offline-v3"]);
-  const store = sw.stores.get("rovlab-offline-v3")!;
+  assert.deepEqual([...sw.stores.keys()], ["rovlab-offline-v4"]);
+  const store = sw.stores.get("rovlab-offline-v4")!;
   assert.deepEqual([...store.keys()], ["/offline.html"]);
   assert.equal(sw.calls.skipWaiting, 1);
 });
@@ -92,10 +121,10 @@ test("activate removes old rovlab caches only, enables navigation preload and cl
   const sw = loadWorker({ fetch: async () => ({}) });
   await dispatch(sw.handlers, "install");
   // seed the previous version (what installed users have) and an unrelated cache
-  sw.stores.set("rovlab-offline-v2", new Map());
+  sw.stores.set("rovlab-offline-v3", new Map());
   sw.stores.set("someone-else", new Map());
   await dispatch(sw.handlers, "activate");
-  assert.deepEqual(sw.calls.deleted, ["rovlab-offline-v2"]);
+  assert.deepEqual(sw.calls.deleted, ["rovlab-offline-v3"]);
   assert.equal(sw.calls.preloadEnabled, 1);
   assert.equal(sw.calls.claim, 1);
 });
@@ -169,6 +198,7 @@ test("offline page shows the WiFi-off icon inline and decorative, with a 44px re
 const OFFLINE_HTML_SHA256: Record<string, string> = {
   v2: "44161cd3a2ca419b1ac03022016d89a9783178eca3fb2951315f7ae3cf7345de",
   v3: "9d3f4b3aee7ab0d46fe7ec2fb80fa84b9149d67573de739ef5a379492d1ef19e",
+  v4: "9d3f4b3aee7ab0d46fe7ec2fb80fa84b9149d67573de739ef5a379492d1ef19e", // Web Push handlers; offline.html unchanged
 };
 
 test("offline.html changes come with a sw.js VERSION bump", async () => {
@@ -213,4 +243,49 @@ test("manifest is ready for install prompts and app shortcuts", () => {
     assert.match(s.url, /^\/[a-z-]+$/);
     assert.ok(s.icons.every((i) => i.src.startsWith("/v1/")));
   }
+});
+
+// objects made inside the vm sandbox have that realm's prototypes
+const plain = (v: unknown) => JSON.parse(JSON.stringify(v));
+
+const pushEvent = (payload: unknown) => ({
+  data: { json: () => (typeof payload === "string" ? JSON.parse(payload) : payload) },
+});
+
+test("push shows the notification with a same-origin link and tells open tabs to re-count", async () => {
+  const tab = fakeClient("https://rovlab.app/tier-list");
+  const sw = loadWorker({ fetch: async () => ({}), windows: [tab] });
+  await dispatch(sw.handlers, "push", pushEvent({ title: "A ตอบกลับคอมเมนต์ของคุณ", body: "ดีมาก", url: "/heroes/valhein?c=1", tag: "comment-1" }));
+  assert.equal(sw.shown.length, 1);
+  assert.equal(sw.shown[0].title, "A ตอบกลับคอมเมนต์ของคุณ");
+  assert.deepEqual(plain(sw.shown[0].options), { body: "ดีมาก", icon: "/v1/icon-192.png", tag: "comment-1", data: { url: "/heroes/valhein?c=1" } });
+  assert.deepEqual(plain(tab.messages), [{ type: "rovlab:push" }]);
+});
+
+test("push never carries a link out of the site, and survives a broken payload", async () => {
+  for (const url of ["https://evil.com/x", "//evil.com/x", "/\\evil.com", "javascript:alert(1)", "/a b", 42]) {
+    const sw = loadWorker({ fetch: async () => ({}) });
+    await dispatch(sw.handlers, "push", pushEvent({ title: "x", url }));
+    assert.deepEqual(plain(sw.shown[0].options.data), { url: "/notifications" }, String(url));
+  }
+  const sw = loadWorker({ fetch: async () => ({}) });
+  await dispatch(sw.handlers, "push", { data: { json: () => { throw new SyntaxError("bad"); } } });
+  assert.equal(sw.shown[0].title, "RoV LAB");
+});
+
+test("clicking a notification reuses an open tab, or opens one", async () => {
+  const tab = fakeClient("https://rovlab.app/");
+  const sw = loadWorker({ fetch: async () => ({}), windows: [fakeClient("https://other.site/"), tab] });
+  const notification = { close: () => {}, data: { url: "/notifications" } };
+  await dispatch(sw.handlers, "notificationclick", { notification });
+  assert.deepEqual(tab.navigated, ["https://rovlab.app/notifications"]);
+  assert.deepEqual(sw.opened, []);
+
+  const stuck = loadWorker({ fetch: async () => ({}), windows: [fakeClient("https://rovlab.app/", { navigateFails: true })] });
+  await dispatch(stuck.handlers, "notificationclick", { notification: { close: () => {}, data: { url: "//evil.com" } } });
+  assert.deepEqual(stuck.opened, ["https://rovlab.app/notifications"]);
+
+  const none = loadWorker({ fetch: async () => ({}) });
+  await dispatch(none.handlers, "notificationclick", { notification: { close: () => {}, data: { url: "/heroes/a?c=1" } } });
+  assert.deepEqual(none.opened, ["https://rovlab.app/heroes/a?c=1"]);
 });

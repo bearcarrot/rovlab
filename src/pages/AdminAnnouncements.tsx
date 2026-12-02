@@ -24,6 +24,7 @@ import {
   countMediaReferences,
   deleteAnnouncement,
   listAllAnnouncements,
+  pushAnnouncement,
   removeAnnouncementImage,
   saveAnnouncement,
   setAnnouncementStatus,
@@ -71,7 +72,7 @@ const PRIORITY_OPTIONS: [Priority, string][] = [
   ["urgent", "ด่วน"],
 ];
 
-type ActionKind = "publish" | "unpublish" | "archive" | "restore" | "delete";
+type ActionKind = "publish" | "unpublish" | "archive" | "restore" | "delete" | "push";
 type Action = { kind: ActionKind; row: Announcement };
 const ACTION_COPY: Record<
   ActionKind,
@@ -102,6 +103,15 @@ const ACTION_COPY: Record<
     destructive: false,
   },
   restore: { title: "", description: "", confirm: "", done: "กู้คืนเป็นฉบับร่างแล้ว", to: "draft", destructive: false },
+  // Web Push (docs/WEB_PUSH.md): server allows only a live announcement, once each, at most 3 per 24 hours
+  push: {
+    title: "ส่งแจ้งเตือนประกาศนี้?",
+    description: "ส่งไปยังทุกอุปกรณ์ที่เปิดรับประกาศจาก RoV LAB ส่งได้ครั้งเดียวต่อประกาศ และไม่เกิน 3 ประกาศต่อ 24 ชั่วโมง",
+    confirm: "ส่งแจ้งเตือน",
+    done: "ส่งแจ้งเตือนแล้ว",
+    to: null,
+    destructive: false,
+  },
   delete: {
     title: "ลบประกาศ?",
     description: "ลบถาวร กู้คืนไม่ได้ รวมถึงรูปที่อัปโหลดไว้ (ถ้าไม่มีประกาศอื่นใช้ร่วมกัน)",
@@ -491,6 +501,11 @@ function Row({ row, busy, onEdit, onAction }: { row: Announcement; busy: boolean
             ยกเลิกเผยแพร่
           </Button>
         )}
+        {row.status === "published" && (
+          <Button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => onAction("push")}>
+            ส่งแจ้งเตือน
+          </Button>
+        )}
         {row.status !== "archived" && (
           <Button type="button" className={BTN_SECONDARY} disabled={busy} onClick={() => onAction("archive")}>
             เก็บถาวร
@@ -529,6 +544,12 @@ export function AdminAnnouncements() {
     setBusy(true);
     try {
       const copy = ACTION_COPY[a.kind];
+      if (a.kind === "push") {
+        const { devices } = await pushAnnouncement(a.row.id);
+        toast.success(`${copy.done} (${devices.toLocaleString()} อุปกรณ์)`);
+        setPending(null);
+        return;
+      }
       if (a.kind === "delete") {
         const { cleanup } = await deleteWithImageCleanup({ remove: () => deleteAnnouncement(a.row.id) }, CLEANUP_DEPS);
         toast.success(copy.done);

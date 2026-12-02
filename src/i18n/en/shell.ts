@@ -683,6 +683,14 @@ const pack: Pack = {
   "ข้อความยาวเกินกำหนด": "The text is too long",
   "โหลดสถานะการปรับปรุงระบบไม่สำเร็จ": "Couldn't load the maintenance status",
   "ปิดกำหนดการไม่สำเร็จ": "Couldn't turn off the schedule",
+  // Web Push (features/push/push.ts, services/announcements.ts)
+  "เปิดการแจ้งเตือนไม่สำเร็จ ลองใหม่อีกครั้ง": "Couldn't turn on notifications. Try again.",
+  "ระบบยังไม่พร้อมใช้งาน": "This isn't available yet",
+  "เบราว์เซอร์ยังไม่อนุญาตการแจ้งเตือน": "Your browser hasn't allowed notifications",
+  "อุปกรณ์นี้ยังไม่รองรับการแจ้งเตือน": "This device doesn't support notifications yet",
+  "โหลดการตั้งค่าการแจ้งเตือนไม่สำเร็จ": "Couldn't load your notification settings",
+  "บันทึกการตั้งค่าไม่สำเร็จ": "Couldn't save your settings",
+  "ส่งแจ้งเตือนไม่สำเร็จ": "Couldn't send the notification",
 };
 
 export default pack;

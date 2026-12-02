@@ -1,10 +1,14 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import * as Dialog from "@radix-ui/react-dialog";
 import { AlertTriangle, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { lang, setLang, t } from "@/i18n";
 import { useToast } from "@/components/ui/toast";
+import { useAuth } from "@/features/auth/AuthContext";
+import { usePushDevice } from "@/features/push/usePushDevice";
+import type { PushSupport } from "@/features/push/support";
 import {
   THEME_CHANGE_EVENT,
   readActivitySoundsEnabled,
@@ -26,11 +30,13 @@ function Toggle({
   enabled,
   onChange,
   disabled = false,
+  disabledText,
 }: {
   label: string;
   enabled: boolean;
   onChange?: (value: boolean) => void;
   disabled?: boolean;
+  disabledText?: string;
 }) {
   return (
     <div className="flex shrink-0 items-center gap-3">
@@ -38,7 +44,7 @@ function Toggle({
         className={`min-w-7 text-right text-xs font-medium ${disabled ? "text-text-muted" : enabled ? "text-accent" : "text-text-muted"}`}
         aria-hidden="true"
       >
-        {disabled ? t("เร็ว ๆ นี้") : enabled ? t("เปิด") : t("ปิด")}
+        {disabled ? disabledText ?? t("เร็ว ๆ นี้") : enabled ? t("เปิด") : t("ปิด")}
       </span>
       <button
         type="button"
@@ -85,6 +91,100 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       <h2 className="px-1 text-xs font-semibold tracking-wide text-text-muted">{title}</h2>
       <div className="divide-y divide-border/50 px-1">{children}</div>
     </section>
+  );
+}
+
+// Why push cannot be turned on in this browser (support.ts). "ready" has no note.
+function pushNote(support: PushSupport): string | null {
+  switch (support) {
+    case "ios-install":
+      return t("บน iPhone/iPad ให้เพิ่ม RoV LAB ไปยังหน้าจอโฮมก่อน (iOS 16.4 ขึ้นไป) แล้วเปิดจากไอคอนนั้น");
+    case "in-app":
+      return t("เปิดเว็บใน Safari หรือ Chrome ก่อน แอป LINE และ Facebook ไม่รองรับการแจ้งเตือน");
+    case "denied":
+      return t("เบราว์เซอร์บล็อกการแจ้งเตือนของเว็บนี้ไว้ เปิดได้ที่การตั้งค่าเว็บไซต์ของเบราว์เซอร์");
+    case "unsupported":
+      return t("เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือน");
+    default:
+      return null;
+  }
+}
+
+// Web Push (docs/WEB_PUSH.md): this device on/off, then what to receive (saved on the account, all devices).
+function PushSection() {
+  const toast = useToast();
+  const { user } = useAuth();
+  const push = usePushDevice(user?.id);
+  const note = pushNote(push.support);
+
+  if (!user) {
+    return (
+      <Section title={t("การแจ้งเตือน")}>
+        <SettingRow
+          title={t("แจ้งเตือนบนอุปกรณ์นี้")}
+          description={t("เข้าสู่ระบบเพื่อรับแจ้งเตือนเมื่อมีคนตอบคอมเมนต์ของคุณ")}
+        >
+          <Link
+            to="/login"
+            className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg border border-border px-3 text-xs font-medium text-text-muted transition-colors hover:border-accent/50 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg"
+          >
+            {t("เข้าสู่ระบบ")}
+          </Link>
+        </SettingRow>
+      </Section>
+    );
+  }
+
+  const onToggle = async (on: boolean) => {
+    try {
+      await push.toggle(on);
+      toast.success(on ? t("เปิดการแจ้งเตือนบนอุปกรณ์นี้แล้ว") : t("ปิดการแจ้งเตือนบนอุปกรณ์นี้แล้ว"));
+    } catch (error) {
+      toast.error(error instanceof Error && error.message ? error.message : t("เปิดการแจ้งเตือนไม่สำเร็จ ลองใหม่อีกครั้ง"));
+    }
+  };
+  const onPref = async (next: { replies: boolean; announcements: boolean }) => {
+    try {
+      await push.savePrefs(next);
+    } catch {
+      toast.error(t("บันทึกการตั้งค่าไม่สำเร็จ"));
+    }
+  };
+  const canToggle = push.support === "ready" || push.enabled;
+
+  return (
+    <Section title={t("การแจ้งเตือน")}>
+      <SettingRow
+        title={t("แจ้งเตือนบนอุปกรณ์นี้")}
+        description={note ?? t("รับแจ้งเตือนแม้ไม่ได้เปิดเว็บอยู่ เปิดแยกทีละอุปกรณ์")}
+      >
+        <Toggle
+          label={t("แจ้งเตือนบนอุปกรณ์นี้")}
+          enabled={push.enabled}
+          onChange={(on) => void onToggle(on)}
+          disabled={!canToggle || push.busy}
+          disabledText={push.busy ? "…" : t("ใช้ไม่ได้")}
+        />
+      </SettingRow>
+      {push.enabled && push.prefs && (
+        <>
+          <SettingRow title={t("มีคนตอบหรือกล่าวถึงคุณ")} description={t("เมื่อมีคนตอบกลับหรือแท็กชื่อคุณในคอมเมนต์")}>
+            <Toggle
+              label={t("มีคนตอบหรือกล่าวถึงคุณ")}
+              enabled={push.prefs.replies}
+              onChange={(replies) => void onPref({ replies, announcements: push.prefs!.announcements })}
+            />
+          </SettingRow>
+          <SettingRow title={t("ประกาศจาก RoV LAB")} description={t("ข่าวสำคัญ เช่น แพตช์ใหม่หรือกิจกรรม (ไม่บ่อย)")}>
+            <Toggle
+              label={t("ประกาศจาก RoV LAB")}
+              enabled={push.prefs.announcements}
+              onChange={(announcements) => void onPref({ replies: push.prefs!.replies, announcements })}
+            />
+          </SettingRow>
+        </>
+      )}
+    </Section>
   );
 }
 
@@ -156,6 +256,8 @@ export function Settings() {
           <Toggle label={t("กิจกรรมตามฤดูกาล")} enabled={seasonalEventsEnabled} onChange={handleSeasonalEventsChange} />
         </SettingRow>
       </Section>
+
+      <PushSection />
 
       <Section title={t("เสียง")}>
         <SettingRow title={t("เปิดใช้งานเสียง")} description={t("อนุญาตให้ RoV LAB เล่นเสียงทั้งหมด")}>

@@ -203,3 +203,15 @@ test("V18 sanitizeCached drops cached clips that fail title-only checks", () => 
   const old = [mk("a", "สอนเล่น Airi RoV เทคนิค"), mk("b", "Airi RoV build guide"), mk("c", "สอนเล่น Airi RoV Mid Skin")];
   assert.deepEqual(sanitizeCached(old, ["Airi"]).map((v) => v.id), ["a"]);
 });
+
+test("cache TTL keeps ~130 heroes inside YouTube's 10,000 units/day (100 units per refresh)", async () => {
+  const { cacheTtlHours, DEFAULT_TTL_HOURS, MIN_TTL_HOURS } = await import("../../supabase/functions/hero-videos/filter.ts");
+  assert.equal(cacheTtlHours(undefined), DEFAULT_TTL_HOURS);
+  assert.equal(cacheTtlHours(""), DEFAULT_TTL_HOURS);
+  assert.equal(cacheTtlHours("abc"), DEFAULT_TTL_HOURS);
+  assert.equal(cacheTtlHours("12"), MIN_TTL_HOURS, "a low secret is raised to the floor");
+  assert.equal(cacheTtlHours("72"), 72);
+  const unitsPerDay = (heroes: number, ttlHours: number) => heroes * 100 * (24 / ttlHours);
+  assert.ok(unitsPerDay(130, MIN_TTL_HOURS) <= 10_000, "floor fits the quota");
+  assert.ok(unitsPerDay(130, 24) > 10_000, "the old 24 h default did not");
+});

@@ -5,6 +5,8 @@
 // /api/sb?t=maintenance_snapshot is the public maintenance window (rpc get_maintenance). This file is the fallback when the
 // Cloudflare Worker (cloudflare/request-proxy) does not answer /api/sb; keep both in step.
 
+import { isPostgrestReadQuery } from "../cloudflare/request-proxy/src/query.ts";
+
 export const config = { runtime: "edge" };
 
 export const PROXY_TTL: Record<string, [number, number]> = {
@@ -173,7 +175,7 @@ export default async function handler(request: Request): Promise<Response> {
   }
 
   if (!Object.prototype.hasOwnProperty.call(PROXY_TTL, table)) return plain(403, "Table not allowed");
-  if (!query || query.length > MAX_QUERY || BAD_QUERY.test(query)) return plain(400, "Bad query");
+  if (!query || query.length > MAX_QUERY || BAD_QUERY.test(query) || !isPostgrestReadQuery(query)) return plain(400, "Bad query");
 
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 8000);

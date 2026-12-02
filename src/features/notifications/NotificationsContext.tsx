@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { countUnread, markAllNotificationsRead } from "@/services/community";
+import { hasPushDevice } from "@/features/push/support";
 
 interface NotificationsValue {
   unread: number;
@@ -73,6 +74,20 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       stop();
       document.removeEventListener("visibilitychange", onVisibility);
     };
+  }, [userId, isConfigured, refresh]);
+
+  // Web Push (docs/WEB_PUSH.md): a push that arrives while a tab is open re-counts the bell right away (public/sw.js
+  // posts "rovlab:push"), and after sign-in this browser's subscription is re-sent if it rotated or the language changed.
+  // Members who never turned push on here do not load the push module at all.
+  useEffect(() => {
+    if (!userId || !isConfigured || typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+    const onMessage = (event: MessageEvent) => {
+      if ((event.data as { type?: unknown } | null)?.type === "rovlab:push") void refresh();
+    };
+    navigator.serviceWorker.addEventListener("message", onMessage);
+    navigator.serviceWorker.startMessages?.(); // addEventListener alone does not start delivery in every browser
+    if (hasPushDevice()) void import("@/features/push/push").then((m) => m.syncPushSubscription(userId)).catch(() => {});
+    return () => navigator.serviceWorker.removeEventListener("message", onMessage);
   }, [userId, isConfigured, refresh]);
 
   const markAllRead = useCallback(async () => {

@@ -1,9 +1,9 @@
 import { withCors } from "../_shared/cors.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { pickVideos, sanitizeCached, type HeroVideo, type YtSearchItem } from "./filter.ts";
+import { cacheTtlHours, pickVideos, sanitizeCached, type HeroVideo, type YtSearchItem } from "./filter.ts";
 
 // วิดีโอแนะนำล่าสุดต่อฮีโร่จาก YouTube Data API (ฝั่งเซิร์ฟเวอร์เท่านั้น)
-// Secrets: YOUTUBE_API_KEY (จำเป็น), YOUTUBE_CACHE_TTL_HOURS (ไม่บังคับ, ค่าเริ่มต้น 24)
+// Secrets: YOUTUBE_API_KEY (จำเป็น), YOUTUBE_CACHE_TTL_HOURS (ไม่บังคับ, ค่าเริ่มต้น 48, ต่ำสุด 36: ดู cacheTtlHours ใน filter.ts)
 // แคชในตาราง hero_video_cache (migration 20261013) ลบแถวเพื่อบังคับรีเฟรชได้โดยไม่ต้อง deploy
 // Deploy ด้วย verify_jwt = false (2026-12-02): Cloudflare Worker (/api/sb?t=hero_videos) เรียกด้วย publishable key ซึ่งไม่ใช่ JWT
 // ความเสี่ยงเท่าเดิม: anon key อยู่ในหน้าเว็บอยู่แล้ว ฟังก์ชันอ่านเฉพาะข้อมูลสาธารณะ ยิง YouTube ได้ไม่เกินจำนวนฮีโร่ต่อรอบแคช + cooldown
@@ -17,7 +17,6 @@ const CORS = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
-const DEFAULT_TTL_HOURS = 24;
 const COOLDOWN_MS = 30 * 60 * 1000; // หลัง quota เต็ม/key ใช้ไม่ได้ ไม่ยิงซ้ำถี่ๆ (ต่อ instance)
 let cooldownUntil = 0;
 const inflight = new Map<string, Promise<Result>>(); // ฮีโร่เดียวกันที่แคชหมดพร้อมกัน ยิง YouTube ครั้งเดียว
@@ -25,10 +24,7 @@ const inflight = new Map<string, Promise<Result>>(); // ฮีโร่เดี
 type Cached = { videos: HeroVideo[]; fetchedAt: string };
 type Result = { status: "ok"; videos: HeroVideo[]; fetchedAt: string; stale: boolean } | { status: "not_configured" | "unavailable" };
 
-const ttlMs = () => {
-  const h = Number(Deno.env.get("YOUTUBE_CACHE_TTL_HOURS"));
-  return (h > 0 ? h : DEFAULT_TTL_HOURS) * 3600 * 1000;
-};
+const ttlMs = () => cacheTtlHours(Deno.env.get("YOUTUBE_CACHE_TTL_HOURS")) * 3600 * 1000;
 
 // ลดคำขอ REST ต่อการเรียก (เดิมทุก POST อ่าน heroes + hero_video_cache เสมอ): จำแถวฮีโร่ (ข้อมูลสาธารณะ ไม่ค่อยเปลี่ยน)
 // และผลวิดีโอที่ยัง "สด" ไว้ในหน่วยความจำของ instance หายเมื่อ cold start ซึ่งปลอดภัย แค่กลับไปอ่านตารางตามเดิม

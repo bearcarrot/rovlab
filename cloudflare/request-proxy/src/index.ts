@@ -1,3 +1,5 @@
+import { isPostgrestReadQuery } from "./query.ts";
+
 export interface Env {
   SUPABASE_URL: string;
   SUPABASE_ANON_KEY: string;
@@ -497,7 +499,7 @@ async function handleApiSb(request: Request, env: Env, ctx?: Ctx): Promise<Respo
     return ttl > 0 ? edgeCached(response, ttl, 0, ["sb", "sb-maintenance"]) : response;
   }
   if (!Object.prototype.hasOwnProperty.call(PROXY_TTL, table)) return plain(403, "Table not allowed");
-  if (!query || query.length > MAX_QUERY || BAD_QUERY.test(query)) return plain(400, "Bad query");
+  if (!query || query.length > MAX_QUERY || BAD_QUERY.test(query) || !isPostgrestReadQuery(query)) return plain(400, "Bad query");
   const [ttl, swr] = PROXY_TTL[table];
   if (!edge) return cachedPublicRead(request, ttl, swr, () => loadTable(env, table, query, ttl, swr));
   const response = await loadTable(env, table, query, ttl, swr);
@@ -551,6 +553,19 @@ async function handlePurge(request: Request, env: Env, ctx?: Ctx): Promise<Respo
   return json(200, { ok: true, tags });
 }
 
+// Headers that change what PostgREST returns for the same URL (CSV / single object / a row range / count / another schema).
+// caches.default is keyed by URL only, so a request carrying any of them must never fill or read the shared copy:
+// one `Accept: text/csv` or `Range: 0-0` request would otherwise be served to every visitor of that data center for hours.
+const VARIANT_HEADERS = ["range", "range-unit", "prefer", "accept-profile", "content-profile"];
+
+// True when the request asks for the one variant the cache stores: a plain JSON array (supabase-js sends no Accept, so the
+// browser adds */*). Exported for tests.
+export function isPlainAnonVariant(headers: Headers): boolean {
+  if (VARIANT_HEADERS.some((name) => headers.has(name))) return false;
+  const accept = (headers.get("accept") ?? "").trim().toLowerCase();
+  return accept === "" || accept === "*/*" || accept === "application/json";
+}
+
 async function handleSbRest(request: Request, env: Env): Promise<Response> {
   const incoming = new URL(request.url);
   const suffix = incoming.pathname.slice("/sb-rest/".length);
@@ -564,13 +579,16 @@ async function handleSbRest(request: Request, env: Env): Promise<Response> {
   const isPublicAnonRead = request.method === "GET" &&
     Object.prototype.hasOwnProperty.call(PROXY_TTL, table) &&
     headers.get("apikey") === env.SUPABASE_ANON_KEY &&
-    (!headers.has("authorization") || headers.get("authorization") === `Bearer ${env.SUPABASE_ANON_KEY}`);
+    (!headers.has("authorization") || headers.get("authorization") === `Bearer ${env.SUPABASE_ANON_KEY}`) &&
+    isPlainAnonVariant(headers);
   const [cacheTtl, cacheSwr] = PROXY_TTL[table] ?? [300, 1800];
+  // A cached read is fetched with fixed headers, so nothing the caller sent can shape the copy other visitors receive.
+  const upstreamHeaders = isPublicAnonRead ? supabaseHeaders(env.SUPABASE_ANON_KEY) : headers;
   const load = async () => {
     try {
       const upstream = await fetch(target, {
         method: request.method,
-        headers,
+        headers: upstreamHeaders,
         body: request.method === "GET" || request.method === "HEAD" ? undefined : request.body,
         redirect: "manual",
       });

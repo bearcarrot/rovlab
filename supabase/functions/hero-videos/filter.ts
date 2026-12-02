@@ -195,3 +195,15 @@ export function pickVideos(items: YtSearchItem[], heroNames: string[], limit = 6
   out.sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
   return out.slice(0, limit);
 }
+
+// ---- อายุแคช (YouTube quota) ----
+// search.list ครั้งละ 100 units, โควต้าฟรี 10,000 units/วัน = รีเฟรชได้ ~100 ครั้ง/วัน
+// ฮีโร่ ~130 ตัว รีเฟรชตัวละครั้งต่อรอบ TTL: 24 ชม. = 13,000 units/วัน (เกินโควต้า), 36 ชม. ≈ 8,700, 48 ชม. = 6,500
+// จึงไม่ยอมให้ตั้งต่ำกว่า MIN_TTL_HOURS แม้ secret YOUTUBE_CACHE_TTL_HOURS จะตั้งไว้ต่ำกว่า (เพิ่มฮีโร่เยอะขึ้น = ขยับค่านี้ขึ้น)
+export const DEFAULT_TTL_HOURS = 48;
+export const MIN_TTL_HOURS = 36;
+
+export function cacheTtlHours(raw: string | undefined | null): number {
+  const h = Number(raw);
+  return Number.isFinite(h) && h > 0 ? Math.max(h, MIN_TTL_HOURS) : DEFAULT_TTL_HOURS;
+}
