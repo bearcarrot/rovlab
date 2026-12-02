@@ -14,6 +14,12 @@ export const PROXY_TABLES = [
   "hero_lanes",
   "hero_roles",
   "effect_tag_styles", // skill-tag colours: public read, admin-edited (migration 20261005)
+  // Game catalog (คลังข้อมูลเกม / Item Build / guides): RLS "public read" using (true) for anon + authenticated, admin-edited.
+  "items",
+  "rune",
+  "challenger_spells",
+  "enchantments",
+  "enchantment_trees",
 ] as const;
 
 // True when the request wants a plain JSON array. supabase-js sends no Accept header for an ordinary GET read, so the browser's fetch

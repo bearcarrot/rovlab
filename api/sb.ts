@@ -18,6 +18,11 @@ export const PROXY_TTL: Record<string, [number, number]> = {
   hero_lanes: [21600, 86400],
   hero_roles: [21600, 86400],
   effect_tag_styles: [21600, 86400],
+  items: [21600, 86400],
+  rune: [21600, 86400],
+  challenger_spells: [21600, 86400],
+  enchantments: [21600, 86400],
+  enchantment_trees: [21600, 86400],
 };
 
 const MAX_QUERY = 2000;

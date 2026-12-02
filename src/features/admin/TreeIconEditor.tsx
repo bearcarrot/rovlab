@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useState } from "react";
+import { queueEdgePurge } from "@/services/edgeCache";
 import { Loader2, Upload, X } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { uploadCatalogImage } from "@/lib/r2Upload";
@@ -19,6 +20,7 @@ export function TreeIconEditor({ trees, onSaved }: { trees: TreeIcon[]; onSaved:
   const save = async (t: TreeIcon, url: string | null) => {
     const { error } = await db.from("enchantment_trees").update({ icon_url: url }).eq("id", t.id);
     if (error) throw error;
+    queueEdgePurge(["enchantment_trees"]);
     onSaved(t.id, url);
   };
 
