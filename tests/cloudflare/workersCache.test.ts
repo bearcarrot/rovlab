@@ -222,3 +222,72 @@ test("Workers Cache on: /sb-rest pass-through responses leave the Worker as priv
     );
     assert.equal(anonPublic.headers.get("cache-control"), "private, no-store");
   }));
+
+test("hero_videos: fresh result calls the function once with the publishable key and is kept 12 h at the edge", () =>
+  withWorker(async (used) => {
+    const calls: { url: string; method?: string; body?: string; auth: string | null; apikey: string | null }[] = [];
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const h = new Headers(init?.headers);
+      calls.push({ url: String(input), method: init?.method, body: String(init?.body), auth: h.get("authorization"), apikey: h.get("apikey") });
+      return Response.json({ status: "ok", videos: [{ id: "v1" }], fetchedAt: "2026-12-02T00:00:00Z", stale: false });
+    }) as typeof fetch;
+    const response = await handler.fetch(new Request("https://rovlab.app/api/sb?t=hero_videos&slug=valhein"), ON);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("cache-control"), "public, max-age=0");
+    assert.equal(response.headers.get("cloudflare-cdn-cache-control"), "public, max-age=43200, stale-while-revalidate=86400");
+    assert.equal(response.headers.get("cache-tag"), "sb,sb-hero_videos");
+    assert.equal((await response.json()).videos[0].id, "v1");
+    assert.deepEqual(calls, [{
+      url: "https://project.supabase.co/functions/v1/hero-videos",
+      method: "POST",
+      body: '{"slug":"valhein"}',
+      auth: null,
+      apikey: "anon-key",
+    }]);
+    assert.deepEqual(used, { match: 0, put: 0 });
+  }));
+
+test("hero_videos: stale fallback and not_configured retry after 10 minutes; errors are not cached", () =>
+  withWorker(async () => {
+    let reply: Response = Response.json({ status: "ok", videos: [], fetchedAt: "x", stale: true });
+    globalThis.fetch = (async () => reply.clone()) as typeof fetch;
+    const stale = await handler.fetch(new Request("https://rovlab.app/api/sb?t=hero_videos&slug=valhein"), ON);
+    assert.equal(stale.headers.get("cloudflare-cdn-cache-control"), "public, max-age=600");
+
+    reply = Response.json({ status: "not_configured" });
+    const off = await handler.fetch(new Request("https://rovlab.app/api/sb?t=hero_videos&slug=valhein"), ON);
+    assert.equal(off.headers.get("cloudflare-cdn-cache-control"), "public, max-age=600");
+
+    reply = Response.json({ error: "hero not found" }, { status: 404 });
+    const missing = await handler.fetch(new Request("https://rovlab.app/api/sb?t=hero_videos&slug=nobody"), ON);
+    assert.equal(missing.status, 404);
+    assert.equal(missing.headers.get("cache-control"), "no-store");
+    assert.equal(missing.headers.get("cache-tag"), null);
+
+    reply = new Response("boom", { status: 500 });
+    const broken = await handler.fetch(new Request("https://rovlab.app/api/sb?t=hero_videos&slug=valhein"), ON);
+    assert.equal(broken.status, 502);
+    assert.equal(broken.headers.get("cache-control"), "no-store");
+  }));
+
+test("hero_videos: bad slugs never reach the function", () =>
+  withWorker(async () => {
+    let calls = 0;
+    globalThis.fetch = (async () => { calls++; return Response.json({ status: "ok" }); }) as typeof fetch;
+    for (const url of [
+      "https://rovlab.app/api/sb?t=hero_videos",
+      "https://rovlab.app/api/sb?t=hero_videos&slug=Bad_Slug",
+      "https://rovlab.app/api/sb?t=hero_videos&slug=valhein&q=select%3Did",
+    ]) {
+      assert.equal((await handler.fetch(new Request(url), ON)).status, 400);
+    }
+    assert.equal(calls, 0);
+  }));
+
+test("hero_videos with Workers Cache off uses the legacy per-data-center cache", () =>
+  withWorker(async (used) => {
+    globalThis.fetch = (async () => Response.json({ status: "ok", videos: [], fetchedAt: "x", stale: false })) as typeof fetch;
+    const response = await handler.fetch(new Request("https://rovlab.app/api/sb?t=hero_videos&slug=valhein"), OFF);
+    assert.equal(response.headers.get("cache-control"), "public, max-age=0, s-maxage=43200, stale-while-revalidate=86400");
+    assert.equal(used.put, 1);
+  }));
