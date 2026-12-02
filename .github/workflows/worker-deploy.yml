@@ -2,14 +2,14 @@ name: Worker deploy
 
 # Manual deploy (or rollback) of the Cloudflare request proxy Worker from main.
 # Actions → Worker deploy → Run workflow → action = deploy | rollback | check, confirm = yes.
-# check = only the smoke test below, nothing is deployed.
+# check = only the route audit (read-only) and the smoke test below, nothing is deployed or changed.
 # Needs the CLOUDFLARE_API_TOKEN secret (Workers Scripts edit; zone read + Workers Routes edit for the route check).
 # Optional CLOUDFLARE_ACCOUNT_ID secret if Wrangler cannot work out the account from the token.
 on:
   workflow_dispatch:
     inputs:
       action:
-        description: "deploy = deploy main's Worker; rollback = back to the previous Worker version; check = smoke test only"
+        description: "deploy = deploy main's Worker; rollback = back to the previous Worker version; check = route audit + smoke test only"
         type: choice
         options: [deploy, rollback, check]
         default: deploy
@@ -62,8 +62,9 @@ jobs:
 
       # Production routes (rovlab.app/api/sb, /sb-rest/*, /api/public-*) are attached outside wrangler.toml. Record them so
       # they can be put back if a deploy ever drops them. Skipped with a warning if the token cannot read the zone.
+      # Every route must stay "fail open": past the Workers Free daily request limit, requests then go to Vercel (api/sb.ts,
+      # api/public-*.ts and the /sb-rest rewrite in vercel.json) instead of returning Cloudflare error 1027.
       - name: Routes before
-        if: inputs.action != 'check'
         run: |
           api() { curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" "$@"; }
           zone=$(api "$CF_API/zones?name=$ZONE_NAME" | jq -r '.result[0].id // empty')
@@ -73,6 +74,9 @@ jobs:
           echo "ZONE_ID=$zone" >> "$GITHUB_ENV"
           echo "$res" | jq '[.result[] | select(.script == env.SCRIPT) | .pattern]' > "$RUNNER_TEMP/routes-before.json"
           echo "Routes on $SCRIPT:"; cat "$RUNNER_TEMP/routes-before.json"
+          echo "$res" | jq -r '.result[] | select(.script == env.SCRIPT and .request_limit_fail_open != true) | .pattern' | while IFS= read -r pattern; do
+            echo "::warning::Route $pattern is fail closed: past the daily request limit it returns error 1027 instead of falling back to Vercel"
+          done
 
       - name: Deploy
         if: inputs.action == 'deploy'
@@ -98,7 +102,7 @@ jobs:
           jq -r --argjson a "$after" '. - $a | .[]' "$RUNNER_TEMP/routes-before.json" | while IFS= read -r pattern; do
             echo "::warning::Route $pattern disappeared, adding it back"
             api -X POST "$CF_API/zones/$ZONE_ID/workers/routes" \
-              --data "$(jq -n --arg p "$pattern" --arg s "$SCRIPT" '{pattern: $p, script: $s}')" | jq -c '{success, errors}'
+              --data "$(jq -n --arg p "$pattern" --arg s "$SCRIPT" '{pattern: $p, script: $s, request_limit_fail_open: true}')" | jq -c '{success, errors}'
           done
 
       # 1) Workers Cache: the same /api/sb URL on the Worker's workers.dev host until a repeat is a HIT (a new version starts cold).
