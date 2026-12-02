@@ -1,8 +1,13 @@
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { isCacheBypassed } from "@/lib/ttlCache";
+import { serverNowWithAge } from "@/lib/cacheAge";
+import { queueEdgePurge } from "@/services/edgeCache";
 import type { FetchResult, SaveInput } from "@/features/maintenance/schedule";
 import { t } from "@/i18n";
 
 // Full Maintenance Mode. READ: public RPC (config + server clock). WRITES: SECURITY DEFINER RPCs that check is_admin() on the server.
+// Visitors read it through the edge cache (fetchPublicMaintenance → /api/sb?t=maintenance_snapshot), so the gate costs Supabase
+// about one rpc call an hour instead of one per visit; every admin save/disable purges that copy.
 
 export const MAINTENANCE_ERROR_TH: Record<string, string> = {
   FORBIDDEN: "ไม่มีสิทธิ์ทำรายการนี้",
@@ -39,10 +44,7 @@ type Row = {
   server_now?: string;
 };
 
-export async function fetchMaintenance(): Promise<FetchResult> {
-  ensureConfigured();
-  const { data, error } = await supabase.rpc("get_maintenance");
-  if (error) throw toError(error, t("โหลดสถานะการปรับปรุงระบบไม่สำเร็จ"));
+function toResult(data: unknown): FetchResult {
   const row = (Array.isArray(data) ? data[0] : data) as Row | null | undefined;
   if (!row || typeof row.server_now !== "string") throw new Error("invalid maintenance response");
   return {
@@ -57,6 +59,27 @@ export async function fetchMaintenance(): Promise<FetchResult> {
   };
 }
 
+// Straight from Supabase: the admin tab, admins (cache bypass), dev, and the fallback when the edge copy is unavailable.
+export async function fetchMaintenance(): Promise<FetchResult> {
+  ensureConfigured();
+  const { data, error } = await supabase.rpc("get_maintenance");
+  if (error) throw toError(error, t("โหลดสถานะการปรับปรุงระบบไม่สำเร็จ"));
+  return toResult(data);
+}
+
+// Visitors (MaintenanceGate): the Worker's shared copy. server_now is from when that copy was fetched, so its Age is added back.
+export async function fetchPublicMaintenance(): Promise<FetchResult> {
+  if (!import.meta.env.PROD || isCacheBypassed()) return fetchMaintenance();
+  try {
+    const response = await fetch("/api/sb?t=maintenance_snapshot", { headers: { Accept: "application/json" } });
+    if (!response.ok || !(response.headers.get("content-type") ?? "").includes("json")) throw new Error("maintenance proxy unavailable");
+    const result = toResult(await response.json());
+    return { ...result, serverNow: serverNowWithAge(result.serverNow, response.headers.get("age")) };
+  } catch {
+    return fetchMaintenance();
+  }
+}
+
 export async function saveMaintenance(input: SaveInput): Promise<void> {
   ensureConfigured();
   const { error } = await supabase.rpc("admin_save_maintenance", {
@@ -67,10 +90,12 @@ export async function saveMaintenance(input: SaveInput): Promise<void> {
     p_eta_note: input.etaNote,
   });
   if (error) throw toError(error, t("บันทึกไม่สำเร็จ"));
+  queueEdgePurge(["maintenance"]);
 }
 
 export async function disableMaintenance(): Promise<void> {
   ensureConfigured();
   const { error } = await supabase.rpc("admin_disable_maintenance");
   if (error) throw toError(error, t("ปิดกำหนดการไม่สำเร็จ"));
+  queueEdgePurge(["maintenance"]);
 }

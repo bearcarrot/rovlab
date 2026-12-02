@@ -1,5 +1,6 @@
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { isCacheBypassed } from "@/lib/ttlCache";
+import { serverNowWithAge } from "@/lib/cacheAge";
 import { queueEdgePurge } from "@/services/edgeCache";
 import type { Announcement, Status } from "@/features/announcements/types";
 import { ERROR_TH, type SaveInput } from "@/features/announcements/form";
@@ -77,7 +78,10 @@ function fetchPublicSnapshot(): Promise<PublicAnnouncementSnapshot> {
     if (!Array.isArray(payload.items) || typeof payload.schedule?.serverNow !== "string") {
       throw new Error("invalid announcement proxy response");
     }
-    return payload;
+    // The edge keeps this snapshot up to a day; serverNow is from when it was fetched, so add the copy's Age back.
+    // Otherwise a tab opened from an old copy would run its start/end timers late by that much.
+    const serverNow = serverNowWithAge(payload.schedule.serverNow, response.headers.get("age"));
+    return { items: payload.items, schedule: { serverNow, nextChange: payload.schedule.nextChange ?? null } };
   }).catch(() => fetchPublicSnapshotDirect());
 
   publicSnapshotRequest = request;

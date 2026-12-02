@@ -82,3 +82,32 @@ test("announcement snapshot rejects methods and unexpected query parameters", ()
     assert.equal((await handler(new Request("https://rovlab.app/api/sb?t=announcement_snapshot", { method: "POST" }))).status, 405);
     assert.equal((await handler(new Request("https://rovlab.app/api/sb?t=announcement_snapshot&q=select%3Did"))).status, 400);
   }));
+
+test("maintenance snapshot (Vercel fallback): one rpc call, known columns only, TTL ≤ 60 s and cut before the window starts", () =>
+  withEnv(async () => {
+    const calls: { url: string; method?: string }[] = [];
+    const startsAt = new Date(Date.now() + 20_000).toISOString();
+    globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
+      calls.push({ url: String(input), method: init?.method });
+      return Response.json([{
+        enabled: true, starts_at: startsAt, ends_at: new Date(Date.now() + 3_600_000).toISOString(),
+        message: "ปิดปรับปรุง", eta_note: "", server_now: new Date().toISOString(), extra: "x",
+      }]);
+    }) as typeof fetch;
+
+    const response = await handler(new Request("https://rovlab.app/api/sb?t=maintenance_snapshot"));
+    assert.equal(response.status, 200);
+    const ttl = Number((response.headers.get("cache-control") ?? "").match(/s-maxage=(\d+)/)?.[1]);
+    assert.ok(ttl >= 1 && ttl < 20, `expected a TTL below 20 s, got ${ttl}`);
+    const body = await response.json();
+    assert.deepEqual(Object.keys(body).sort(), ["enabled", "ends_at", "eta_note", "message", "server_now", "starts_at"]);
+    assert.deepEqual(calls, [{ url: "https://project.supabase.co/rest/v1/rpc/get_maintenance", method: "POST" }]);
+  }));
+
+test("maintenance snapshot (Vercel fallback): a malformed row is a 502 that is not cached", () =>
+  withEnv(async () => {
+    globalThis.fetch = (async () => Response.json([{ enabled: "yes" }])) as typeof fetch;
+    const response = await handler(new Request("https://rovlab.app/api/sb?t=maintenance_snapshot"));
+    assert.equal(response.status, 502);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+  }));

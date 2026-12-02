@@ -1,6 +1,15 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import handler, { purgeTags, tagsForQuery, type Ctx } from "../../cloudflare/request-proxy/src/index.ts";
+import handler, {
+  maintenanceTtl,
+  parseMaintenanceRow,
+  purgeTags,
+  tagsForQuery,
+  PROXY_TTL as WORKER_TABLES,
+  type Ctx,
+} from "../../cloudflare/request-proxy/src/index.ts";
+import { PROXY_TTL as VERCEL_TABLES } from "../../api/sb.ts";
+import { PROXY_TABLES } from "../../src/lib/restProxy.ts";
 
 // Run: node --experimental-strip-types --test tests/cloudflare/workersCache.test.ts
 
@@ -290,4 +299,102 @@ test("hero_videos with Workers Cache off uses the legacy per-data-center cache",
     const response = await handler.fetch(new Request("https://rovlab.app/api/sb?t=hero_videos&slug=valhein"), OFF);
     assert.equal(response.headers.get("cache-control"), "public, max-age=0, s-maxage=43200, stale-while-revalidate=86400");
     assert.equal(used.put, 1);
+  }));
+
+// ---------------- maintenance snapshot + reference tables (1.5.8) ----------------
+
+const iso = (offsetMs: number) => new Date(Date.now() + offsetMs).toISOString();
+const MAINT = (over: Record<string, unknown> = {}) => ({
+  enabled: false, starts_at: null, ends_at: null, message: "", eta_note: "", server_now: iso(0), ...over,
+});
+
+test("Worker, Vercel fallback and client proxy the same tables, including the 4 reference tables", () => {
+  const worker = Object.keys(WORKER_TABLES).sort();
+  assert.deepEqual(worker, Object.keys(VERCEL_TABLES).sort());
+  assert.deepEqual(worker, [...PROXY_TABLES].sort());
+  for (const t of ["rank_assets", "matchups", "pro_sources", "guide_categories"]) assert.ok(worker.includes(t), t);
+});
+
+test("purgeTags accepts the maintenance snapshot and the new reference tables", () => {
+  assert.deepEqual(purgeTags({ purge: ["maintenance", "rank_assets", "matchups", "pro_sources", "guide_categories"] }), [
+    "sb-maintenance", "sb-rank_assets", "sb-matchups", "sb-pro_sources", "sb-guide_categories",
+  ]);
+});
+
+test("Workers Cache on: maintenance snapshot calls rpc get_maintenance once with the publishable key, 1 h at the edge", () =>
+  withWorker(async (used) => {
+    const seen: { url: string; method: string; apikey: string | null; auth: string | null }[] = [];
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const h = new Headers(init?.headers);
+      seen.push({ url: String(input), method: init?.method ?? "GET", apikey: h.get("apikey"), auth: h.get("authorization") });
+      return Response.json([{ ...MAINT(), extra: "dropped" }]);
+    }) as typeof fetch;
+    const response = await handler.fetch(new Request("https://rovlab.app/api/sb?t=maintenance_snapshot"), ON);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("cache-control"), "public, max-age=0");
+    assert.equal(response.headers.get("cloudflare-cdn-cache-control"), "public, max-age=3600");
+    assert.equal(response.headers.get("cache-tag"), "sb,sb-maintenance");
+    const body = await response.json();
+    assert.deepEqual(Object.keys(body).sort(), ["enabled", "ends_at", "eta_note", "message", "server_now", "starts_at"]);
+    assert.deepEqual(seen.map((s) => [s.url, s.method, s.apikey]), [["https://project.supabase.co/rest/v1/rpc/get_maintenance", "POST", "anon-key"]]);
+    assert.deepEqual(used, { match: 0, put: 0 });
+  }));
+
+test("Workers Cache on: maintenance snapshot TTL ends just before the window starts / ends", () =>
+  withWorker(async () => {
+    let row = MAINT({ enabled: true, starts_at: iso(120_000), ends_at: iso(3_600_000) });
+    globalThis.fetch = (async () => Response.json(row)) as typeof fetch;
+    const upcoming = await handler.fetch(new Request("https://rovlab.app/api/sb?t=maintenance_snapshot"), ON);
+    const ttl = Number(/max-age=(\d+)/.exec(upcoming.headers.get("cloudflare-cdn-cache-control") ?? "")?.[1]);
+    assert.ok(ttl > 100 && ttl < 120, `ttl ${ttl} should end just before the start`);
+
+    row = MAINT({ enabled: true, starts_at: iso(-60_000), ends_at: iso(90_000) });
+    const active = await handler.fetch(new Request("https://rovlab.app/api/sb?t=maintenance_snapshot"), ON);
+    const ttl2 = Number(/max-age=(\d+)/.exec(active.headers.get("cloudflare-cdn-cache-control") ?? "")?.[1]);
+    assert.ok(ttl2 > 70 && ttl2 < 90, `ttl ${ttl2} should end just before the end`);
+    assert.doesNotMatch(active.headers.get("cloudflare-cdn-cache-control") ?? "", /stale-while-revalidate/);
+  }));
+
+test("maintenance snapshot: upstream errors and malformed rows are 502 and never cached; a query is refused", () =>
+  withWorker(async () => {
+    for (const reply of [new Response("boom", { status: 500 }), Response.json({ enabled: "yes" }), Response.json([])]) {
+      globalThis.fetch = (async () => reply.clone()) as typeof fetch;
+      const response = await handler.fetch(new Request("https://rovlab.app/api/sb?t=maintenance_snapshot"), ON);
+      assert.equal(response.status, 502);
+      assert.equal(response.headers.get("cache-control"), "no-store");
+      assert.equal(response.headers.get("cache-tag"), null);
+    }
+    const withQuery = await handler.fetch(new Request("https://rovlab.app/api/sb?t=maintenance_snapshot&q=select%3D*"), ON);
+    assert.equal(withQuery.status, 400);
+  }));
+
+test("maintenance snapshot with Workers Cache off uses the 60 s per-data-center cache", () =>
+  withWorker(async (used) => {
+    globalThis.fetch = (async () => Response.json(MAINT())) as typeof fetch;
+    const response = await handler.fetch(new Request("https://rovlab.app/api/sb?t=maintenance_snapshot"), OFF);
+    assert.equal(response.headers.get("cache-control"), "public, max-age=0, s-maxage=60, stale-while-revalidate=0");
+    assert.equal(used.put, 1);
+  }));
+
+test("parseMaintenanceRow / maintenanceTtl edge cases", () => {
+  assert.equal(parseMaintenanceRow(null), null);
+  assert.equal(parseMaintenanceRow(MAINT({ starts_at: "tomorrow" })), null);
+  assert.equal(parseMaintenanceRow(MAINT({ server_now: 5 })), null);
+  const ended = parseMaintenanceRow(MAINT({ enabled: true, starts_at: iso(-7_200_000), ends_at: iso(-3_600_000) }))!;
+  assert.equal(maintenanceTtl(ended, 0, 3600), 3600); // window over: nothing left to cut at
+  const reversed = parseMaintenanceRow(MAINT({ enabled: true, starts_at: iso(60_000), ends_at: iso(30_000) }))!;
+  assert.equal(maintenanceTtl(reversed, 0, 3600), 3600); // invalid window is never active
+  const imminent = parseMaintenanceRow(MAINT({ enabled: true, starts_at: iso(500), ends_at: iso(3_600_000) }))!;
+  assert.equal(maintenanceTtl(imminent, 0, 3600), 0); // under a second to the start: do not cache
+});
+
+test("Workers Cache on: the new reference tables are cached a week and tagged", () =>
+  withWorker(async () => {
+    globalThis.fetch = (async () => Response.json([{ rank_code: "gold" }])) as typeof fetch;
+    for (const table of ["rank_assets", "matchups", "pro_sources", "guide_categories"]) {
+      const response = await handler.fetch(new Request(`https://rovlab.app/api/sb?t=${table}&q=select%3Did`), ON);
+      assert.equal(response.status, 200, table);
+      assert.equal(response.headers.get("cloudflare-cdn-cache-control"), "public, max-age=604800, stale-while-revalidate=86400");
+      assert.equal(response.headers.get("cache-tag"), `sb,sb-${table}`);
+    }
   }));

@@ -16,7 +16,7 @@ export interface Ctx {
 
 // Legacy (WORKERS_CACHE off) per-data-center TTLs, unchanged. With Workers Cache on, every table below uses EDGE_TTL instead,
 // because an admin save purges the affected tags right away (see handlePurge).
-const PROXY_TTL: Record<string, [number, number]> = {
+export const PROXY_TTL: Record<string, [number, number]> = {
   // Stable game data: refresh every 6 hours.
   heroes: [21600, 86400],
   patches: [21600, 86400],
@@ -37,6 +37,11 @@ const PROXY_TTL: Record<string, [number, number]> = {
   item_builds: [21600, 86400],
   // Admin-imported stats: refresh every 6 hours.
   hero_stats: [21600, 86400],
+  // Admin-managed reference data, RLS public read using (true): rank icons, lane matchups, pro tournaments, guide categories.
+  rank_assets: [21600, 86400],
+  matchups: [21600, 86400],
+  pro_sources: [21600, 86400],
+  guide_categories: [21600, 86400],
   // Official (admin-curated) tier lists. Community/user tier lists live in other tables and are never proxied.
   tier_lists: [300, 1800],
   tier_list_entries: [300, 1800],
@@ -47,8 +52,12 @@ const PROXY_TTL: Record<string, [number, number]> = {
 const EDGE_TTL = 604800; // 7 days
 const EDGE_SWR = 86400;
 const ANNOUNCEMENT_EDGE_TTL = 86400; // still cut at the next scheduled start/end (boundary TTL below)
-// Purge targets: every proxied table plus the announcement snapshot. Tags are "sb" (everything) and "sb-<table>".
-const PURGEABLE = new Set([...Object.keys(PROXY_TTL), "announcements"]);
+// Maintenance window: one hour at most, also cut at the next start/end. Short on purpose (it costs ~24 rpc calls a day): if an
+// admin's purge is ever missed, visitors still see a newly scheduled window within the hour.
+const MAINTENANCE_TTL_SECONDS = 60; // legacy per-data-center cache
+const MAINTENANCE_EDGE_TTL = 3600;
+// Purge targets: every proxied table plus the announcement and maintenance snapshots. Tags are "sb" (everything) and "sb-<table>".
+const PURGEABLE = new Set([...Object.keys(PROXY_TTL), "announcements", "maintenance"]);
 const MAX_PURGE_TABLES = 20;
 const JWT_SHAPE = /^[A-Za-z0-9_-]{2,2048}\.[A-Za-z0-9_-]{2,4096}\.[A-Za-z0-9_-]{2,1024}$/;
 
@@ -294,6 +303,85 @@ async function announcementSnapshot(env: Env, maxTtl = ANNOUNCEMENT_TTL_SECONDS)
   }, ttl > 0 ? `public, max-age=0, s-maxage=${ttl}, stale-while-revalidate=0` : "no-store");
 }
 
+export type MaintenanceRow = {
+  enabled: boolean;
+  starts_at: string | null;
+  ends_at: string | null;
+  message: string;
+  eta_note: string;
+  server_now: string;
+};
+
+const optionalTime = (v: unknown): string | null | undefined =>
+  v === null ? null : typeof v === "string" && Number.isFinite(Date.parse(v)) ? v : undefined;
+
+// rpc get_maintenance returns one row (or a one-row array). Only the known columns pass through; anything malformed = null.
+export function parseMaintenanceRow(data: unknown): MaintenanceRow | null {
+  const row = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | null | undefined;
+  if (!row || typeof row !== "object") return null;
+  const startsAt = optionalTime(row.starts_at);
+  const endsAt = optionalTime(row.ends_at);
+  if (typeof row.enabled !== "boolean" || startsAt === undefined || endsAt === undefined) return null;
+  if (typeof row.message !== "string" || typeof row.eta_note !== "string") return null;
+  if (typeof row.server_now !== "string" || !Number.isFinite(Date.parse(row.server_now))) return null;
+  return {
+    enabled: row.enabled,
+    starts_at: startsAt,
+    ends_at: endsAt,
+    message: row.message,
+    eta_note: row.eta_note,
+    server_now: row.server_now,
+  };
+}
+
+// Seconds this row may be cached: maxTtl, but ending 1 s before the next start/end so the first read after a boundary is fresh.
+// The config itself does not change at a boundary; the cut only keeps server_now close even if a cache dropped the Age header.
+export function maintenanceTtl(row: MaintenanceRow, elapsedMs: number, maxTtl: number): number {
+  const now = Date.parse(row.server_now);
+  let next: number | null = null;
+  if (row.enabled && row.starts_at !== null && row.ends_at !== null) {
+    const start = Date.parse(row.starts_at);
+    const end = Date.parse(row.ends_at);
+    if (end > start) next = now < start ? start : now < end ? end : null;
+  }
+  const boundaryTtl = next === null ? maxTtl : Math.floor((next - now - elapsedMs) / 1000) - 1;
+  return Math.max(0, Math.min(maxTtl, boundaryTtl));
+}
+
+// /api/sb?t=maintenance_snapshot: the public maintenance window, the same row for every visitor. The client adds the response's
+// Age to server_now. An admin save/disable purges it (tag sb-maintenance).
+async function maintenanceSnapshot(env: Env, maxTtl: number): Promise<Response> {
+  const headers = supabaseHeaders(env.SUPABASE_ANON_KEY);
+  headers.set("content-type", "application/json");
+  const startedAt = Date.now();
+  let upstream: Response;
+  try {
+    upstream = await fetch(`${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/rpc/get_maintenance`, {
+      method: "POST", headers, body: "{}", signal: AbortSignal.timeout(8000),
+    });
+  } catch (error) {
+    logProxyError("maintenance:fetch", { event: "maintenance_source_error", reason: errorName(error) });
+    return plain(502, "Maintenance source unavailable");
+  }
+  if (!upstream.ok) {
+    logProxyError(`maintenance:${upstream.status}`, { event: "maintenance_source_error", status: upstream.status });
+    return plain(502, "Maintenance source unavailable");
+  }
+  let data: unknown = null;
+  try {
+    data = await upstream.json();
+  } catch {
+    data = null;
+  }
+  const row = parseMaintenanceRow(data);
+  if (!row) {
+    logProxyError("maintenance:invalid", { event: "maintenance_invalid_response", reason: "shape" });
+    return plain(502, "Invalid maintenance response");
+  }
+  const ttl = maintenanceTtl(row, Date.now() - startedAt, maxTtl);
+  return json(200, row, ttl > 0 ? `public, max-age=0, s-maxage=${ttl}, stale-while-revalidate=0` : "no-store");
+}
+
 // s-maxage of a response this Worker built, or 0 (no-store / error / missing).
 function sMaxAge(response: Response): number {
   const m = /s-maxage=(\d+)/.exec(response.headers.get("cache-control") ?? "");
@@ -384,6 +472,13 @@ async function handleApiSb(request: Request, env: Env, ctx?: Ctx): Promise<Respo
     const response = await announcementSnapshot(env, ANNOUNCEMENT_EDGE_TTL);
     const ttl = sMaxAge(response);
     return ttl > 0 ? edgeCached(response, ttl, 0, ["sb", "sb-announcements"]) : response;
+  }
+  if (table === "maintenance_snapshot") {
+    if (query) return plain(400, "Unexpected query");
+    if (!edge) return cachedPublicRead(request, MAINTENANCE_TTL_SECONDS, 0, () => maintenanceSnapshot(env, MAINTENANCE_TTL_SECONDS));
+    const response = await maintenanceSnapshot(env, MAINTENANCE_EDGE_TTL);
+    const ttl = sMaxAge(response);
+    return ttl > 0 ? edgeCached(response, ttl, 0, ["sb", "sb-maintenance"]) : response;
   }
   if (!Object.prototype.hasOwnProperty.call(PROXY_TTL, table)) return plain(403, "Table not allowed");
   if (!query || query.length > MAX_QUERY || BAD_QUERY.test(query)) return plain(400, "Bad query");

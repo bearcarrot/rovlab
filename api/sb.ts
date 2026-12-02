@@ -2,6 +2,8 @@
 // Ordinary table reads use /api/sb?t=<table>&q=<PostgREST query string>.
 // Public announcements use /api/sb?t=announcement_snapshot, combining rows + schedule so both
 // the Vercel CDN and Cloudflare can cache one consistent public response.
+// /api/sb?t=maintenance_snapshot is the public maintenance window (rpc get_maintenance). This file is the fallback when the
+// Cloudflare Worker (cloudflare/request-proxy) does not answer /api/sb; keep both in step.
 
 export const config = { runtime: "edge" };
 
@@ -24,6 +26,10 @@ export const PROXY_TTL: Record<string, [number, number]> = {
   enchantments: [21600, 86400],
   enchantment_trees: [21600, 86400],
   item_builds: [21600, 86400],
+  rank_assets: [21600, 86400],
+  matchups: [21600, 86400],
+  pro_sources: [21600, 86400],
+  guide_categories: [21600, 86400],
 };
 
 const MAX_QUERY = 2000;
@@ -31,6 +37,7 @@ const BAD_QUERY = /[\u0000-\u001f\u007f#]/;
 const ANNOUNCEMENT_COLUMNS =
   "id,title,content,media_type,media_url,link_url,link_label,status,priority,is_dismissible,starts_at,ends_at,created_at,updated_at";
 const ANNOUNCEMENT_TTL_SECONDS = 60;
+const MAINTENANCE_TTL_SECONDS = 60;
 
 type Env = Record<string, string | undefined>;
 const readEnv = (): Env => (globalThis as { process?: { env?: Env } }).process?.env ?? {};
@@ -90,6 +97,49 @@ async function announcementSnapshot(base: string, key: string): Promise<Response
   }
 }
 
+const time = (v: unknown): number | null | undefined =>
+  v === null ? null : typeof v === "string" && Number.isFinite(Date.parse(v)) ? Date.parse(v) : undefined;
+
+// Same row and TTL rule as the Worker: up to 60 s, ending 1 s before the next start/end. The client adds the Age header.
+async function maintenanceSnapshot(base: string, key: string): Promise<Response> {
+  const ctrl = new AbortController();
+  const startedAt = Date.now();
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  try {
+    const upstream = await fetch(`${base}/rest/v1/rpc/get_maintenance`, {
+      method: "POST", headers: { ...supabaseHeaders(key), "content-type": "application/json" }, body: "{}", signal: ctrl.signal,
+    });
+    if (!upstream.ok) return plain(502, "Maintenance source unavailable");
+    const data = await upstream.json();
+    const r = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | null | undefined;
+    const now = time(r?.server_now);
+    const start = time(r?.starts_at);
+    const end = time(r?.ends_at);
+    if (!r || typeof r.enabled !== "boolean" || typeof now !== "number" || start === undefined || end === undefined ||
+      typeof r.message !== "string" || typeof r.eta_note !== "string") {
+      return plain(502, "Invalid maintenance response");
+    }
+    let next: number | null = null;
+    if (r.enabled && start !== null && end !== null && end > start) next = now < start ? start : now < end ? end : null;
+    const boundaryTtl = next === null
+      ? MAINTENANCE_TTL_SECONDS
+      : Math.floor((next - now - (Date.now() - startedAt)) / 1000) - 1;
+    const ttl = Math.max(0, Math.min(MAINTENANCE_TTL_SECONDS, boundaryTtl));
+    const row = { enabled: r.enabled, starts_at: r.starts_at, ends_at: r.ends_at, message: r.message, eta_note: r.eta_note, server_now: r.server_now };
+    return new Response(JSON.stringify(row), {
+      status: 200,
+      headers: {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": ttl > 0 ? `public, max-age=0, s-maxage=${ttl}, stale-while-revalidate=0` : "no-store",
+      },
+    });
+  } catch {
+    return plain(502, "Maintenance source unavailable");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export default async function handler(request: Request): Promise<Response> {
   if (request.method !== "GET") return plain(405, "Method not allowed", { allow: "GET" });
   const url = new URL(request.url);
@@ -104,6 +154,10 @@ export default async function handler(request: Request): Promise<Response> {
   if (table === "announcement_snapshot") {
     if (query) return plain(400, "Unexpected query");
     return announcementSnapshot(base, key);
+  }
+  if (table === "maintenance_snapshot") {
+    if (query) return plain(400, "Unexpected query");
+    return maintenanceSnapshot(base, key);
   }
 
   if (!Object.prototype.hasOwnProperty.call(PROXY_TTL, table)) return plain(403, "Table not allowed");

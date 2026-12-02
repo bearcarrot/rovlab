@@ -664,6 +664,25 @@ const pack: Pack = {
   "เลือกภาษาอังกฤษได้แล้วในหน้าตั้งค่า": "RoV LAB now speaks English. Switch it in Settings.",
   // What's New 1.5.0
   "เพิ่มธีมสว่าง ตั้งต้นตามระบบของเครื่อง เปลี่ยนเป็นมืดหรือสว่างได้ในหน้าตั้งค่า": "Light theme is here. It follows your device; switch to dark or light in Settings.",
+  // Maintenance page + its schedule/service (MaintenanceGate wraps every route again, 1.5.8)
+  "RoV LAB กำลังปรับปรุงเพื่อให้เครื่องมือของคุณทำงานได้ดียิ่งขึ้น ขออภัยในความไม่สะดวก แล้วพบกันอีกครั้งเร็ว ๆ นี้":
+    "RoV LAB is getting an upgrade so your tools work even better. Sorry for the inconvenience. See you again soon.",
+  "{d} วัน": ({ d }) => (Number(d) === 1 ? "1 day " : `${d} days `), // trailing space: the countdown follows directly
+  "ตัวอย่าง — ผู้เข้าชมยังไม่เห็นหน้านี้ (ไม่กระทบเว็บจริง)": "Preview: visitors can't see this page (the live site is unaffected)",
+  "เรากำลังปรับปรุงระบบ": "We're upgrading the site",
+  "คาดว่าจะเปิดให้บริการอีกครั้ง": "Expected back",
+  "น. (เวลาไทย)": "(Thailand time)",
+  "ข้อความประกาศยาวเกิน {MESSAGE_MAX} ตัวอักษร": "The message is longer than {MESSAGE_MAX} characters",
+  "ข้อความเวลาเสร็จยาวเกิน {ETA_MAX} ตัวอักษร": "The finish-time note is longer than {ETA_MAX} characters",
+  "วันที่หรือเวลาไม่ถูกต้อง": "Invalid date or time",
+  "กรุณาเลือกเวลาเริ่ม": "Choose a start time",
+  "กรุณาเลือกเวลาสิ้นสุด": "Choose an end time",
+  "เวลาสิ้นสุดต้องอยู่หลังเวลาเริ่ม": "The end time must be after the start time",
+  "เวลาสิ้นสุดผ่านไปแล้ว": "The end time has already passed",
+  "ไม่มีสิทธิ์ทำรายการนี้": "You don't have permission to do this",
+  "ข้อความยาวเกินกำหนด": "The text is too long",
+  "โหลดสถานะการปรับปรุงระบบไม่สำเร็จ": "Couldn't load the maintenance status",
+  "ปิดกำหนดการไม่สำเร็จ": "Couldn't turn off the schedule",
 };
 
 export default pack;

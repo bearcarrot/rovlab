@@ -107,3 +107,13 @@ test("handler: rejects other tables, other methods and bad queries; never caches
     assert.equal(down.status, 502);
     assert.equal(down.headers.get("cache-control"), "no-store");
   }));
+
+test("admin-managed reference tables (rank icons, matchups, pro tournaments, guide categories) are proxied", () => {
+  for (const table of ["rank_assets", "matchups", "pro_sources", "guide_categories"]) {
+    const qs = "select=id&order=sort_order.asc";
+    assert.equal(proxyUrlFor(`${BASE}${table}?${qs}`, BASE, json()), `/api/sb?t=${table}&q=${encodeURIComponent(qs)}`, table);
+  }
+  // a matchup lookup filters by both hero ids; the whole filter is part of the cached query
+  const mq = "select=lane%2Ctips&or=%28and%28hero_a_id.eq.a%2Chero_b_id.eq.b%29%29&limit=2";
+  assert.equal(proxyUrlFor(`${BASE}matchups?${mq}`, BASE, json()), `/api/sb?t=matchups&q=${encodeURIComponent(mq)}`);
+});
