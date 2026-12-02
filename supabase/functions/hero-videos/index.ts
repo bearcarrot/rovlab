@@ -5,6 +5,8 @@ import { pickVideos, sanitizeCached, type HeroVideo, type YtSearchItem } from ".
 // วิดีโอแนะนำล่าสุดต่อฮีโร่จาก YouTube Data API (ฝั่งเซิร์ฟเวอร์เท่านั้น)
 // Secrets: YOUTUBE_API_KEY (จำเป็น), YOUTUBE_CACHE_TTL_HOURS (ไม่บังคับ, ค่าเริ่มต้น 24)
 // แคชในตาราง hero_video_cache (migration 20261013) ลบแถวเพื่อบังคับรีเฟรชได้โดยไม่ต้อง deploy
+// Deploy ด้วย verify_jwt = false (2026-12-02): Cloudflare Worker (/api/sb?t=hero_videos) เรียกด้วย publishable key ซึ่งไม่ใช่ JWT
+// ความเสี่ยงเท่าเดิม: anon key อยู่ในหน้าเว็บอยู่แล้ว ฟังก์ชันอ่านเฉพาะข้อมูลสาธารณะ ยิง YouTube ได้ไม่เกินจำนวนฮีโร่ต่อรอบแคช + cooldown
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -58,10 +60,9 @@ Deno.serve(withCors(async (req) => {
   if (hm && hm.exp > Date.now()) {
     hero = hm.hero;
   } else {
-    // ใช้ anon + JWT ผู้เรียกอ่านฮีโร่ (ตามสิทธิ์ปกติ); รับเฉพาะ slug ที่มีจริง จึงยิง YouTube ได้ไม่เกินจำนวนฮีโร่ต่อรอบแคช
-    const sb = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, {
-      global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } },
-    });
+    // อ่านฮีโร่ด้วย anon key เสมอ (heroes อ่านได้ทุกคน) ไม่ส่ง Authorization ของผู้เรียกต่อ: คำขอจาก Worker ไม่มี JWT
+    // รับเฉพาะ slug ที่มีจริง จึงยิง YouTube ได้ไม่เกินจำนวนฮีโร่ต่อรอบแคช
+    const sb = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!);
     const { data } = await sb.from("heroes").select("id, name, name_th").eq("slug", slug).maybeSingle();
     if (!data) return json({ error: "hero not found" }, 404); // ไม่จำผลว่าง: slug ที่ไม่มีจริงยังถูกเช็กกับตารางทุกครั้งเหมือนเดิม
     hero = data as HeroRow;

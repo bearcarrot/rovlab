@@ -17,7 +17,23 @@ export type HeroVideosResult =
 
 const CLIENT_TTL_MS = 10 * 60 * 1000;
 
+// Production: ผ่าน Cloudflare Worker (/api/sb?t=hero_videos) ซึ่งเก็บผลไว้ที่ edge 12 ชม. คนดูฮีโร่เดียวกันจึงไม่ปลุก Edge Function ทุกครั้ง
+// ไม่ได้ผล (Worker ยังไม่ deploy / error / ไม่ใช่ JSON) → เรียก Edge Function ตรงเหมือนเดิม
+async function viaEdgeCache(slug: string): Promise<HeroVideosResult | null> {
+  if (!import.meta.env.PROD) return null;
+  try {
+    const res = await fetch(`/api/sb?t=hero_videos&slug=${encodeURIComponent(slug)}`, { headers: { Accept: "application/json" } });
+    if (!res.ok || !(res.headers.get("content-type") ?? "").includes("json")) return null;
+    const body = (await res.json()) as { status?: unknown } | null;
+    return typeof body?.status === "string" ? (body as HeroVideosResult) : null;
+  } catch {
+    return null;
+  }
+}
+
 async function load(slug: string): Promise<HeroVideosResult> {
+  const cachedAtEdge = await viaEdgeCache(slug);
+  if (cachedAtEdge) return cachedAtEdge;
   const { data, error } = await supabase.functions.invoke("hero-videos", { body: { slug } });
   if (error) {
     // functions.invoke ซ่อนข้อความจริงไว้ใน error.context (Response) — เหมือน services/ai.ts

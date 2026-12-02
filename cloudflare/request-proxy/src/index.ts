@@ -52,6 +52,14 @@ const PURGEABLE = new Set([...Object.keys(PROXY_TTL), "announcements"]);
 const MAX_PURGE_TABLES = 20;
 const JWT_SHAPE = /^[A-Za-z0-9_-]{2,2048}\.[A-Za-z0-9_-]{2,4096}\.[A-Za-z0-9_-]{2,1024}$/;
 
+// /api/sb?t=hero_videos&slug=<slug>: the Supabase Edge Function hero-videos (YouTube search, cached 24 h in hero_video_cache),
+// called by the Worker with the publishable key (the function is deployed with verify_jwt = false). A fresh result is kept
+// 12 h at the edge; a stale fallback or "not configured / unavailable" only 10 minutes so it retries soon.
+const HERO_SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
+const HERO_VIDEOS_TTL = 43200;
+const HERO_VIDEOS_SWR = 86400;
+const HERO_VIDEOS_RETRY_TTL = 600;
+
 function workersCacheOn(env: Env): boolean {
   return env.WORKERS_CACHE === "on";
 }
@@ -316,6 +324,51 @@ async function loadTable(env: Env, table: string, query: string, ttl: number, sw
   }
 }
 
+async function loadHeroVideos(env: Env, slug: string): Promise<Response> {
+  try {
+    const upstream = await fetch(`${env.SUPABASE_URL.replace(/\/+$/, "")}/functions/v1/hero-videos`, {
+      method: "POST",
+      headers: { apikey: env.SUPABASE_ANON_KEY, "content-type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ slug }),
+      signal: AbortSignal.timeout(15000),
+    });
+    const text = await upstream.text();
+    let body: { status?: unknown; stale?: unknown } | null = null;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      body = null;
+    }
+    if (!upstream.ok || typeof body?.status !== "string") {
+      if (upstream.status !== 404) {
+        logProxyError(`hero_videos:${upstream.status}`, { event: "hero_videos_error", status: upstream.status });
+      }
+      return json(upstream.status === 404 ? 404 : 502, { error: upstream.status === 404 ? "hero not found" : "videos unavailable" });
+    }
+    const fresh = body.status === "ok" && body.stale === false;
+    const ttl = fresh ? HERO_VIDEOS_TTL : HERO_VIDEOS_RETRY_TTL;
+    return new Response(text, {
+      status: 200,
+      headers: {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": `public, max-age=0, s-maxage=${ttl}, stale-while-revalidate=${fresh ? HERO_VIDEOS_SWR : 0}`,
+      },
+    });
+  } catch (error) {
+    logProxyError("hero_videos", { event: "hero_videos_error", reason: errorName(error) });
+    return plain(502, "Videos unavailable");
+  }
+}
+
+async function handleHeroVideos(request: Request, env: Env, url: URL): Promise<Response> {
+  const slug = url.searchParams.get("slug") ?? "";
+  if (url.searchParams.has("q") || !HERO_SLUG.test(slug)) return plain(400, "Bad slug");
+  if (!workersCacheOn(env)) return cachedPublicRead(request, HERO_VIDEOS_TTL, HERO_VIDEOS_SWR, () => loadHeroVideos(env, slug));
+  const response = await loadHeroVideos(env, slug);
+  const ttl = sMaxAge(response);
+  return ttl > 0 ? edgeCached(response, ttl, ttl === HERO_VIDEOS_TTL ? HERO_VIDEOS_SWR : 0, ["sb", "sb-hero_videos"]) : response;
+}
+
 async function handleApiSb(request: Request, env: Env, ctx?: Ctx): Promise<Response> {
   if (request.method === "POST") return handlePurge(request, env, ctx);
   if (request.method !== "GET") return plain(405, "Method not allowed", { allow: "GET, POST" });
@@ -323,6 +376,7 @@ async function handleApiSb(request: Request, env: Env, ctx?: Ctx): Promise<Respo
   const table = url.searchParams.get("t") ?? "";
   const query = url.searchParams.get("q") ?? "";
   const edge = workersCacheOn(env);
+  if (table === "hero_videos") return handleHeroVideos(request, env, url);
   if (table === "announcement_snapshot") {
     if (query) return plain(400, "Unexpected query");
     if (!edge) return cachedPublicRead(request, ANNOUNCEMENT_TTL_SECONDS, 0, () => announcementSnapshot(env));
