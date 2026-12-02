@@ -2,14 +2,14 @@ name: Worker deploy
 
 # Manual deploy (or rollback) of the Cloudflare request proxy Worker from main.
 # Actions → Worker deploy → Run workflow → action = deploy | rollback | check, confirm = yes.
-# check = only the smoke test below, nothing is deployed.
+# check = only the route audit (read-only) and the smoke test below, nothing is deployed or changed.
 # Needs the CLOUDFLARE_API_TOKEN secret (Workers Scripts edit; zone read + Workers Routes edit for the route check).
 # Optional CLOUDFLARE_ACCOUNT_ID secret if Wrangler cannot work out the account from the token.
 on:
   workflow_dispatch:
     inputs:
       action:
-        description: "deploy = deploy main's Worker; rollback = back to the previous Worker version; check = smoke test only"
+        description: "deploy = deploy main's Worker; rollback = back to the previous Worker version; check = route audit + smoke test only"
         type: choice
         options: [deploy, rollback, check]
         default: deploy
@@ -65,7 +65,6 @@ jobs:
       # Every route must stay "fail open": past the Workers Free daily request limit, requests then go to Vercel (api/sb.ts,
       # api/public-*.ts and the /sb-rest rewrite in vercel.json) instead of returning Cloudflare error 1027.
       - name: Routes before
-        if: inputs.action != 'check'
         run: |
           api() { curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" "$@"; }
           zone=$(api "$CF_API/zones?name=$ZONE_NAME" | jq -r '.result[0].id // empty')
