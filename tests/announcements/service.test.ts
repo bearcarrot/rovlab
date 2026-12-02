@@ -44,3 +44,7 @@ test("SV5 the service uses the repo's Supabase client and keeps no secrets or se
   assert.ok(code.includes('from "@/lib/supabase"'));
   assert.equal(/service_role|SERVICE_ROLE|serviceRole/i.test(code), false);
 });
+test("SV6 the edge snapshot's server time is moved forward by the cached copy's Age header", () => {
+  assert.ok(code.includes('from "@/lib/cacheAge"'));
+  assert.match(code, /serverNowWithAge\(payload\.schedule\.serverNow,\s*response\.headers\.get\("age"\)\)/);
+});

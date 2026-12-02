@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { queueEdgePurge } from "@/services/edgeCache";
 import { t } from "@/i18n";
 
 export interface RankAsset {
@@ -83,6 +84,7 @@ export async function saveRankAsset(input: {
     ? await supabase.from("rank_assets").update(payload).eq("rank_code", originalCode)
     : await supabase.from("rank_assets").upsert(payload, { onConflict: "rank_code" });
   if (error) throw new Error(error.message || t("บันทึกแรงค์ไม่สำเร็จ"));
+  queueEdgePurge(["rank_assets"]); // visitors read rank icons through the edge cache
 }
 
 export async function deleteRankAsset(rankCode: string): Promise<void> {
@@ -91,6 +93,7 @@ export async function deleteRankAsset(rankCode: string): Promise<void> {
     if (error.code === "23503") throw new Error(t("แรงค์นี้ถูกใช้งานอยู่ จึงลบไม่ได้ กรุณาปิดการใช้งานแทน"));
     throw new Error(error.message || t("ลบแรงค์ไม่สำเร็จ"));
   }
+  queueEdgePurge(["rank_assets"]);
   invalidateRankAssetsCache();
 }
 

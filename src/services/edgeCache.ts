@@ -9,11 +9,11 @@ import {
   type EdgePurgeTarget,
 } from "@/lib/edgePurge";
 
-// Cloudflare Workers Cache keeps public /api/sb reads (heroes, stats, tier lists, announcements…) for days, so an admin save
+// Cloudflare Workers Cache keeps public /api/sb reads (heroes, stats, tier lists, announcements, maintenance…) for hours to days, so an admin save
 // must purge them or visitors keep the old copy. The Worker checks is_admin with the admin's own token before purging.
 // Admins themselves always read straight from Supabase (cache bypass), so this only affects what visitors see.
 
-const PURGEABLE = new Set<string>([...PROXY_TABLES, "announcements"]);
+const PURGEABLE = new Set<string>([...PROXY_TABLES, "announcements", "maintenance"]);
 const BATCH_MS = 4000;
 
 export function isEdgeCachedTable(table: string): boolean {

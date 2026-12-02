@@ -104,7 +104,7 @@ export function ProStatsImport() {
         toast.error(`บันทึกไม่สำเร็จ: ${error.message}`);
         return;
       }
-      queueEdgePurge(["hero_stats"]);
+      queueEdgePurge(["hero_stats", "pro_sources"]); // the import also creates/renames the tournament row
       const result = data as Result;
       toast.success(`บันทึกสถิติ ${previewSource.displayName} แล้ว ${result.stats} ฮีโร่ (แพตช์ ${patch.code})`);
       if (result.unmatched.length > 0) toast.error(`ข้าม ${result.unmatched.length} ชื่อที่ไม่ตรงกับฮีโร่ในฐานข้อมูล: ${result.unmatched.join(", ")}`);
@@ -135,7 +135,7 @@ export function ProStatsImport() {
     }
     setBusy(true);
     try {
-      const { error } = await db.rpc("admin_manage_pro_source_v1", {
+      const { data, error } = await db.rpc("admin_manage_pro_source_v1", {
         p_action: "update",
         p_source_key: selectedSource.sourceKey,
         p_display_name: label,
@@ -145,6 +145,8 @@ export function ProStatsImport() {
         toast.error(`แก้ไขรายการไม่สำเร็จ: ${error.message}`);
         return;
       }
+      // A new URL also moves this tournament's hero_stats rows to the new key (updated_stats > 0).
+      queueEdgePurge(Number(data?.updated_stats) > 0 ? ["pro_sources", "hero_stats"] : ["pro_sources"]);
       await refreshProSources();
       setSelectedKey(page);
       setUrl(`${URL_PREFIX}${page}`);
@@ -179,6 +181,7 @@ export function ProStatsImport() {
         toast.error(`ลบรายการไม่สำเร็จ: ${error.message}`);
         return;
       }
+      queueEdgePurge(["pro_sources", "hero_stats"]); // the RPC deletes the tournament's hero_stats rows too
       const remaining = await refreshProSources();
       const fallback = remaining[0] ?? null;
       setSelectedKey(fallback?.sourceKey ?? "");

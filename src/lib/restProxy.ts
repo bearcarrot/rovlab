@@ -22,6 +22,12 @@ export const PROXY_TABLES = [
   "enchantment_trees",
   // Official hero builds (admin-only writes; item_build_items / _rune / _enchantments are read embedded in this query).
   "item_builds",
+  // Admin-managed reference data, RLS public read using (true). Every write path purges its tag: rank_assets (services/rankAssets),
+  // matchups + guide_categories (AdminEditor), pro_sources (ProStatsImport).
+  "rank_assets",
+  "matchups",
+  "pro_sources",
+  "guide_categories",
 ] as const;
 
 // True when the request wants a plain JSON array. supabase-js sends no Accept header for an ordinary GET read, so the browser's fetch

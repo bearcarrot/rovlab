@@ -4,7 +4,7 @@ This Worker consolidates public read-only API traffic and the Supabase REST prox
 
 ## Routes
 
-- \`/api/sb\`: allowlisted public Supabase table reads and the announcement snapshot.
+- \`/api/sb\`: allowlisted public Supabase table reads, the announcement snapshot (\`t=announcement_snapshot\`), the maintenance window (\`t=maintenance_snapshot\`, rpc \`get_maintenance\`) and hero videos (\`t=hero_videos\`).
 - \`/api/public-visitors\`: approximate distinct client-IP count for the current Bangkok calendar day, sourced from Cloudflare adaptive analytics.
 - \`/api/public-stats\`: rounded public account count from the \`get_public_account_count()\` RPC.
 - \`/api/public-sponsors\`: published sponsor list, validated and limited to six safe fields/rows.
@@ -39,13 +39,13 @@ Game-data TTLs are aligned with the currently deployed Worker: stable/imported d
 
 `wrangler.toml` enables [Workers Cache](https://developers.cloudflare.com/workers/cache/) (`[cache] enabled = true`, Wrangler 4.69.0+) together with the `WORKERS_CACHE = "on"` variable. In that mode:
 
-- `/api/sb` responses are cached by Workers Cache in front of the Worker (tiered: one fill serves every data center) instead of `caches.default` (one copy per data center). Edge TTL: 7 days for proxied tables, 1 day for the announcement snapshot (still cut at the next scheduled start/end). Browsers get `max-age=0`, so a purge reaches visitors on their next request (the site's own localStorage cache still applies: 15 minutes for most keys, 6 hours for the hero list and draft relations).
-- Each response carries `Cache-Tag: sb,sb-<table>` plus `sb-<other table>` for every proxied table embedded in `select` (e.g. hero counters embed `heroes`). The announcement snapshot is `sb,sb-announcements`.
-- `POST /api/sb` with `{ "purge": "all" }` or `{ "purge": ["tier_list_entries", "announcements", ...] }` and the admin's Supabase access token (`Authorization: Bearer <token>`) purges those tags in every data center via `ctx.cache.purge()`. The Worker checks `rpc/is_admin` with that token first. It reuses the existing `/api/sb` route, so no new route is needed. Workers Cache purges always use the Free-tier rate limit (5 requests/minute, bursts up to 25), so the site batches admin saves into one purge a few seconds after the last save.
+- `/api/sb` responses are cached by Workers Cache in front of the Worker (tiered: one fill serves every data center) instead of `caches.default` (one copy per data center). Edge TTL: 7 days for proxied tables, 1 day for the announcement snapshot and 1 hour for the maintenance snapshot (both cut at the next scheduled start/end, no stale serving). Both snapshots carry the server time of their fetch; the site adds the response's `Age` header to it, so a cached copy still gives the right clock. Browsers get `max-age=0`, so a purge reaches visitors on their next request (the site's own localStorage cache still applies: 15 minutes for most keys, 6 hours for the hero list and draft relations).
+- Each response carries `Cache-Tag: sb,sb-<table>` plus `sb-<other table>` for every proxied table embedded in `select` (e.g. hero counters embed `heroes`). The announcement snapshot is `sb,sb-announcements`, the maintenance snapshot `sb,sb-maintenance`.
+- `POST /api/sb` with `{ "purge": "all" }` or `{ "purge": ["tier_list_entries", "announcements", "maintenance", ...] }` and the admin's Supabase access token (`Authorization: Bearer <token>`) purges those tags in every data center via `ctx.cache.purge()`. The Worker checks `rpc/is_admin` with that token first. It reuses the existing `/api/sb` route, so no new route is needed. Workers Cache purges always use the Free-tier rate limit (5 requests/minute, bursts up to 25), so the site batches admin saves into one purge a few seconds after the last save.
 - `/sb-rest/*` responses leave the Worker as `private, no-store` (Workers Cache keys ignore `Authorization`); its own `caches.default` copy of anonymous public reads is unchanged.
 - `/api/public-*` keep using `caches.default` as before.
 
-The admin site purges automatically after saving announcements, tier lists and other proxied game data (`src/services/edgeCache.ts`), and Admin → ตั้งค่า → บำรุงรักษา has a manual purge button.
+The admin site purges automatically after saving announcements, the maintenance window, tier lists, rank icons, pro tournaments and other proxied game data (`src/services/edgeCache.ts`), and Admin → ตั้งค่า → บำรุงรักษา has a manual purge button.
 
 ### Deploy checklist (separate, explicit step)
 

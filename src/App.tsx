@@ -5,6 +5,7 @@ import { AppShell } from "@/layouts/AppShell";
 import { PageNav, type Crumb } from "@/components/layout/PageNav";
 import { RouteMeta } from "@/components/RouteMeta";
 import { RequireAuth } from "@/features/auth/RequireAuth";
+import { MaintenanceGate } from "@/features/maintenance/MaintenanceGate";
 import { loadPacks, type PackName } from "@/i18n";
 // Home เป็นหน้าแรก/LCP จึง import แบบปกติ (ไม่ lazy) เพื่อไม่ให้เกิด request ซ้อนกัน
 import { Home } from "@/pages/Home";
@@ -82,6 +83,8 @@ export default function App() {
   return (
     <>
     <RouteMeta />
+    {/* Maintenance check: one edge-cached read per visit (services/maintenance fetchPublicMaintenance), fail-open */}
+    <MaintenanceGate>
     <Routes>
       <Route element={<AppShell />}>
         <Route index element={<Home />} />
@@ -208,6 +211,7 @@ export default function App() {
         <Route path="*" element={<WithNav crumbs={[HOME, { label: "ไม่พบหน้า" }]}><NotFound /></WithNav>} />
       </Route>
     </Routes>
+    </MaintenanceGate>
     </>
   );
 }
