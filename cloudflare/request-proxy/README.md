@@ -49,7 +49,7 @@ The admin site purges automatically after saving announcements, tier lists and o
 
 ### Deploy checklist (separate, explicit step)
 
-From GitHub: **Actions → Worker deploy → Run workflow** on `main` (`action = deploy`, `confirm = yes`). It runs `wrangler deploy --strict` with the `CLOUDFLARE_API_TOKEN` secret (plus `CLOUDFLARE_ACCOUNT_ID` if set), records the Worker's zone routes before and re-adds any that disappear, then runs the smoke test below. `action = rollback` runs `wrangler rollback` to the previous version. Pull requests that touch the Worker get a `wrangler deploy --dry-run` build (`worker-build.yml`).
+From GitHub: **Actions → Worker deploy → Run workflow** on `main` (`action = deploy`, `confirm = yes`). It runs `wrangler deploy --strict` with the `CLOUDFLARE_API_TOKEN` secret (plus `CLOUDFLARE_ACCOUNT_ID` if set), records the Worker's zone routes before and re-adds any that disappear, then runs the smoke test: repeated `/api/sb` requests on `rovlab-request-proxy.rovlab.workers.dev` (not behind the zone's bot protection; Workers Cache keys ignore the host) must reach a `HIT`, and `rovlab.app/api/sb` must not be answered by Vercel. `action = rollback` runs `wrangler rollback` to the previous version; `action = check` runs only the smoke test. Pull requests that touch the Worker get a `wrangler deploy --dry-run` build (`worker-build.yml`).
 
 
 1. `npx wrangler --version` must be 4.69.0 or newer. An older Wrangler does not apply the `[cache]` block, and `/api/sb` would then reach Supabase on every request.

@@ -1,16 +1,17 @@
 name: Worker deploy
 
 # Manual deploy (or rollback) of the Cloudflare request proxy Worker from main.
-# Actions → Worker deploy → Run workflow → action = deploy | rollback, confirm = yes.
+# Actions → Worker deploy → Run workflow → action = deploy | rollback | check, confirm = yes.
+# check = only the smoke test below, nothing is deployed.
 # Needs the CLOUDFLARE_API_TOKEN secret (Workers Scripts edit; zone read + Workers Routes edit for the route check).
 # Optional CLOUDFLARE_ACCOUNT_ID secret if Wrangler cannot work out the account from the token.
 on:
   workflow_dispatch:
     inputs:
       action:
-        description: "deploy = deploy main's Worker; rollback = back to the previous Worker version"
+        description: "deploy = deploy main's Worker; rollback = back to the previous Worker version; check = smoke test only"
         type: choice
-        options: [deploy, rollback]
+        options: [deploy, rollback, check]
         default: deploy
       confirm:
         description: 'Type "yes" to run'
@@ -41,6 +42,9 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       SCRIPT: rovlab-request-proxy
       ZONE_NAME: rovlab.app
+      # The Worker's own URL: not behind the zone's bot protection, and Workers Cache keys ignore the host,
+      # so it reads and fills the same cache as rovlab.app/api/sb.
+      WORKERS_DEV: https://rovlab-request-proxy.rovlab.workers.dev
       CF_API: https://api.cloudflare.com/client/v4
     steps:
       - uses: actions/checkout@v7
@@ -59,6 +63,7 @@ jobs:
       # Production routes (rovlab.app/api/sb, /sb-rest/*, /api/public-*) are attached outside wrangler.toml. Record them so
       # they can be put back if a deploy ever drops them. Skipped with a warning if the token cannot read the zone.
       - name: Routes before
+        if: inputs.action != 'check'
         run: |
           api() { curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" "$@"; }
           zone=$(api "$CF_API/zones?name=$ZONE_NAME" | jq -r '.result[0].id // empty')
@@ -85,7 +90,7 @@ jobs:
         run: npx --yes wrangler@4 rollback --message "Rollback via GitHub Actions"
 
       - name: Routes after
-        if: always() && env.ZONE_ID != ''
+        if: always() && inputs.action != 'check' && env.ZONE_ID != ''
         run: |
           api() { curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" "$@"; }
           after=$(api "$CF_API/zones/$ZONE_ID/workers/routes" | jq '[.result[]? | select(.script == env.SCRIPT) | .pattern]')
@@ -96,23 +101,35 @@ jobs:
               --data "$(jq -n --arg p "$pattern" --arg s "$SCRIPT" '{pattern: $p, script: $s}')" | jq -c '{success, errors}'
           done
 
-      # The same /api/sb URL twice: the Worker must answer (not Vercel) and the repeat must be a Workers Cache HIT.
+      # 1) Workers Cache: the same /api/sb URL on the Worker's workers.dev host until a repeat is a HIT (a new version starts cold).
+      # 2) Route: rovlab.app/api/sb must be answered by the Worker, not by Vercel. GitHub runners are often challenged by the
+      #    zone's bot protection there; that only skips this part with a notice.
       - name: Smoke test
-        if: inputs.action == 'deploy'
+        if: inputs.action != 'rollback'
         run: |
-          url="https://$ZONE_NAME/api/sb?t=patches&q=select%3Dcode%26limit%3D1"
+          headers() { curl -sS -D - -o /dev/null --max-time 20 "$1" | tr -d '\r'; }
+          cache_status() { echo "$1" | awk 'tolower($1)=="cf-cache-status:" {print $2}'; }
+
+          url="$WORKERS_DEV/api/sb?t=patches&q=select%3Dcode%26limit%3D1"
+          hit=""
           for i in 1 2 3 4; do
-            h=$(curl -sS -D - -o /dev/null "$url" | tr -d '\r')
-            status=$(echo "$h" | awk 'tolower($1)=="cf-cache-status:" {print $2}')
-            echo "request $i: $(echo "$h" | head -1) cf-cache-status=${status:-none}"
-            if echo "$h" | grep -qi '^cf-mitigated:'; then
-              echo "::warning::Request was challenged by Cloudflare bot protection; check cf-cache-status from a browser instead"; exit 0
-            fi
-            if echo "$h" | grep -qi '^x-vercel-id:'; then
-              echo "::error::/api/sb was answered by Vercel, not the Worker (route missing)"; exit 1
-            fi
-            if [ "$i" -gt 1 ] && [ "$status" = "HIT" ]; then echo "Workers Cache is serving /api/sb"; exit 0; fi
+            h=$(headers "$url")
+            status=$(cache_status "$h")
+            echo "workers.dev request $i: $(echo "$h" | head -1) cf-cache-status=${status:-none}"
+            if [ "$i" -gt 1 ] && [ "$status" = "HIT" ]; then hit=1; break; fi
             sleep 3
           done
-          echo "::error::No cache HIT on a repeated /api/sb request. Run this workflow with action=rollback, or set WORKERS_CACHE=off in the dashboard."
-          exit 1
+          if [ -z "$hit" ]; then
+            echo "::error::No Workers Cache HIT on a repeated /api/sb request. Run this workflow with action=rollback, or set WORKERS_CACHE=off in the dashboard."
+            exit 1
+          fi
+          echo "Workers Cache is serving /api/sb"
+
+          h=$(headers "https://$ZONE_NAME/api/sb?t=patches&q=select%3Dcode%26limit%3D1")
+          echo "rovlab.app: $(echo "$h" | head -1) cf-cache-status=$(cache_status "$h")"
+          if echo "$h" | grep -qi '^x-vercel-id:'; then
+            echo "::error::rovlab.app/api/sb was answered by Vercel, not the Worker (route missing)"; exit 1
+          fi
+          if echo "$h" | grep -qi '^cf-mitigated:'; then
+            echo "::notice::Route check skipped: the runner was challenged by bot protection on $ZONE_NAME"
+          fi
