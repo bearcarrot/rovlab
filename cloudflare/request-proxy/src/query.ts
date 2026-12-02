@@ -1,4 +1,5 @@
-// Shape check for /api/sb?t=<table>&q=<PostgREST query>, shared by the Worker (src/index.ts) and the Vercel fallback (api/sb.ts).
+// Shape check for /api/sb?t=<table>&q=<PostgREST query>, used by the Worker (src/index.ts). The Vercel fallback (api/sb.ts) holds an
+// exact copy of everything from MAX_PARAMS down; tests/cloudflare/queryShape.test.ts fails if the two differ.
 //
 // Every distinct `q` is its own edge cache entry, so junk parameters (`&x=1`, `&_=123`, `&cb=<random>`) turn every request into a
 // cache miss that reaches Supabase (Free plan: 5 GB egress a month) and counts against the Worker's 100k requests a day.

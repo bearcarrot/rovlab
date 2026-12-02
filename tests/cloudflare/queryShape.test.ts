@@ -1,8 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync, readdirSync, statSync } from "node:fs";
 import { PostgrestClient } from "@supabase/postgrest-js";
 import handler from "../../cloudflare/request-proxy/src/index.ts";
 import { isPostgrestReadQuery } from "../../cloudflare/request-proxy/src/query.ts";
+import { isPostgrestReadQuery as vercelIsPostgrestReadQuery } from "../../api/sb.ts";
 
 // Run: node --experimental-strip-types --test tests/cloudflare/queryShape.test.ts
 
@@ -32,7 +34,10 @@ test("every read form the site uses passes", async () => {
     built((db) => db.from("matchups").select("*").filter("lane", "eq", "mid").ilike("note", "%gank%").gte("score", 3)),
     built((db) => db.from("rune").select("*").match({ color: "red", tier: 3 })),
   ]);
-  for (const q of queries) assert.equal(isPostgrestReadQuery(q), true, q);
+  for (const q of queries) {
+    assert.equal(isPostgrestReadQuery(q), true, q);
+    assert.equal(vercelIsPostgrestReadQuery(q), true, q);
+  }
 });
 
 test("cache-busting and malformed parameters are refused", () => {
@@ -51,6 +56,7 @@ test("cache-busting and malformed parameters are refused", () => {
     Array.from({ length: 30 }, (_, i) => `c${i}=eq.${i}`).join("&") + "&select=*",
   ]) {
     assert.equal(isPostgrestReadQuery(q), false, q);
+    assert.equal(vercelIsPostgrestReadQuery(q), false, q);
   }
 });
 
@@ -68,5 +74,28 @@ test("the Worker answers 400 for a cache-busting query without calling Supabase"
     assert.equal(calls, 0);
   } finally {
     globalThis.fetch = previousFetch;
+  }
+});
+
+// Vercel's Edge bundler compiles each api/*.ts to .js and cannot resolve an import that names a .ts file (the 1.5.9 preview failed
+// with "referencing unsupported modules"). Node tests import api/sb.ts directly and need the extension, so the check is copied.
+test("api/sb.ts holds an exact copy of the Worker's query check", () => {
+  const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
+  const worker = read("cloudflare/request-proxy/src/query.ts");
+  const workerCode = worker.slice(worker.indexOf("const MAX_PARAMS")).trimEnd();
+  const m = /\/\/ --- begin copy of cloudflare\/request-proxy\/src\/query\.ts\n([\s\S]*?)\n\/\/ --- end copy\n/.exec(read("api/sb.ts"));
+  assert.ok(m, "copy markers in api/sb.ts");
+  assert.equal(m[1], workerCode);
+});
+
+test("no Vercel function imports a .ts specifier", () => {
+  const walk = (dir: string): string[] =>
+    readdirSync(new URL(`../../${dir}`, import.meta.url)).flatMap((name) => {
+      const p = `${dir}/${name}`;
+      return statSync(new URL(`../../${p}`, import.meta.url)).isDirectory() ? walk(p) : p.endsWith(".ts") ? [p] : [];
+    });
+  for (const file of walk("api")) {
+    const src = readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
+    assert.doesNotMatch(src, /^import[^;]*from "\.{1,2}\/[^"]*\.ts";/m, file);
   }
 });
