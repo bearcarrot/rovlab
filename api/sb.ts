@@ -51,12 +51,58 @@ function supabaseHeaders(key: string): Record<string, string> {
   return headers;
 }
 
+const time = (v: unknown): number | null | undefined =>
+  v === null ? null : typeof v === "string" && Number.isFinite(Date.parse(v)) ? Date.parse(v) : undefined;
+
+type MaintenanceRow = { enabled: boolean; starts_at: unknown; ends_at: unknown; message: string; eta_note: string; server_now: unknown };
+
+// rpc get_maintenance: the known columns, plus the seconds it may be cached (up to 60 s, ending 1 s before the next start/end).
+// null on any failure. Same rule as the Worker.
+async function loadMaintenance(base: string, key: string, signal: AbortSignal, startedAt: number): Promise<{ row: MaintenanceRow; ttl: number } | null> {
+  try {
+    const upstream = await fetch(`${base}/rest/v1/rpc/get_maintenance`, {
+      method: "POST", headers: { ...supabaseHeaders(key), "content-type": "application/json" }, body: "{}", signal,
+    });
+    if (!upstream.ok) return null;
+    const data = await upstream.json();
+    const r = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | null | undefined;
+    const now = time(r?.server_now);
+    const start = time(r?.starts_at);
+    const end = time(r?.ends_at);
+    if (!r || typeof r.enabled !== "boolean" || typeof now !== "number" || start === undefined || end === undefined ||
+      typeof r.message !== "string" || typeof r.eta_note !== "string") {
+      return null;
+    }
+    let next: number | null = null;
+    if (r.enabled && start !== null && end !== null && end > start) next = now < start ? start : now < end ? end : null;
+    const boundaryTtl = next === null
+      ? MAINTENANCE_TTL_SECONDS
+      : Math.floor((next - now - (Date.now() - startedAt)) / 1000) - 1;
+    const ttl = Math.max(0, Math.min(MAINTENANCE_TTL_SECONDS, boundaryTtl));
+    return { row: { enabled: r.enabled, starts_at: r.starts_at, ends_at: r.ends_at, message: r.message, eta_note: r.eta_note, server_now: r.server_now }, ttl };
+  } catch {
+    return null;
+  }
+}
+
+const jsonResponse = (body: unknown, ttl: number) =>
+  new Response(JSON.stringify(body), {
+    status: 200,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": ttl > 0 ? `public, max-age=0, s-maxage=${ttl}, stale-while-revalidate=0` : "no-store",
+    },
+  });
+
+// Announcements + schedule + the maintenance row in one response (every visit reads all three). A failed maintenance read
+// still serves the announcements, with `maintenance: null`; the site then falls back to t=maintenance_snapshot.
 async function announcementSnapshot(base: string, key: string): Promise<Response> {
   const headers = supabaseHeaders(key);
   const ctrl = new AbortController();
   const startedAt = Date.now();
   const timer = setTimeout(() => ctrl.abort(), 8000);
   try {
+    const maintenance = loadMaintenance(base, key, ctrl.signal, startedAt);
     const [itemsResponse, scheduleResponse] = await Promise.all([
       fetch(`${base}/rest/v1/announcements?select=${encodeURIComponent(ANNOUNCEMENT_COLUMNS)}&order=created_at.desc&limit=50`, { headers, signal: ctrl.signal }),
       fetch(`${base}/rest/v1/rpc/get_announcement_schedule`, {
@@ -79,17 +125,13 @@ async function announcementSnapshot(base: string, key: string): Promise<Response
     const boundaryTtl = nextChange === null
       ? ANNOUNCEMENT_TTL_SECONDS
       : Math.floor((nextChange - serverNow - (Date.now() - startedAt)) / 1000) - 1;
-    const ttl = Math.max(0, Math.min(ANNOUNCEMENT_TTL_SECONDS, boundaryTtl));
-    return new Response(JSON.stringify({
+    const m = await maintenance;
+    const ttl = Math.max(0, Math.min(ANNOUNCEMENT_TTL_SECONDS, boundaryTtl, m ? m.ttl : MAINTENANCE_TTL_SECONDS));
+    return jsonResponse({
       items,
       schedule: { serverNow: schedule.server_now, nextChange: schedule.next_change ?? null },
-    }), {
-      status: 200,
-      headers: {
-        "content-type": "application/json; charset=utf-8",
-        "cache-control": ttl > 0 ? `public, max-age=0, s-maxage=${ttl}, stale-while-revalidate=0` : "no-store",
-      },
-    });
+      maintenance: m ? m.row : null,
+    }, ttl);
   } catch {
     return plain(502, "Announcement source unavailable");
   } finally {
@@ -97,44 +139,14 @@ async function announcementSnapshot(base: string, key: string): Promise<Response
   }
 }
 
-const time = (v: unknown): number | null | undefined =>
-  v === null ? null : typeof v === "string" && Number.isFinite(Date.parse(v)) ? Date.parse(v) : undefined;
-
-// Same row and TTL rule as the Worker: up to 60 s, ending 1 s before the next start/end. The client adds the Age header.
+// Fallback for the maintenance row alone (normally it comes inside the announcement snapshot).
 async function maintenanceSnapshot(base: string, key: string): Promise<Response> {
   const ctrl = new AbortController();
-  const startedAt = Date.now();
   const timer = setTimeout(() => ctrl.abort(), 8000);
   try {
-    const upstream = await fetch(`${base}/rest/v1/rpc/get_maintenance`, {
-      method: "POST", headers: { ...supabaseHeaders(key), "content-type": "application/json" }, body: "{}", signal: ctrl.signal,
-    });
-    if (!upstream.ok) return plain(502, "Maintenance source unavailable");
-    const data = await upstream.json();
-    const r = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | null | undefined;
-    const now = time(r?.server_now);
-    const start = time(r?.starts_at);
-    const end = time(r?.ends_at);
-    if (!r || typeof r.enabled !== "boolean" || typeof now !== "number" || start === undefined || end === undefined ||
-      typeof r.message !== "string" || typeof r.eta_note !== "string") {
-      return plain(502, "Invalid maintenance response");
-    }
-    let next: number | null = null;
-    if (r.enabled && start !== null && end !== null && end > start) next = now < start ? start : now < end ? end : null;
-    const boundaryTtl = next === null
-      ? MAINTENANCE_TTL_SECONDS
-      : Math.floor((next - now - (Date.now() - startedAt)) / 1000) - 1;
-    const ttl = Math.max(0, Math.min(MAINTENANCE_TTL_SECONDS, boundaryTtl));
-    const row = { enabled: r.enabled, starts_at: r.starts_at, ends_at: r.ends_at, message: r.message, eta_note: r.eta_note, server_now: r.server_now };
-    return new Response(JSON.stringify(row), {
-      status: 200,
-      headers: {
-        "content-type": "application/json; charset=utf-8",
-        "cache-control": ttl > 0 ? `public, max-age=0, s-maxage=${ttl}, stale-while-revalidate=0` : "no-store",
-      },
-    });
-  } catch {
-    return plain(502, "Maintenance source unavailable");
+    const m = await loadMaintenance(base, key, ctrl.signal, Date.now());
+    if (!m) return plain(502, "Maintenance source unavailable");
+    return jsonResponse(m.row, m.ttl);
   } finally {
     clearTimeout(timer);
   }

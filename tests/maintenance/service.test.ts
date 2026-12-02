@@ -11,6 +11,9 @@ const app = read("src/App.tsx");
 const admin = read("src/pages/AdminMaintenance.tsx");
 
 test("MS1 visitors read the edge copy and correct its server time with the Age header", () => {
+  // first from the announcement snapshot (one request for both; Age applied there), then the maintenance-only endpoint
+  const pub = service.slice(service.indexOf("export async function fetchPublicMaintenance"));
+  assert.ok(pub.indexOf("fetchSnapshotMaintenance()") < pub.indexOf('fetch("/api/sb?t=maintenance_snapshot"'));
   assert.ok(service.includes('fetch("/api/sb?t=maintenance_snapshot"'));
   assert.match(service, /serverNowWithAge\(result\.serverNow,\s*response\.headers\.get\("age"\)\)/);
   assert.match(store, /fetchConfig:\s*fetchPublicMaintenance/);

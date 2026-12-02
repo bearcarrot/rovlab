@@ -18,16 +18,18 @@ async function withEnv<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-test("announcement snapshot combines public rows and schedule with a bounded shared-cache TTL", () =>
+test("announcement snapshot combines public rows, schedule and the maintenance row with a bounded shared-cache TTL", () =>
   withEnv(async () => {
     const calls: { url: string; headers: Record<string, string> }[] = [];
     const serverNow = new Date().toISOString();
     const nextChange = new Date(Date.now() + 10 * 60_000).toISOString();
+    const maintenance = { enabled: false, starts_at: null, ends_at: null, message: "", eta_note: "", server_now: serverNow };
     globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
       calls.push({ url: String(input), headers: init?.headers as Record<string, string> });
       if (String(input).includes("/rpc/get_announcement_schedule")) {
         return Response.json([{ server_now: serverNow, next_change: nextChange }]);
       }
+      if (String(input).includes("/rpc/get_maintenance")) return Response.json([maintenance]);
       return Response.json([{ id: "public-1", status: "published" }]);
     }) as typeof fetch;
 
@@ -38,8 +40,9 @@ test("announcement snapshot combines public rows and schedule with a bounded sha
     assert.deepEqual(await response.json(), {
       items: [{ id: "public-1", status: "published" }],
       schedule: { serverNow, nextChange },
+      maintenance,
     });
-    assert.equal(calls.length, 2);
+    assert.equal(calls.length, 3);
     assert.equal(calls.every((call) => call.headers.apikey === "anon-key"), true);
     assert.equal(calls.some((call) => JSON.stringify(call.headers).includes("service_role")), false);
   }));
@@ -110,4 +113,18 @@ test("maintenance snapshot (Vercel fallback): a malformed row is a 502 that is n
     const response = await handler(new Request("https://rovlab.app/api/sb?t=maintenance_snapshot"));
     assert.equal(response.status, 502);
     assert.equal(response.headers.get("cache-control"), "no-store");
+  }));
+
+test("announcement snapshot (Vercel fallback): a failed maintenance read still serves announcements with maintenance null", () =>
+  withEnv(async () => {
+    globalThis.fetch = (async (input: string | URL | Request) => {
+      if (String(input).includes("/rpc/get_announcement_schedule")) {
+        return Response.json([{ server_now: new Date().toISOString(), next_change: null }]);
+      }
+      if (String(input).includes("/rpc/get_maintenance")) return new Response("boom", { status: 500 });
+      return Response.json([]);
+    }) as typeof fetch;
+    const response = await handler(new Request("https://rovlab.app/api/sb?t=announcement_snapshot"));
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).maintenance, null);
   }));

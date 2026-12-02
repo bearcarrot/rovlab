@@ -243,10 +243,11 @@ async function loadHeroBySlug(slug: string, rank: RankBucket): Promise<HeroDetai
   const allRel = peekDraftRelations();
   const local = allRel && list ? relationsForHero(heroRow.id, allRel, list) : null;
 
-  // everything below only needs the hero id, so run it all at once
-  const [statMap, curated, abilitiesRes, remote] = await Promise.all([
-    listed ? null : fetchStatsByHeroId([heroRow.id], rank, true),
-    listed || rank === "pro" ? null : getCuratedTierLists(rank),
+  // everything below only needs the hero id, so run it all at once.
+  // Stat + curated tier come from the hero list (getHeroes): the hero page loads it anyway for the pager (useHeroNeighbors), so this
+  // shares that request instead of sending a second, per-hero hero_stats query.
+  const [fromList, abilitiesRes, remote] = await Promise.all([
+    listed ?? getHeroes(rank).then((all) => all.find((h) => h.id === heroRow.id) ?? null, () => null),
     supabase.from("hero_abilities").select("slot, name, description, icon_url, effect_tags").eq("hero_id", heroRow.id).order("sort_order", { ascending: true }),
     local
       ? null
@@ -263,7 +264,18 @@ async function loadHeroBySlug(slug: string, rank: RankBucket): Promise<HeroDetai
   }
   const [counteredByRes, countersAgainstRes, synergiesRes] = remote ?? [];
 
-  const summary = listed ? { ...listed } : applyCuratedTiers([toSummary(heroRow, statMap ?? new Map())], curated ?? null)[0];
+  // The list's stat query is not strict (a failed read lists every hero without stats), so a hero without stats there, or missing from
+  // the list, still gets the strict per-hero query: a read error shows the error state instead of an empty, cached "no stats".
+  let summary: HeroSummary;
+  if (fromList?.stat.hasStats) {
+    summary = { ...fromList };
+  } else {
+    const [statMap, curated] = await Promise.all([
+      fetchStatsByHeroId([heroRow.id], rank, true),
+      rank === "pro" ? null : getCuratedTierLists(rank),
+    ]);
+    summary = applyCuratedTiers([toSummary(heroRow, statMap)], curated)[0];
+  }
   const base = fallbackDetail(summary, heroRow.description, heroRow.strengths, heroRow.weaknesses);
 
   const abilities: HeroAbility[] = (abilitiesRes.data ?? []).map((a: any) => ({

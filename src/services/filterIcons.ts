@@ -1,4 +1,5 @@
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
+import { cached, clearCache } from "@/lib/ttlCache";
 
 // Display data for the role / lane filter chips, kept in the `hero_roles` / `hero_lanes` tables (editable in /admin
 // and the Supabase dashboard): label (shown name), sort_order (chip order) and icon_url.
@@ -41,7 +42,10 @@ export function sortByOrder<T extends { value: string }>(items: T[], order: stri
   return [...items].sort((a, b) => pos(a.value) - pos(b.value));
 }
 
-let cached: Promise<FilterIcons> | null = null;
+// Kept 6 h in memory and in localStorage (ttlCache "meta:" keys), so a reload, a new tab or a return visit the same day does not
+// ask for these two rarely edited tables again. Admins bypass the cache (they see their own edits at once).
+const KEY = "meta:filter-icons";
+const TTL_MS = 6 * 60 * 60 * 1000;
 
 async function load(): Promise<FilterIcons> {
   const [roles, lanes] = await Promise.all([
@@ -54,20 +58,13 @@ async function load(): Promise<FilterIcons> {
   return { roles: r.icons, lanes: l.icons, roleLabels: r.labels, laneLabels: l.labels, roleOrder: r.order, laneOrder: l.order };
 }
 
-// Loaded once per session. A failed load is not cached and resolves to "no data" (hardcoded labels/order, text-only chips).
+// A failed load is not cached and resolves to "no data" (hardcoded labels/order, text-only chips).
 export function getFilterIcons(): Promise<FilterIcons> {
   if (!isSupabaseConfigured) return Promise.resolve(EMPTY);
-  if (!cached) {
-    const p = load().catch(() => {
-      if (cached === p) cached = null;
-      return EMPTY;
-    });
-    cached = p;
-  }
-  return cached;
+  return cached(KEY, TTL_MS, load).catch(() => EMPTY);
 }
 
 // Called by /admin after an icon is edited so the next page that renders filters sees the change.
 export function clearFilterIconsCache() {
-  cached = null;
+  clearCache(KEY);
 }

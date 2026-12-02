@@ -44,7 +44,13 @@ test("SV5 the service uses the repo's Supabase client and keeps no secrets or se
   assert.ok(code.includes('from "@/lib/supabase"'));
   assert.equal(/service_role|SERVICE_ROLE|serviceRole/i.test(code), false);
 });
-test("SV6 the edge snapshot's server time is moved forward by the cached copy's Age header", () => {
+test("SV6 the edge snapshot's server times (schedule + maintenance) are moved forward by the cached copy's Age header", () => {
   assert.ok(code.includes('from "@/lib/cacheAge"'));
-  assert.match(code, /serverNowWithAge\(payload\.schedule\.serverNow,\s*response\.headers\.get\("age"\)\)/);
+  assert.match(code, /withAge\(\{ items: payload\.items, schedule: payload\.schedule, maintenance \}, response\.headers\.get\("age"\)\)/);
+  assert.match(code, /serverNow: serverNowWithAge\(snapshot\.schedule\.serverNow, ageSeconds\)/);
+  assert.match(code, /server_now: serverNowWithAge\(m\.server_now, ageSeconds\)/);
+});
+test("SV7 a finished edge snapshot is reused only briefly, with its clocks moved forward by the time since it arrived", () => {
+  assert.match(code, /const REUSE_MS = 15_000;/);
+  assert.match(code, /withAge\(reuse\.value, String\(Math\.round\(elapsed \/ 1000\)\)\)/);
 });
