@@ -119,33 +119,81 @@ test("Workers Cache on: upstream errors are never cached or tagged", () =>
     assert.equal(response.headers.get("cache-tag"), null);
   }));
 
+// rpc get_maintenance reply used by the announcement snapshot tests (no window scheduled).
+const MAINT_OFF = { enabled: false, starts_at: null, ends_at: null, message: "", eta_note: "" };
+
 test("Workers Cache on: announcement snapshot is tagged and still cut at the next scheduled change", () =>
   withWorker(async () => {
     const serverNow = new Date().toISOString();
     const soon = new Date(Date.now() + 120_000).toISOString(); // next start/end in 2 minutes
     globalThis.fetch = (async (input: RequestInfo | URL) => {
       const url = String(input);
+      if (url.includes("get_maintenance")) return Response.json({ ...MAINT_OFF, server_now: serverNow });
       return url.includes("get_announcement_schedule")
         ? Response.json({ server_now: serverNow, next_change: soon })
         : Response.json([{ id: "a1" }]);
     }) as typeof fetch;
     const response = await handler.fetch(new Request("https://rovlab.app/api/sb?t=announcement_snapshot"), ON);
     assert.equal(response.status, 200);
-    assert.equal(response.headers.get("cache-tag"), "sb,sb-announcements");
+    assert.equal(response.headers.get("cache-tag"), "sb,sb-announcements,sb-maintenance");
     const edge = response.headers.get("cloudflare-cdn-cache-control") ?? "";
     const ttl = Number(/max-age=(\d+)/.exec(edge)?.[1]);
     assert.ok(ttl > 100 && ttl < 120, `ttl ${ttl} should end just before the scheduled change`);
     assert.doesNotMatch(edge, /stale-while-revalidate/);
   }));
 
-test("Workers Cache on: no scheduled change means one day at the edge", () =>
+test("Workers Cache on: no scheduled change means one hour at the edge (the maintenance cap inside the snapshot)", () =>
   withWorker(async () => {
-    globalThis.fetch = (async (input: RequestInfo | URL) =>
-      String(input).includes("get_announcement_schedule")
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("get_maintenance")) return Response.json({ ...MAINT_OFF, server_now: new Date().toISOString() });
+      return url.includes("get_announcement_schedule")
         ? Response.json({ server_now: new Date().toISOString(), next_change: null })
-        : Response.json([])) as typeof fetch;
+        : Response.json([]);
+    }) as typeof fetch;
     const response = await handler.fetch(new Request("https://rovlab.app/api/sb?t=announcement_snapshot"), ON);
-    assert.equal(response.headers.get("cloudflare-cdn-cache-control"), "public, max-age=86400");
+    assert.equal(response.headers.get("cloudflare-cdn-cache-control"), "public, max-age=3600");
+  }));
+
+test("announcement snapshot carries the maintenance row, and a maintenance window's start cuts its TTL", () =>
+  withWorker(async () => {
+    const now = Date.now();
+    const calls: string[] = [];
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      calls.push(url.replace("https://project.supabase.co/rest/v1/", "").split("?")[0]);
+      if (url.includes("get_maintenance")) {
+        return Response.json([{ enabled: true, starts_at: new Date(now + 90_000).toISOString(), ends_at: new Date(now + 3_600_000).toISOString(),
+          message: "ปิดปรับปรุง", eta_note: "", server_now: new Date(now).toISOString(), extra: "dropped" }]);
+      }
+      return url.includes("get_announcement_schedule")
+        ? Response.json({ server_now: new Date(now).toISOString(), next_change: null })
+        : Response.json([]);
+    }) as typeof fetch;
+    const response = await handler.fetch(new Request("https://rovlab.app/api/sb?t=announcement_snapshot"), ON);
+    const body = await response.json();
+    assert.equal(body.maintenance.enabled, true);
+    assert.equal(body.maintenance.extra, undefined);
+    const ttl = Number(/max-age=(\d+)/.exec(response.headers.get("cloudflare-cdn-cache-control") ?? "")?.[1]);
+    assert.ok(ttl > 70 && ttl < 90, `ttl ${ttl} should end just before the maintenance start`);
+    assert.deepEqual(calls.sort(), ["announcements", "rpc/get_announcement_schedule", "rpc/get_maintenance"]);
+  }));
+
+test("announcement snapshot: a failed maintenance read still serves announcements, with maintenance null for at most 60 s", () =>
+  withWorker(async () => {
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("get_maintenance")) return new Response("boom", { status: 500 });
+      return url.includes("get_announcement_schedule")
+        ? Response.json({ server_now: new Date().toISOString(), next_change: null })
+        : Response.json([{ id: "a1" }]);
+    }) as typeof fetch;
+    const response = await handler.fetch(new Request("https://rovlab.app/api/sb?t=announcement_snapshot"), ON);
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.maintenance, null);
+    assert.deepEqual(body.items, [{ id: "a1" }]);
+    assert.equal(response.headers.get("cloudflare-cdn-cache-control"), "public, max-age=60");
   }));
 
 test("Workers Cache off: behaviour is unchanged (caches.default, legacy headers, no purge)", () =>

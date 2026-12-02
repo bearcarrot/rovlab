@@ -2,12 +2,14 @@ import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { isCacheBypassed } from "@/lib/ttlCache";
 import { serverNowWithAge } from "@/lib/cacheAge";
 import { queueEdgePurge } from "@/services/edgeCache";
+import { fetchSnapshotMaintenance } from "@/services/announcements";
 import type { FetchResult, SaveInput } from "@/features/maintenance/schedule";
 import { t } from "@/i18n";
 
 // Full Maintenance Mode. READ: public RPC (config + server clock). WRITES: SECURITY DEFINER RPCs that check is_admin() on the server.
-// Visitors read it through the edge cache (fetchPublicMaintenance → /api/sb?t=maintenance_snapshot), so the gate costs Supabase
-// about one rpc call an hour instead of one per visit; every admin save/disable purges that copy.
+// Visitors read it through the edge cache, inside the announcement snapshot the announcement bar loads anyway (one request per
+// visit for both), so the gate costs Supabase about one rpc call an hour instead of one per visit; every admin save/disable purges
+// that copy. /api/sb?t=maintenance_snapshot and then the rpc itself are the fallbacks.
 
 export const MAINTENANCE_ERROR_TH: Record<string, string> = {
   FORBIDDEN: "ไม่มีสิทธิ์ทำรายการนี้",
@@ -70,6 +72,12 @@ export async function fetchMaintenance(): Promise<FetchResult> {
 // Visitors (MaintenanceGate): the Worker's shared copy. server_now is from when that copy was fetched, so its Age is added back.
 export async function fetchPublicMaintenance(): Promise<FetchResult> {
   if (!import.meta.env.PROD || isCacheBypassed()) return fetchMaintenance();
+  try {
+    const row = await fetchSnapshotMaintenance(); // same request as the announcement bar; Age already applied
+    if (row) return toResult(row);
+  } catch {
+    // fall through to the maintenance-only endpoint
+  }
   try {
     const response = await fetch("/api/sb?t=maintenance_snapshot", { headers: { Accept: "application/json" } });
     if (!response.ok || !(response.headers.get("content-type") ?? "").includes("json")) throw new Error("maintenance proxy unavailable");

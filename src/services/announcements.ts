@@ -36,12 +36,31 @@ function ensureConfigured(): void {
 
 // ---------------- public ----------------
 
+// The edge snapshot also carries the maintenance row (rpc get_maintenance, read by services/maintenance.ts), so a visit costs one
+// request for both. undefined = not in this response (direct read, or an older edge copy); null = the edge could not read it.
+type MaintenanceSnapshotRow = Record<string, unknown>;
+
 type PublicAnnouncementSnapshot = {
   items: Announcement[];
   schedule: { serverNow: string; nextChange: string | null };
+  maintenance?: MaintenanceSnapshotRow | null;
 };
 
 let publicSnapshotRequest: Promise<PublicAnnouncementSnapshot> | null = null;
+
+// A finished edge snapshot is reused for a few seconds, so the maintenance gate and the announcement bar share one request even when
+// they ask a moment apart. Its server clocks are moved forward by the time since it arrived.
+const REUSE_MS = 15_000;
+let lastEdgeSnapshot: { at: number; value: PublicAnnouncementSnapshot } | null = null;
+
+function withAge(snapshot: PublicAnnouncementSnapshot, ageSeconds: string | null): PublicAnnouncementSnapshot {
+  const m = snapshot.maintenance;
+  return {
+    items: snapshot.items,
+    schedule: { serverNow: serverNowWithAge(snapshot.schedule.serverNow, ageSeconds), nextChange: snapshot.schedule.nextChange ?? null },
+    maintenance: m && typeof m.server_now === "string" ? { ...m, server_now: serverNowWithAge(m.server_now, ageSeconds) } : m,
+  };
+}
 
 async function fetchPublicSnapshotDirect(): Promise<PublicAnnouncementSnapshot> {
   ensureConfigured();
@@ -66,6 +85,9 @@ async function fetchPublicSnapshotDirect(): Promise<PublicAnnouncementSnapshot> 
 function fetchPublicSnapshot(): Promise<PublicAnnouncementSnapshot> {
   if (!import.meta.env.PROD || isCacheBypassed()) return fetchPublicSnapshotDirect();
   if (publicSnapshotRequest) return publicSnapshotRequest;
+  const reuse = lastEdgeSnapshot;
+  const elapsed = reuse ? Date.now() - reuse.at : -1;
+  if (reuse && elapsed >= 0 && elapsed < REUSE_MS) return Promise.resolve(withAge(reuse.value, String(Math.round(elapsed / 1000))));
 
   const request = fetch("/api/sb?t=announcement_snapshot", {
     method: "GET",
@@ -78,10 +100,14 @@ function fetchPublicSnapshot(): Promise<PublicAnnouncementSnapshot> {
     if (!Array.isArray(payload.items) || typeof payload.schedule?.serverNow !== "string") {
       throw new Error("invalid announcement proxy response");
     }
-    // The edge keeps this snapshot up to a day; serverNow is from when it was fetched, so add the copy's Age back.
+    // The edge keeps this snapshot up to an hour; serverNow is from when it was fetched, so add the copy's Age back.
     // Otherwise a tab opened from an old copy would run its start/end timers late by that much.
-    const serverNow = serverNowWithAge(payload.schedule.serverNow, response.headers.get("age"));
-    return { items: payload.items, schedule: { serverNow, nextChange: payload.schedule.nextChange ?? null } };
+    const maintenance = payload.maintenance === null || (payload.maintenance && typeof payload.maintenance === "object")
+      ? payload.maintenance
+      : undefined;
+    const value = withAge({ items: payload.items, schedule: payload.schedule, maintenance }, response.headers.get("age"));
+    lastEdgeSnapshot = { at: Date.now(), value };
+    return value;
   }).catch(() => fetchPublicSnapshotDirect());
 
   publicSnapshotRequest = request;
@@ -90,6 +116,12 @@ function fetchPublicSnapshot(): Promise<PublicAnnouncementSnapshot> {
   };
   void request.then(clear, clear);
   return request;
+}
+
+// The maintenance row from the shared public snapshot (server_now already corrected), or null/undefined when it is not there.
+// Only for visitors in production; services/maintenance.ts checks that before calling.
+export async function fetchSnapshotMaintenance(): Promise<MaintenanceSnapshotRow | null | undefined> {
+  return (await fetchPublicSnapshot()).maintenance;
 }
 
 export async function fetchActiveAnnouncements(): Promise<Announcement[]> {

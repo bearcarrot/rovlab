@@ -114,6 +114,7 @@
     <script>
       // PSI: ยิงคำขอ Supabase ของหน้าแรกตั้งแต่ parse HTML (ขนานกับการโหลด JS) แทนที่จะรอให้ bundle รันก่อน
       // src/lib/supabase.ts จะหยิบผลที่ prefetch ไว้ไปใช้ครั้งเดียว (URL + Accept ต้องตรงเป๊ะ) ถ้าไม่ตรง/พลาดก็ยิงปกติ
+      // select ห้ามมีช่องว่าง: supabase-js ตัดช่องว่างออกก่อนสร้าง URL (tests/build/earlyPrefetch.test.ts)
       (function () {
         try {
           if (location.pathname !== "/" || !window.fetch) return;
@@ -152,19 +153,19 @@
           // heroes:<rank> / heroes:pro:<source> (รายชื่อ + สถิติ + tier) สดอยู่ = แอปไม่ยิง heroes/patches/hero_stats/tier_lists เลย จึงไม่ prefetch ชุดนี้
           var heroesKey = rank === "pro" ? "heroes:pro:" + proSource : "heroes:" + rank;
           var heroesFresh = fresh(heroesKey, 21600000);
-          if (!heroesFresh) get("heroes", [["select", "id, slug, name, name_th, role, lane, roles, lanes, difficulty, icon_url, phase"], ["order", "name.asc"]]);
-          if (!fresh("balance:recent", 900000)) get("hero_balance_changes", [["select", "hero_id, kind, changed_at"], ["changed_at", "gte." + new Date(Date.now() - 60 * 86400000).toISOString().slice(0, 10)], ["order", "changed_at.desc"]]);
+          if (!heroesFresh) get("heroes", [["select", "id,slug,name,name_th,role,lane,roles,lanes,difficulty,icon_url,phase"], ["order", "name.asc"]]);
+          if (!fresh("balance:recent", 900000)) get("hero_balance_changes", [["select", "hero_id,kind,changed_at"], ["changed_at", "gte." + new Date(Date.now() - 60 * 86400000).toISOString().slice(0, 10)], ["order", "changed_at.desc"]]);
           if (heroesFresh) return;
-          json(get("patches", [["select", "id, code, released_at, game_updated_at_all, game_updated_at_high"], ["order", "released_at.desc.nullslast"], ["limit", "1"]])).then(function (rows) {
+          json(get("patches", [["select", "id,code,released_at,game_updated_at_all,game_updated_at_high"], ["order", "released_at.desc.nullslast"], ["limit", "1"]])).then(function (rows) {
             var id = rows && rows[0] && rows[0].id;
             if (!id) return;
             var sourceKey = rank === "pro" ? proSource : "ranked";
             var dbRank = rank === "pro" && proSource !== "RoV_Pro_League/2026/Winter/Statistics" ? "pro:" + proSource : rank;
-            get("hero_stats", [["select", "hero_id, rank_tier, win_rate, pick_rate, ban_rate, tier, matches, previous_win_rate_rank, previous_pick_rate_rank, previous_ban_rate_rank"], ["rank_tier", "eq." + dbRank], ["source_key", "eq." + sourceKey], ["patch_id", "eq." + id]]);
+            get("hero_stats", [["select", "hero_id,rank_tier,win_rate,pick_rate,ban_rate,tier,matches,previous_win_rate_rank,previous_pick_rate_rank,previous_ban_rate_rank"], ["rank_tier", "eq." + dbRank], ["source_key", "eq." + sourceKey], ["patch_id", "eq." + id]]);
             if (rank === "pro") return; // Pro Tier is imported per tournament; no shared curated Pro Tier list.
-            return json(get("tier_lists", [["select", "id, lane"], ["patch_id", "eq." + id], ["rank_tier", "eq." + rank]])).then(function (lists) {
+            return json(get("tier_lists", [["select", "id,lane"], ["patch_id", "eq." + id], ["rank_tier", "eq." + rank]])).then(function (lists) {
               if (!lists || !lists.length) return;
-              get("tier_list_entries", [["select", "tier_list_id, hero_id, tier"], ["tier_list_id", "in.(" + lists.map(function (l) { return l.id; }).join(",") + ")"]]);
+              get("tier_list_entries", [["select", "tier_list_id,hero_id,tier"], ["tier_list_id", "in.(" + lists.map(function (l) { return l.id; }).join(",") + ")"]]);
             });
           }).catch(function () {});
         } catch (e) {}

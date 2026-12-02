@@ -250,7 +250,11 @@ async function cachedPublicRead(request: Request, ttl: number, swr: number, load
 
 // maxTtl: 60 s for the legacy per-data-center cache, ANNOUNCEMENT_EDGE_TTL with Workers Cache. Either way the TTL is cut at the
 // next scheduled start/end, so a scheduled announcement still appears/disappears on time without a purge.
-async function announcementSnapshot(env: Env, maxTtl = ANNOUNCEMENT_TTL_SECONDS): Promise<Response> {
+// The snapshot also carries the maintenance row (rpc get_maintenance): every visit reads both, so one request instead of two. Its TTL
+// is also capped by maintenanceMaxTtl and the maintenance window's start/end. If only the maintenance read fails, the announcements
+// are still served with `maintenance: null` (cached 60 s at most) and the site falls back to /api/sb?t=maintenance_snapshot.
+async function announcementSnapshot(env: Env, maxTtl = ANNOUNCEMENT_TTL_SECONDS, maintenanceMaxTtl = maxTtl): Promise<Response> {
+  const maintenance = loadMaintenanceRow(env);
   const base = env.SUPABASE_URL.replace(/\/+$/, "");
   const headers = supabaseHeaders(env.SUPABASE_ANON_KEY);
   const scheduleHeaders = supabaseHeaders(env.SUPABASE_ANON_KEY);
@@ -296,10 +300,14 @@ async function announcementSnapshot(env: Env, maxTtl = ANNOUNCEMENT_TTL_SECONDS)
   const boundaryTtl = nextChange === null
     ? maxTtl
     : Math.floor((nextChange - serverNow - (Date.now() - startedAt)) / 1000) - 1;
-  const ttl = Math.max(0, Math.min(maxTtl, boundaryTtl));
+  const loaded = await maintenance;
+  const row = "row" in loaded ? loaded.row : null;
+  const maintenanceCap = row ? maintenanceTtl(row, Date.now() - startedAt, maintenanceMaxTtl) : MAINTENANCE_TTL_SECONDS;
+  const ttl = Math.max(0, Math.min(maxTtl, boundaryTtl, maintenanceCap));
   return json(200, {
     items,
     schedule: { serverNow: schedule.server_now, nextChange: schedule.next_change ?? null },
+    maintenance: row,
   }, ttl > 0 ? `public, max-age=0, s-maxage=${ttl}, stale-while-revalidate=0` : "no-store");
 }
 
@@ -348,12 +356,10 @@ export function maintenanceTtl(row: MaintenanceRow, elapsedMs: number, maxTtl: n
   return Math.max(0, Math.min(maxTtl, boundaryTtl));
 }
 
-// /api/sb?t=maintenance_snapshot: the public maintenance window, the same row for every visitor. The client adds the response's
-// Age to server_now. An admin save/disable purges it (tag sb-maintenance).
-async function maintenanceSnapshot(env: Env, maxTtl: number): Promise<Response> {
+// rpc get_maintenance with the publishable key. Never throws: a failure is the error Response to send (already logged).
+async function loadMaintenanceRow(env: Env): Promise<{ row: MaintenanceRow } | { error: Response }> {
   const headers = supabaseHeaders(env.SUPABASE_ANON_KEY);
   headers.set("content-type", "application/json");
-  const startedAt = Date.now();
   let upstream: Response;
   try {
     upstream = await fetch(`${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/rpc/get_maintenance`, {
@@ -361,11 +367,11 @@ async function maintenanceSnapshot(env: Env, maxTtl: number): Promise<Response> 
     });
   } catch (error) {
     logProxyError("maintenance:fetch", { event: "maintenance_source_error", reason: errorName(error) });
-    return plain(502, "Maintenance source unavailable");
+    return { error: plain(502, "Maintenance source unavailable") };
   }
   if (!upstream.ok) {
     logProxyError(`maintenance:${upstream.status}`, { event: "maintenance_source_error", status: upstream.status });
-    return plain(502, "Maintenance source unavailable");
+    return { error: plain(502, "Maintenance source unavailable") };
   }
   let data: unknown = null;
   try {
@@ -376,10 +382,20 @@ async function maintenanceSnapshot(env: Env, maxTtl: number): Promise<Response> 
   const row = parseMaintenanceRow(data);
   if (!row) {
     logProxyError("maintenance:invalid", { event: "maintenance_invalid_response", reason: "shape" });
-    return plain(502, "Invalid maintenance response");
+    return { error: plain(502, "Invalid maintenance response") };
   }
-  const ttl = maintenanceTtl(row, Date.now() - startedAt, maxTtl);
-  return json(200, row, ttl > 0 ? `public, max-age=0, s-maxage=${ttl}, stale-while-revalidate=0` : "no-store");
+  return { row };
+}
+
+// /api/sb?t=maintenance_snapshot: the public maintenance window, the same row for every visitor. The client adds the response's
+// Age to server_now. An admin save/disable purges it (tag sb-maintenance). The site normally gets this row inside the announcement
+// snapshot; this endpoint is its fallback.
+async function maintenanceSnapshot(env: Env, maxTtl: number): Promise<Response> {
+  const startedAt = Date.now();
+  const loaded = await loadMaintenanceRow(env);
+  if ("error" in loaded) return loaded.error;
+  const ttl = maintenanceTtl(loaded.row, Date.now() - startedAt, maxTtl);
+  return json(200, loaded.row, ttl > 0 ? `public, max-age=0, s-maxage=${ttl}, stale-while-revalidate=0` : "no-store");
 }
 
 // s-maxage of a response this Worker built, or 0 (no-store / error / missing).
@@ -469,9 +485,9 @@ async function handleApiSb(request: Request, env: Env, ctx?: Ctx): Promise<Respo
     if (query) return plain(400, "Unexpected query");
     if (!edge) return cachedPublicRead(request, ANNOUNCEMENT_TTL_SECONDS, 0, () => announcementSnapshot(env));
     // Workers Cache sits in front of this Worker; caches.default is skipped so a purge can never be undone by a stale local copy.
-    const response = await announcementSnapshot(env, ANNOUNCEMENT_EDGE_TTL);
+    const response = await announcementSnapshot(env, ANNOUNCEMENT_EDGE_TTL, MAINTENANCE_EDGE_TTL);
     const ttl = sMaxAge(response);
-    return ttl > 0 ? edgeCached(response, ttl, 0, ["sb", "sb-announcements"]) : response;
+    return ttl > 0 ? edgeCached(response, ttl, 0, ["sb", "sb-announcements", "sb-maintenance"]) : response;
   }
   if (table === "maintenance_snapshot") {
     if (query) return plain(400, "Unexpected query");
