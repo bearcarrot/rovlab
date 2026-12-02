@@ -15,6 +15,24 @@ export function outcomeFromStatus(status: number, body: unknown): EdgePurgeOutco
 
 // Automatic purges stay quiet when the Worker is simply not there or switched off (dev, previews, rollback);
 // the admin is told only when a purge was attempted and did not go through.
+// Tables that are never fetched through /api/sb on their own but are embedded in a proxied read: a write to them must purge
+// the parent's cached responses. (The Worker only accepts proxied table names.)
+export const PURGE_PARENT: Readonly<Record<string, string>> = {
+  item_build_items: "item_builds",
+  item_build_rune: "item_builds",
+  item_build_enchantments: "item_builds",
+};
+
+/** Maps child tables to their parent and keeps only tables the Worker can purge (deduplicated, order kept). */
+export function purgeTables(tables: readonly string[], purgeable: ReadonlySet<string>): string[] {
+  const out: string[] = [];
+  for (const t of tables) {
+    const target = PURGE_PARENT[t] ?? t;
+    if (purgeable.has(target) && !out.includes(target)) out.push(target);
+  }
+  return out;
+}
+
 export function needsAttention(outcome: EdgePurgeOutcome): boolean {
   return outcome === "denied" || outcome === "rate_limited" || outcome === "failed";
 }

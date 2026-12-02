@@ -4,6 +4,7 @@ import {
   createPurgeQueue,
   needsAttention,
   outcomeFromStatus,
+  purgeTables,
   type EdgePurgeOutcome,
   type EdgePurgeTarget,
 } from "@/lib/edgePurge";
@@ -61,7 +62,7 @@ const queue = createPurgeQueue(async (target) => {
 
 /** Call after an admin write succeeds. Tables that are not edge-cached are ignored; saves are batched into one purge. */
 export function queueEdgePurge(target: EdgePurgeTarget): void {
-  const t = target === "all" ? "all" : target.filter(isEdgeCachedTable);
+  const t = target === "all" ? "all" : purgeTables(target, PURGEABLE);
   if (t !== "all" && t.length === 0) return;
   void queue.add(t);
 }

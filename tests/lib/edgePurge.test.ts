@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createPurgeQueue, needsAttention, outcomeFromStatus, type EdgePurgeTarget } from "../../src/lib/edgePurge.ts";
+import { createPurgeQueue, needsAttention, outcomeFromStatus, purgeTables, type EdgePurgeTarget } from "../../src/lib/edgePurge.ts";
 
 // Run: node --experimental-strip-types --test tests/lib/edgePurge.test.ts
 
@@ -68,4 +68,12 @@ test("a throwing sender resolves callers with 'failed' instead of leaving them h
   const p = q.add(["announcements"]);
   t.fire();
   assert.equal(await p, "failed");
+});
+
+test("purgeTables maps build child tables to item_builds and drops tables the Worker cannot purge", () => {
+  const purgeable = new Set(["item_builds", "heroes", "announcements"]);
+  assert.deepEqual(purgeTables(["item_build_items"], purgeable), ["item_builds"]);
+  assert.deepEqual(purgeTables(["item_build_rune", "item_build_enchantments", "item_builds"], purgeable), ["item_builds"]);
+  assert.deepEqual(purgeTables(["heroes", "user_builds", "profiles"], purgeable), ["heroes"]);
+  assert.deepEqual(purgeTables([], purgeable), []);
 });

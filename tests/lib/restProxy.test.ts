@@ -13,10 +13,14 @@ test("public list queries map to /api/sb with the exact query string", () => {
   assert.equal(proxyUrlFor(`${BASE}heroes?${qs}`, BASE, json()), `/api/sb?t=heroes&q=${encodeURIComponent(qs)}`);
 });
 
-test("hero_abilities per-hero reads are proxied; item_builds and announcements are not", () => {
+test("per-hero reads (abilities, official builds) are proxied; announcements are not", () => {
   const qs = "select=slot%2Cname&hero_id=eq.abc&order=sort_order.asc";
   assert.equal(proxyUrlFor(`${BASE}hero_abilities?${qs}`, BASE, json()), `/api/sb?t=hero_abilities&q=${encodeURIComponent(qs)}`);
-  assert.equal(proxyUrlFor(`${BASE}item_builds?select=id`, BASE, json()), null);
+  // Official builds: admin-only writes, every build write path purges the edge cache (services/edgeCache, PURGE_PARENT).
+  const bq = "select=id%2Csource&hero_id=eq.abc";
+  assert.equal(proxyUrlFor(`${BASE}item_builds?${bq}`, BASE, json()), `/api/sb?t=item_builds&q=${encodeURIComponent(bq)}`);
+  // Child rows are only read embedded in item_builds; announcements use the snapshot endpoint.
+  assert.equal(proxyUrlFor(`${BASE}item_build_items?select=id`, BASE, json()), null);
   assert.equal(proxyUrlFor(`${BASE}announcements?select=id`, BASE, json()), null);
 });
 

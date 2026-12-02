@@ -20,6 +20,8 @@ export const PROXY_TABLES = [
   "challenger_spells",
   "enchantments",
   "enchantment_trees",
+  // Official hero builds (admin-only writes; item_build_items / _rune / _enchantments are read embedded in this query).
+  "item_builds",
 ] as const;
 
 // True when the request wants a plain JSON array. supabase-js sends no Accept header for an ordinary GET read, so the browser's fetch

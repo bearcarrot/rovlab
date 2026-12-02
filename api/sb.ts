@@ -23,6 +23,7 @@ export const PROXY_TTL: Record<string, [number, number]> = {
   challenger_spells: [21600, 86400],
   enchantments: [21600, 86400],
   enchantment_trees: [21600, 86400],
+  item_builds: [21600, 86400],
 };
 
 const MAX_QUERY = 2000;
