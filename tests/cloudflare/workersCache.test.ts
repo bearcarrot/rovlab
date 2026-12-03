@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import handler, {
+  isPlainAnonVariant,
   maintenanceTtl,
   parseMaintenanceRow,
   purgeTags,
@@ -446,3 +447,51 @@ test("Workers Cache on: the new reference tables are cached a week and tagged", 
       assert.equal(response.headers.get("cache-tag"), `sb,sb-${table}`);
     }
   }));
+
+// Regression (security review 2026-12-02): /sb-rest anonymous reads are cached by URL only, so a request that asks PostgREST for
+// another shape of the same URL (CSV, a row range, a count, another schema) must neither fill nor read that shared copy.
+for (const [mode, env] of [["on", ON], ["off", OFF]] as const) {
+  test(`/sb-rest (Workers Cache ${mode}): an Accept/Range variant cannot poison the shared anonymous copy`, () =>
+    withWorker(async (used) => {
+      const sent: Headers[] = [];
+      globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+        const h = new Headers(init?.headers);
+        sent.push(h);
+        if ((h.get("accept") ?? "").includes("text/csv")) return new Response("id\n1\n", { headers: { "content-type": "text/csv" } });
+        if (h.get("range") === "0-0") return Response.json([{ id: 1 }], { status: 206, headers: { "content-range": "0-0/3" } });
+        return Response.json([{ id: 1 }, { id: 2 }, { id: 3 }]);
+      }) as typeof fetch;
+      const url = "https://rovlab.app/sb-rest/heroes?select=id&order=name.asc";
+      const attack = [
+        { apikey: "anon-key", accept: "text/csv" },
+        { apikey: "anon-key", "range-unit": "items", range: "0-0" },
+        { apikey: "anon-key", prefer: "count=exact" },
+        { apikey: "anon-key", accept: "application/vnd.pgrst.object+json" },
+      ];
+      for (const headers of attack) await handler.fetch(new Request(url, { headers }), env);
+      assert.equal(used.put, 0, "variant requests never write the shared copy");
+
+      const visitor = await handler.fetch(new Request(url, { headers: { apikey: "anon-key", authorization: "Bearer anon-key" } }), env);
+      assert.equal(visitor.status, 200);
+      assert.match(visitor.headers.get("content-type") ?? "", /json/);
+      assert.equal((await visitor.json()).length, 3, "the visitor gets the full JSON list, not the attacker's variant");
+      assert.equal(used.put, 1, "the plain read is cached");
+
+      // The cached fill is fetched with fixed headers: nothing from the caller (cookies, custom headers) reaches the shared copy.
+      const fill = sent.at(-1)!;
+      assert.equal(fill.get("apikey"), "anon-key");
+      assert.equal(fill.get("accept"), "application/json");
+      assert.equal(fill.get("range"), null);
+    }));
+}
+
+test("isPlainAnonVariant: only a plain JSON array request is the cacheable variant", () => {
+  assert.equal(isPlainAnonVariant(new Headers()), true);
+  assert.equal(isPlainAnonVariant(new Headers({ accept: "*/*" })), true);
+  assert.equal(isPlainAnonVariant(new Headers({ accept: "application/json" })), true);
+  assert.equal(isPlainAnonVariant(new Headers({ accept: "text/csv" })), false);
+  assert.equal(isPlainAnonVariant(new Headers({ accept: "application/vnd.pgrst.object+json" })), false);
+  for (const name of ["range", "range-unit", "prefer", "accept-profile", "content-profile"]) {
+    assert.equal(isPlainAnonVariant(new Headers({ [name]: "x" })), false, name);
+  }
+});

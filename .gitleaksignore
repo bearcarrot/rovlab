@@ -1,3 +1,7 @@
 # False positive: a fake three-segment test token (no real key, payload {"sub":"admin"}) in the first version of
 # tests/cloudflare/workersCache.test.ts. The fixture was replaced in a later commit; this line keeps the history scan green.
 1a4f3ed3efbf5613c710a2cec40caffd8ea0fc2f:tests/cloudflare/workersCache.test.ts:jwt:14
+# False positive: fake keys (a placeholder three-segment token with payload {"role":"anon"} and no real signature, and a made-up
+# sb_publishable_ value) in the first version of tests/lib/supabaseClient.test.ts. Later commits assemble them at runtime.
+7b7b52d088a3fb6bdfe400257c9fb342440a9187:tests/lib/supabaseClient.test.ts:generic-api-key:40
+7b7b52d088a3fb6bdfe400257c9fb342440a9187:tests/lib/supabaseClient.test.ts:generic-api-key:41

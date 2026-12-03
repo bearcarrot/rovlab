@@ -1,4 +1,5 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { createThinClient } from "@/lib/supabaseClient";
 import { proxyUrlFor, acceptsPlainJson } from "@/lib/restProxy";
 import { isCacheBypassed } from "@/lib/ttlCache";
 
@@ -77,6 +78,8 @@ const earlyAwareFetch: typeof fetch = (input, init) => {
 // Falls back to a dummy client when env vars are missing so the app can still
 // run (auth-gated features show a "not configured" state instead of crashing).
 // Fill .env with real values from your Supabase project to activate auth/favorites.
+// Thin client (src/lib/supabaseClient.ts): auth + PostgREST + Edge Functions only, same storage key and headers as
+// supabase-js createClient(), without Realtime/Storage (unused here, ~27 kB gzip).
 export const supabase: SupabaseClient = isSupabaseConfigured
-  ? createClient(url!, anonKey!, { global: { fetch: earlyAwareFetch } })
-  : createClient("https://placeholder.supabase.co", "placeholder-anon-key");
+  ? createThinClient(url!, anonKey!, { fetch: earlyAwareFetch })
+  : createThinClient("https://placeholder.supabase.co", "placeholder-anon-key");

@@ -188,6 +188,15 @@ export async function setAnnouncementStatus(id: string, status: Status): Promise
   queueEdgePurge(["announcements"]);
 }
 
+// Web Push to every device that has announcements on (migration 20261202130000_web_push.sql). The server refuses an
+// announcement that is not live, a second push of the same one, and more than 3 per 24 hours (message in the error).
+export async function pushAnnouncement(id: string): Promise<{ devices: number }> {
+  ensureConfigured();
+  const { data, error } = await supabase.rpc("admin_push_announcement", { p_id: id });
+  if (error) throw toError(error, t("ส่งแจ้งเตือนไม่สำเร็จ"));
+  return { devices: Number((data as { devices?: unknown } | null)?.devices) || 0 };
+}
+
 // Returns the deleted row's media_url so the caller can clean up storage (see features/announcements/cleanup.ts).
 export async function deleteAnnouncement(id: string): Promise<string | null> {
   ensureConfigured();

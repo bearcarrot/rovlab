@@ -96,3 +96,28 @@ test("the prefetch's own /api/sb requests use the same query string as the app (
   assert.equal(new URLSearchParams(q).get("select"), clean(heroListCols));
   assert.doesNotMatch(q, /\+|%20/, "no encoded spaces in the prefetched query");
 });
+
+test("every /api/sb query the prefetch sends passes the proxy's query-shape check (a refused query would cost a second request)", async () => {
+  const { isPostgrestReadQuery } = await import("../../cloudflare/request-proxy/src/query.ts");
+  const fetched: string[] = [];
+  const sandbox: Record<string, unknown> = {
+    location: { pathname: "/", search: "" },
+    document: { querySelector: (sel: string) => ({ content: sel.includes("sb-url") ? BASE : "sb_publishable_test" }) },
+    localStorage: { getItem: () => null },
+    fetch: (url: string) => {
+      fetched.push(url);
+      const table = new URL(url, "https://rovlab.app").searchParams.get("t");
+      const rows = table === "patches" ? [{ id: "p1" }] : table === "tier_lists" ? [{ id: "l1" }, { id: "l2" }] : [];
+      return Promise.resolve(Response.json(rows));
+    },
+    URLSearchParams, Date, JSON, Error, String, Promise,
+  };
+  sandbox.window = sandbox;
+  vm.runInNewContext(script!, sandbox);
+  for (let i = 0; i < 10; i++) await new Promise((r) => setImmediate(r));
+  assert.ok(fetched.length >= 4, `prefetch requests seen: ${fetched.length}`);
+  for (const url of fetched) {
+    const q = new URL(url, "https://rovlab.app").searchParams.get("q") ?? "";
+    assert.equal(isPostgrestReadQuery(q), true, url);
+  }
+});

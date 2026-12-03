@@ -59,10 +59,10 @@ Rows cached before this filter keep their old videos until they expire (TTL) and
 
 1. Apply `supabase/migrations/20261013_hero_video_cache.sql`.
 2. Enable "YouTube Data API v3" in Google Cloud, create an API key (restrict it to that API).
-3. Set Edge Function secrets: `YOUTUBE_API_KEY` (required), `YOUTUBE_CACHE_TTL_HOURS` (optional, default 24).
+3. Set Edge Function secrets: `YOUTUBE_API_KEY` (required), `YOUTUBE_CACHE_TTL_HOURS` (optional, default 48, minimum 36).
 4. Deploy: `supabase functions deploy hero-videos`.
 
-Quota: `search.list` costs 100 units; the default 10,000 units/day is about 100 refreshes per day across all heroes, so keep the TTL at 12h or more.
+Quota: `search.list` costs 100 units; the default 10,000 units/day is about 100 refreshes per day across all heroes. With ~130 heroes each refreshed once per TTL, 24h needs 13,000 units/day (over quota), 36h about 8,700 and 48h 6,500. The function therefore uses 48h by default and never less than 36h, even if `YOUTUBE_CACHE_TTL_HOURS` is set lower (`cacheTtlHours` in `filter.ts`). Raise `MIN_TTL_HOURS` if the roster grows past ~150 heroes.
 
 ## Refreshing without redeploying
 
