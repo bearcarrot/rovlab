@@ -6,18 +6,21 @@ import { AUTHOR_BATCH_SIZE, applyPublicAuthors, chunkOwnerIds } from "../../src/
 
 // #541: creator identity on the Admin Combo list. Pure helpers are tested directly; the wiring is checked at source level.
 
-const combo = (over: Record<string, unknown>) => ({
+type ComboRow = Parameters<typeof applyPublicAuthors>[0][number];
+type AuthorRow = Parameters<typeof applyPublicAuthors>[1][number];
+
+const combo = (over: Record<string, unknown>): ComboRow => ({
   id: "c1", ownerId: "u1", name: "n", note: "", heroIds: ["a", "b"], isPublic: true, hidden: false, isFeatured: false,
   publishedAt: null, updatedAt: "2026-12-01T00:00:00Z", author: null, authorId: null, authorHandle: null, authorAvatarUrl: null,
   authorVerifiedCategory: null, authorVerifiedRank: null, authorRankCode: null, authorIsSupporter: false, likes: 0, dislikes: 0, myValue: 0,
   ...over,
-}) as Parameters<typeof applyPublicAuthors>[0][number];
+}) as unknown as ComboRow;
 
-const author = (over: Record<string, unknown>) => ({
+const author = (over: Record<string, unknown>): AuthorRow => ({
   id: "u1", handle: "nova", displayName: "Nova", avatarUrl: "https://assets.rovlab.app/a.webp", verifiedCategory: "creator",
   verifiedRank: "conqueror", rankCode: "conqueror", isSupporter: true,
   ...over,
-}) as Parameters<typeof applyPublicAuthors>[1][number];
+}) as unknown as AuthorRow;
 
 test("chunkOwnerIds: distinct non-null ids in batches of at most 100", () => {
   assert.deepEqual(chunkOwnerIds([]), []);
@@ -72,8 +75,8 @@ test("listAllCombos fetches authors in batches (no per-combo request) and degrad
   assert.match(body, /getAdminComboAuthors\(combos\)/);
   assert.match(body, /applyPublicAuthors\(/);
   assert.doesNotMatch(body, /combos\.map\(\s*async/, "no async per-combo lookups");
-  const helper = src.slice(src.indexOf("async function getAdminComboAuthors"), src.indexOf("// แอดมิน: ทุก Combo"));
+  assert.ok(!body.includes("withMeta"), "the user-side meta RPC (public rows only) is not used for the admin list");
+  const helper = src.slice(src.indexOf("async function getAdminComboAuthors"), src.indexOf("export async function listAllCombos"));
   assert.match(helper, /chunkOwnerIds\(/);
   assert.match(helper, /catch/, "a failed author call must not fail the whole list");
-  assert.ok(!src.includes('rpc("get_user_combo_meta"') || !body.includes("withMeta"), "the user-side meta RPC (public rows only) is not used for the admin list");
 });
