@@ -198,7 +198,7 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
     if (!p.handle) return;
     try {
       await navigator.clipboard.writeText(`@${p.handle}`);
-      toast.success(t("คัดลอก @handle แล้ว"));
+      toast.success(t("คัดลอกชื่อผู้ใช้แล้ว"));
     } catch {
       toast.error(t("คัดลอก handle ไม่สำเร็จ"));
     }
