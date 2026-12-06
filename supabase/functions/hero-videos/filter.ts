@@ -133,6 +133,22 @@ export function hasBannedTerm(text: string): boolean {
   return LATIN_BANNED.test(latin) || THAI_BANNED.test(compactThai(text));
 }
 
+// ---------------------------------------------------------------------------
+// วิดีโอ "Mod Skill / สกิลมอด" (คลิปสกิลม็อดจากชุมชน ไม่ใช่สกิลในเกม): ตัดทิ้งตาม title เท่านั้น (#539)
+// search.list ไม่ส่ง category/tag มาให้ (ต้องเรียก videos.list เพิ่ม = โควต้าเพิ่ม) title จึงเป็นฟิลด์จริงเดียวที่ใช้ได้
+// ตั้งใจให้แคบ: ต้องมีทั้ง "mod" และ "skill" ติดกัน (อังกฤษ: mod skill / modskill / mod-skills, ไทย: สกิลมอด / มอดสกิล / สกิลม็อด)
+// ห้ามจับ "มอด" เดี่ยวๆ: ตัวอย่างจริง "ความอดทน" ประกอบเป็น "มอด" เมื่อตัดช่องว่างออก
+// ข้อความเดียวกันนี้อยู่ใน src/lib/modSkillVideo.ts (ใช้กรองฝั่ง client ให้มีผลทันทีกับแคชเดิม) มีเทสต์เช็คว่าตรงกัน
+// ---------------------------------------------------------------------------
+
+const MOD_SKILL_LATIN = new RegExp(`${WB_L}mod${SEP}skills?${WB_R}`, "i");
+const MOD_SKILL_THAI = /สกิลม็?อด|ม็?อดสกิล/;
+
+/** title เป็นคลิป Mod Skill / สกิลมอด หรือไม่ */
+export function isModSkillTitle(title: string): boolean {
+  return MOD_SKILL_LATIN.test(title.normalize("NFKC").toLowerCase()) || MOD_SKILL_THAI.test(compactThai(title));
+}
+
 // description ที่พูดถึงโปรแกรมโกงในเชิงเตือน/ป้องกัน ไม่ควรถูกตัดโดยไม่จำเป็น (ใช้กับ description เท่านั้น; คำต้องห้ามใน title ตัดทันทีเสมอ)
 const PROTECTIVE = /ระวัง|ป้องกัน|กันโกง|เตือน|ไม่สนับสนุน|ไม่ควรใช้|ห้ามใช้|รายงานผู้เล่น|รีพอร์ต|anti[\s-]*cheat|beware|warning|fair[\s-]*play|report(?:ing)?\b/i;
 // ถ้ามีสัญญาณโฆษณา/แจกโปรแกรม ถือว่าไม่ใช่การเตือน แม้จะมีคำเตือนปนอยู่
@@ -151,13 +167,13 @@ export function descriptionIsBanned(title: string, description: string): boolean
  */
 export function sanitizeCached(videos: HeroVideo[], heroNames: string[]): HeroVideo[] {
   return videos.filter(
-    (v) => !hasBannedTerm(v.title) && countThai(withoutHeroNames(v.title, heroNames)) >= 3,
+    (v) => !hasBannedTerm(v.title) && !isModSkillTitle(v.title) && countThai(withoutHeroNames(v.title, heroNames)) >= 3,
   );
 }
 
 /**
  * เก็บเฉพาะวิดีโอที่: มี id, ไม่ใช่ไลฟ์ที่ยังไม่เริ่ม, title ระบุชื่อฮีโร่, title/คำอธิบายระบุว่าเป็น RoV/AoV,
- * title ไม่มีคำต้องห้าม, มีหลักฐานว่าเป็นภาษาไทย (hasThaiEvidence), และ description ไม่มีคำต้องห้าม (ยกเว้นบริบทเตือน)
+ * title ไม่มีคำต้องห้ามและไม่ใช่คลิป Mod Skill, มีหลักฐานว่าเป็นภาษาไทย (hasThaiEvidence), และ description ไม่มีคำต้องห้าม (ยกเว้นบริบทเตือน)
  * ตัดซ้ำตาม id เรียงใหม่สุดก่อนตามเวลาเผยแพร่จริงจาก YouTube แล้วตัดเหลือ limit
  * ไม่มีชื่อฮีโร่ที่ใช้ตรวจได้เลย = ไม่คืนอะไร (ยืนยันความเกี่ยวข้องไม่ได้)
  */
@@ -176,6 +192,7 @@ export function pickVideos(items: YtSearchItem[], heroNames: string[], limit = 6
     const description = decodeEntities(sn.description ?? "");
     if (!ROV_MARKER.test(`${title}\n${description}`)) continue;
     if (hasBannedTerm(title)) continue;
+    if (isModSkillTitle(title)) continue;
     const channel = decodeEntities(sn.channelTitle ?? "").trim();
     if (!hasThaiEvidence({ title, description, channelTitle: channel }, heroNames)) continue;
     if (descriptionIsBanned(title, description)) continue;
