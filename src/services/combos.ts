@@ -3,6 +3,8 @@ import { readSupporterFlag } from "@/lib/supporter";
 import { cached, clearCache, CACHE_TTL_MS } from "@/lib/ttlCache";
 import { toReaction, type Reaction } from "@/features/community/reactions";
 import { getAdminReactionStats } from "@/services/adminModeration";
+import { getPublicAuthors, type PublicAuthor } from "@/services/publicAuthors";
+import { applyPublicAuthors, chunkOwnerIds } from "@/services/comboAuthors";
 import { t } from "@/i18n";
 
 // Combo = ฮีโร่ 2–5 ตัวที่เล่นคู่กันแล้วเสริมกัน (ตาราง user_combos)
@@ -121,6 +123,19 @@ export const listCommunityCombos = () =>
 
 export const listMyCombos = (userId: string) => list((q) => q.eq("owner_id", userId).order("updated_at", { ascending: false }));
 
+// ผู้สร้างของรายการในหน้าแอดมิน: get_public_authors ข้ามตัวกรองการมองเห็นเมื่อเป็น is_admin() จึงได้ผู้สร้างของ Combo ส่วนตัว/ซ่อนด้วย
+// (get_user_combo_meta คืนเฉพาะที่ผู้ใช้ทั่วไปเห็น จึงใช้กับหน้านี้ไม่ได้) ยิงเป็นชุดละ ≤ 100 id (รายการ ≤ 200 → ไม่เกิน 2 ครั้ง) ไม่ใช่ครั้งละ Combo
+// ถ้าเรียกไม่สำเร็จให้แสดงรายการต่อโดยไม่มีชื่อผู้สร้าง (เหมือนตัวเลขถูกใจ/ไม่ถูกใจ)
+async function getAdminComboAuthors(combos: Combo[]): Promise<PublicAuthor[]> {
+  const batches = chunkOwnerIds(combos.map((c) => c.ownerId));
+  if (batches.length === 0) return [];
+  try {
+    return (await Promise.all(batches.map((ids) => getPublicAuthors(ids)))).flat();
+  } catch {
+    return [];
+  }
+}
+
 // แอดมิน: ทุก Combo รวมที่ซ่อน/ส่วนตัว (RLS ให้แอดมินอ่านได้หมด)
 // จำนวนถูกใจ/ไม่ถูกใจดึงผ่าน RPC admin_content_reaction_stats (get_user_combo_meta คืนเฉพาะที่ผู้ใช้ทั่วไปเห็น) — ถ้าเรียกไม่สำเร็จจะนับเป็น 0
 export async function listAllCombos(): Promise<Combo[]> {
@@ -128,8 +143,12 @@ export async function listAllCombos(): Promise<Combo[]> {
   if (error) throw new Error(error.message);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const combos: Combo[] = (data ?? []).map((r: any) => map(r));
-  const stats = await getAdminReactionStats("combo", combos.map((c) => c.id));
-  return combos.map((c) => ({ ...c, likes: stats.get(c.id)?.likes ?? 0, dislikes: stats.get(c.id)?.dislikes ?? 0 }));
+  const [stats, authors] = await Promise.all([
+    getAdminReactionStats("combo", combos.map((c) => c.id)),
+    getAdminComboAuthors(combos),
+  ]);
+  const withStats = combos.map((c) => ({ ...c, likes: stats.get(c.id)?.likes ?? 0, dislikes: stats.get(c.id)?.dislikes ?? 0 }));
+  return applyPublicAuthors(withStats, authors);
 }
 
 export interface SaveComboArgs {
