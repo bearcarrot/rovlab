@@ -94,7 +94,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
     if (!profile.handle) return;
     try {
       await navigator.clipboard.writeText(`@${profile.handle}`);
-      toast.success(t("คัดลอก @handle แล้ว"));
+      toast.success(t("คัดลอกชื่อผู้ใช้แล้ว"));
     } catch {
       toast.error(t("คัดลอก handle ไม่สำเร็จ"));
     }
