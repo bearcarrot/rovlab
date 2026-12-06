@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { useEffect, useState } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, Crown, Download, RefreshCw, ShieldCheck, UserCog, Users } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowLeft, ChevronLeft, ChevronRight, Crown, Download, Eye, RefreshCw, ShieldCheck, UserCog, Users } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
@@ -16,6 +17,8 @@ import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { Modal } from "@/features/community/Modal";
+import { ContactLinksView } from "@/features/profile/ContactLinksView";
+import { adminProfilePath, recentCommentPath, recentContentPath, splitContactLinks } from "@/features/admin/userDetailLinks";
 import { useToast } from "@/components/ui/toast";
 import { CREATOR_CATEGORIES, ROLE_LABEL, SYSTEM_ROLES, creatorLabel, type SystemRole } from "@/lib/creator";
 import {
@@ -114,6 +117,9 @@ const BTN_SECONDARY = `${BTN} border border-border bg-bg-raised text-text hover:
 const BTN_DANGER = `${BTN} border border-loss/40 bg-loss/10 text-loss hover:bg-loss/20`;
 const BTN_DANGER_SOLID = `${BTN} bg-loss text-white hover:brightness-110`;
 const BTN_PRIMARY = `${BTN} bg-accent text-accent-fg hover:brightness-110`;
+const LINK_BTN =
+  "mt-3 inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-border bg-bg-raised px-4 text-sm font-medium text-text transition " +
+  "hover:border-text-faint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60";
 const CTL =
   "block w-full rounded-lg border border-border bg-bg-raised px-3 text-base text-text outline-none transition " +
   "placeholder:text-text-faint focus:border-accent focus:ring-1 focus:ring-accent sm:text-sm";
@@ -727,6 +733,7 @@ function UserDetail({ id, onBack }: { id: string; onBack: () => void }) {
         const acts = moderationActions(d);
         const activity = Object.entries(d.activity).sort((a, b) => b[1] - a[1]);
         const hiddenContent = d.counts.hiddenDrafts + d.counts.hiddenTierLists + d.counts.hiddenCombos + d.counts.hiddenBuilds;
+        const contacts = splitContactLinks(d.contactLinks);
         return (
           <>
             <section className="flex items-start gap-3 rounded-card border border-border bg-bg-surface p-4">
@@ -742,6 +749,9 @@ function UserDetail({ id, onBack }: { id: string; onBack: () => void }) {
                 </p>
                 {d.handle && <p className="text-xs text-text-faint">@{d.handle}</p>}
                 <p className="mt-1 break-all text-sm text-text-muted">{d.email ?? "—"}</p>
+                <Link to={adminProfilePath(d)} className={LINK_BTN}>
+                  <Eye className="h-4 w-4" aria-hidden /> ดูโปรไฟล์
+                </Link>
               </div>
             </section>
 
@@ -786,14 +796,20 @@ function UserDetail({ id, onBack }: { id: string; onBack: () => void }) {
                   {d.contactLinks.length === 0 ? (
                     "—"
                   ) : (
-                    <span className="space-y-0.5">
-                      {d.contactLinks.map((l) => (
-                        <span key={l.app} className="block">
-                          <span className="text-text-faint">{l.app}: </span>
-                          {l.url}
-                        </span>
-                      ))}
-                    </span>
+                    <div className="space-y-2">
+                      {contacts.openable.length > 0 && <ContactLinksView links={contacts.openable} />}
+                      {contacts.unverified.length > 0 && (
+                        <div className="space-y-0.5 text-xs text-text-faint">
+                          <p>ไม่ผ่านการตรวจลิงก์ (แสดงเป็นข้อความ กดเปิดไม่ได้)</p>
+                          {contacts.unverified.map((l) => (
+                            <p key={`${l.app}-${l.url}`} className="break-all">
+                              <span>{l.app}: </span>
+                              {l.url}
+                            </p>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   )}
                 </InfoRow>
               </dl>
@@ -865,24 +881,32 @@ function UserDetail({ id, onBack }: { id: string; onBack: () => void }) {
                 <p className="text-sm text-text-faint">ยังไม่มี Combo, Item Build, Draft หรือ Tier List</p>
               ) : (
                 <ul className="divide-y divide-border rounded-card border border-border bg-bg-surface">
-                  {d.recentContent.map((c) => (
-                    <li key={`${c.kind}-${c.id}`} className="flex items-start gap-3 px-3 py-2.5">
-                      <div className="min-w-0 flex-1">
-                        <p className="break-words text-sm">{c.title || "(ไม่มีชื่อ)"}</p>
-                        <p className="text-[11px] text-text-faint">
-                          {CONTENT_LABEL[c.kind]} · {fmt(c.createdAt)}
-                        </p>
-                      </div>
-                      {c.hidden ? (
-                        <span className="shrink-0 rounded-full border border-loss/40 px-1.5 py-0.5 text-[11px] text-loss">ถูกซ่อน</span>
-                      ) : !c.isPublic ? (
-                        <span className="shrink-0 rounded-full border border-border px-1.5 py-0.5 text-[11px] text-text-faint">ส่วนตัว</span>
-                      ) : null}
-                    </li>
-                  ))}
+                  {d.recentContent.map((c) => {
+                    const path = recentContentPath(c);
+                    const title = c.title || "(ไม่มีชื่อ)";
+                    return (
+                      <li key={`${c.kind}-${c.id}`} className="flex items-start gap-3 px-3 py-2.5">
+                        <div className="min-w-0 flex-1">
+                          <p className="break-words text-sm">
+                            {path ? <Link to={path} className="text-accent hover:underline">{title}</Link> : title}
+                          </p>
+                          <p className="text-[11px] text-text-faint">
+                            {CONTENT_LABEL[c.kind]} · {fmt(c.createdAt)}
+                          </p>
+                        </div>
+                        {c.hidden ? (
+                          <span className="shrink-0 rounded-full border border-loss/40 px-1.5 py-0.5 text-[11px] text-loss">ถูกซ่อน</span>
+                        ) : !c.isPublic ? (
+                          <span className="shrink-0 rounded-full border border-border px-1.5 py-0.5 text-[11px] text-text-faint">ส่วนตัว</span>
+                        ) : null}
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
-              <p className="text-[11px] text-text-faint">แสดงสูงสุด 5 รายการต่อชนิด · Draft / Tier List แสดงเฉพาะที่เผยแพร่ใน Community</p>
+              <p className="text-[11px] text-text-faint">
+                แสดงสูงสุด 5 รายการต่อชนิด · Draft / Tier List แสดงเฉพาะที่เผยแพร่ใน Community · กดเปิดได้เฉพาะรายการที่เผยแพร่และไม่ถูกซ่อน (Combo ยังไม่มีหน้ารายละเอียด)
+              </p>
             </section>
 
             <section className="space-y-2">
@@ -891,18 +915,24 @@ function UserDetail({ id, onBack }: { id: string; onBack: () => void }) {
                 <p className="text-sm text-text-faint">ยังไม่มีความคิดเห็น</p>
               ) : (
                 <ul className="divide-y divide-border rounded-card border border-border bg-bg-surface">
-                  {d.recentComments.map((c) => (
-                    <li key={c.id} className="space-y-1 px-3 py-2.5">
-                      <p className="whitespace-pre-wrap break-words text-sm">{c.body}</p>
-                      <p className="text-[11px] text-text-faint">
-                        {fmt(c.createdAt)}
-                        {c.heroSlug ? ` · ${c.heroSlug}` : ""}
-                        {c.hidden && <span className="ml-2 rounded-full border border-loss/40 px-1.5 py-0.5 text-loss">ถูกซ่อน</span>}
-                      </p>
-                    </li>
-                  ))}
+                  {d.recentComments.map((c) => {
+                    const path = recentCommentPath(c);
+                    return (
+                      <li key={c.id} className="space-y-1 px-3 py-2.5">
+                        <p className="whitespace-pre-wrap break-words text-sm">
+                          {path ? <Link to={path} className="hover:text-accent hover:underline">{c.body}</Link> : c.body}
+                        </p>
+                        <p className="text-[11px] text-text-faint">
+                          {fmt(c.createdAt)}
+                          {c.heroSlug ? ` · ${c.heroSlug}` : ""}
+                          {c.hidden && <span className="ml-2 rounded-full border border-loss/40 px-1.5 py-0.5 text-loss">ถูกซ่อน</span>}
+                        </p>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
+              <p className="text-[11px] text-text-faint">กดความคิดเห็นเพื่อไปที่ฮีโร่และเลื่อนไปยังความคิดเห็นนั้น · ความคิดเห็นที่ถูกซ่อนหรือไม่มีฮีโร่แสดงเป็นข้อความ</p>
             </section>
 
             {d.reports.length > 0 && (
