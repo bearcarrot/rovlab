@@ -200,13 +200,13 @@ export function MacroPlanner() {
     if (!scenario) return;
     const id = uid(); edit(addStep(scenario, id)); setStepId(id);
   };
-  const undoEdit = () => setHistory((h) => h ? undo(h) : h);
-  const redoEdit = () => setHistory((h) => h ? redo(h) : h);
+  const undoEdit = () => setHistory((h) => { if (!h) return h; const next = undo(h); return next === h ? h : { ...next, present: touch(next.present, Date.now()) }; });
+  const redoEdit = () => setHistory((h) => { if (!h) return h; const next = redo(h); return next === h ? h : { ...next, present: touch(next.present, Date.now()) }; });
 
   const download = (blob: Blob, name: string) => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a"); a.href = url; a.download = name; a.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   const exportJson = () => { if (scenario) download(new Blob([exportScenarioJson(scenario)], { type: "application/json" }), `${scenario.name || "macro"}.json`); };
   const importJson = async (file?: File) => {
