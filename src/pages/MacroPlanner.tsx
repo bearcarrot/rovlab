@@ -4,7 +4,7 @@ import { getMacroHeroes, type MacroHero } from "@/services/heroes";
 import { t } from "@/i18n";
 import { MAP_URL, MAP_ASPECT_FALLBACK, DEFAULT_VIEW, mapRect, mapToScreen, screenToMap, zoomAt, panBy, type Point, type View } from "@/features/macro/coords";
 import { arrowBarbs, finishStroke, pathLength } from "@/features/macro/path";
-import { addMark, addPath, addStep, canPlaceHero, commit, createHistory, createScenario, deleteStep, duplicateStep, interpolateHeroes, moveHero, placeHero, removeHero, removeMark, removePath, reorderStep, renameScenario, renameStep, undo, redo, playbackFrame, canUndo, canRedo, type History, type Scenario, type Team } from "@/features/macro/scenario";
+import { addMark, addPath, addStep, canPlaceHero, commit, createHistory, createScenario, deleteStep, duplicateStep, interpolateHeroes, moveHero, placeHero, removeHero, removeMark, removePath, reorderStep, renameScenario, renameStep, undo, redo, playbackFrame, touch, canUndo, canRedo, type History, type Scenario, type Team } from "@/features/macro/scenario";
 import { exportScenarioJson, parseScenarioJson } from "@/features/macro/scenarioJson";
 import { openScenarioStore, type ScenarioStore, type ScenarioSummary } from "@/features/macro/store";
 import { heroLanes, heroRoles } from "@/lib/heroPositions";
@@ -89,7 +89,7 @@ export function MacroPlanner() {
     return () => { active = false; window.clearTimeout(id); };
   }, [store, scenario]);
 
-  const edit = useCallback((next: Scenario) => setHistory((h) => h ? commit(h, next) : h), []);
+  const edit = useCallback((next: Scenario) => setHistory((h) => !h || next === h.present ? h : commit(h, touch(next, Date.now()))), []);
   const filteredHeroes = useMemo(() => {
     const q = query.trim().toLowerCase();
     return heroes.filter((h) => (!q || h.name.toLowerCase().includes(q) || h.slug.toLowerCase().includes(q)) && (!lane || heroLanes(h).includes(lane)) && (!role || heroRoles(h).includes(role)) && !step?.heroes.some((m) => m.heroId === h.id));
@@ -169,7 +169,7 @@ export function MacroPlanner() {
     if (!dragRef.current) return;
     const origin = dragRef.current.origin;
     dragRef.current = null;
-    setHistory((h) => h ? commit({ ...h, present: origin }, h.present) : h);
+    setHistory((h) => h ? commit({ ...h, present: origin }, touch(h.present, Date.now())) : h);
   };
 
   const changeView = (factor: number) => setView((v) => zoomAt(v, factor, { x: 500, y: mapViewport.height / 2 }, mapViewport, mapAspect));
