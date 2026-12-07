@@ -1,5 +1,6 @@
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { cached } from "@/lib/ttlCache";
+import { isModSkillVideoTitle } from "@/lib/modSkillVideo";
 
 // วิดีโอแนะนำล่าสุดต่อฮีโร่ — ค้นหา/กรอง/แคชทั้งหมดอยู่ใน Edge Function hero-videos (YouTube API key ไม่อยู่ฝั่ง client)
 export interface HeroVideo {
@@ -47,8 +48,16 @@ async function load(slug: string): Promise<HeroVideosResult> {
   return data as HeroVideosResult;
 }
 
+// #539: คลิป "Mod Skill / สกิลมอด" ไม่แสดงใน Hero Detail — กรองตาม title ที่นี่อีกชั้น (กติกาเดียวกับ Edge Function)
+// เพื่อให้มีผลทันทีกับแถวแคชเดิมที่เก็บไว้ก่อน deploy; วิดีโออื่นผ่านตามเดิม
+export function withoutModSkillVideos(r: HeroVideosResult): HeroVideosResult {
+  if (r.status !== "ok") return r;
+  const videos = r.videos.filter((v) => !isModSkillVideoTitle(v.title));
+  return videos.length === r.videos.length ? r : { ...r, videos };
+}
+
 // แคชฝั่ง client เฉพาะผลที่ได้วิดีโอจริง (not_configured/unavailable ลองใหม่ได้เรื่อยๆ ไม่ติดแคช)
 export function getHeroVideos(slug: string): Promise<HeroVideosResult> {
   if (!isSupabaseConfigured) return Promise.resolve({ status: "not_configured" });
-  return cached(`videos:${slug}`, CLIENT_TTL_MS, () => load(slug), (v) => v.status === "ok");
+  return cached(`videos:${slug}`, CLIENT_TTL_MS, () => load(slug).then(withoutModSkillVideos), (v) => v.status === "ok");
 }
