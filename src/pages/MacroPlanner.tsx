@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, Download, FileDown, FileUp, Minus, Pause, Play, 
 import { getMacroHeroes, type MacroHero } from "@/services/heroes";
 import { t } from "@/i18n";
 import { MAP_URL, DEFAULT_VIEW, mapRect, mapToScreen, screenToMap, zoomAt, panBy, type Point, type View } from "@/features/macro/coords";
-import { finishStroke, pathLength } from "@/features/macro/path";
+import { arrowBarbs, finishStroke, pathLength } from "@/features/macro/path";
 import { addMark, addPath, addStep, canPlaceHero, commit, createHistory, createScenario, deleteStep, duplicateStep, interpolateHeroes, moveHero, placeHero, removeHero, removeMark, reorderStep, renameScenario, renameStep, undo, redo, playbackFrame, canUndo, canRedo, type History, type Scenario, type Team } from "@/features/macro/scenario";
 import { exportScenarioJson, parseScenarioJson } from "@/features/macro/scenarioJson";
 import { openScenarioStore, type ScenarioStore, type ScenarioSummary } from "@/features/macro/store";
@@ -226,7 +226,21 @@ export function MacroPlanner() {
       }
       for (const path of step.paths) {
         ctx.beginPath(); path.points.forEach((p, i) => i ? ctx.lineTo(p.x * canvas.width, p.y * canvas.height) : ctx.moveTo(p.x * canvas.width, p.y * canvas.height));
-        ctx.strokeStyle = TEAM_COLOR[path.side === "red" ? "red" : "blue"]; ctx.lineWidth = 7; ctx.stroke();
+        ctx.strokeStyle = TEAM_COLOR[path.side === "red" ? "red" : "blue"]; ctx.lineWidth = 7; ctx.lineCap = "round"; ctx.stroke();
+        const barbs = path.arrow ? arrowBarbs(path.points) : null;
+        const end = path.points[path.points.length - 1];
+        if (barbs && end) {
+          ctx.beginPath(); ctx.moveTo(barbs[0].x * canvas.width, barbs[0].y * canvas.height);
+          ctx.lineTo(end.x * canvas.width, end.y * canvas.height);
+          ctx.lineTo(barbs[1].x * canvas.width, barbs[1].y * canvas.height); ctx.stroke();
+        }
+      }
+      for (const mark of step.marks) {
+        const x = mark.x * canvas.width, y = mark.y * canvas.height, radius = mark.radius * canvas.width;
+        ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = mark.kind === "zone" ? "rgba(232,163,61,.16)" : "#E8A33D"; ctx.fill();
+        ctx.strokeStyle = "#E8A33D"; ctx.lineWidth = 5; ctx.stroke();
+        if (mark.label) { ctx.fillStyle = "#fff"; ctx.font = "bold 24px sans-serif"; ctx.textAlign = "center"; ctx.fillText(mark.label, x, y + radius + 30); }
       }
       canvas.toBlob((blob) => { if (blob) download(blob, `${scenario.name}-${step.name}.png`); else setNotice(t("สร้าง PNG ไม่สำเร็จ")); }, "image/png");
     } catch { setNotice(t("โหลดแผนที่เพื่อ Export ไม่สำเร็จ ตรวจสอบ CORS ของ R2")); }
@@ -289,7 +303,15 @@ export function MacroPlanner() {
           <div className="overflow-hidden rounded-xl border border-border bg-[#10141b]">
             <svg ref={svgRef} viewBox="0 0 1000 800" className="block h-auto w-full touch-none select-none" style={{ aspectRatio: "5 / 4" }} onPointerDown={onMapPointerDown} onPointerMove={(e) => { onMapPointerMove(e); onHeroPointerMove(e); }} onPointerUp={() => { onMapPointerUp(); onHeroPointerUp(); }} onPointerCancel={() => { setDraftPoint(null); onHeroPointerUp(); }}>
               <image href={MAP_URL} x={rect.x} y={rect.y} width={rect.width} height={rect.height} preserveAspectRatio="none"/>
-              {(displayStep?.paths ?? []).map((path) => <polyline key={path.id} points={pointString(path.points)} fill="none" stroke={TEAM_COLOR[path.side === "red" ? "red" : "blue"]} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>)}
+              {(displayStep?.paths ?? []).map((path) => {
+                const barbs = path.arrow ? arrowBarbs(path.points) : null;
+                const a = barbs ? toSvg(barbs[0]) : null; const b = barbs ? toSvg(barbs[1]) : null;
+                const end = path.points[path.points.length - 1]; const tip = end ? toSvg(end) : null;
+                return <g key={path.id}>
+                  <polyline points={pointString(path.points)} fill="none" stroke={TEAM_COLOR[path.side === "red" ? "red" : "blue"]} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>
+                  {a && b && tip && <path d={`M ${a.x} ${a.y} L ${tip.x} ${tip.y} L ${b.x} ${b.y}`} fill="none" stroke={TEAM_COLOR[path.side === "red" ? "red" : "blue"]} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>}
+                </g>;
+              })}
               {(displayStep?.marks ?? []).map((mark) => { const p = toSvg(mark); const radius = mark.radius * 1000 * view.zoom; return <g key={mark.id} transform={`translate(${p.x} ${p.y})`}><circle r={radius} fill={mark.kind === "zone" ? "#E8A33D22" : "#E8A33D"} stroke="#E8A33D" strokeWidth="3" vectorEffect="non-scaling-stroke"/><text y={radius + 18} textAnchor="middle" fill="#fff" stroke="#111" strokeWidth="3" paintOrder="stroke" fontSize="16">{mark.label}</text><g onPointerDown={(e) => e.stopPropagation()} onClick={() => !playing && edit(removeMark(scenario, displayStep?.id ?? step.id, mark.id))}><circle cx={radius - 4} cy={-radius + 4} r="9" fill="#17191e" stroke="#fff"/><text x={radius - 4} y={-radius} textAnchor="middle" fill="#fff" fontSize="12">×</text></g></g>; })}
               {draftPoint && <polyline points={pointString(finishStroke(draftPoint))} fill="none" stroke={TEAM_COLOR[team]} strokeWidth="4" strokeDasharray="6 5" vectorEffect="non-scaling-stroke"/>}
               {displayHeroes.map((marker) => {
