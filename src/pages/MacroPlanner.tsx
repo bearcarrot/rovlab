@@ -41,7 +41,8 @@ export function MacroPlanner() {
   const step = scenario?.steps.find((s) => s.id === stepId) ?? scenario?.steps[0] ?? null;
   const stepIndex = scenario?.steps.findIndex((s) => s.id === step?.id) ?? 0;
   const frame = scenario ? playbackFrame(scenario.steps.length, playElapsed, 700, 300) : null;
-  const displayHeroes = scenario && frame ? interpolateHeroes(scenario.steps[frame.from] ?? step!, scenario.steps[frame.to] ?? step!, frame.t) : (step?.heroes ?? []);
+  const displayStep = playing && scenario && frame ? scenario.steps[frame.from] ?? step : step;
+  const displayHeroes = playing && scenario && frame ? interpolateHeroes(scenario.steps[frame.from] ?? step!, scenario.steps[frame.to] ?? step!, frame.t) : (step?.heroes ?? []);
 
   useEffect(() => {
     let active = true;
@@ -105,7 +106,7 @@ export function MacroPlanner() {
   };
 
   const onMapPointerDown = (event: React.PointerEvent<SVGSVGElement>) => {
-    if (!scenario || !step) return;
+    if (playing || !scenario || !step) return;
     if (selectedHero) {
       const p = svgPoint(event);
       if (p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1) placeSelected(p);
@@ -149,6 +150,7 @@ export function MacroPlanner() {
 
   const onHeroPointerDown = (event: React.PointerEvent<SVGGElement>, id: string) => {
     event.stopPropagation();
+    if (playing) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     if (history) dragRef.current = { id, pointer: event.pointerId, origin: history.present };
   };
@@ -287,8 +289,8 @@ export function MacroPlanner() {
           <div className="overflow-hidden rounded-xl border border-border bg-[#10141b]">
             <svg ref={svgRef} viewBox="0 0 1000 800" className="block h-auto w-full touch-none select-none" style={{ aspectRatio: "5 / 4" }} onPointerDown={onMapPointerDown} onPointerMove={(e) => { onMapPointerMove(e); onHeroPointerMove(e); }} onPointerUp={() => { onMapPointerUp(); onHeroPointerUp(); }} onPointerCancel={() => { setDraftPoint(null); onHeroPointerUp(); }}>
               <image href={MAP_URL} x={rect.x} y={rect.y} width={rect.width} height={rect.height} preserveAspectRatio="none"/>
-              {step.paths.map((path) => <polyline key={path.id} points={pointString(path.points)} fill="none" stroke={TEAM_COLOR[path.side === "red" ? "red" : "blue"]} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>)}
-              {step.marks.map((mark) => { const p = toSvg(mark); const radius = mark.radius * 1000 * view.zoom; return <g key={mark.id} transform={`translate(${p.x} ${p.y})`}><circle r={radius} fill={mark.kind === "zone" ? "#E8A33D22" : "#E8A33D"} stroke="#E8A33D" strokeWidth="3" vectorEffect="non-scaling-stroke"/><text y={radius + 18} textAnchor="middle" fill="#fff" stroke="#111" strokeWidth="3" paintOrder="stroke" fontSize="16">{mark.label}</text><g onPointerDown={(e) => e.stopPropagation()} onClick={() => edit(removeMark(scenario, step.id, mark.id))}><circle cx={radius - 4} cy={-radius + 4} r="9" fill="#17191e" stroke="#fff"/><text x={radius - 4} y={-radius} textAnchor="middle" fill="#fff" fontSize="12">×</text></g></g>; })}
+              {(displayStep?.paths ?? []).map((path) => <polyline key={path.id} points={pointString(path.points)} fill="none" stroke={TEAM_COLOR[path.side === "red" ? "red" : "blue"]} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>)}
+              {(displayStep?.marks ?? []).map((mark) => { const p = toSvg(mark); const radius = mark.radius * 1000 * view.zoom; return <g key={mark.id} transform={`translate(${p.x} ${p.y})`}><circle r={radius} fill={mark.kind === "zone" ? "#E8A33D22" : "#E8A33D"} stroke="#E8A33D" strokeWidth="3" vectorEffect="non-scaling-stroke"/><text y={radius + 18} textAnchor="middle" fill="#fff" stroke="#111" strokeWidth="3" paintOrder="stroke" fontSize="16">{mark.label}</text><g onPointerDown={(e) => e.stopPropagation()} onClick={() => !playing && edit(removeMark(scenario, displayStep?.id ?? step.id, mark.id))}><circle cx={radius - 4} cy={-radius + 4} r="9" fill="#17191e" stroke="#fff"/><text x={radius - 4} y={-radius} textAnchor="middle" fill="#fff" fontSize="12">×</text></g></g>; })}
               {draftPoint && <polyline points={pointString(finishStroke(draftPoint))} fill="none" stroke={TEAM_COLOR[team]} strokeWidth="4" strokeDasharray="6 5" vectorEffect="non-scaling-stroke"/>}
               {displayHeroes.map((marker) => {
                 const p = toSvg(marker);
@@ -297,7 +299,7 @@ export function MacroPlanner() {
                   <circle r="22" fill={TEAM_COLOR[marker.team]} stroke="#fff" strokeWidth="3"/>
                   {hero?.icon && <image href={hero.icon} x="-17" y="-17" width="34" height="34" preserveAspectRatio="xMidYMid meet"/>}
                   <text y="37" textAnchor="middle" fill="#fff" stroke="#111" strokeWidth="3" paintOrder="stroke" fontSize="17" fontWeight="700">{hero?.name ?? marker.heroSlug}</text>
-                  <g onPointerDown={(e) => e.stopPropagation()} onClick={() => edit(removeHero(scenario, step.id, marker.id))}><circle cx="20" cy="-20" r="9" fill="#17191e" stroke="#fff"/><text x="20" y="-16" textAnchor="middle" fill="#fff" fontSize="12">×</text></g>
+                  <g onPointerDown={(e) => e.stopPropagation()} onClick={() => !playing && edit(removeHero(scenario, step?.id ?? "", marker.id))}><circle cx="20" cy="-20" r="9" fill="#17191e" stroke="#fff"/><text x="20" y="-16" textAnchor="middle" fill="#fff" fontSize="12">×</text></g>
                 </g>;
               })}
             </svg>
