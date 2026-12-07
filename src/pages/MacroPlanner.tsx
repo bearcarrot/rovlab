@@ -6,7 +6,7 @@ import { MAP_URL, DEFAULT_VIEW, mapRect, mapToScreen, screenToMap, zoomAt, panBy
 import { finishStroke, pathLength } from "@/features/macro/path";
 import { addMark, addPath, addStep, canPlaceHero, commit, createHistory, createScenario, deleteStep, duplicateStep, interpolateHeroes, moveHero, placeHero, removeHero, removeMark, reorderStep, renameScenario, renameStep, undo, redo, playbackFrame, canUndo, canRedo, type History, type Scenario, type Team } from "@/features/macro/scenario";
 import { exportScenarioJson, parseScenarioJson } from "@/features/macro/scenarioJson";
-import { openScenarioStore, type ScenarioStore } from "@/features/macro/store";
+import { openScenarioStore, type ScenarioStore, type ScenarioSummary } from "@/features/macro/store";
 import { heroLanes, heroRoles } from "@/lib/heroPositions";
 import type { HeroLane, HeroRole } from "@/types/hero";
 
@@ -21,6 +21,7 @@ export function MacroPlanner() {
   const [history, setHistory] = useState<History<Scenario> | null>(null);
   const [stepId, setStepId] = useState("");
   const [store, setStore] = useState<ScenarioStore | null>(null);
+  const [savedScenarios, setSavedScenarios] = useState<ScenarioSummary[]>([]);
   const [persistent, setPersistent] = useState(true);
   const [saved, setSaved] = useState(false);
   const [view, setView] = useState<View>(DEFAULT_VIEW);
@@ -50,6 +51,7 @@ export function MacroPlanner() {
       setStore(s); setPersistent(p);
       void s.list().then(async (list) => {
         if (!active) return;
+        setSavedScenarios(list);
         const first = list[0] ? await s.get(list[0].id) : null;
         const initial = first ?? createScenario(uid(), "Macro Scenario", uid(), Date.now());
         setHistory(createHistory(initial)); setStepId(initial.steps[0]?.id ?? "");
@@ -75,7 +77,7 @@ export function MacroPlanner() {
     let active = true;
     setSaved(false);
     const id = window.setTimeout(() => {
-      void store.put(scenario).then(() => { if (active) setSaved(true); }).catch(() => { if (active) setNotice(t("บันทึกในเครื่องไม่สำเร็จ")); });
+      void store.put(scenario).then(async () => { if (active) { setSaved(true); setSavedScenarios(await store.list()); } }).catch(() => { if (active) setNotice(t("บันทึกในเครื่องไม่สำเร็จ")); });
     }, 350);
     return () => { active = false; window.clearTimeout(id); };
   }, [store, scenario]);
@@ -163,6 +165,29 @@ export function MacroPlanner() {
   };
 
   const changeView = (factor: number) => setView((v) => zoomAt(v, factor, { x: 500, y: 400 }, { width: 1000, height: 800 }, 1.25));
+  const createNewScenario = () => {
+    const next = createScenario(uid(), "Macro Scenario", uid(), Date.now());
+    setHistory(createHistory(next)); setStepId(next.steps[0]?.id ?? ""); setPlayElapsed(0); setPlaying(false);
+  };
+  const duplicateScenario = () => {
+    if (!scenario) return;
+    const parsed = parseScenarioJson(exportScenarioJson(scenario), uid, Date.now());
+    if (parsed.ok) { setHistory(createHistory(parsed.scenario)); setStepId(parsed.scenario.steps[0]?.id ?? ""); setPlayElapsed(0); setPlaying(false); }
+  };
+  const loadScenario = async (id: string) => {
+    if (!store) return;
+    const next = await store.get(id);
+    if (next) { setHistory(createHistory(next)); setStepId(next.steps[0]?.id ?? ""); setPlayElapsed(0); setPlaying(false); }
+  };
+  const deleteScenario = async () => {
+    if (!store || !scenario || !window.confirm(t("ลบ Scenario นี้?"))) return;
+    await store.remove(scenario.id);
+    const list = await store.list(); setSavedScenarios(list);
+    const next = list[0] ? await store.get(list[0].id) : null;
+    const initial = next ?? createScenario(uid(), "Macro Scenario", uid(), Date.now());
+    setHistory(createHistory(initial)); setStepId(initial.steps[0]?.id ?? "");
+  };
+
   const addNewStep = () => {
     if (!scenario) return;
     const id = uid(); edit(addStep(scenario, id)); setStepId(id);
@@ -216,6 +241,13 @@ export function MacroPlanner() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div><h1 className="font-display text-xl font-semibold sm:text-2xl">{t("Macro Planner")}</h1><p className="text-xs text-text-faint">{t("วางแผนการเคลื่อนที่ของทั้งสองทีมบนแผนที่")}</p></div>
         <div className="flex flex-wrap items-center gap-2 text-xs">
+          <select value={scenario.id} onChange={(e) => void loadScenario(e.target.value)} className="max-w-44 rounded-lg border border-border bg-bg-surface px-2 py-2 text-xs" aria-label={t("เลือก Scenario")}>
+            {savedScenarios.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            {!savedScenarios.some((item) => item.id === scenario.id) && <option value={scenario.id}>{scenario.name}</option>}
+          </select>
+          <button onClick={createNewScenario} className="rounded-lg border border-border px-2 py-2 text-xs">{t("ใหม่")}</button>
+          <button onClick={duplicateScenario} className="rounded-lg border border-border px-2 py-2 text-xs">{t("ทำสำเนา")}</button>
+          <button onClick={() => void deleteScenario()} className="rounded-lg border border-loss/40 px-2 py-2 text-xs text-loss">{t("ลบ")}</button>
           <span className={persistent ? "text-text-faint" : "text-loss"}>{persistent ? (saved ? t("บันทึกในเครื่องแล้ว") : t("กำลังบันทึก...")) : t("โหมดชั่วคราว: รีเฟรชแล้วข้อมูลหาย")}</span>
           <button onClick={undoEdit} disabled={!canUndo(history!)} className="rounded-lg border border-border p-2 disabled:opacity-40" aria-label={t("ย้อนกลับ")}><Undo2 size={16}/></button>
           <button onClick={redoEdit} disabled={!canRedo(history!)} className="rounded-lg border border-border p-2 disabled:opacity-40" aria-label={t("ทำซ้ำ")}><Redo2 size={16}/></button>
