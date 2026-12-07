@@ -175,6 +175,25 @@ async function loadHeroes(rank: RankBucket, withCurated = true): Promise<HeroSum
   return applyCuratedTiers(rows.map((row) => toSummary(row, statMap)), curated);
 }
 
+// Minimal, cached rows for Macro Planner's selector. Reuses the published hero snapshot when available and otherwise
+// reads only the hero-list columns (no hero_stats, tier lists, abilities or per-hero requests).
+export type MacroHero = {
+  id: string; slug: string; name: string; icon: string;
+  role: HeroRole; lane: HeroLane; roles: HeroRole[]; lanes: HeroLane[];
+};
+
+export function getMacroHeroes(): Promise<MacroHero[]> {
+  if (!isSupabaseConfigured) return Promise.resolve([]);
+  return cached("macro-hero-picker", CACHE_TTL_MS, async () => {
+    const rows = await loadHeroListRows();
+    return rows.map((row) => ({
+      id: row.id, slug: row.slug, name: row.name, icon: row.icon_url ?? "",
+      role: row.role, lane: row.lane, roles: row.roles && row.roles.length ? row.roles : [row.role],
+      lanes: row.lanes && row.lanes.length ? row.lanes : [row.lane],
+    }));
+  }).then((rows) => rows.slice());
+}
+
 // Minimal hero fields for places that only show a few icons (e.g. a public profile's favourite heroes).
 // One small query on `heroes` instead of loading every hero + stats + tier lists.
 export type HeroChip = { id: string; slug: string; name: string; icon: string };
