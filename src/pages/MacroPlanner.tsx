@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Download, FileDown, FileUp, Minus, Plus, Redo2, Save, Trash2, Undo2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Download, FileDown, FileUp, Minus, Plus, Redo2, Trash2, Undo2, X } from "lucide-react";
 import { getHeroes } from "@/services/heroes";
 import type { HeroSummary } from "@/types/hero";
 import { t } from "@/i18n";
-import { MAP_URL, DEFAULT_VIEW, MAX_ZOOM, MIN_ZOOM, clampView, mapRect, mapToScreen, screenToMap, zoomAt, type Point, type View } from "@/features/macro/coords";
-import { arrowBarbs, finishStroke, pathLength } from "@/features/macro/path";
+import { MAP_URL, DEFAULT_VIEW, mapRect, mapToScreen, screenToMap, zoomAt, panBy, type Point, type View } from "@/features/macro/coords";
+import { finishStroke, pathLength } from "@/features/macro/path";
 import { addPath, addStep, canPlaceHero, commit, createHistory, createScenario, deleteStep, duplicateStep, moveHero, placeHero, removeHero, reorderStep, renameScenario, renameStep, undo, redo, canUndo, canRedo, type History, type Scenario, type Team } from "@/features/macro/scenario";
 import { exportScenarioJson, parseScenarioJson } from "@/features/macro/scenarioJson";
 import { openScenarioStore, type ScenarioStore } from "@/features/macro/store";
+import { heroLanes, heroRoles } from "@/lib/heroPositions";
+import type { HeroLane, HeroRole } from "@/types/hero";
 
 const uid = () => crypto.randomUUID().replace(/-/g, "");
 const TEAM_COLOR: Record<Team, string> = { blue: "#4C8DFF", red: "#F06464" };
@@ -23,11 +25,14 @@ export function MacroPlanner() {
   const [persistent, setPersistent] = useState(true);
   const [saved, setSaved] = useState(false);
   const [view, setView] = useState<View>(DEFAULT_VIEW);
-  const [mapSize, setMapSize] = useState({ width: 1000, height: 800 });
   const [selectedHero, setSelectedHero] = useState<string | null>(null);
+  const [lane, setLane] = useState<HeroLane | "">("");
+  const [role, setRole] = useState<HeroRole | "">("");
+  const [tool, setTool] = useState<"path" | "pan">("path");
   const [notice, setNotice] = useState("");
   const svgRef = useRef<SVGSVGElement>(null);
-  const dragRef = useRef<{ id: string; pointer: number } | null>(null);
+  const dragRef = useRef<{ id: string; pointer: number; origin: Scenario } | null>(null);
+  const panRef = useRef<{ x: number; y: number } | null>(null);
   const [draftPoint, setDraftPoint] = useState<Point[] | null>(null);
 
   const scenario = history?.present ?? null;
@@ -63,7 +68,7 @@ export function MacroPlanner() {
   const edit = useCallback((next: Scenario) => setHistory((h) => h ? commit(h, next) : h), []);
   const filteredHeroes = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return heroes.filter((h) => (!q || h.name.toLowerCase().includes(q) || h.slug.toLowerCase().includes(q)) && !step?.heroes.some((m) => m.heroId === h.id));
+    return heroes.filter((h) => (!q || h.name.toLowerCase().includes(q) || h.slug.toLowerCase().includes(q)) && (!lane || heroLanes(h).includes(lane)) && (!role || heroRoles(h).includes(role)) && !step?.heroes.some((m) => m.heroId === h.id));
   }, [heroes, query, step]);
 
   const svgPoint = (event: React.PointerEvent<SVGSVGElement>) => {
@@ -109,7 +114,7 @@ export function MacroPlanner() {
   const onHeroPointerDown = (event: React.PointerEvent<SVGGElement>, id: string) => {
     event.stopPropagation();
     event.currentTarget.setPointerCapture(event.pointerId);
-    dragRef.current = { id, pointer: event.pointerId };
+    if (history) dragRef.current = { id, pointer: event.pointerId, origin: history.present };
   };
   const onHeroPointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
     if (!dragRef.current || !scenario || !step) return;
@@ -119,7 +124,7 @@ export function MacroPlanner() {
   const onHeroPointerUp = () => {
     if (!dragRef.current) return;
     dragRef.current = null;
-    setHistory((h) => h ? commit(h, h.present) : h);
+    const origin = dragRef.current.origin;\n    dragRef.current = null;\n    setHistory((h) => h ? commit({ ...h, present: origin }, h.present) : h);
   };
 
   const changeView = (factor: number) => setView((v) => zoomAt(v, factor, { x: 500, y: 400 }, { width: 1000, height: 800 }, 1.25));
@@ -191,7 +196,7 @@ export function MacroPlanner() {
       <div className="grid gap-3 lg:grid-cols-[17rem_minmax(0,1fr)]">
         <aside className="order-2 space-y-3 rounded-2xl border border-border bg-bg-surface p-3 lg:order-1">
           <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-semibold">{t("เลือกฮีโร่")}</h2><span className="text-xs text-text-faint">{filteredHeroes.length}</span></div>
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("ค้นหาฮีโร่")} className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm"/>
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("ค้นหาฮีโร่")} className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm"/>\n          <div className="grid grid-cols-2 gap-2"><select value={lane} onChange={(e) => setLane(e.target.value as HeroLane | "")} className="min-w-0 rounded-lg border border-border bg-bg px-2 py-2 text-xs"><option value="">{t("ทุกเลน")}</option><option value="slayer">Slayer</option><option value="jungle">Jungle</option><option value="mid">Mid</option><option value="abyssal">Abyssal</option><option value="roaming">Roaming</option></select><select value={role} onChange={(e) => setRole(e.target.value as HeroRole | "")} className="min-w-0 rounded-lg border border-border bg-bg px-2 py-2 text-xs"><option value="">{t("ทุก Role")}</option><option value="assassin">Assassin</option><option value="fighter">Fighter</option><option value="mage">Mage</option><option value="carry">Carry</option><option value="support">Support</option><option value="tank">Tank</option></select></div>
           <div className="flex gap-2">
             {(["blue","red"] as Team[]).map((v) => <button key={v} onClick={() => setTeam(v)} className="flex-1 rounded-lg border px-2 py-2 text-xs font-medium" style={{ borderColor: TEAM_COLOR[v], background: team === v ? TEAM_COLOR[v] + "22" : "transparent", color: TEAM_COLOR[v] }}>{v === "blue" ? t("ทีมฟ้า") : t("ทีมแดง")}</button>)}
           </div>
@@ -228,7 +233,7 @@ export function MacroPlanner() {
               })}
             </svg>
           </div>
-          <p className="text-[11px] text-text-faint">{t("ลากฮีโร่เพื่อย้ายตำแหน่ง · วาดบนพื้นที่ว่างเพื่อสร้างเส้นทาง")}</p>
+          <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-[11px] text-text-faint">{tool === "pan" ? t("ลากแผนที่เพื่อเลื่อนมุมมอง") : t("ลากฮีโร่เพื่อย้ายตำแหน่ง · วาดบนแผนที่เพื่อสร้างเส้นทาง")}</p><div className="flex gap-1"><button onClick={() => setTool("path")} className={`rounded-lg border px-3 py-1.5 text-xs ${tool === "path" ? "border-accent text-accent" : "border-border"}`}>{t("วาดเส้น")}</button><button onClick={() => setTool("pan")} className={`rounded-lg border px-3 py-1.5 text-xs ${tool === "pan" ? "border-accent text-accent" : "border-border"}`}>{t("เลื่อนแผนที่")}</button></div></div>
           <div className="flex items-center gap-2 overflow-x-auto pb-1">
             {scenario.steps.map((s, i) => <button key={s.id} onClick={() => setStepId(s.id)} className={`shrink-0 rounded-lg border px-3 py-2 text-xs ${s.id === step.id ? "border-accent bg-accent/10 text-accent" : "border-border"}`}>{i + 1}. {s.name}</button>)}
             <button onClick={addNewStep} disabled={scenario.steps.length >= 30} className="shrink-0 rounded-lg border border-dashed border-border px-3 py-2 text-xs disabled:opacity-40"><Plus size={14}/></button>
