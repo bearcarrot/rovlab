@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Download, FileDown, FileUp, Minus, Plus, Redo2, Trash2, Undo2, X } from "lucide-react";
-import { getHeroes } from "@/services/heroes";
-import type { HeroSummary } from "@/types/hero";
+import { getMacroHeroes, type MacroHero } from "@/services/heroes";
 import { t } from "@/i18n";
 import { MAP_URL, DEFAULT_VIEW, mapRect, mapToScreen, screenToMap, zoomAt, panBy, type Point, type View } from "@/features/macro/coords";
 import { finishStroke, pathLength } from "@/features/macro/path";
@@ -15,7 +14,7 @@ const uid = () => crypto.randomUUID().replace(/-/g, "");
 const TEAM_COLOR: Record<Team, string> = { blue: "#4C8DFF", red: "#F06464" };
 
 export function MacroPlanner() {
-  const [heroes, setHeroes] = useState<HeroSummary[]>([]);
+  const [heroes, setHeroes] = useState<MacroHero[]>([]);
   const [heroError, setHeroError] = useState("");
   const [query, setQuery] = useState("");
   const [team, setTeam] = useState<Team>("blue");
@@ -41,7 +40,7 @@ export function MacroPlanner() {
 
   useEffect(() => {
     let active = true;
-    void getHeroes().then((rows) => { if (active) setHeroes(rows); }).catch((e) => { if (active) setHeroError(e instanceof Error ? e.message : "Could not load heroes"); });
+    void getMacroHeroes().then((rows) => { if (active) setHeroes(rows); }).catch((e) => { if (active) setHeroError(e instanceof Error ? e.message : "Could not load heroes"); });
     void openScenarioStore().then(({ store: s, persistent: p }) => {
       if (!active) return;
       setStore(s); setPersistent(p);
