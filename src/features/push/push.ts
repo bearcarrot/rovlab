@@ -5,7 +5,8 @@ import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { lang, t } from "@/i18n";
 import { PUSH_DEVICE_KEY as DEVICE_KEY, base64UrlToBytes, pushSupport, sameKey, type PushSupport } from "./support";
 
-export type PushSettings = { replies: boolean; announcements: boolean; devices: number };
+// adminAlerts exists only for admins (get_push_settings adds it only when is_admin()); undefined = not an admin, so no toggle.
+export type PushSettings = { replies: boolean; announcements: boolean; devices: number; adminAlerts?: boolean };
 
 function readDevice(): string | null {
   try {
@@ -125,10 +126,21 @@ export async function getPushSettings(): Promise<PushSettings> {
   const { data, error } = await supabase.rpc("get_push_settings");
   if (error || !data) throw new Error(t("โหลดการตั้งค่าการแจ้งเตือนไม่สำเร็จ"));
   const d = data as Partial<PushSettings>;
-  return { replies: d.replies !== false, announcements: d.announcements !== false, devices: Number(d.devices) || 0 };
+  return {
+    replies: d.replies !== false,
+    announcements: d.announcements !== false,
+    devices: Number(d.devices) || 0,
+    ...(typeof d.adminAlerts === "boolean" ? { adminAlerts: d.adminAlerts } : {}),
+  };
 }
 
 export async function setPushPreferences(replies: boolean, announcements: boolean): Promise<void> {
   const { error } = await supabase.rpc("set_push_preferences", { p_replies: replies, p_announcements: announcements });
+  if (error) throw new Error(t("บันทึกการตั้งค่าไม่สำเร็จ"));
+}
+
+/** Admin Alerts (#542). The RPC rejects non-admins; the Settings row is only shown when getPushSettings() returned adminAlerts. */
+export async function setAdminPushAlerts(enabled: boolean): Promise<void> {
+  const { error } = await supabase.rpc("set_admin_push_alerts", { p_enabled: enabled });
   if (error) throw new Error(t("บันทึกการตั้งค่าไม่สำเร็จ"));
 }
