@@ -95,12 +95,16 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 // Why push cannot be turned on in this browser (support.ts). "ready" has no note.
+// Each case says something different on purpose (#542): not installed, not supported, and blocked, where the place to
+// unblock it depends on the platform: an iPhone/iPad Home Screen app has no browser site settings, only iOS Settings.
 function pushNote(support: PushSupport): string | null {
   switch (support) {
     case "ios-install":
       return t("บน iPhone/iPad ให้เพิ่ม RoV LAB ไปยังหน้าจอโฮมก่อน (iOS 16.4 ขึ้นไป) แล้วเปิดจากไอคอนนั้น");
     case "in-app":
       return t("เปิดเว็บใน Safari หรือ Chrome ก่อน แอป LINE และ Facebook ไม่รองรับการแจ้งเตือน");
+    case "denied-ios":
+      return t("การแจ้งเตือนของ RoV LAB ถูกปิดไว้บนเครื่องนี้ เปิดได้ที่การตั้งค่า iOS › การแจ้งเตือน › RoV LAB ถ้าไม่เห็น RoV LAB ในรายการ ให้ลบไอคอนออกจากหน้าจอโฮม เปิดเว็บนี้ใน Safari แล้วเพิ่มลงหน้าจอโฮมใหม่ (แชร์ › เพิ่มลงหน้าจอโฮม) จากนั้นเปิดจากไอคอนนั้น");
     case "denied":
       return t("เบราว์เซอร์บล็อกการแจ้งเตือนของเว็บนี้ไว้ เปิดได้ที่การตั้งค่าเว็บไซต์ของเบราว์เซอร์");
     case "unsupported":
@@ -135,6 +139,8 @@ function PushSection() {
     );
   }
 
+  // Keep this the first thing the tap does: push.toggle -> enablePush calls Notification.requestPermission() before any
+  // other await, because iOS drops the user activation after an async step (tests/push/iosPermission.test.ts).
   const onToggle = async (on: boolean) => {
     try {
       await push.toggle(on);
