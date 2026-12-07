@@ -20,6 +20,8 @@ const pack: Pack = {
   "เมื่อมีคนตอบกลับหรือแท็กชื่อคุณในคอมเมนต์": "When someone replies to you or tags you in a comment",
   "ประกาศจาก RoV LAB": "RoV LAB announcements",
   "ข่าวสำคัญ เช่น แพตช์ใหม่หรือกิจกรรม (ไม่บ่อย)": "Important news such as a new patch or an event (rarely)",
+  "แจ้งเตือนงานแอดมิน": "Admin review alerts",
+  "เมื่อมีรายงานคอมเมนต์หรือ Community คำขอ Verified Rank หรือข้อความติดต่อใหม่ (เฉพาะแอดมิน ปิดไว้ก่อน และส่งไม่เกิน 1 ครั้งต่อประเภทใน 10 นาที)": "When a comment or Community report, a Verified Rank request or a contact message needs review (admins only, off by default, at most one per type every 10 minutes)",
   // Not found
   "ลิงก์อาจพิมพ์ผิดหรือหน้านี้ถูกย้ายแล้ว": "The link may be mistyped, or the page has moved",
   "กลับหน้าแรก →": "Back to Home →",
