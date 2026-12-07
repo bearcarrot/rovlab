@@ -9,6 +9,7 @@ import { pushSupport, type PushEnv } from "../../src/features/push/support.ts";
 // manual: this file covers the logic and the code paths that decide them.
 
 const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
+const withoutComments = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 
 const ANDROID = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36";
 const IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1";
@@ -29,7 +30,7 @@ test("every other denied case keeps the browser site-settings guidance", () => {
   assert.equal(pushSupport({ ...env, ua: IPHONE, standalone: false, permission: "denied" }), "denied", "iOS in a browser with the APIs present");
 });
 
-test("not installed, not supported and denied are three different states", () => {
+test("not installed, not supported and denied are different states", () => {
   const notInstalled = pushSupport({ ...env, ua: IPHONE, hasPushManager: false, hasNotification: false });
   const unsupported = pushSupport({ ...env, hasServiceWorker: false });
   const denied = pushSupport({ ...env, ua: IPHONE, standalone: true, permission: "denied" });
@@ -59,21 +60,23 @@ test("Settings gives each state its own message; iOS Home Screen denied names iO
 
 test("the permission prompt is the first async step of the tap", () => {
   // enablePush: only the sync config guard may run before Notification.requestPermission()
-  const push = read("src/features/push/push.ts");
-  const enable = push.slice(push.indexOf("export async function enablePush"), push.indexOf("/** Turns push off"));
-  assert.equal(enable.indexOf("await "), enable.indexOf("await Notification.requestPermission()"), "first await is the permission prompt");
-  assert.doesNotMatch(enable.slice(0, enable.indexOf("requestPermission")), /\bawait\b|\.then\(|setTimeout|queueMicrotask/);
+  const push = withoutComments(read("src/features/push/push.ts"));
+  const enable = push.slice(push.indexOf("export async function enablePush"), push.indexOf("export async function disablePush"));
+  const prompt = "await Notification.requestPermission()";
+  assert.ok(enable.includes(prompt));
+  assert.equal(enable.indexOf("await "), enable.indexOf(prompt), "first await is the permission prompt");
+  assert.doesNotMatch(enable.slice(0, enable.indexOf(prompt)), /\bawait\b|\.then\(|setTimeout|queueMicrotask/);
   // usePushDevice.toggle: nothing awaited between the tap and enablePush
-  const hook = read("src/features/push/usePushDevice.ts");
+  const hook = withoutComments(read("src/features/push/usePushDevice.ts"));
   const toggle = hook.slice(hook.indexOf("const toggle = useCallback"), hook.indexOf("const savePrefs"));
   assert.equal(toggle.indexOf("await "), toggle.indexOf("await enablePush(userId)"), "first await is enablePush");
   // Settings: the switch calls push.toggle directly
-  const settings = read("src/pages/Settings.tsx");
+  const settings = withoutComments(read("src/pages/Settings.tsx"));
   const onToggle = settings.slice(settings.indexOf("const onToggle"), settings.indexOf("const onPref"));
   assert.equal(onToggle.indexOf("await "), onToggle.indexOf("await push.toggle(on)"), "first await is push.toggle");
   // nothing else asks for permission
-  for (const file of ["src/features/push/push.ts", "src/features/push/usePushDevice.ts", "src/pages/Settings.tsx"]) {
-    const n = (read(file).match(/requestPermission\(/g) ?? []).length;
-    assert.equal(n, file.endsWith("push.ts") && !file.endsWith("usePushDevice.ts") ? 1 : 0, file);
-  }
+  const calls = (file: string) => (withoutComments(read(file)).match(/requestPermission\(/g) ?? []).length;
+  assert.equal(calls("src/features/push/push.ts"), 1);
+  assert.equal(calls("src/features/push/usePushDevice.ts"), 0);
+  assert.equal(calls("src/pages/Settings.tsx"), 0);
 });
