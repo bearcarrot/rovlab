@@ -1,5 +1,6 @@
 import {
   Home,
+  Map,
   Swords,
   Scale,
   NotebookPen,
@@ -41,6 +42,7 @@ const NAV_GROUPS: NavGroup[] = [
       { to: "/counter-pick", label: "Counter Pick", icon: Swords },
       { to: "/combo", label: "Combo", icon: Handshake },
       { to: "/matchup", label: "Matchup", icon: Scale },
+      { to: "/macro", label: "Macro Planner", icon: Map },
     ],
   },
   {
