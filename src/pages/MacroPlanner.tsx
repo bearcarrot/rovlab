@@ -180,17 +180,25 @@ export function MacroPlanner() {
   };
 
   const changeView = (factor: number) => setView((v) => zoomAt(v, factor, { x: 500, y: mapViewport.height / 2 }, mapViewport, mapAspect));
-  const createNewScenario = () => {
+  const persistCurrent = async () => {
+    if (!store || !scenario) return;
+    await store.put(scenario);
+    setSavedScenarios(await store.list());
+  };
+  const createNewScenario = async () => {
+    await persistCurrent();
     const next = createScenario(uid(), "Macro Scenario", uid(), Date.now());
     setHistory(createHistory(next)); setStepId(next.steps[0]?.id ?? ""); setPlayElapsed(0); setPlaying(false);
   };
-  const duplicateScenario = () => {
+  const duplicateScenario = async () => {
     if (!scenario) return;
+    await persistCurrent();
     const parsed = parseScenarioJson(exportScenarioJson(scenario), uid, Date.now());
     if (parsed.ok) { setHistory(createHistory(parsed.scenario)); setStepId(parsed.scenario.steps[0]?.id ?? ""); setPlayElapsed(0); setPlaying(false); }
   };
   const loadScenario = async (id: string) => {
     if (!store) return;
+    await persistCurrent();
     const next = await store.get(id);
     if (next) { setHistory(createHistory(next)); setStepId(next.steps[0]?.id ?? ""); setPlayElapsed(0); setPlaying(false); }
   };
