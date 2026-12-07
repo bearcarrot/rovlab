@@ -8,7 +8,7 @@
 /** Map background (R2, uploaded once; versioned by name). Static asset: long cache, same CORS policy as hero icons. */
 export const MAP_URL = "https://assets.rovlab.app/maps/rov-5.0.webp";
 /** Used until the image reports its real size (img.naturalWidth / naturalHeight). Only affects layout, never stored data. */
-export const MAP_ASPECT_FALLBACK = 1.25;
+export const MAP_ASPECT_FALLBACK = 2211 / 1774; // Actual maps/rov-5.0.webp dimensions
 
 export const MIN_ZOOM = 1;
 export const MAX_ZOOM = 6;
