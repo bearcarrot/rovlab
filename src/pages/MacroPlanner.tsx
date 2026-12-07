@@ -59,13 +59,13 @@ export function MacroPlanner() {
   }, []);
 
   useEffect(() => {
+    if (playing && scenario && playbackFrame(scenario.steps.length, playElapsed, 700, 300).done) setPlaying(false);
+  }, [playing, playElapsed, scenario?.steps.length]);
+
+  useEffect(() => {
     if (!playing || !scenario) return;
     const timer = window.setInterval(() => {
-      setPlayElapsed((elapsed) => {
-        const next = elapsed + 50;
-        if (playbackFrame(scenario.steps.length, next, 700, 300).done) setPlaying(false);
-        return next;
-      });
+      setPlayElapsed((elapsed) => elapsed + 50);
     }, 50);
     return () => window.clearInterval(timer);
   }, [playing, scenario?.steps.length]);
@@ -256,7 +256,7 @@ export function MacroPlanner() {
             <svg ref={svgRef} viewBox="0 0 1000 800" className="block h-auto w-full touch-none select-none" style={{ aspectRatio: "5 / 4" }} onPointerDown={onMapPointerDown} onPointerMove={(e) => { onMapPointerMove(e); onHeroPointerMove(e); }} onPointerUp={() => { onMapPointerUp(); onHeroPointerUp(); }} onPointerCancel={() => { setDraftPoint(null); onHeroPointerUp(); }}>
               <image href={MAP_URL} x={rect.x} y={rect.y} width={rect.width} height={rect.height} preserveAspectRatio="none"/>
               {step.paths.map((path) => <polyline key={path.id} points={pointString(path.points)} fill="none" stroke={TEAM_COLOR[path.side === "red" ? "red" : "blue"]} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>)}
-              {step.marks.map((mark) => { const p = toSvg(mark); const radius = mark.radius * 1000 * view.zoom; return <g key={mark.id} transform={\`translate(\${p.x} \${p.y})\`}><circle r={radius} fill={mark.kind === "zone" ? "#E8A33D22" : "#E8A33D"} stroke="#E8A33D" strokeWidth="3" vectorEffect="non-scaling-stroke"/><text y={radius + 18} textAnchor="middle" fill="#fff" stroke="#111" strokeWidth="3" paintOrder="stroke" fontSize="16">{mark.label}</text><g onPointerDown={(e) => e.stopPropagation()} onClick={() => edit(removeMark(scenario, step.id, mark.id))}><circle cx={radius - 4} cy={-radius + 4} r="9" fill="#17191e" stroke="#fff"/><text x={radius - 4} y={-radius} textAnchor="middle" fill="#fff" fontSize="12">×</text></g></g>; })}
+              {step.marks.map((mark) => { const p = toSvg(mark); const radius = mark.radius * 1000 * view.zoom; return <g key={mark.id} transform={`translate(${p.x} ${p.y})`}><circle r={radius} fill={mark.kind === "zone" ? "#E8A33D22" : "#E8A33D"} stroke="#E8A33D" strokeWidth="3" vectorEffect="non-scaling-stroke"/><text y={radius + 18} textAnchor="middle" fill="#fff" stroke="#111" strokeWidth="3" paintOrder="stroke" fontSize="16">{mark.label}</text><g onPointerDown={(e) => e.stopPropagation()} onClick={() => edit(removeMark(scenario, step.id, mark.id))}><circle cx={radius - 4} cy={-radius + 4} r="9" fill="#17191e" stroke="#fff"/><text x={radius - 4} y={-radius} textAnchor="middle" fill="#fff" fontSize="12">×</text></g></g>; })}
               {draftPoint && <polyline points={pointString(finishStroke(draftPoint))} fill="none" stroke={TEAM_COLOR[team]} strokeWidth="4" strokeDasharray="6 5" vectorEffect="non-scaling-stroke"/>}
               {displayHeroes.map((marker) => {
                 const p = toSvg(marker);
@@ -270,7 +270,7 @@ export function MacroPlanner() {
               })}
             </svg>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-[11px] text-text-faint">{tool === "pan" ? t("ลากแผนที่เพื่อเลื่อนมุมมอง") : t("ลากฮีโร่เพื่อย้ายตำแหน่ง · วาดบนแผนที่เพื่อสร้างเส้นทาง")}</p><div className="flex gap-1"><button onClick={() => setTool("path")} className={`rounded-lg border px-3 py-1.5 text-xs ${tool === "path" ? "border-accent text-accent" : "border-border"}`}>{t("วาดเส้น")}</button><button onClick={() => setTool("pan")} className={`rounded-lg border px-3 py-1.5 text-xs ${tool === "pan" ? "border-accent text-accent" : "border-border"}`}>{t("เลื่อนแผนที่")}</button></div></div>
+          <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-[11px] text-text-faint">{tool === "pan" ? t("ลากแผนที่เพื่อเลื่อนมุมมอง") : t("ลากฮีโร่เพื่อย้ายตำแหน่ง · เลือกเครื่องมือเพื่อวาดเส้น ปักหมุด หรือเลื่อนแผนที่")}</p><div className="flex gap-1"><button onClick={() => setTool("path")} className={`rounded-lg border px-3 py-1.5 text-xs ${tool === "path" ? "border-accent text-accent" : "border-border"}`}>{t("วาดเส้น")}</button><button onClick={() => setTool("pin")} className={`rounded-lg border px-3 py-1.5 text-xs ${tool === "pin" ? "border-accent text-accent" : "border-border"}`}>{t("ปักหมุด")}</button><button onClick={() => setTool("zone")} className={`rounded-lg border px-3 py-1.5 text-xs ${tool === "zone" ? "border-accent text-accent" : "border-border"}`}>{t("โซน")}</button><button onClick={() => setTool("pan")} className={`rounded-lg border px-3 py-1.5 text-xs ${tool === "pan" ? "border-accent text-accent" : "border-border"}`}>{t("เลื่อนแผนที่")}</button></div></div>
           <div className="flex items-center justify-between gap-2"><span className="text-xs text-text-faint">{t("จำลองการเคลื่อนที่ตาม Step")}</span><button onClick={() => { if (frame?.done) setPlayElapsed(0); setPlaying((v) => !v || !!frame?.done); }} className="inline-flex items-center gap-1.5 rounded-lg border border-accent/50 px-3 py-2 text-xs text-accent">{playing ? <Pause size={14}/> : <Play size={14} />}{playing ? t("หยุดชั่วคราว") : t("เล่นแผน")}</button></div>
           <div className="flex items-center gap-2 overflow-x-auto pb-1">
             {scenario.steps.map((s, i) => <button key={s.id} onClick={() => setStepId(s.id)} className={`shrink-0 rounded-lg border px-3 py-2 text-xs ${s.id === step.id ? "border-accent bg-accent/10 text-accent" : "border-border"}`}>{i + 1}. {s.name}</button>)}
