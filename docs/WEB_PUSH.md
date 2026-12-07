@@ -52,6 +52,23 @@ admin alert event (4 tables, see below) ─trigger─> admin_alert_enqueue() ┴
 - Push payloads contain only the actor name, a 140-character excerpt of a visible comment, and a same-origin path. The service worker opens only same-origin paths.
 - Signing out removes this browser's subscription, so a shared device stops showing the previous member's replies.
 
+## Permission guidance by platform (1.6.0, issue #542)
+
+`src/features/push/support.ts` decides what Settings → การแจ้งเตือน tells the member. Each state has its own message, so a blocked permission never gets the same advice everywhere:
+
+| State | When | Message points to |
+|---|---|---|
+| `ready` | Notification permission is `default` (not asked yet) or `granted`, and the APIs exist | nothing; the switch works |
+| `ios-install` | iPhone/iPad in a browser tab (no `PushManager`) | add RoV LAB to the Home Screen first (iOS 16.4+), open it from that icon |
+| `in-app` | LINE / Facebook in-app browser | open the site in Safari or Chrome |
+| `denied-ios` | iOS/iPadOS **Home Screen app** (standalone) with permission `denied` | **iOS Settings › Notifications › RoV LAB**. If RoV LAB is not listed there: remove the icon, open the site in Safari, Share › Add to Home Screen again, open it from the new icon |
+| `denied` | every other browser with permission `denied` | the browser's site settings |
+| `unsupported` | no service worker / `PushManager` / `Notification` (not iOS Safari) | this browser does not support notifications |
+
+A Home Screen web app has no browser site settings, which is why `denied-ios` is separate from `denied`. The on-device check (Home Screen app and normal browser; Allow, Denied and Default) is manual; `tests/push/iosPermission.test.ts` covers the state logic.
+
+`Notification.requestPermission()` must run inside the user's tap: iOS drops the user activation after an async step. The chain Settings switch → `usePushDevice.toggle` → `enablePush` has no `await` before the prompt, and `enablePush` is the only place that asks. Do not put a fetch, RPC or dialog in front of it (the test fails if you do).
+
 ## Admin Alerts (1.6.0, issue #542)
 
 Push to admins when something needs a decision, so nobody has to keep the Sidebar open. It reuses the queue, sender, VAPID keys and service worker above: no new Worker, no polling.
