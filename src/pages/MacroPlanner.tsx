@@ -7,6 +7,8 @@ import { arrowBarbs, finishStroke, pathLength } from "@/features/macro/path";
 import { addMark, addPath, addStep, canPlaceHero, commit, createHistory, createScenario, deleteStep, duplicateStep, interpolateHeroes, moveHero, placeHero, removeHero, removeMark, removePath, reorderStep, renameScenario, renameStep, undo, redo, playbackFrame, touch, canUndo, canRedo, type History, type Scenario, type Team } from "@/features/macro/scenario";
 import { exportScenarioJson, parseScenarioJson } from "@/features/macro/scenarioJson";
 import { openScenarioStore, type ScenarioStore, type ScenarioSummary } from "@/features/macro/store";
+import { makeFilename, renderImage, shareImage } from "@/lib/share-image";
+import { macroTemplate } from "@/lib/share-image/templates/macro";
 import { heroLanes, heroRoles } from "@/lib/heroPositions";
 import type { HeroLane, HeroRole } from "@/types/hero";
 
@@ -24,6 +26,9 @@ export function MacroPlanner() {
   const [savedScenarios, setSavedScenarios] = useState<ScenarioSummary[]>([]);
   const [persistent, setPersistent] = useState(true);
   const [saved, setSaved] = useState(false);
+  const [pendingPng, setPendingPng] = useState<Blob | null>(null);
+  const [pngFilename, setPngFilename] = useState("");
+  const [exporting, setExporting] = useState(false);
   const [view, setView] = useState<View>(DEFAULT_VIEW);
   const mapAspect = MAP_ASPECT_FALLBACK;
   const [selectedHero, setSelectedHero] = useState<string | null>(null);
@@ -62,6 +67,8 @@ export function MacroPlanner() {
     });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => { setPendingPng(null); }, [scenario]);
 
   useEffect(() => {
     if (playing && scenario && playbackFrame(scenario.steps.length, playElapsed, 700, 300).done) {
@@ -216,40 +223,34 @@ export function MacroPlanner() {
     edit(parsed.scenario); setStepId(parsed.scenario.steps[0]?.id ?? "");
   };
   const exportPng = async () => {
-    if (!scenario || !step) return;
+    if (pendingPng) {
+      const outcome = await shareImage(pendingPng, pngFilename, { title: `${scenario?.name ?? "Macro Planner"} · ${step?.name ?? ""}`, text: "RoV LAB Macro Planner" });
+      if (outcome === "shared") { setPendingPng(null); setNotice(t("แชร์รูปแล้ว")); }
+      else if (outcome === "downloaded") { setPendingPng(null); setNotice(t("ดาวน์โหลดรูปแล้ว")); }
+      else if (outcome === "blocked") setNotice(t("แตะเพื่อแชร์อีกครั้ง"));
+      else setNotice(t("ยกเลิกการแชร์"));
+      return;
+    }
+    if (!scenario || !step || exporting) return;
+    setExporting(true);
     try {
-      const img = new Image(); img.crossOrigin = "anonymous"; img.src = MAP_URL;
-      await new Promise<void>((resolve, reject) => { img.onload = () => resolve(); img.onerror = () => reject(new Error("map_load_failed")); });
-      const canvas = document.createElement("canvas"); canvas.width = 1600; canvas.height = Math.round(1600 / mapAspect);
-      const ctx = canvas.getContext("2d"); if (!ctx) throw new Error("canvas_unavailable");
-      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-      for (const marker of step.heroes) {
-        const hero = heroes.find((h) => h.id === marker.heroId);
-        const x = marker.x * canvas.width, y = marker.y * canvas.height;
-        ctx.beginPath(); ctx.arc(x, y, 25, 0, Math.PI * 2); ctx.fillStyle = TEAM_COLOR[marker.team]; ctx.fill();
-        ctx.lineWidth = 5; ctx.strokeStyle = "#fff"; ctx.stroke();
-        ctx.fillStyle = "#fff"; ctx.font = "bold 20px sans-serif"; ctx.textAlign = "center"; ctx.fillText(hero?.name ?? marker.heroSlug, x, y + 48);
-      }
-      for (const path of step.paths) {
-        ctx.beginPath(); path.points.forEach((p, i) => i ? ctx.lineTo(p.x * canvas.width, p.y * canvas.height) : ctx.moveTo(p.x * canvas.width, p.y * canvas.height));
-        ctx.strokeStyle = TEAM_COLOR[path.side === "red" ? "red" : "blue"]; ctx.lineWidth = 7; ctx.lineCap = "round"; ctx.stroke();
-        const barbs = path.arrow ? arrowBarbs(path.points) : null;
-        const end = path.points[path.points.length - 1];
-        if (barbs && end) {
-          ctx.beginPath(); ctx.moveTo(barbs[0].x * canvas.width, barbs[0].y * canvas.height);
-          ctx.lineTo(end.x * canvas.width, end.y * canvas.height);
-          ctx.lineTo(barbs[1].x * canvas.width, barbs[1].y * canvas.height); ctx.stroke();
-        }
-      }
-      for (const mark of step.marks) {
-        const x = mark.x * canvas.width, y = mark.y * canvas.height, radius = mark.radius * canvas.width;
-        ctx.beginPath(); ctx.arc(x, y, radius, 0, Math.PI * 2);
-        ctx.fillStyle = mark.kind === "zone" ? "rgba(232,163,61,.16)" : "#E8A33D"; ctx.fill();
-        ctx.strokeStyle = "#E8A33D"; ctx.lineWidth = 5; ctx.stroke();
-        if (mark.label) { ctx.fillStyle = "#fff"; ctx.font = "bold 24px sans-serif"; ctx.textAlign = "center"; ctx.fillText(mark.label, x, y + radius + 30); }
-      }
-      canvas.toBlob((blob) => { if (blob) download(blob, `${scenario.name}-${step.name}.png`); else setNotice(t("สร้าง PNG ไม่สำเร็จ")); }, "image/png");
-    } catch { setNotice(t("โหลดแผนที่เพื่อ Export ไม่สำเร็จ ตรวจสอบ CORS ของ R2")); }
+      const data = {
+        scenarioName: scenario.name,
+        step,
+        heroes: step.heroes.map((marker) => {
+          const hero = heroes.find((item) => item.id === marker.heroId);
+          return { marker, hero: { id: marker.heroId, name: hero?.name ?? marker.heroSlug, icon: hero?.icon ?? "" } };
+        }),
+      };
+      const result = await renderImage(macroTemplate, data, { scale: 1.25 });
+      setPendingPng(result.blob);
+      setPngFilename(makeFilename(`macro-${scenario.id.slice(0, 8)}-step-${stepIndex + 1}`));
+      setNotice(result.missingImages > 0 ? t("รูปพร้อมแล้ว มีรูป {count} รายการโหลดไม่ได้", { count: result.missingImages }) : t("รูปพร้อมแล้ว แตะเพื่อแชร์"));
+    } catch {
+      setNotice(t("สร้าง PNG ไม่สำเร็จ"));
+    } finally {
+      setExporting(false);
+    }
   };
 
   if (!scenario || !step) return <div className="rounded-2xl border border-border bg-bg-surface p-6 text-sm text-text-muted">{t("กำลังเตรียม Macro Planner...")}</div>;
@@ -275,7 +276,7 @@ export function MacroPlanner() {
           <button onClick={redoEdit} disabled={!canRedo(history!)} className="rounded-lg border border-border p-2 disabled:opacity-40" aria-label={t("ทำซ้ำ")}><Redo2 size={16}/></button>
           <button onClick={exportJson} className="rounded-lg border border-border p-2" title={t("Export JSON")}><FileDown size={16}/></button>
           <label className="cursor-pointer rounded-lg border border-border p-2" title={t("Import JSON")}><FileUp size={16}/><input type="file" accept="application/json,.json" className="hidden" onChange={(e) => { void importJson(e.target.files?.[0]); e.currentTarget.value = ""; }}/></label>
-          <button onClick={() => void exportPng()} className="rounded-lg border border-border p-2" title={t("Export PNG")}><Download size={16}/></button>
+          <button onClick={() => void exportPng()} disabled={exporting} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2 py-2 disabled:opacity-50" title={pendingPng ? t("แตะเพื่อแชร์") : t("Export PNG")} aria-label={pendingPng ? t("แตะเพื่อแชร์") : t("Export PNG")}>{exporting ? <span className="text-xs">{t("กำลังสร้างรูป...")}</span> : <><Download size={16}/><span className="hidden sm:inline text-xs">{pendingPng ? t("แตะเพื่อแชร์") : "PNG"}</span></>}</button>
         </div>
       </header>
 
