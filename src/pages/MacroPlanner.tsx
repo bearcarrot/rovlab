@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Download, FileDown, FileUp, Minus, Pause, Play, Plus, Redo2, Trash2, Undo2, X } from "lucide-react";
 import { getMacroHeroes, type MacroHero } from "@/services/heroes";
 import { t } from "@/i18n";
-import { MAP_URL, DEFAULT_VIEW, mapRect, mapToScreen, screenToMap, zoomAt, panBy, type Point, type View } from "@/features/macro/coords";
+import { MAP_URL, MAP_ASPECT_FALLBACK, DEFAULT_VIEW, mapRect, mapToScreen, screenToMap, zoomAt, panBy, type Point, type View } from "@/features/macro/coords";
 import { arrowBarbs, finishStroke, pathLength } from "@/features/macro/path";
 import { addMark, addPath, addStep, canPlaceHero, commit, createHistory, createScenario, deleteStep, duplicateStep, interpolateHeroes, moveHero, placeHero, removeHero, removeMark, reorderStep, renameScenario, renameStep, undo, redo, playbackFrame, canUndo, canRedo, type History, type Scenario, type Team } from "@/features/macro/scenario";
 import { exportScenarioJson, parseScenarioJson } from "@/features/macro/scenarioJson";
@@ -25,6 +25,7 @@ export function MacroPlanner() {
   const [persistent, setPersistent] = useState(true);
   const [saved, setSaved] = useState(false);
   const [view, setView] = useState<View>(DEFAULT_VIEW);
+  const [mapAspect, setMapAspect] = useState(MAP_ASPECT_FALLBACK);
   const [selectedHero, setSelectedHero] = useState<string | null>(null);
   const [lane, setLane] = useState<HeroLane | "">("");
   const [role, setRole] = useState<HeroRole | "">("");
@@ -40,6 +41,7 @@ export function MacroPlanner() {
   const scenario = history?.present ?? null;
   const step = scenario?.steps.find((s) => s.id === stepId) ?? scenario?.steps[0] ?? null;
   const stepIndex = scenario?.steps.findIndex((s) => s.id === step?.id) ?? 0;
+  const mapViewport = { width: 1000, height: 1000 / mapAspect };
   const frame = scenario ? playbackFrame(scenario.steps.length, playElapsed, 700, 300) : null;
   const displayStep = playing && scenario && frame ? scenario.steps[frame.from] ?? step : step;
   const displayHeroes = playing && scenario && frame ? interpolateHeroes(scenario.steps[frame.from] ?? step!, scenario.steps[frame.to] ?? step!, frame.t) : (step?.heroes ?? []);
@@ -91,8 +93,8 @@ export function MacroPlanner() {
 
   const svgPoint = (event: React.PointerEvent<SVGSVGElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
-    const pixel = { x: (event.clientX - rect.left) * 1000 / rect.width, y: (event.clientY - rect.top) * 800 / rect.height };
-    return screenToMap(pixel, view, { width: 1000, height: 800 }, 1.25);
+    const pixel = { x: (event.clientX - rect.left) * 1000 / rect.width, y: (event.clientY - rect.top) * mapViewport.height / rect.height };
+    return screenToMap(pixel, view, mapViewport, mapAspect);
   };
 
   const placeSelected = (p: Point) => {
@@ -131,9 +133,9 @@ export function MacroPlanner() {
     if (panRef.current) {
       const rect = event.currentTarget.getBoundingClientRect();
       const dx = (event.clientX - panRef.current.x) * 1000 / Math.max(1, rect.width);
-      const dy = (event.clientY - panRef.current.y) * 800 / Math.max(1, rect.height);
+      const dy = (event.clientY - panRef.current.y) * mapViewport.height / Math.max(1, rect.height);
       panRef.current = { x: event.clientX, y: event.clientY };
-      setView((v) => panBy(v, dx, dy, { width: 1000, height: 800 }, 1.25));
+      setView((v) => panBy(v, dx, dy, mapViewport, mapAspect));
       return;
     }
     if (!draftPoint) return;
@@ -166,7 +168,7 @@ export function MacroPlanner() {
     setHistory((h) => h ? commit({ ...h, present: origin }, h.present) : h);
   };
 
-  const changeView = (factor: number) => setView((v) => zoomAt(v, factor, { x: 500, y: 400 }, { width: 1000, height: 800 }, 1.25));
+  const changeView = (factor: number) => setView((v) => zoomAt(v, factor, { x: 500, y: mapViewport.height / 2 }, mapViewport, mapAspect));
   const createNewScenario = () => {
     const next = createScenario(uid(), "Macro Scenario", uid(), Date.now());
     setHistory(createHistory(next)); setStepId(next.steps[0]?.id ?? ""); setPlayElapsed(0); setPlaying(false);
@@ -214,7 +216,7 @@ export function MacroPlanner() {
     try {
       const img = new Image(); img.crossOrigin = "anonymous"; img.src = MAP_URL;
       await new Promise<void>((resolve, reject) => { img.onload = () => resolve(); img.onerror = () => reject(new Error("map_load_failed")); });
-      const canvas = document.createElement("canvas"); canvas.width = 1600; canvas.height = 1280;
+      const canvas = document.createElement("canvas"); canvas.width = 1600; canvas.height = Math.round(1600 / mapAspect);
       const ctx = canvas.getContext("2d"); if (!ctx) throw new Error("canvas_unavailable");
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       for (const marker of step.heroes) {
@@ -248,12 +250,13 @@ export function MacroPlanner() {
 
   if (!scenario || !step) return <div className="rounded-2xl border border-border bg-bg-surface p-6 text-sm text-text-muted">{t("กำลังเตรียม Macro Planner...")}</div>;
 
-  const rect = mapRect(view, { width: 1000, height: 800 }, 1.25);
-  const toSvg = (p: Point) => mapToScreen(p, view, { width: 1000, height: 800 }, 1.25);
+  const rect = mapRect(view, mapViewport, mapAspect);
+  const toSvg = (p: Point) => mapToScreen(p, view, mapViewport, mapAspect);
   const pointString = (points: Point[]) => points.map((p) => { const q = toSvg(p); return `${q.x},${q.y}`; }).join(" ");
 
   return (
     <div className="space-y-4 pb-6">
+      <img src={MAP_URL} alt="" aria-hidden="true" className="hidden" onLoad={(e) => { const img = e.currentTarget; if (img.naturalWidth > 0 && img.naturalHeight > 0) setMapAspect(img.naturalWidth / img.naturalHeight); }} />
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div><h1 className="font-display text-xl font-semibold sm:text-2xl">{t("Macro Planner")}</h1><p className="text-xs text-text-faint">{t("วางแผนการเคลื่อนที่ของทั้งสองทีมบนแผนที่")}</p></div>
         <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -301,7 +304,7 @@ export function MacroPlanner() {
             </div>
           </div>
           <div className="overflow-hidden rounded-xl border border-border bg-[#10141b]">
-            <svg ref={svgRef} viewBox="0 0 1000 800" className="block h-auto w-full touch-none select-none" style={{ aspectRatio: "5 / 4" }} onPointerDown={onMapPointerDown} onPointerMove={(e) => { onMapPointerMove(e); onHeroPointerMove(e); }} onPointerUp={() => { onMapPointerUp(); onHeroPointerUp(); }} onPointerCancel={() => { setDraftPoint(null); onHeroPointerUp(); }}>
+            <svg ref={svgRef} viewBox={`0 0 1000 ${mapViewport.height}`} className="block h-auto w-full touch-none select-none" style={{ aspectRatio: `${mapAspect}` }} onPointerDown={onMapPointerDown} onPointerMove={(e) => { onMapPointerMove(e); onHeroPointerMove(e); }} onPointerUp={() => { onMapPointerUp(); onHeroPointerUp(); }} onPointerCancel={() => { setDraftPoint(null); onHeroPointerUp(); }}>
               <image href={MAP_URL} x={rect.x} y={rect.y} width={rect.width} height={rect.height} preserveAspectRatio="none"/>
               {(displayStep?.paths ?? []).map((path) => {
                 const barbs = path.arrow ? arrowBarbs(path.points) : null;
