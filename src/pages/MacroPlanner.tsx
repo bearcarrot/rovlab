@@ -332,7 +332,7 @@ export function MacroPlanner() {
               {displayHeroes.map((marker) => {
                 const p = toSvg(marker);
                 const hero = heroes.find((h) => h.id === marker.heroId);
-                return <g key={marker.id} opacity={"opacity" in marker ? marker.opacity : 1} transform={`translate(${p.x} ${p.y})`} onPointerDown={(e) => onHeroPointerDown(e, marker.id)} className="cursor-grab active:cursor-grabbing">
+                return <g key={marker.id} opacity={"opacity" in marker && typeof marker.opacity === "number" ? marker.opacity : 1} transform={`translate(${p.x} ${p.y})`} onPointerDown={(e) => onHeroPointerDown(e, marker.id)} className="cursor-grab active:cursor-grabbing">
                   <circle r="22" fill={TEAM_COLOR[marker.team]} stroke="#fff" strokeWidth="3"/>
                   {hero?.icon && <image href={hero.icon} x="-17" y="-17" width="34" height="34" preserveAspectRatio="xMidYMid meet"/>}
                   <text y="37" textAnchor="middle" fill="#fff" stroke="#111" strokeWidth="3" paintOrder="stroke" fontSize="17" fontWeight="700">{hero?.name ?? marker.heroSlug}</text>
