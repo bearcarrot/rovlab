@@ -94,17 +94,31 @@ export function MacroPlanner() {
       if (p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1) placeSelected(p);
       return;
     }
-    if (event.target === event.currentTarget) {
+    if (tool === "pan") {
+      event.currentTarget.setPointerCapture(event.pointerId);
+      panRef.current = { x: event.clientX, y: event.clientY };
+      return;
+    }
+    if (event.target === event.currentTarget || (event.target as Element).tagName.toLowerCase() === "image") {
       event.currentTarget.setPointerCapture(event.pointerId);
       setDraftPoint([svgPoint(event)]);
     }
   };
   const onMapPointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
+    if (panRef.current) {
+      const rect = event.currentTarget.getBoundingClientRect();
+      const dx = (event.clientX - panRef.current.x) * 1000 / Math.max(1, rect.width);
+      const dy = (event.clientY - panRef.current.y) * 800 / Math.max(1, rect.height);
+      panRef.current = { x: event.clientX, y: event.clientY };
+      setView((v) => panBy(v, dx, dy, { width: 1000, height: 800 }, 1.25));
+      return;
+    }
     if (!draftPoint) return;
     const p = svgPoint(event);
     setDraftPoint((old) => old ? [...old, { x: Math.max(0, Math.min(1, p.x)), y: Math.max(0, Math.min(1, p.y)) }] : old);
   };
   const onMapPointerUp = () => {
+    if (panRef.current) { panRef.current = null; return; }
     if (!draftPoint || !scenario || !step) return;
     const points = finishStroke(draftPoint);
     if (pathLength(points) > 0.025) edit(addPath(scenario, step.id, { id: uid(), side: team, arrow: true, points }));
@@ -123,8 +137,9 @@ export function MacroPlanner() {
   };
   const onHeroPointerUp = () => {
     if (!dragRef.current) return;
+    const origin = dragRef.current.origin;
     dragRef.current = null;
-    const origin = dragRef.current.origin;\n    dragRef.current = null;\n    setHistory((h) => h ? commit({ ...h, present: origin }, h.present) : h);
+    setHistory((h) => h ? commit({ ...h, present: origin }, h.present) : h);
   };
 
   const changeView = (factor: number) => setView((v) => zoomAt(v, factor, { x: 500, y: 400 }, { width: 1000, height: 800 }, 1.25));
