@@ -25,7 +25,7 @@ export function MacroPlanner() {
   const [persistent, setPersistent] = useState(true);
   const [saved, setSaved] = useState(false);
   const [view, setView] = useState<View>(DEFAULT_VIEW);
-  const [mapAspect, setMapAspect] = useState(MAP_ASPECT_FALLBACK);
+  const mapAspect = MAP_ASPECT_FALLBACK;
   const [selectedHero, setSelectedHero] = useState<string | null>(null);
   const [lane, setLane] = useState<HeroLane | "">("");
   const [role, setRole] = useState<HeroRole | "">("");
@@ -260,7 +260,6 @@ export function MacroPlanner() {
 
   return (
     <div className="space-y-4 pb-6">
-      <img src={MAP_URL} alt="" aria-hidden="true" className="hidden" onLoad={(e) => { const img = e.currentTarget; if (img.naturalWidth > 0 && img.naturalHeight > 0) setMapAspect(img.naturalWidth / img.naturalHeight); }} />
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div><h1 className="font-display text-xl font-semibold sm:text-2xl">{t("Macro Planner")}</h1><p className="text-xs text-text-faint">{t("วางแผนการเคลื่อนที่ของทั้งสองทีมบนแผนที่")}</p></div>
         <div className="flex flex-wrap items-center gap-2 text-xs">
