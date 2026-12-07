@@ -53,6 +53,14 @@ const pack: Pack = {
   "ปิด": "Close",
   "กำลังเตรียม Macro Planner...": "Preparing Macro Planner...",
   "ไม่สามารถวางฮีโร่ตำแหน่งนี้ได้": "Can't place this hero here",
+  "แชร์รูปแล้ว": "Image shared",
+  "แตะเพื่อแชร์": "Tap to share",
+  "แตะเพื่อแชร์อีกครั้ง": "Tap to share again",
+  "ยกเลิกการแชร์": "Sharing cancelled",
+  "ดาวน์โหลดรูปแล้ว": "Image downloaded",
+  "รูปพร้อมแล้ว แตะเพื่อแชร์": "Image ready. Tap to share.",
+  "รูปพร้อมแล้ว มีรูป {count} รายการโหลดไม่ได้": "Image ready. {count} image(s) couldn't load.",
+  "กำลังสร้างรูป...": "Creating image...",
 };
 
 export default pack;
