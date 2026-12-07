@@ -150,6 +150,13 @@ function PushSection() {
       toast.error(t("บันทึกการตั้งค่าไม่สำเร็จ"));
     }
   };
+  const onAdminAlerts = async (next: boolean) => {
+    try {
+      await push.saveAdminAlerts(next);
+    } catch {
+      toast.error(t("บันทึกการตั้งค่าไม่สำเร็จ"));
+    }
+  };
   const canToggle = push.support === "ready" || push.enabled;
 
   return (
@@ -182,6 +189,19 @@ function PushSection() {
               onChange={(announcements) => void onPref({ replies: push.prefs!.replies, announcements })}
             />
           </SettingRow>
+          {/* Admins only: the server returns adminAlerts only when is_admin(), so everyone else never sees this row. */}
+          {push.prefs.adminAlerts !== undefined && (
+            <SettingRow
+              title={t("แจ้งเตือนงานแอดมิน")}
+              description={t("เมื่อมีรายงานคอมเมนต์หรือ Community คำขอ Verified Rank หรือข้อความติดต่อใหม่ (เฉพาะแอดมิน ปิดไว้ก่อน และส่งไม่เกิน 1 ครั้งต่อประเภทใน 10 นาที)")}
+            >
+              <Toggle
+                label={t("แจ้งเตือนงานแอดมิน")}
+                enabled={push.prefs.adminAlerts}
+                onChange={(next) => void onAdminAlerts(next)}
+              />
+            </SettingRow>
+          )}
         </>
       )}
     </Section>
