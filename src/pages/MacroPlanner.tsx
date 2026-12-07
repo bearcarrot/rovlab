@@ -69,7 +69,7 @@ export function MacroPlanner() {
   const filteredHeroes = useMemo(() => {
     const q = query.trim().toLowerCase();
     return heroes.filter((h) => (!q || h.name.toLowerCase().includes(q) || h.slug.toLowerCase().includes(q)) && (!lane || heroLanes(h).includes(lane)) && (!role || heroRoles(h).includes(role)) && !step?.heroes.some((m) => m.heroId === h.id));
-  }, [heroes, query, step]);
+  }, [heroes, query, lane, role, step]);
 
   const svgPoint = (event: React.PointerEvent<SVGSVGElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
