@@ -87,7 +87,7 @@ export function MacroPlanner() {
   }, [playing, scenario?.steps.length]);
 
   useEffect(() => {
-    if (!store || !scenario) return;
+    if (!store || !scenario || dragRef.current) return;
     let active = true;
     setSaved(false);
     const id = window.setTimeout(() => {
