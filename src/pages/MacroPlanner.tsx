@@ -4,7 +4,7 @@ import { getMacroHeroes, type MacroHero } from "@/services/heroes";
 import { t } from "@/i18n";
 import { MAP_URL, MAP_ASPECT_FALLBACK, DEFAULT_VIEW, mapRect, mapToScreen, screenToMap, zoomAt, panBy, type Point, type View } from "@/features/macro/coords";
 import { arrowBarbs, finishStroke, pathLength } from "@/features/macro/path";
-import { addMark, addPath, addStep, canPlaceHero, commit, createHistory, createScenario, deleteStep, duplicateStep, interpolateHeroes, moveHero, placeHero, removeHero, removeMark, reorderStep, renameScenario, renameStep, undo, redo, playbackFrame, canUndo, canRedo, type History, type Scenario, type Team } from "@/features/macro/scenario";
+import { addMark, addPath, addStep, canPlaceHero, commit, createHistory, createScenario, deleteStep, duplicateStep, interpolateHeroes, moveHero, placeHero, removeHero, removeMark, removePath, reorderStep, renameScenario, renameStep, undo, redo, playbackFrame, canUndo, canRedo, type History, type Scenario, type Team } from "@/features/macro/scenario";
 import { exportScenarioJson, parseScenarioJson } from "@/features/macro/scenarioJson";
 import { openScenarioStore, type ScenarioStore, type ScenarioSummary } from "@/features/macro/store";
 import { heroLanes, heroRoles } from "@/lib/heroPositions";
@@ -64,7 +64,11 @@ export function MacroPlanner() {
   }, []);
 
   useEffect(() => {
-    if (playing && scenario && playbackFrame(scenario.steps.length, playElapsed, 700, 300).done) setPlaying(false);
+    if (playing && scenario && playbackFrame(scenario.steps.length, playElapsed, 700, 300).done) {
+      const last = scenario.steps[scenario.steps.length - 1];
+      if (last) setStepId(last.id);
+      setPlaying(false);
+    }
   }, [playing, playElapsed, scenario?.steps.length]);
 
   useEffect(() => {
@@ -330,6 +334,7 @@ export function MacroPlanner() {
             </svg>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-[11px] text-text-faint">{tool === "pan" ? t("ลากแผนที่เพื่อเลื่อนมุมมอง") : t("ลากฮีโร่เพื่อย้ายตำแหน่ง · เลือกเครื่องมือเพื่อวาดเส้น ปักหมุด หรือเลื่อนแผนที่")}</p><div className="flex gap-1"><button onClick={() => setTool("path")} className={`rounded-lg border px-3 py-1.5 text-xs ${tool === "path" ? "border-accent text-accent" : "border-border"}`}>{t("วาดเส้น")}</button><button onClick={() => setTool("pin")} className={`rounded-lg border px-3 py-1.5 text-xs ${tool === "pin" ? "border-accent text-accent" : "border-border"}`}>{t("ปักหมุด")}</button><button onClick={() => setTool("zone")} className={`rounded-lg border px-3 py-1.5 text-xs ${tool === "zone" ? "border-accent text-accent" : "border-border"}`}>{t("โซน")}</button><button onClick={() => setTool("pan")} className={`rounded-lg border px-3 py-1.5 text-xs ${tool === "pan" ? "border-accent text-accent" : "border-border"}`}>{t("เลื่อนแผนที่")}</button></div></div>
+          {step.paths.length > 0 && <div className="flex flex-wrap items-center gap-2">{step.paths.map((path, i) => <span key={path.id} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] text-text-muted">{t("เส้นทาง")} {i + 1}<button onClick={() => edit(removePath(scenario, step.id, path.id))} aria-label={t("ลบเส้นทาง")} className="text-loss">×</button></span>)}</div>}
           <div className="flex items-center justify-between gap-2"><span className="text-xs text-text-faint">{t("จำลองการเคลื่อนที่ตาม Step")}</span><button onClick={() => { if (frame?.done) setPlayElapsed(0); setPlaying((v) => !v || !!frame?.done); }} className="inline-flex items-center gap-1.5 rounded-lg border border-accent/50 px-3 py-2 text-xs text-accent">{playing ? <Pause size={14}/> : <Play size={14} />}{playing ? t("หยุดชั่วคราว") : t("เล่นแผน")}</button></div>
           <div className="flex items-center gap-2 overflow-x-auto pb-1">
             {scenario.steps.map((s, i) => <button key={s.id} onClick={() => setStepId(s.id)} className={`shrink-0 rounded-lg border px-3 py-2 text-xs ${s.id === step.id ? "border-accent bg-accent/10 text-accent" : "border-border"}`}>{i + 1}. {s.name}</button>)}
