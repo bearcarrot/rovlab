@@ -76,13 +76,11 @@ function emptyStep(id: string, name: string): Step {
 }
 
 function updateStep(s: Scenario, stepId: string, change: (step: Step) => Step): Scenario {
-  let hit = false;
-  const steps = s.steps.map((st) => {
-    if (st.id !== stepId) return st;
-    hit = true;
-    return change(st);
-  });
-  return hit ? { ...s, steps } : s;
+  const current = findStep(s, stepId);
+  if (!current) return s;
+  const next = change(current);
+  if (next === current) return s;
+  return { ...s, steps: s.steps.map((st) => (st.id === stepId ? next : st)) };
 }
 
 export const findStep = (s: Scenario, stepId: string): Step | undefined => s.steps.find((st) => st.id === stepId);
