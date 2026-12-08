@@ -23,6 +23,7 @@ import {
   playbackFrame,
   redo,
   removeHero,
+  replaceHero,
   resizeMark,
   removePath,
   renameScenario,
@@ -68,6 +69,18 @@ test("placing, moving and removing a hero changes only that Step; the other Step
   assert.deepEqual(findStep(moved, "s1")?.heroes[0], { ...hero("a"), x: 0.9, y: 0.1 });
   assert.equal(findStep(s, "s1")?.heroes[0]?.x, 0.2, "the earlier scenario was not mutated");
   assert.equal(findStep(removeHero(moved, "s1", "m-a"), "s1")?.heroes.length, 0);
+});
+
+test("replaceHero preserves marker identity, team, and map position", () => {
+  let s = placeHero(base(), "s1", hero("a", "red", 0.31, 0.72));
+  s = replaceHero(s, "s1", "m-a", "h-new", "new-hero");
+  assert.deepEqual(findStep(s, "s1")?.heroes[0], { id: "m-a", heroId: "h-new", heroSlug: "new-hero", team: "red", x: 0.31, y: 0.72 });
+});
+
+test("replaceHero rejects a hero already used by another marker", () => {
+  let s = placeHero(base(), "s1", hero("a"));
+  s = placeHero(s, "s1", hero("b"));
+  assert.equal(replaceHero(s, "s1", "m-a", "h-b", "hero-b"), s);
 });
 
 test("positions are clamped to the map", () => {
