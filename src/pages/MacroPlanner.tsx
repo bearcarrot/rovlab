@@ -507,7 +507,7 @@ export function MacroPlanner() {
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("ค้นหาฮีโร่")} className="w-full"/>
           <div className="space-y-1.5"><div className="-mx-1"><RoleFilterRow value={role} onChange={setRole} /></div><div className="-mx-1"><LaneFilterRow value={lane} onChange={setLane} /></div></div>
           <div data-tour="macro-team" className="space-y-1"><p className="text-[11px] text-text-muted">{t("เลือกทีมสำหรับวางฮีโร่และวาดเส้น")}</p><div className="flex gap-2">
-            {(["blue","red"] as Team[]).map((v) => <Button size="md" variant="outline" key={v} onClick={() => setTeam(v)} aria-pressed={team === v} className={`min-h-12 flex-1 rounded-full border px-3 py-2 text-xs font-medium transition-colors ${team === v ? "bg-accent/10 text-accent" : ""}`}>{team === v && <Check size={15} strokeWidth={3} />}{v === "blue" ? t("ทีมฟ้า") : t("ทีมแดง")}</Button>)}
+            {(["blue","red"] as Team[]).map((v) => <Button size="md" variant="ghost" key={v} onClick={() => setTeam(v)} aria-pressed={team === v} className={`min-h-12 flex-1 rounded-full border-0 px-3 py-2 text-xs font-medium shadow-none transition-colors ${team === v ? "bg-accent/10 text-accent" : ""}`}>{team === v && <Check size={15} strokeWidth={3} />}{v === "blue" ? t("ทีมฟ้า") : t("ทีมแดง")}</Button>)}
           </div></div>
           <div className="max-h-[min(30vh,16rem)] overflow-y-auto overscroll-contain rounded-b-xl border-b border-border pb-2 pr-1 md:max-h-[min(72vh,42rem)]">
             <div className="grid grid-cols-5 gap-2 sm:grid-cols-6 md:grid-cols-5 xl:grid-cols-6">
@@ -578,7 +578,7 @@ export function MacroPlanner() {
             {PATH_COLORS.map((c) => {
               const label = c === "rift" ? t("สีฟ้า") : c === "loss" ? t("สีแดง") : c === "accent" ? t("สีทอง") : c === "win" ? t("สีเขียว") : t("สีขาว");
               const on = pathColor === c;
-              return <Button key={c} size="icon" variant="outline" onClick={() => setPathColor(c)} aria-pressed={on} aria-label={label} title={label} className="rounded-lg p-1"><span className="flex h-6 w-6 items-center justify-center rounded-full" style={{ background: PATH_COLOR_CSS[c] }}>{on && <Check size={14} strokeWidth={3} className="text-accent-fg" aria-hidden="true"/>}</span></Button>;
+              return <Button key={c} size="icon" variant="ghost" onClick={() => setPathColor(c)} aria-pressed={on} aria-label={label} title={label} className="h-9 w-9 rounded-lg border-0 p-1 shadow-none"><span className="flex h-6 w-6 items-center justify-center rounded-full" style={{ background: PATH_COLOR_CSS[c] }}>{on && <Check size={14} strokeWidth={3} className="text-accent-fg" aria-hidden="true"/>}</span></Button>;
             })}
           </div>}
           <div className="flex items-center justify-between gap-2"><span className="text-xs text-text-faint">{t("จำลองการเคลื่อนที่ตาม Step")}</span><Button size="md" variant="outline" onClick={() => { if (frame?.done) setPlayElapsed(0); setPlaying((v) => !v || !!frame?.done); }} className="inline-flex items-center gap-1.5 rounded-lg border border-accent/50 px-3 py-2 text-xs text-accent">{playing ? <Pause size={14}/> : <Play size={14} />}{playing ? t("หยุดชั่วคราว") : t("เล่นแผน")}</Button></div>
