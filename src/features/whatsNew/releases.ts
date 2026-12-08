@@ -14,7 +14,7 @@ export const RELEASES: Release[] = [
   {
     version: "1.6.0",
     date: "2026-12-08",
-    items: [{ text: "เพิ่ม Macro Planner วางตำแหน่งฮีโร่ทั้งสองทีม วาดเส้นทาง และจำลองแผนเป็น Step พร้อมบันทึกในเครื่อง" }],
+    items: [{ text: "เพิ่ม Macro Planner วางตำแหน่งฮีโร่ทั้งสองทีม วาดเส้นทาง และจำลองแผนเป็น Step พร้อมบันทึกในเครื่อง" }], // i18n-ignore: player-facing release notes are intentionally Thai-only
   },
   {
     version: "1.5.0",
