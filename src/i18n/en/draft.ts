@@ -108,7 +108,6 @@ const pack: Pack = {  // Draft Assistant (Task 9)
   "ตั้งค่าซีรีส์": "Series settings",
   "รูปแบบการแข่งขัน": "Format",
   "เลิกทำ": "Undo",
-  "ทำซ้ำ": "Redo",
   "รีเซ็ตเกมนี้": "Reset this game",
   "เกมในซีรีส์": "Games in the series",
   "มีการเลือกฮีโร่ซ้ำที่ผิดกฎ Global BP (เพราะแก้เกมก่อนหน้า)": "Some heroes are picked again against Global BP rules (an earlier game was edited)",
