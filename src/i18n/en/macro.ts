@@ -57,7 +57,7 @@ const pack: Pack = {
   "วางและย้ายฮีโร่": "Place and move heroes",
   "หลังเลือกฮีโร่ แตะตำแหน่งบนแผนที่เพื่อวาง จากนั้นลากฮีโร่เพื่อย้ายตำแหน่ง": "After selecting a hero, tap the map to place it. Drag a hero to move it.",
   "วาดแผนการเล่น": "Draw your strategy",
-  "เลือกวาดเส้น ปักหมุด โซน หรือใช้ Move เพื่อย้ายไอคอนบนแผนที่": "Choose path, pin, or zone tools, or use Move to reposition icons on the map.",
+
   "แบ่งแผนเป็น Step": "Break the plan into steps",
   "เพิ่ม Step เพื่อแสดงลำดับเหตุการณ์ เช่น เริ่มเกม แย่ง Objective และเข้าทีมไฟต์ จากนั้นกดเล่นเพื่อจำลองการเคลื่อนที่": "Add steps to show events in order, such as the opening, objective contests, and team fights. Press play to preview movement.",
   "บันทึกและแชร์": "Save and share",
