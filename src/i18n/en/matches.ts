@@ -128,8 +128,6 @@ const pack: Pack = {  // date pickers
   "กราฟ{title} {length} จุด ล่าสุด {format} ใช้ปุ่มลูกศรซ้ายขวาเพื่อดูแต่ละจุด": "{title} chart, {length} points, latest {format}. Use the left and right arrow keys to see each point.",
   "ไอเทมที่ซื้อ": "Items bought",
   "(ฉัน)": "(me)",
-  "ทีมฟ้า": "Blue team",
-  "ทีมแดง": "Red team",
   "วิเคราะห์องค์ประกอบทีม": "Team composition analysis",
   "องค์ประกอบทีม": "Team composition",
   "วิเคราะห์จากฮีโร่ที่จับคู่ Game Data ได้": "Based on heroes matched to Game Data",
