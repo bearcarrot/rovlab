@@ -1,4 +1,4 @@
-import { ASSETS_BASE } from "../siteConfig";
+import { ASSETS_BASE } from "../siteConfig.ts";
 
 // ค่าสีตรงกับ tailwind.config.ts (colors.*) — แก้ที่นั่นแล้วต้องแก้ที่นี่ด้วย เพราะ Canvas อ่านคลาส Tailwind ไม่ได้
 export const COLORS = {
