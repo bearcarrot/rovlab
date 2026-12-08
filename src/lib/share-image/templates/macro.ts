@@ -48,7 +48,7 @@ export const macroTemplate: ImageTemplate<MacroImageData> = {
     const xy = (p: { x: number; y: number }) => ({ x: PAD + p.x * MAP_W, y: HEADER_H + p.y * MAP_H });
     for (const path of data.step.paths) {
       if (path.points.length < 2) continue;
-      const color = path.color ? PATH_COLOR[path.color] : path.side === "red" ? TEAM_COLOR.red : path.side === "blue" ? TEAM_COLOR.blue : COLORS.accent;
+      const color = PATH_COLOR[path.color ?? "rift"];
       ctx.beginPath();
       path.points.forEach((point, i) => {
         const p = xy(point);
