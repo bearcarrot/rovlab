@@ -1,6 +1,9 @@
 import type { Pack } from "../t.ts";
 
 const pack: Pack = {
+  "โหลดรายชื่อฮีโร่ไม่สำเร็จ": "Could not load the hero list",
+  "ไม่พบฮีโร่": "No heroes found",
+  "ลองเปลี่ยนคำค้นหาหรือตัวกรอง": "Try another search or filter",
   "วางแผนการเคลื่อนที่ของทั้งสองทีมบนแผนที่": "Plan both teams' movement on the map",
   "บันทึกในเครื่องแล้ว": "Saved on this device",
   "โหมดชั่วคราว: รีเฟรชแล้วข้อมูลหาย": "Temporary mode: data will be lost on refresh",
