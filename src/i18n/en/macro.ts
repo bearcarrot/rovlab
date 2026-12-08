@@ -7,7 +7,7 @@ const pack: Pack = {
   "ยางลบ": "Eraser",
   "จุดสังเกต": "Point of interest",
   "ย้ายโซน": "Move zone",
-  "เปลี่ยนฮีโร่": "Change hero",
+
   "ปรับขนาดโซน": "Resize zone",
   "แตะไอคอนปรับขนาดที่ขอบโซน": "Tap the resize handle at the edge of a zone.",
   "เลือกโซนเพื่อปรับขนาด": "Select a zone to resize",
