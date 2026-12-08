@@ -330,16 +330,16 @@ export function MacroPlanner() {
                   {a && b && tip && <path d={`M ${a.x} ${a.y} L ${tip.x} ${tip.y} L ${b.x} ${b.y}`} fill="none" stroke={TEAM_COLOR[path.side === "red" ? "red" : "blue"]} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>}
                 </g>;
               })}
-              {(displayStep?.marks ?? []).map((mark) => { const p = toSvg(mark); const radius = mark.radius * 1000 * view.zoom; return <g key={mark.id} transform={`translate(${p.x} ${p.y})`}><circle r={radius} fill={mark.kind === "zone" ? "rgb(var(--accent) / 0.13)" : "rgb(var(--accent))} stroke="#E8A33D" strokeWidth="3" vectorEffect="non-scaling-stroke"/><text y={radius + 18} textAnchor="middle" fill="rgb(var(--text)) stroke="rgb(var(--bg)) strokeWidth="3" paintOrder="stroke" fontSize="16">{mark.label}</text><g onPointerDown={(e) => e.stopPropagation()} onClick={() => !playing && edit(removeMark(scenario, displayStep?.id ?? step.id, mark.id))}><circle cx={radius - 4} cy={-radius + 4} r="9" fill="rgb(var(--bg-raised)) stroke="#fff"/><text x={radius - 4} y={-radius} textAnchor="middle" fill="#fff" fontSize="12">×</text></g></g>; })}
+              {(displayStep?.marks ?? []).map((mark) => { const p = toSvg(mark); const radius = mark.radius * 1000 * view.zoom; return <g key={mark.id} transform={`translate(${p.x} ${p.y})`}><circle r={radius} fill={mark.kind === "zone" ? "rgb(var(--accent) / 0.13)" : "rgb(var(--accent))"} stroke="rgb(var(--accent))" strokeWidth="3" vectorEffect="non-scaling-stroke"/><text y={radius + 18} textAnchor="middle" fill="rgb(var(--text))" stroke="rgb(var(--bg))" strokeWidth="3" paintOrder="stroke" fontSize="16">{mark.label}</text><g onPointerDown={(e) => e.stopPropagation()} onClick={() => !playing && edit(removeMark(scenario, displayStep?.id ?? step.id, mark.id))}><circle cx={radius - 4} cy={-radius + 4} r="9" fill="rgb(var(--bg-raised))" stroke="rgb(var(--text))"/><text x={radius - 4} y={-radius} textAnchor="middle" fill="rgb(var(--text))" fontSize="12">×</text></g></g>; })}
               {draftPoint && <polyline points={pointString(finishStroke(draftPoint))} fill="none" stroke={TEAM_COLOR[team]} strokeWidth="4" strokeDasharray="6 5" vectorEffect="non-scaling-stroke"/>}
               {displayHeroes.map((marker) => {
                 const p = toSvg(marker);
                 const hero = heroes.find((h) => h.id === marker.heroId);
                 return <g key={marker.id} opacity={"opacity" in marker && typeof marker.opacity === "number" ? marker.opacity : 1} transform={`translate(${p.x} ${p.y})`} onPointerDown={(e) => onHeroPointerDown(e, marker.id)} className="cursor-grab active:cursor-grabbing">
-                  <circle r="22" fill={TEAM_COLOR[marker.team]} stroke="#fff" strokeWidth="3"/>
+                  <circle r="22" fill={TEAM_COLOR[marker.team]} stroke="rgb(var(--text))" strokeWidth="3"/>
                   {hero?.icon && <image href={hero.icon} x="-17" y="-17" width="34" height="34" preserveAspectRatio="xMidYMid meet"/>}
-                  <text y="37" textAnchor="middle" fill="#fff" stroke="#111" strokeWidth="3" paintOrder="stroke" fontSize="17" fontWeight="700">{hero?.name ?? marker.heroSlug}</text>
-                  <g onPointerDown={(e) => e.stopPropagation()} onClick={() => !playing && edit(removeHero(scenario, step?.id ?? "", marker.id))}><circle cx="20" cy="-20" r="9" fill="#17191e" stroke="#fff"/><text x="20" y="-16" textAnchor="middle" fill="#fff" fontSize="12">×</text></g>
+                  <text y="37" textAnchor="middle" fill="rgb(var(--text))" stroke="rgb(var(--bg))" strokeWidth="3" paintOrder="stroke" fontSize="17" fontWeight="700">{hero?.name ?? marker.heroSlug}</text>
+                  <g onPointerDown={(e) => e.stopPropagation()} onClick={() => !playing && edit(removeHero(scenario, step?.id ?? "", marker.id))}><circle cx="20" cy="-20" r="9" fill="rgb(var(--bg-raised))" stroke="rgb(var(--text))"/><text x="20" y="-16" textAnchor="middle" fill="rgb(var(--text))" fontSize="12">×</text></g>
                 </g>;
               })}
             </svg>
