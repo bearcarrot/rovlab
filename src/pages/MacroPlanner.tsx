@@ -55,6 +55,8 @@ export function MacroPlanner() {
 
   const svgRef = useRef<SVGSVGElement>(null);
   const panRef = useRef<{ pointerId: number; last: Point } | null>(null);
+  const touchPointsRef = useRef<Map<number, Point>>(new Map());
+  const touchPanRef = useRef<Point | null>(null);
   const dragRef = useRef<{ id: string; pointer: number; origin: Scenario } | null>(null);
   const resizeRef = useRef<{ id: string; centerX: number; origin: Scenario } | null>(null);
   const markMoveRef = useRef<{ id: string; origin: Scenario } | null>(null);
@@ -174,8 +176,18 @@ export function MacroPlanner() {
 
   const onMapPointerDownCapture = (event: React.PointerEvent<SVGSVGElement>) => {
     if (playing || !scenario || !step) return;
-    // Touch input is reserved for normal page scrolling. Hand and middle-mouse
-    // panning are desktop-only so they never block vertical scrolling on mobile.
+    if (event.pointerType === "touch") {
+      const point = { x: event.clientX, y: event.clientY };
+      touchPointsRef.current.set(event.pointerId, point);
+      if (touchPointsRef.current.size >= 2) {
+        event.preventDefault();
+        event.stopPropagation();
+        event.currentTarget.setPointerCapture(event.pointerId);
+        const points = [...touchPointsRef.current.values()];
+        touchPanRef.current = { x: points.reduce((sum, p) => sum + p.x, 0) / points.length, y: points.reduce((sum, p) => sum + p.y, 0) / points.length };
+      }
+      return;
+    }
     const isDesktopPan = event.pointerType === "mouse" && (tool === "pan" || event.button === 1);
     if (!isDesktopPan) return;
     event.preventDefault();
@@ -186,6 +198,21 @@ export function MacroPlanner() {
   };
 
   const onMapPointerMoveCapture = (event: React.PointerEvent<SVGSVGElement>) => {
+    if (event.pointerType === "touch" && touchPointsRef.current.has(event.pointerId)) {
+      touchPointsRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (touchPointsRef.current.size >= 2 && touchPanRef.current) {
+        event.preventDefault();
+        event.stopPropagation();
+        const points = [...touchPointsRef.current.values()];
+        const center = { x: points.reduce((sum, p) => sum + p.x, 0) / points.length, y: points.reduce((sum, p) => sum + p.y, 0) / points.length };
+        const rect = event.currentTarget.getBoundingClientRect();
+        const dx = (center.x - touchPanRef.current.x) * mapViewport.width / Math.max(1, rect.width);
+        const dy = (center.y - touchPanRef.current.y) * mapViewport.height / Math.max(1, rect.height);
+        if (dx || dy) setView((current) => panBy(current, dx, dy, mapViewport, mapAspect));
+        touchPanRef.current = center;
+      }
+      return;
+    }
     const pan = panRef.current;
     if (!pan || pan.pointerId !== event.pointerId) return;
     event.preventDefault();
@@ -199,6 +226,11 @@ export function MacroPlanner() {
   };
 
   const onMapPointerUpCapture = (event: React.PointerEvent<SVGSVGElement>) => {
+    if (event.pointerType === "touch") {
+      touchPointsRef.current.delete(event.pointerId);
+      if (touchPointsRef.current.size < 2) touchPanRef.current = null;
+      return;
+    }
     if (panRef.current?.pointerId !== event.pointerId) return;
     event.preventDefault();
     event.stopPropagation();
