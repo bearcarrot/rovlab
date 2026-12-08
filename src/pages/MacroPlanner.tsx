@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Download, Eraser, Eye, FileDown, FilePlus2, FileUp, HelpCircle, Pause, Play, Plus, Redo2, Search, Trash2, Undo2, X, Copy, RotateCcw, PencilLine, MapPin, CircleDashed, Move, MoveDiagonal, Hand } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Download, Eraser, Eye, FileDown, FilePlus2, FileUp, HelpCircle, Minus, Pause, Play, Plus, Redo2, Search, Trash2, Undo2, X, Copy, RotateCcw, PencilLine, MapPin, CircleDashed, Move, MoveDiagonal, Hand } from "lucide-react";
 import { getMacroHeroes, type MacroHero } from "@/services/heroes";
 import { t } from "@/i18n";
 import { HeroIcon } from "@/components/HeroIcon";
@@ -13,7 +13,7 @@ import { ErrorState } from "@/components/layout/ErrorState";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { confirmDialog } from "@/features/community/confirm";
 import { Modal } from "@/features/community/Modal";
-import { MAP_URL, MAP_ASPECT_FALLBACK, DEFAULT_VIEW, mapRect, mapToScreen, screenToMap, panBy, type Point, type View } from "@/features/macro/coords";
+import { MAP_URL, MAP_ASPECT_FALLBACK, DEFAULT_VIEW, mapRect, mapToScreen, screenToMap, zoomAt, panBy, type Point, type View } from "@/features/macro/coords";
 import { arrowBarbs, finishStroke, pathLength } from "@/features/macro/path";
 import { addMark, addPath, addStep, canPlaceHero, commit, createHistory, createScenario, deleteStep, duplicateStep, interpolateHeroes, moveHero, moveMark, placeHero, removeHero, removeMark, removePath, replaceHero, resizeMark, reorderStep, renameScenario, renameStep, undo, redo, playbackFrame, touch, canUndo, canRedo, type History, type Scenario, type Team } from "@/features/macro/scenario";
 import { exportScenarioJson, parseScenarioJson } from "@/features/macro/scenarioJson";
@@ -158,6 +158,18 @@ export function MacroPlanner() {
     if (check !== "ok") { setNotice(check === "team_full" ? t("ทีมนี้มีฮีโร่ครบ 5 ตัวแล้ว") : t("ฮีโร่นี้อยู่ในแผนแล้ว")); return; }
     edit(placeHero(scenario, step.id, { id: uid(), heroId: hero.id, heroSlug: hero.slug, team, x: p.x, y: p.y }));
     setSelectedHero(null);
+  };
+
+  const onMapWheel = (event: React.WheelEvent<SVGSVGElement>) => {
+    if (playing || !scenario || !step || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    const rect = event.currentTarget.getBoundingClientRect();
+    const anchor = {
+      x: (event.clientX - rect.left) * mapViewport.width / Math.max(1, rect.width),
+      y: (event.clientY - rect.top) * mapViewport.height / Math.max(1, rect.height),
+    };
+    const factor = Math.exp(-event.deltaY * 0.0015);
+    setView((current) => zoomAt(current, factor, anchor, mapViewport, mapAspect));
   };
 
   const onMapPointerDownCapture = (event: React.PointerEvent<SVGSVGElement>) => {
@@ -424,12 +436,15 @@ export function MacroPlanner() {
         <section className="order-1 min-w-0 space-y-2 md:order-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Input value={scenario.name} onChange={(e) => edit(renameScenario(scenario, e.target.value))} aria-label={t("ชื่อ Scenario")} className="min-w-0 flex-1 rounded-lg border border-border bg-bg-surface px-3 py-2 text-base font-medium sm:text-sm"/>
-            <div className="flex items-center gap-1">
+            <div className="hidden items-center gap-1 sm:flex">
+              <Button size="icon" variant="outline" onClick={() => setView((v) => zoomAt(v, 1 / 1.25, { x: 500, y: mapViewport.height / 2 }, mapViewport, mapAspect))} className="rounded-lg border border-border" aria-label={t("ซูมออก")}><Minus size={16}/></Button>
+              <span className="min-w-12 text-center text-xs tabular-nums">{Math.round(view.zoom * 100)}%</span>
+              <Button size="icon" variant="outline" onClick={() => setView((v) => zoomAt(v, 1.25, { x: 500, y: mapViewport.height / 2 }, mapViewport, mapAspect))} className="rounded-lg border border-border" aria-label={t("ซูมเข้า")}><Plus size={16}/></Button>
               <Button size="icon" variant="outline" onClick={() => setView(DEFAULT_VIEW)} className="rounded-lg border border-border" title={t("รีเซ็ต")} aria-label={t("รีเซ็ต")}><RotateCcw size={16}/></Button>
             </div>
           </div>
           <div className="w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-border bg-bg">
-            <svg data-tour="macro-map" ref={svgRef} viewBox={`0 0 1000 ${mapViewport.height}`} className="block h-auto w-full max-w-full select-none" style={{ width: "100%", maxWidth: "100%", aspectRatio: `${mapAspect}`, touchAction: (tool === "none" && !selectedHero) || tool === "pan" ? "pan-y" : "none" }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (!scenario || !step) return; const id = e.dataTransfer.getData("text/rovlab-hero"); const hero = heroes.find((h) => h.id === id); if (!hero) return; const rect = e.currentTarget.getBoundingClientRect(); const pixel = { x: (e.clientX - rect.left) * mapViewport.width / rect.width, y: (e.clientY - rect.top) * mapViewport.height / rect.height }; const p = screenToMap(pixel, view, mapViewport, mapAspect); const check = canPlaceHero(step, hero.id, team); if (p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1 && check === "ok") edit(placeHero(scenario, step.id, { id: uid(), heroId: hero.id, heroSlug: hero.slug, team, x: p.x, y: p.y })); else setNotice(check === "team_full" ? t("ทีมนี้มีฮีโร่ครบ 5 ตัวแล้ว") : t("ไม่สามารถวางฮีโร่ตำแหน่งนี้ได้")); }} onPointerDownCapture={onMapPointerDownCapture} onPointerMoveCapture={onMapPointerMoveCapture} onPointerUpCapture={onMapPointerUpCapture} onPointerCancelCapture={onMapPointerUpCapture} onPointerDown={onMapPointerDown} onPointerMove={(e) => { onMapPointerMove(e); onHeroPointerMove(e); }} onPointerUp={() => { onMapPointerUp(); onHeroPointerUp(); onZoneResizePointerUp(); }} onPointerCancel={() => { setDraftPoint(null); onMapPointerUp(); onHeroPointerUp(); onZoneResizePointerUp(); }}>
+            <svg data-tour="macro-map" ref={svgRef} viewBox={`0 0 1000 ${mapViewport.height}`} className="block h-auto w-full max-w-full select-none" style={{ width: "100%", maxWidth: "100%", aspectRatio: `${mapAspect}`, touchAction: (tool === "none" && !selectedHero) || tool === "pan" ? "pan-y" : "none" }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (!scenario || !step) return; const id = e.dataTransfer.getData("text/rovlab-hero"); const hero = heroes.find((h) => h.id === id); if (!hero) return; const rect = e.currentTarget.getBoundingClientRect(); const pixel = { x: (e.clientX - rect.left) * mapViewport.width / rect.width, y: (e.clientY - rect.top) * mapViewport.height / rect.height }; const p = screenToMap(pixel, view, mapViewport, mapAspect); const check = canPlaceHero(step, hero.id, team); if (p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1 && check === "ok") edit(placeHero(scenario, step.id, { id: uid(), heroId: hero.id, heroSlug: hero.slug, team, x: p.x, y: p.y })); else setNotice(check === "team_full" ? t("ทีมนี้มีฮีโร่ครบ 5 ตัวแล้ว") : t("ไม่สามารถวางฮีโร่ตำแหน่งนี้ได้")); }} onWheel={onMapWheel} onPointerDownCapture={onMapPointerDownCapture} onPointerMoveCapture={onMapPointerMoveCapture} onPointerUpCapture={onMapPointerUpCapture} onPointerCancelCapture={onMapPointerUpCapture} onPointerDown={onMapPointerDown} onPointerMove={(e) => { onMapPointerMove(e); onHeroPointerMove(e); }} onPointerUp={() => { onMapPointerUp(); onHeroPointerUp(); onZoneResizePointerUp(); }} onPointerCancel={() => { setDraftPoint(null); onMapPointerUp(); onHeroPointerUp(); onZoneResizePointerUp(); }}>
               <image href={MAP_URL} x={rect.x} y={rect.y} width={rect.width} height={rect.height} preserveAspectRatio="none"/>
               {(displayStep?.paths ?? []).map((path) => {
                 const barbs = path.arrow ? arrowBarbs(path.points) : null;
