@@ -7,7 +7,6 @@ const pack: Pack = {
   "ปรับขนาดโซน": "Resize zone",
   "เลือกโซนเพื่อปรับขนาด": "Select a zone to resize",
   "ขนาดโซน": "Zone size",
-  "เสร็จสิ้น": "Done",
   "แตะจุดบนขอบวงโซนเพื่อเลือก แล้วใช้ไอคอนปรับขนาด": "Tap the handle on a zone outline to select it, then use the resize control.",
   "ดาวน์โหลดภาพ": "Download image",
   "ดาวน์โหลดไฟล์ JSON เพื่อสำรอง Scenario ทั้งหมดใน Step และนำกลับมาใช้ภายหลังได้": "Download a JSON file to back up the scenario and all its steps for later use.",
