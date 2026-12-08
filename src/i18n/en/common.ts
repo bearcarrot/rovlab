@@ -265,6 +265,10 @@ const pack: Pack = {
   "ผู้ติดตาม": "Followers",
   "หัวข้อ": "Topic",
   "กำลังอัปโหลด...": "Uploading...",
+"ทีมฟ้า": "Blue team",
+"ทีมแดง": "Red team",
+"ปักหมุด": "Place pin",
+"ทำซ้ำ": "Redo",
 };
 
 export default pack;
