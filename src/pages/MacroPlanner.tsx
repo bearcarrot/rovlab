@@ -56,7 +56,7 @@ export function MacroPlanner() {
   const [selectedZoneId, setSelectedZoneId] = useState<string | null>(null);
   const [zoneResizeMode, setZoneResizeMode] = useState(false);
   // Color for the next line or arrow; null = follow the selected team (the original behavior).
-  const [pathColor, setPathColor] = useState<PathColor | null>(null);
+  const [pathColor, setPathColor] = useState<PathColor>("rift");
 
   const svgRef = useRef<SVGSVGElement>(null);
   const panRef = useRef<{ pointerId: number; last: Point } | null>(null);
@@ -89,7 +89,7 @@ export function MacroPlanner() {
   // Freehand path and straight arrow both draw on the map, so heroes and zones underneath must not take their pointer events.
   const drawingTool = tool === "path" || tool === "line";
   // What the line being drawn looks like: the picked color, or the selected team's color.
-  const drawColor = pathColor ? PATH_COLOR_CSS[pathColor] : TEAM_COLOR[team];
+  const drawColor = PATH_COLOR_CSS[pathColor];
   // iOS Safari may take over vertical movement when touch-action is pan-y.
   // Use a non-passive native TouchEvent listener so two-finger gestures always
   // act on the map (pinch = zoom at the midpoint, midpoint move = pan), while
@@ -341,7 +341,7 @@ export function MacroPlanner() {
     }
     if (!draftPoint || !scenario || !step) return;
     const points = tool === "line" ? (draftPoint.length > 1 ? [draftPoint[0], draftPoint[draftPoint.length - 1]] : draftPoint) : finishStroke(draftPoint);
-    if (pathLength(points) > 0.025) edit(addPath(scenario, step.id, { id: uid(), side: team, arrow: true, points, ...(pathColor ? { color: pathColor } : {}) }));
+    if (pathLength(points) > 0.025) edit(addPath(scenario, step.id, { id: uid(), side: team, arrow: true, points, color: pathColor }));
     setDraftPoint(null);
   };
 
@@ -507,7 +507,7 @@ export function MacroPlanner() {
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("ค้นหาฮีโร่")} className="w-full"/>
           <div className="space-y-1.5"><div className="-mx-1"><RoleFilterRow value={role} onChange={setRole} /></div><div className="-mx-1"><LaneFilterRow value={lane} onChange={setLane} /></div></div>
           <div data-tour="macro-team" className="space-y-1"><p className="text-[11px] text-text-muted">{t("เลือกทีมสำหรับวางฮีโร่และวาดเส้น")}</p><div className="flex gap-2">
-            {(["blue","red"] as Team[]).map((v) => <Button size="md" variant="outline" key={v} onClick={() => setTeam(v)} aria-pressed={team === v} className="min-h-12 flex-1 rounded-full border px-3 py-2 text-xs font-medium transition-colors" style={{ borderColor: team === v ? TEAM_COLOR[v] : undefined, background: team === v ? TEAM_COLOR[v] : undefined, color: team === v ? "white" : undefined }} >{team === v && <Check size={15} strokeWidth={3} />}{v === "blue" ? t("ทีมฟ้า") : t("ทีมแดง")}</Button>)}
+            {(["blue","red"] as Team[]).map((v) => <Button size="md" variant="outline" key={v} onClick={() => setTeam(v)} aria-pressed={team === v} className={`min-h-12 flex-1 rounded-full border px-3 py-2 text-xs font-medium transition-colors ${team === v ? "bg-accent/10 text-accent" : ""}`}>{team === v && <Check size={15} strokeWidth={3} />}{v === "blue" ? t("ทีมฟ้า") : t("ทีมแดง")}</Button>)}
           </div></div>
           <div className="max-h-[min(30vh,16rem)] overflow-y-auto overscroll-contain rounded-b-xl border-b border-border pb-2 pr-1 md:max-h-[min(72vh,42rem)]">
             <div className="grid grid-cols-5 gap-2 sm:grid-cols-6 md:grid-cols-5 xl:grid-cols-6">
@@ -542,7 +542,7 @@ export function MacroPlanner() {
                 const a = barbs ? toSvg(barbs[0]) : null; const b = barbs ? toSvg(barbs[1]) : null;
                 const end = path.points[path.points.length - 1]; const tip = end ? toSvg(end) : null;
                 // A path with its own color uses it; older paths (no color) keep following their team.
-                const stroke = path.color ? PATH_COLOR_CSS[path.color] : TEAM_COLOR[path.side === "red" ? "red" : "blue"];
+                const stroke = PATH_COLOR_CSS[path.color ?? "rift"];
                 return <g key={path.id}>
                   <polyline points={pointString(path.points)} fill="none" stroke={stroke} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>
                   <polyline points={pointString(path.points)} fill="none" stroke="transparent" strokeWidth="24" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" pointerEvents={tool === "erase" ? "stroke" : "none"} onPointerDown={(event) => { if (tool === "erase" && !playing) { event.stopPropagation(); edit(removePath(scenario, step.id, path.id)); } }} className={tool === "erase" ? "cursor-crosshair" : undefined}/>
@@ -575,11 +575,10 @@ export function MacroPlanner() {
           <div data-tour="macro-tools" className="flex flex-wrap items-center justify-between gap-2"><p className="text-[11px] text-text-faint">{selectedHero ? t("แตะตำแหน่งบนแผนที่เพื่อวางฮีโร่") : tool === "pan" ? t("ลากเพื่อเลื่อนแผนที่ · แตะเครื่องมือซ้ำเพื่อยกเลิก") : t("แตะเครื่องมือซ้ำเพื่อยกเลิก")}</p><div className="flex gap-1"><Button size="icon" variant="outline" onClick={() => setTool((current) => current === "path" ? "none" : "path")} className={`rounded-lg border ${tool === "path" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={t("วาดเส้น")} aria-label={t("วาดเส้น")} aria-pressed={tool === "path"}><PencilLine size={17}/></Button><Button size="icon" variant="outline" onClick={() => setTool((current) => current === "line" ? "none" : "line")} className={`rounded-lg border ${tool === "line" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={t("ลูกศรเส้นตรง")} aria-label={t("ลูกศรเส้นตรง")} aria-pressed={tool === "line"}><ArrowUpRight size={17}/></Button><Button size="icon" variant="outline" onClick={() => setTool((current) => current === "erase" ? "none" : "erase")} className={`rounded-lg border ${tool === "erase" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={t("ยางลบ")} aria-label={t("ยางลบ")} aria-pressed={tool === "erase"}><Eraser size={17}/></Button><Button size="icon" variant="outline" onClick={() => setTool((current) => current === "pin" ? "none" : "pin")} className={`rounded-lg border ${tool === "pin" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={t("Map Pin")} aria-label={t("Map Pin")} aria-pressed={tool === "pin"}><MapPin size={17}/></Button><Button size="icon" variant="outline" onClick={() => setTool((current) => current === "eye" ? "none" : "eye")} className={`rounded-lg border ${tool === "eye" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={t("จุดสังเกต")} aria-label={t("จุดสังเกต")} aria-pressed={tool === "eye"}><Eye size={17}/></Button><Button size="icon" variant="outline" onClick={() => setTool((current) => current === "zone" ? "none" : "zone")} className={`rounded-lg border ${tool === "zone" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={t("โซน")} aria-label={t("โซน")} aria-pressed={tool === "zone"}><CircleDashed size={17}/></Button><Button size="icon" variant="outline" onClick={() => setTool((current) => current === "move" ? "none" : "move")} className={`rounded-lg border ${tool === "move" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title="Move" aria-label="Move" aria-pressed={tool === "move"}><Move size={17}/></Button></div></div>
           {drawingTool && <div role="group" aria-label={t("สีเส้น")} className="flex flex-wrap items-center gap-1">
             <span className="mr-1 text-[11px] text-text-faint">{t("สีเส้น")}</span>
-            <Button size="sm" variant="outline" onClick={() => setPathColor(null)} aria-pressed={pathColor === null} className={`gap-1.5 rounded-lg border px-3 text-xs ${pathColor === null ? "border-accent bg-accent/10 text-accent" : "border-border"}`}>{pathColor === null && <Check size={14} strokeWidth={3} aria-hidden="true"/>}<span className="h-3 w-3 rounded-full" style={{ background: TEAM_COLOR[team] }} aria-hidden="true"/>{t("ตามทีม")}</Button>
             {PATH_COLORS.map((c) => {
               const label = c === "rift" ? t("สีฟ้า") : c === "loss" ? t("สีแดง") : c === "accent" ? t("สีทอง") : c === "win" ? t("สีเขียว") : t("สีขาว");
               const on = pathColor === c;
-              return <Button key={c} size="icon" variant="outline" onClick={() => setPathColor(c)} aria-pressed={on} aria-label={label} title={label} className={`rounded-lg border ${on ? "border-accent bg-accent/10" : "border-border"}`}><span className="flex h-6 w-6 items-center justify-center rounded-full border border-border" style={{ background: PATH_COLOR_CSS[c] }}>{on && <Check size={14} strokeWidth={3} className="text-accent-fg" aria-hidden="true"/>}</span></Button>;
+              return <Button key={c} size="icon" variant="outline" onClick={() => setPathColor(c)} aria-pressed={on} aria-label={label} title={label} className="rounded-lg p-1"><span className="flex h-6 w-6 items-center justify-center rounded-full" style={{ background: PATH_COLOR_CSS[c] }}>{on && <Check size={14} strokeWidth={3} className="text-accent-fg" aria-hidden="true"/>}</span></Button>;
             })}
           </div>}
           <div className="flex items-center justify-between gap-2"><span className="text-xs text-text-faint">{t("จำลองการเคลื่อนที่ตาม Step")}</span><Button size="md" variant="outline" onClick={() => { if (frame?.done) setPlayElapsed(0); setPlaying((v) => !v || !!frame?.done); }} className="inline-flex items-center gap-1.5 rounded-lg border border-accent/50 px-3 py-2 text-xs text-accent">{playing ? <Pause size={14}/> : <Play size={14} />}{playing ? t("หยุดชั่วคราว") : t("เล่นแผน")}</Button></div>
