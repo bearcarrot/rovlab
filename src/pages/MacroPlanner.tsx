@@ -54,7 +54,7 @@ export function MacroPlanner() {
   const [zoneResizeMode, setZoneResizeMode] = useState(false);
 
   const svgRef = useRef<SVGSVGElement>(null);
-  const panRef = useRef<{ pointers: Map<number, Point>; last: Point } | null>(null);
+  const panRef = useRef<{ pointers: Map<number, Point>; last: Point; lastDistance: number | null } | null>(null);
   const touchPointersRef = useRef<Map<number, Point>>(new Map());
   const dragRef = useRef<{ id: string; pointer: number; origin: Scenario } | null>(null);
   const resizeRef = useRef<{ id: string; centerX: number; origin: Scenario } | null>(null);
@@ -170,7 +170,7 @@ export function MacroPlanner() {
       event.stopPropagation();
       event.currentTarget.setPointerCapture(event.pointerId);
       const point = { x: event.clientX, y: event.clientY };
-      panRef.current = { pointers: new Map([[event.pointerId, point]]), last: point };
+      panRef.current = { pointers: new Map([[event.pointerId, point]]), last: point, lastDistance: null };
       return;
     }
     // Two-finger pan starts on the map background while the normal tool is idle.
@@ -183,7 +183,7 @@ export function MacroPlanner() {
     const pointers = new Map(touchPointersRef.current);
     const values = [...pointers.values()];
     const center = { x: values.reduce((sum, p) => sum + p.x, 0) / values.length, y: values.reduce((sum, p) => sum + p.y, 0) / values.length };
-    panRef.current = { pointers, last: center };
+    panRef.current = { pointers, last: center, lastDistance: Math.hypot(values[1].x - values[0].x, values[1].y - values[0].y) };
     for (const pointerId of pointers.keys()) {
       try { event.currentTarget.setPointerCapture(pointerId); } catch { /* Pointer may already have ended. */ }
     }
@@ -202,8 +202,18 @@ export function MacroPlanner() {
     const rect = event.currentTarget.getBoundingClientRect();
     const dx = (center.x - pan.last.x) * mapViewport.width / Math.max(1, rect.width);
     const dy = (center.y - pan.last.y) * mapViewport.height / Math.max(1, rect.height);
-    if (dx || dy) setView((current) => panBy(current, dx, dy, mapViewport, mapAspect));
+    const anchor = { x: (center.x - rect.left) * mapViewport.width / Math.max(1, rect.width), y: (center.y - rect.top) * mapViewport.height / Math.max(1, rect.height) };
+    const distance = points.length >= 2 ? Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y) : null;
+    if (dx || dy || (distance !== null && pan.lastDistance !== null && distance > 0 && pan.lastDistance > 0)) {
+      setView((current) => {
+        const moved = dx || dy ? panBy(current, dx, dy, mapViewport, mapAspect) : current;
+        return distance !== null && pan.lastDistance !== null && distance > 0 && pan.lastDistance > 0
+          ? zoomAt(moved, distance / pan.lastDistance, anchor, mapViewport, mapAspect)
+          : moved;
+      });
+    }
     pan.last = center;
+    pan.lastDistance = distance;
   };
 
   const onMapPointerUpCapture = (event: React.PointerEvent<SVGSVGElement>) => {
@@ -217,7 +227,17 @@ export function MacroPlanner() {
     else {
       const points = [...pan.pointers.values()];
       pan.last = { x: points.reduce((sum, p) => sum + p.x, 0) / points.length, y: points.reduce((sum, p) => sum + p.y, 0) / points.length };
+      pan.lastDistance = null;
     }
+  };
+
+  const onMapWheel = (event: React.WheelEvent<SVGSVGElement>) => {
+    if (playing || !scenario || !step || panRef.current) return;
+    event.preventDefault();
+    const rect = event.currentTarget.getBoundingClientRect();
+    const anchor = { x: (event.clientX - rect.left) * mapViewport.width / Math.max(1, rect.width), y: (event.clientY - rect.top) * mapViewport.height / Math.max(1, rect.height) };
+    const factor = Math.exp(-event.deltaY * 0.0015);
+    setView((current) => zoomAt(current, factor, anchor, mapViewport, mapAspect));
   };
 
   const onMapPointerDown = (event: React.PointerEvent<SVGSVGElement>) => {
@@ -460,7 +480,7 @@ export function MacroPlanner() {
             </div>
           </div>
           <div className="w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-border bg-bg">
-            <svg data-tour="macro-map" ref={svgRef} viewBox={`0 0 1000 ${mapViewport.height}`} className="block h-auto w-full max-w-full select-none" style={{ width: "100%", maxWidth: "100%", aspectRatio: `${mapAspect}`, touchAction: "none" }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (!scenario || !step) return; const id = e.dataTransfer.getData("text/rovlab-hero"); const hero = heroes.find((h) => h.id === id); if (!hero) return; const rect = e.currentTarget.getBoundingClientRect(); const pixel = { x: (e.clientX - rect.left) * mapViewport.width / rect.width, y: (e.clientY - rect.top) * mapViewport.height / rect.height }; const p = screenToMap(pixel, view, mapViewport, mapAspect); const check = canPlaceHero(step, hero.id, team); if (p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1 && check === "ok") edit(placeHero(scenario, step.id, { id: uid(), heroId: hero.id, heroSlug: hero.slug, team, x: p.x, y: p.y })); else setNotice(check === "team_full" ? t("ทีมนี้มีฮีโร่ครบ 5 ตัวแล้ว") : t("ไม่สามารถวางฮีโร่ตำแหน่งนี้ได้")); }} onPointerDownCapture={onMapPointerDownCapture} onPointerMoveCapture={onMapPointerMoveCapture} onPointerUpCapture={onMapPointerUpCapture} onPointerCancelCapture={onMapPointerUpCapture} onPointerDown={onMapPointerDown} onPointerMove={(e) => { onMapPointerMove(e); onHeroPointerMove(e); }} onPointerUp={() => { onMapPointerUp(); onHeroPointerUp(); onZoneResizePointerUp(); }} onPointerCancel={() => { setDraftPoint(null); onMapPointerUp(); onHeroPointerUp(); onZoneResizePointerUp(); }}>
+            <svg data-tour="macro-map" ref={svgRef} viewBox={`0 0 1000 ${mapViewport.height}`} className="block h-auto w-full max-w-full select-none" style={{ width: "100%", maxWidth: "100%", aspectRatio: `${mapAspect}`, touchAction: "none" }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (!scenario || !step) return; const id = e.dataTransfer.getData("text/rovlab-hero"); const hero = heroes.find((h) => h.id === id); if (!hero) return; const rect = e.currentTarget.getBoundingClientRect(); const pixel = { x: (e.clientX - rect.left) * mapViewport.width / rect.width, y: (e.clientY - rect.top) * mapViewport.height / rect.height }; const p = screenToMap(pixel, view, mapViewport, mapAspect); const check = canPlaceHero(step, hero.id, team); if (p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1 && check === "ok") edit(placeHero(scenario, step.id, { id: uid(), heroId: hero.id, heroSlug: hero.slug, team, x: p.x, y: p.y })); else setNotice(check === "team_full" ? t("ทีมนี้มีฮีโร่ครบ 5 ตัวแล้ว") : t("ไม่สามารถวางฮีโร่ตำแหน่งนี้ได้")); }} onWheel={onMapWheel} onPointerDownCapture={onMapPointerDownCapture} onPointerMoveCapture={onMapPointerMoveCapture} onPointerUpCapture={onMapPointerUpCapture} onPointerCancelCapture={onMapPointerUpCapture} onPointerDown={onMapPointerDown} onPointerMove={(e) => { onMapPointerMove(e); onHeroPointerMove(e); }} onPointerUp={() => { onMapPointerUp(); onHeroPointerUp(); onZoneResizePointerUp(); }} onPointerCancel={() => { setDraftPoint(null); onMapPointerUp(); onHeroPointerUp(); onZoneResizePointerUp(); }}>
               <image href={MAP_URL} x={rect.x} y={rect.y} width={rect.width} height={rect.height} preserveAspectRatio="none"/>
               {(displayStep?.paths ?? []).map((path) => {
                 const barbs = path.arrow ? arrowBarbs(path.points) : null;
