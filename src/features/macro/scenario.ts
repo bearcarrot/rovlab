@@ -19,6 +19,15 @@ export const LABEL_MAX = 40;
 export const ZONE_RADIUS_MIN = 0.01;
 export const ZONE_RADIUS_MAX = 0.25;
 
+/**
+ * Colors a drawn path can have. These are palette keys, not CSS: the page maps each key to a design token and the PNG
+ * template to its hex, and an imported file can never put an arbitrary string into a stroke. A path without a color
+ * follows its team (`side`), which is how every path drawn before this existed still looks.
+ */
+export const PATH_COLORS = ["rift", "loss", "accent", "win", "text"] as const;
+export type PathColor = (typeof PATH_COLORS)[number];
+export const isPathColor = (v: unknown): v is PathColor => typeof v === "string" && (PATH_COLORS as readonly string[]).includes(v);
+
 /** A hero on the map. `id` is the marker's identity across Steps (it is what Play animates), not the hero's id. */
 export interface HeroMarker {
   id: string;
@@ -28,11 +37,12 @@ export interface HeroMarker {
   x: number;
   y: number;
 }
-/** A drawn movement path. `arrow` puts an arrowhead at the last point. */
+/** A drawn movement path. `arrow` puts an arrowhead at the last point. `color` overrides the team color when set. */
 export interface PathStroke {
   id: string;
   side: Side;
   arrow: boolean;
+  color?: PathColor;
   points: Point[];
 }
 /** A pin (objective, rotation point, note) or a circular zone. No vision / ward range is modelled: that is not accurate yet. */
@@ -192,7 +202,10 @@ export function addPath(s: Scenario, stepId: string, path: PathStroke): Scenario
   if (points.length < 2) return s;
   const step = findStep(s, stepId);
   if (!step || step.paths.length >= MAX_PATHS_PER_STEP || step.paths.some((p) => p.id === path.id)) return s;
-  return updateStep(s, stepId, (st) => ({ ...st, paths: [...st.paths, { ...path, points }] }));
+  // A color outside the palette is dropped (the path then follows its team) instead of being stored.
+  const { color, ...rest } = path;
+  const stroke: PathStroke = { ...rest, ...(isPathColor(color) ? { color } : {}), points };
+  return updateStep(s, stepId, (st) => ({ ...st, paths: [...st.paths, stroke] }));
 }
 
 export function removePath(s: Scenario, stepId: string, pathId: string): Scenario {

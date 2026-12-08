@@ -1,6 +1,6 @@
 import { arrowBarbs } from "../../../features/macro/path.ts";
 import { MAP_ASPECT_FALLBACK, MAP_URL } from "../../../features/macro/coords.ts";
-import type { Step } from "../../../features/macro/scenario.ts";
+import type { PathColor, Step } from "../../../features/macro/scenario.ts";
 import { drawBackground, drawHeroIcon, font, text } from "../draw.ts";
 import { drawLogo } from "../logo.ts";
 import { COLORS, SITE_LABEL, SITE_URL } from "../theme.ts";
@@ -20,6 +20,8 @@ const MAP_H = MAP_W / MAP_ASPECT_FALLBACK;
 const FOOTER_H = 74;
 const HEIGHT = HEADER_H + MAP_H + FOOTER_H;
 const TEAM_COLOR = { blue: "#4C8DFF", red: "#E5484D" } as const;
+// Canvas cannot read the page's CSS tokens, so the picker palette repeats them from theme.ts (same as the team colors above).
+const PATH_COLOR: Record<PathColor, string> = { rift: COLORS.rift, loss: COLORS.loss, accent: COLORS.accent, win: COLORS.win, text: COLORS.text };
 
 export const macroTemplate: ImageTemplate<MacroImageData> = {
   id: "macro-planner",
@@ -46,7 +48,7 @@ export const macroTemplate: ImageTemplate<MacroImageData> = {
     const xy = (p: { x: number; y: number }) => ({ x: PAD + p.x * MAP_W, y: HEADER_H + p.y * MAP_H });
     for (const path of data.step.paths) {
       if (path.points.length < 2) continue;
-      const color = path.side === "red" ? TEAM_COLOR.red : path.side === "blue" ? TEAM_COLOR.blue : COLORS.accent;
+      const color = path.color ? PATH_COLOR[path.color] : path.side === "red" ? TEAM_COLOR.red : path.side === "blue" ? TEAM_COLOR.blue : COLORS.accent;
       ctx.beginPath();
       path.points.forEach((point, i) => {
         const p = xy(point);

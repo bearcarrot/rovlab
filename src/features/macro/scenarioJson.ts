@@ -17,6 +17,7 @@ import {
   ZONE_RADIUS_MAX,
   ZONE_RADIUS_MIN,
   cleanText,
+  isPathColor,
   type HeroMarker,
   type MapMark,
   type PathStroke,
@@ -90,7 +91,8 @@ function readPaths(raw: unknown, newId: () => string): PathStroke[] {
         return x === null || y === null ? [] : [{ x: clampUnit(x), y: clampUnit(y) }];
       });
     if (points.length < 2) continue;
-    out.push({ id: uniqueId(item.id, ids, newId), side: readSide(item.side), arrow: item.arrow === true, points });
+    // `color` is optional: files made before the color picker have none, and an unknown value is dropped (the path follows its team).
+    out.push({ id: uniqueId(item.id, ids, newId), side: readSide(item.side), arrow: item.arrow === true, ...(isPathColor(item.color) ? { color: item.color } : {}), points });
   }
   return out;
 }
