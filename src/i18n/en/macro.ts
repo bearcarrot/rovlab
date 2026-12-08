@@ -40,6 +40,17 @@ const pack: Pack = {
   "ยกเลิกการแชร์": "Sharing cancelled",
   "รูปพร้อมแล้ว แตะเพื่อแชร์": "Image ready. Tap to share.",
   "รูปพร้อมแล้ว มีรูป {count} รายการโหลดไม่ได้": "Image ready. {count} image(s) couldn't load.",
+  "วิธีใช้": "How to use",
+  "วิธีใช้ Macro Planner": "How to use Macro Planner",
+  "ปิดคำแนะนำ": "Dismiss guide",
+  "เริ่มวางแผนใน 3 ขั้นตอน": "Start planning in 3 steps",
+  "เลือกฮีโร่แล้วแตะตำแหน่งบนแผนที่ จากนั้นค่อยเพิ่มแผนการเล่น": "Choose a hero and tap the map to place it, then build your strategy.",
+  "เลือกทีมและฮีโร่": "Choose a team and heroes",
+  "เลือกทีมฟ้าหรือทีมแดง ค้นหาหรือกรอง Role และ Lane แล้วแตะฮีโร่": "Choose blue or red, search or filter by role and lane, then tap a hero.",
+  "วางและจัดตำแหน่ง": "Place and position",
+  "แตะบนแผนที่เพื่อวางฮีโร่ ลากฮีโร่เพื่อย้ายตำแหน่ง": "Tap the map to place a hero. Drag a hero to move it.",
+  "วาดแผนและแชร์": "Draw and share your plan",
+  "เลือกเครื่องมือวาดเส้น ปักหมุด หรือโซน เพิ่ม Step เพื่อเล่าแผนเป็นลำดับ แล้ว Export PNG": "Choose a tool to draw paths, add pins or zones. Add steps to show the plan in sequence, then export a PNG.",
 };
 
 export default pack;
