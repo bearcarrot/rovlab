@@ -8,6 +8,9 @@ const pack: Pack = {
   "{n} นาทีที่แล้ว": ({ n }) => plural(n, "1 minute ago", "{n} minutes ago"),
   "{n} ชั่วโมงที่แล้ว": ({ n }) => plural(n, "1 hour ago", "{n} hours ago"),
   "{n} วันที่แล้ว": ({ n }) => plural(n, "1 day ago", "{n} days ago"),
+  // Macro Planner onboarding (first render)
+  "วางและย้ายฮีโร่": "Place and move heroes",
+  "หลังเลือกฮีโร่ แตะตำแหน่งบนแผนที่เพื่อวาง จากนั้นลากฮีโร่เพื่อย้ายตำแหน่ง": "After selecting a hero, tap the map to place it. Drag a hero to move it.",
   // shared UI (Task 6)
   "ส่งรีวิวไม่สำเร็จ ลองใหม่อีกครั้ง": "Couldn't send your review. Try again.",
   "ถูกต้อง": "Correct",
