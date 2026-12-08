@@ -173,17 +173,23 @@ export function MacroPlanner() {
       panRef.current = { pointers: new Map([[event.pointerId, point]]), last: point, lastDistance: null };
       return;
     }
-    // Two-finger pan starts on the map background while the normal tool is idle.
-    // Requiring the background prevents a second finger on a hero/mark from stealing its edit gesture.
-    const target = event.target as SVGElement;
-    const onMapSurface = target === event.currentTarget || target.tagName.toLowerCase() === "image";
-    if (event.pointerType !== "touch" || tool !== "none" || selectedHero || !onMapSurface || panRef.current) return;
+    // Track touches anywhere on the map. A second finger takes over the gesture
+    // so pinch/pan works even when it starts over a hero or a map marker.
+    if (event.pointerType !== "touch" || tool !== "none" || selectedHero || panRef.current) return;
     touchPointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (touchPointersRef.current.size < 2) return;
+
     const pointers = new Map(touchPointersRef.current);
     const values = [...pointers.values()];
     const center = { x: values.reduce((sum, p) => sum + p.x, 0) / values.length, y: values.reduce((sum, p) => sum + p.y, 0) / values.length };
     panRef.current = { pointers, last: center, lastDistance: Math.hypot(values[1].x - values[0].x, values[1].y - values[0].y) };
+
+    // A two-finger gesture always wins over a one-finger edit that may have
+    // started on a hero, mark, zone, or path.
+    dragRef.current = null;
+    markMoveRef.current = null;
+    resizeRef.current = null;
+    setDraftPoint(null);
     for (const pointerId of pointers.keys()) {
       try { event.currentTarget.setPointerCapture(pointerId); } catch { /* Pointer may already have ended. */ }
     }
@@ -480,7 +486,7 @@ export function MacroPlanner() {
             </div>
           </div>
           <div className="w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-border bg-bg">
-            <svg data-tour="macro-map" ref={svgRef} viewBox={`0 0 1000 ${mapViewport.height}`} className="block h-auto w-full max-w-full select-none" style={{ width: "100%", maxWidth: "100%", aspectRatio: `${mapAspect}`, touchAction: "none" }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (!scenario || !step) return; const id = e.dataTransfer.getData("text/rovlab-hero"); const hero = heroes.find((h) => h.id === id); if (!hero) return; const rect = e.currentTarget.getBoundingClientRect(); const pixel = { x: (e.clientX - rect.left) * mapViewport.width / rect.width, y: (e.clientY - rect.top) * mapViewport.height / rect.height }; const p = screenToMap(pixel, view, mapViewport, mapAspect); const check = canPlaceHero(step, hero.id, team); if (p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1 && check === "ok") edit(placeHero(scenario, step.id, { id: uid(), heroId: hero.id, heroSlug: hero.slug, team, x: p.x, y: p.y })); else setNotice(check === "team_full" ? t("ทีมนี้มีฮีโร่ครบ 5 ตัวแล้ว") : t("ไม่สามารถวางฮีโร่ตำแหน่งนี้ได้")); }} onWheel={onMapWheel} onPointerDownCapture={onMapPointerDownCapture} onPointerMoveCapture={onMapPointerMoveCapture} onPointerUpCapture={onMapPointerUpCapture} onPointerCancelCapture={onMapPointerUpCapture} onPointerDown={onMapPointerDown} onPointerMove={(e) => { onMapPointerMove(e); onHeroPointerMove(e); }} onPointerUp={() => { onMapPointerUp(); onHeroPointerUp(); onZoneResizePointerUp(); }} onPointerCancel={() => { setDraftPoint(null); onMapPointerUp(); onHeroPointerUp(); onZoneResizePointerUp(); }}>
+            <svg data-tour="macro-map" ref={svgRef} viewBox={`0 0 1000 ${mapViewport.height}`} className="block h-auto w-full max-w-full select-none" style={{ width: "100%", maxWidth: "100%", aspectRatio: `${mapAspect}`, touchAction: tool === "none" && !selectedHero ? "pan-y" : "none" }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (!scenario || !step) return; const id = e.dataTransfer.getData("text/rovlab-hero"); const hero = heroes.find((h) => h.id === id); if (!hero) return; const rect = e.currentTarget.getBoundingClientRect(); const pixel = { x: (e.clientX - rect.left) * mapViewport.width / rect.width, y: (e.clientY - rect.top) * mapViewport.height / rect.height }; const p = screenToMap(pixel, view, mapViewport, mapAspect); const check = canPlaceHero(step, hero.id, team); if (p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1 && check === "ok") edit(placeHero(scenario, step.id, { id: uid(), heroId: hero.id, heroSlug: hero.slug, team, x: p.x, y: p.y })); else setNotice(check === "team_full" ? t("ทีมนี้มีฮีโร่ครบ 5 ตัวแล้ว") : t("ไม่สามารถวางฮีโร่ตำแหน่งนี้ได้")); }} onWheel={onMapWheel} onPointerDownCapture={onMapPointerDownCapture} onPointerMoveCapture={onMapPointerMoveCapture} onPointerUpCapture={onMapPointerUpCapture} onPointerCancelCapture={onMapPointerUpCapture} onPointerDown={onMapPointerDown} onPointerMove={(e) => { onMapPointerMove(e); onHeroPointerMove(e); }} onPointerUp={() => { onMapPointerUp(); onHeroPointerUp(); onZoneResizePointerUp(); }} onPointerCancel={() => { setDraftPoint(null); onMapPointerUp(); onHeroPointerUp(); onZoneResizePointerUp(); }}>
               <image href={MAP_URL} x={rect.x} y={rect.y} width={rect.width} height={rect.height} preserveAspectRatio="none"/>
               {(displayStep?.paths ?? []).map((path) => {
                 const barbs = path.arrow ? arrowBarbs(path.points) : null;
