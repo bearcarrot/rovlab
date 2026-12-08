@@ -303,26 +303,38 @@ export function MacroPlanner() {
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0 space-y-1"><h1 className="font-display text-xl font-semibold sm:text-2xl">{t("Macro Planner")}</h1><p className="max-w-2xl text-sm leading-relaxed text-text-muted">{t("วางแผนการเคลื่อนที่ของทั้งสองทีมบนแผนที่")}</p></div>
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <Select value={scenario.id} onChange={(e) => void loadScenario(e.target.value)} className="max-w-44 text-sm" aria-label={t("เลือก Scenario")}>
-            {savedScenarios.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-            {!savedScenarios.some((item) => item.id === scenario.id) && <option value={scenario.id}>{scenario.name}</option>}
-          </Select>
-          <Button size="icon" variant="outline" onClick={createNewScenario} className="rounded-lg border border-border" title={t("ใหม่")} aria-label={t("ใหม่")}><FilePlus2 size={16}/></Button>
-          <Button size="icon" variant="outline" onClick={duplicateScenario} className="rounded-lg border border-border" title={t("ทำสำเนา")} aria-label={t("ทำสำเนา")}><Copy size={16}/></Button>
-          <Button size="icon" variant="outline" onClick={() => void deleteScenario()} className="rounded-lg border border-loss/40 text-loss" title={t("ลบ")} aria-label={t("ลบ")}><Trash2 size={16}/></Button>
-          {!persistent && <span className="text-warn">{t("โหมดชั่วคราว: รีเฟรชแล้วข้อมูลหาย")}</span>}
-          <Button size="icon" variant="outline" onClick={undoEdit} disabled={!canUndo(history!)} className="rounded-lg border border-border p-2 disabled:opacity-40" aria-label={t("ย้อนกลับ")}><Undo2 size={16}/></Button>
-          <Button size="icon" variant="outline" onClick={redoEdit} disabled={!canRedo(history!)} className="rounded-lg border border-border p-2 disabled:opacity-40" aria-label={t("ทำซ้ำ")}><Redo2 size={16}/></Button>
-          <Button size="icon" variant="outline" onClick={exportJson} className="rounded-lg border border-border p-2" title={t("Export JSON")}><FileDown size={16}/></Button>
-          <label className="inline-flex min-h-11 min-w-11 items-center justify-center cursor-pointer rounded-lg border border-border p-2" title={t("Import JSON")}><FileUp size={16}/><Input type="file" accept="application/json,.json" className="hidden" onChange={(e) => { void importJson(e.target.files?.[0]); e.currentTarget.value = ""; }}/></label>
-          <Button size="md" variant="outline" onClick={() => void exportPng()} disabled={exporting} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2 py-2 disabled:opacity-50" title={pendingPng ? t("แตะเพื่อแชร์") : t("Export PNG")} aria-label={pendingPng ? t("แตะเพื่อแชร์") : t("Export PNG")}>{exporting ? <span className="text-xs">{t("กำลังสร้างรูป...")}</span> : <><Download size={16}/><span className="hidden sm:inline text-xs">{pendingPng ? t("แตะเพื่อแชร์") : "PNG"}</span></>}</Button>
+      <header className="space-y-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1"><h1 className="font-display text-xl font-semibold sm:text-2xl">{t("Macro Planner")}</h1><p className="max-w-2xl text-sm leading-relaxed text-text-muted">{t("วางแผนการเคลื่อนที่ของทั้งสองทีมบนแผนที่")}</p></div>
+          {!onboarding.open && <Button size="sm" variant="ghost" onClick={onboarding.show} className="min-h-11 shrink-0 gap-1.5 px-2 text-text-muted"><HelpCircle size={16}/>{t("วิธีใช้งาน")}</Button>}
+        </div>
+        <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-stretch">
+          <div className="min-w-0 rounded-xl border border-border bg-bg-surface p-2">
+            <div className="mb-1.5 px-1 text-[10px] font-semibold uppercase tracking-wide text-text-faint">{t("Scenario")}</div>
+            <div className="flex min-w-0 items-center gap-1.5">
+              <Select value={scenario.id} onChange={(e) => void loadScenario(e.target.value)} className="min-w-0 flex-1 text-sm" aria-label={t("เลือก Scenario")}>
+                {savedScenarios.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                {!savedScenarios.some((item) => item.id === scenario.id) && <option value={scenario.id}>{scenario.name}</option>}
+              </Select>
+              <Button size="icon" variant="outline" onClick={createNewScenario} className="shrink-0 rounded-lg border border-border" title={t("ใหม่")} aria-label={t("ใหม่")}><FilePlus2 size={16}/></Button>
+              <Button size="icon" variant="outline" onClick={duplicateScenario} className="shrink-0 rounded-lg border border-border" title={t("ทำสำเนา")} aria-label={t("ทำสำเนา")}><Copy size={16}/></Button>
+              <Button size="icon" variant="outline" onClick={() => void deleteScenario()} className="shrink-0 rounded-lg border border-loss/40 text-loss" title={t("ลบ")} aria-label={t("ลบ")}><Trash2 size={16}/></Button>
+            </div>
+          </div>
+          <div className="min-w-0 rounded-xl border border-border bg-bg-surface p-2">
+            <div className="mb-1.5 px-1 text-[10px] font-semibold uppercase tracking-wide text-text-faint">{t("จัดการและส่งออก")}</div>
+            <div className="flex items-center gap-1.5">
+              <Button size="icon" variant="outline" onClick={undoEdit} disabled={!canUndo(history!)} className="shrink-0 rounded-lg border border-border p-2 disabled:opacity-40" aria-label={t("ย้อนกลับ")}><Undo2 size={16}/></Button>
+              <Button size="icon" variant="outline" onClick={redoEdit} disabled={!canRedo(history!)} className="shrink-0 rounded-lg border border-border p-2 disabled:opacity-40" aria-label={t("ทำซ้ำ")}><Redo2 size={16}/></Button>
+              <span className="mx-0.5 h-7 w-px bg-border" aria-hidden="true"/>
+              <Button size="icon" variant="outline" onClick={exportJson} className="shrink-0 rounded-lg border border-border p-2" title={t("Export JSON")} aria-label={t("Export JSON")}><FileDown size={16}/></Button>
+              <label className="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-border p-2" title={t("Import JSON")} aria-label={t("Import JSON")}><FileUp size={16}/><Input type="file" accept="application/json,.json" className="hidden" onChange={(e) => { void importJson(e.target.files?.[0]); e.currentTarget.value = ""; }}/></label>
+              <Button size="icon" variant="outline" onClick={() => void exportPng()} disabled={exporting} className="shrink-0 rounded-lg border border-border p-2 disabled:opacity-50" title={pendingPng ? t("แตะเพื่อแชร์") : t("Export PNG")} aria-label={pendingPng ? t("แตะเพื่อแชร์") : t("Export PNG")}>{exporting ? <span className="text-xs">{t("กำลังสร้างรูป...")}</span> : <Download size={16}/>}</Button>
+            </div>
+          </div>
+          {!persistent && <p className="text-xs text-warn sm:col-span-2">{t("โหมดชั่วคราว: รีเฟรชแล้วข้อมูลหาย")}</p>}
         </div>
       </header>
-
-      {!onboarding.open && <div className="flex justify-end"><Button size="sm" variant="ghost" onClick={onboarding.show} className="min-h-11 gap-1.5 text-text-muted"><HelpCircle size={16}/>{t("วิธีใช้งาน")}</Button></div>}
       {notice && <div role="status" className="flex items-center justify-between rounded-lg border border-border bg-bg-surface px-3 py-2 text-xs">{notice}<Button size="icon" variant="outline" onClick={() => setNotice("")} aria-label={t("ปิด")}><X size={14}/></Button></div>}
 
       <div className="grid gap-3 lg:grid-cols-[17rem_minmax(0,1fr)]">
