@@ -178,14 +178,19 @@ export function MacroPlanner() {
     }
   };
   const onMapPointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
-    if (markMoveRef.current && scenario && step) {
+    const markMove = markMoveRef.current;
+    if (markMove && scenario && step) {
       const point = svgPoint(event);
-      setHistory((h) => h && markMoveRef.current ? { ...h, present: moveMark(h.present, step.id, markMoveRef.current.id, point) } : h);
+      const activeStepId = step.id;
+      setHistory((h) => h ? { ...h, present: moveMark(h.present, activeStepId, markMove.id, point) } : h);
       return;
     }
-    if (resizeRef.current && scenario && step) {
+    const resize = resizeRef.current;
+    if (resize && scenario && step) {
       const p = svgPoint(event);
-      setHistory((h) => h && resizeRef.current ? { ...h, present: resizeMark(h.present, step.id, resizeRef.current.id, Math.abs(p.x - resizeRef.current.centerX)) } : h);
+      const activeStepId = step.id;
+      const radius = Math.abs(p.x - resize.centerX);
+      setHistory((h) => h ? { ...h, present: resizeMark(h.present, activeStepId, resize.id, radius) } : h);
       return;
     }
     if (!draftPoint) return;
@@ -214,10 +219,12 @@ export function MacroPlanner() {
     if (history) dragRef.current = { id, pointer: event.pointerId, origin: history.present };
   };
   const onHeroPointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
-    if (!dragRef.current || !scenario || !step) return;
+    const drag = dragRef.current;
+    if (!drag || !scenario || !step) return;
     heroMovedRef.current = true;
     const p = svgPoint(event);
-    setHistory((h) => h ? { ...h, present: moveHero(h.present, step.id, dragRef.current!.id, p) } : h);
+    const activeStepId = step.id;
+    setHistory((h) => h ? { ...h, present: moveHero(h.present, activeStepId, drag.id, p) } : h);
   };
   const onZoneResizePointerUp = () => {
     const resize = resizeRef.current;
@@ -404,7 +411,7 @@ export function MacroPlanner() {
                   {a && b && tip && <path d={`M ${a.x} ${a.y} L ${tip.x} ${tip.y} L ${b.x} ${b.y}`} fill="none" stroke={TEAM_COLOR[path.side === "red" ? "red" : "blue"]} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>}
                 </g>;
               })}
-              {(displayStep?.marks ?? []).map((mark) => { const p = toSvg(mark); const radius = mark.radius * 1000 * view.zoom; const isZone = mark.kind === "zone"; const isEye = mark.label === "Eye"; return <g key={mark.id} transform={`translate(${p.x} ${p.y})`} onPointerDown={(e) => { if (tool === "erase" && !playing) { e.stopPropagation(); edit(removeMark(scenario, step.id, mark.id)); return; } if (tool === "move" && !playing && history) { e.preventDefault(); svgRef.current?.setPointerCapture(e.pointerId); markMoveRef.current = { id: mark.id, origin: history.present }; } }}><circle r={radius} fill={isZone ? "rgb(var(--accent) / 0.08)" : "rgb(var(--accent))"} stroke="rgb(var(--accent))" strokeWidth="3" strokeDasharray={isZone ? "9 7" : undefined} vectorEffect="non-scaling-stroke" className={isZone ? "cursor-pointer" : undefined} onPointerDown={isZone ? (e) => { if (tool !== "move") e.stopPropagation(); } : undefined} onClick={isZone ? (e) => { e.stopPropagation(); if (!playing && tool !== "move") { setSelectedZoneId(mark.id); setZoneResizeMode(false); } } : undefined} aria-label={isZone ? t("เลือกโซนเพื่อปรับขนาด") : undefined}/>{!isZone && <foreignObject x="-16" y="-20" width="32" height="36" pointerEvents="none"><div className="flex h-9 w-8 items-center justify-center text-text">{isEye ? <Eye size={24}/> : <MapPin size={28} fill="currentColor"/>}</div></foreignObject>}{isZone && <g role="button" tabIndex={0} aria-label={t("ปรับขนาดโซน")} className="cursor-pointer" onPointerDown={(e) => { e.stopPropagation(); if (playing || !history || tool === "move") return; e.stopPropagation(); e.preventDefault(); svgRef.current?.setPointerCapture(e.pointerId); setSelectedZoneId(mark.id); setZoneResizeMode(true); resizeRef.current = { id: mark.id, centerX: mark.x, origin: history.present }; }} onClick={(e) => { e.stopPropagation(); if (!playing) { setSelectedZoneId(mark.id); setZoneResizeMode(true); } }} onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !playing) { e.preventDefault(); setSelectedZoneId(mark.id); setZoneResizeMode(true); } }}><circle cx={radius} cy="0" r="18" fill="rgb(var(--bg-raised))" stroke="rgb(var(--text))" strokeWidth="2" vectorEffect="non-scaling-stroke"/><foreignObject x={radius - 10} y="-10" width="20" height="20" pointerEvents="none"><div className="flex h-5 w-5 items-center justify-center text-text"><MoveDiagonal size={18} strokeWidth={2}/></div></foreignObject></g>}{!isEye && <text y={radius + 18} textAnchor="middle" fill="rgb(var(--text))" stroke="rgb(var(--bg))" strokeWidth="3" paintOrder="stroke" fontSize="16">{mark.label}</text>}</g>; })}
+              {(displayStep?.marks ?? []).map((mark) => { const p = toSvg(mark); const radius = mark.radius * 1000 * view.zoom; const isZone = mark.kind === "zone"; const isEye = mark.label === "Eye"; return <g key={mark.id} transform={`translate(${p.x} ${p.y})`} onPointerDown={(e) => { if (tool === "erase" && !playing) { e.stopPropagation(); edit(removeMark(scenario, step.id, mark.id)); if (isZone) { setSelectedZoneId(null); setZoneResizeMode(false); } return; } if (tool === "move" && !playing && history) { e.preventDefault(); svgRef.current?.setPointerCapture(e.pointerId); markMoveRef.current = { id: mark.id, origin: history.present }; } }}><circle r={radius} fill={isZone ? "rgb(var(--accent) / 0.08)" : "rgb(var(--accent))"} stroke="rgb(var(--accent))" strokeWidth="3" strokeDasharray={isZone ? "9 7" : undefined} vectorEffect="non-scaling-stroke" className={isZone ? "cursor-pointer" : undefined} onPointerDown={isZone ? (e) => { if (tool !== "move" && tool !== "erase") e.stopPropagation(); } : undefined} onClick={isZone ? (e) => { e.stopPropagation(); if (!playing && tool !== "move" && tool !== "erase") { setSelectedZoneId(mark.id); setZoneResizeMode(false); } } : undefined} aria-label={isZone ? t("เลือกโซนเพื่อปรับขนาด") : undefined}/>{!isZone && <foreignObject x="-16" y="-20" width="32" height="36" pointerEvents="none"><div className="flex h-9 w-8 items-center justify-center text-text">{isEye ? <Eye size={24}/> : <MapPin size={28} fill="currentColor"/>}</div></foreignObject>}{isZone && <g role="button" tabIndex={0} aria-label={t("ปรับขนาดโซน")} className="cursor-pointer" onPointerDown={(e) => { e.stopPropagation(); if (playing) return; if (tool === "erase") { edit(removeMark(scenario, step.id, mark.id)); setSelectedZoneId(null); setZoneResizeMode(false); return; } if (!history || tool === "move") return; e.preventDefault(); svgRef.current?.setPointerCapture(e.pointerId); setSelectedZoneId(mark.id); setZoneResizeMode(true); resizeRef.current = { id: mark.id, centerX: mark.x, origin: history.present }; }} onClick={(e) => { e.stopPropagation(); if (!playing && tool !== "erase") { setSelectedZoneId(mark.id); setZoneResizeMode(true); } }} onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !playing) { e.preventDefault(); setSelectedZoneId(mark.id); setZoneResizeMode(true); } }}><circle cx={radius} cy="0" r="18" fill="rgb(var(--bg-raised))" stroke="rgb(var(--text))" strokeWidth="2" vectorEffect="non-scaling-stroke"/><foreignObject x={radius - 10} y="-10" width="20" height="20" pointerEvents="none"><div className="flex h-5 w-5 items-center justify-center text-text"><MoveDiagonal size={18} strokeWidth={2}/></div></foreignObject></g>}{!isEye && <text y={radius + 18} textAnchor="middle" fill="rgb(var(--text))" stroke="rgb(var(--bg))" strokeWidth="3" paintOrder="stroke" fontSize="16">{mark.label}</text>}</g>; })}
               {draftPoint && <polyline points={pointString(finishStroke(draftPoint))} fill="none" stroke={TEAM_COLOR[team]} strokeWidth="4" strokeDasharray="6 5" vectorEffect="non-scaling-stroke"/>}
               {displayHeroes.map((marker) => {
                 const p = toSvg(marker);
