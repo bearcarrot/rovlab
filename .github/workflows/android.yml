@@ -21,6 +21,7 @@ on:
   pull_request:
     paths:
       - "android/**"
+      - "package.json"
       - ".github/workflows/android.yml"
 
 permissions:
