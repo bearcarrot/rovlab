@@ -2,6 +2,8 @@ import type { Pack } from "../t.ts";
 
 // Strings shared by several lazy routes but not the first render. Loaded together with every route pack.
 const pack: Pack = {
+  "วิธีใช้งาน": "How to use",
+  "เลือกฮีโร่": "Choose heroes",
   "เอาออกจากรายการโปรดไม่สำเร็จ": "Couldn't remove from favorites",
   "เพิ่มในรายการโปรดไม่สำเร็จ": "Couldn't add to favorites",
   "รอตรวจสอบ": "Pending review",
