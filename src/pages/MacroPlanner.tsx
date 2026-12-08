@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Download, FileDown, FilePlus2, FileUp, Minus, Pause, Play, Plus, Redo2, Search, Trash2, Undo2, X, Copy, RotateCcw, PencilLine, MapPin, CircleDashed, Move } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Download, FileDown, FilePlus2, FileUp, HelpCircle, Minus, Pause, Play, Plus, Redo2, Search, Trash2, Undo2, X, Copy, RotateCcw, PencilLine, MapPin, CircleDashed, Move } from "lucide-react";
 import { getMacroHeroes, type MacroHero } from "@/services/heroes";
 import { t } from "@/i18n";
 import { HeroIcon } from "@/components/HeroIcon";
@@ -35,7 +35,6 @@ export function MacroPlanner() {
   const [store, setStore] = useState<ScenarioStore | null>(null);
   const [savedScenarios, setSavedScenarios] = useState<ScenarioSummary[]>([]);
   const [persistent, setPersistent] = useState(true);
-  const [saved, setSaved] = useState(false);
   const [pendingPng, setPendingPng] = useState<Blob | null>(null);
   const [pngFilename, setPngFilename] = useState("");
   const [exporting, setExporting] = useState(false);
@@ -48,6 +47,10 @@ export function MacroPlanner() {
   const [playing, setPlaying] = useState(false);
   const [playElapsed, setPlayElapsed] = useState(0);
   const [notice, setNotice] = useState("");
+  const [showGuide, setShowGuide] = useState(() => {
+    try { return localStorage.getItem("rovlab:macro-planner:guide-seen") !== "1"; }
+    catch { return true; }
+  });
   const svgRef = useRef<SVGSVGElement>(null);
   const dragRef = useRef<{ id: string; pointer: number; origin: Scenario } | null>(null);
   const panRef = useRef<{ x: number; y: number } | null>(null);
@@ -111,9 +114,8 @@ export function MacroPlanner() {
   useEffect(() => {
     if (!store || !scenario || dragRef.current) return;
     let active = true;
-    setSaved(false);
     const id = window.setTimeout(() => {
-      void store.put(scenario).then(async () => { if (active) { setSaved(true); setSavedScenarios(await store.list()); } }).catch(() => { if (active) setNotice(t("บันทึกในเครื่องไม่สำเร็จ")); });
+      void store.put(scenario).then(async () => { if (active) { setSavedScenarios(await store.list()); } }).catch(() => { if (active) setNotice(t("บันทึกในเครื่องไม่สำเร็จ")); });
     }, 350);
     return () => { active = false; window.clearTimeout(id); };
   }, [store, scenario]);
@@ -303,7 +305,7 @@ export function MacroPlanner() {
           <Button size="icon" variant="outline" onClick={createNewScenario} className="rounded-lg border border-border" title={t("ใหม่")} aria-label={t("ใหม่")}><FilePlus2 size={16}/></Button>
           <Button size="icon" variant="outline" onClick={duplicateScenario} className="rounded-lg border border-border" title={t("ทำสำเนา")} aria-label={t("ทำสำเนา")}><Copy size={16}/></Button>
           <Button size="icon" variant="outline" onClick={() => void deleteScenario()} className="rounded-lg border border-loss/40 text-loss" title={t("ลบ")} aria-label={t("ลบ")}><Trash2 size={16}/></Button>
-          <span className={persistent ? "text-text-faint" : "text-loss"}>{persistent ? (saved ? t("บันทึกในเครื่องแล้ว") : t("กำลังบันทึก...")) : t("โหมดชั่วคราว: รีเฟรชแล้วข้อมูลหาย")}</span>
+          {!persistent && <span className="text-warn">{t("โหมดชั่วคราว: รีเฟรชแล้วข้อมูลหาย")}</span>}
           <Button size="icon" variant="outline" onClick={undoEdit} disabled={!canUndo(history!)} className="rounded-lg border border-border p-2 disabled:opacity-40" aria-label={t("ย้อนกลับ")}><Undo2 size={16}/></Button>
           <Button size="icon" variant="outline" onClick={redoEdit} disabled={!canRedo(history!)} className="rounded-lg border border-border p-2 disabled:opacity-40" aria-label={t("ทำซ้ำ")}><Redo2 size={16}/></Button>
           <Button size="icon" variant="outline" onClick={exportJson} className="rounded-lg border border-border p-2" title={t("Export JSON")}><FileDown size={16}/></Button>
@@ -312,6 +314,20 @@ export function MacroPlanner() {
         </div>
       </header>
 
+      <div className="flex justify-end">
+        {!showGuide && <Button size="sm" variant="ghost" onClick={() => setShowGuide(true)} className="min-h-11 gap-1.5 text-text-muted"><HelpCircle size={16}/>{t("วิธีใช้")}</Button>}
+      </div>
+      {showGuide && <section aria-label={t("วิธีใช้ Macro Planner")} className="space-y-3 rounded-xl border border-border bg-bg-surface p-3 sm:p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0"><h2 className="font-display text-base font-semibold">{t("เริ่มวางแผนใน 3 ขั้นตอน")}</h2><p className="mt-1 text-sm text-text-muted">{t("เลือกฮีโร่แล้วแตะตำแหน่งบนแผนที่ จากนั้นค่อยเพิ่มแผนการเล่น")}</p></div>
+          <Button size="icon" variant="ghost" onClick={() => { setShowGuide(false); try { localStorage.setItem("rovlab:macro-planner:guide-seen", "1"); } catch { /* storage unavailable */ } }} aria-label={t("ปิดคำแนะนำ")}><X size={18}/></Button>
+        </div>
+        <ol className="grid gap-3 sm:grid-cols-3">
+          <li className="flex items-start gap-2"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent/10 text-sm font-semibold text-accent">1</span><div><p className="text-sm font-medium">{t("เลือกทีมและฮีโร่")}</p><p className="text-xs leading-relaxed text-text-muted">{t("เลือกทีมฟ้าหรือทีมแดง ค้นหาหรือกรอง Role และ Lane แล้วแตะฮีโร่")}</p></div></li>
+          <li className="flex items-start gap-2"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent/10 text-sm font-semibold text-accent">2</span><div><p className="text-sm font-medium">{t("วางและจัดตำแหน่ง")}</p><p className="text-xs leading-relaxed text-text-muted">{t("แตะบนแผนที่เพื่อวางฮีโร่ ลากฮีโร่เพื่อย้ายตำแหน่ง")}</p></div></li>
+          <li className="flex items-start gap-2"><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent/10 text-sm font-semibold text-accent">3</span><div><p className="text-sm font-medium">{t("วาดแผนและแชร์")}</p><p className="text-xs leading-relaxed text-text-muted">{t("เลือกเครื่องมือวาดเส้น ปักหมุด หรือโซน เพิ่ม Step เพื่อเล่าแผนเป็นลำดับ แล้ว Export PNG")}</p></div></li>
+        </ol>
+      </section>}
       {notice && <div role="status" className="flex items-center justify-between rounded-lg border border-border bg-bg-surface px-3 py-2 text-xs">{notice}<Button size="icon" variant="outline" onClick={() => setNotice("")} aria-label={t("ปิด")}><X size={14}/></Button></div>}
 
       <div className="grid gap-3 lg:grid-cols-[17rem_minmax(0,1fr)]">
@@ -322,7 +338,7 @@ export function MacroPlanner() {
           <div className="space-y-1"><p className="text-[11px] text-text-muted">{t("เลือกทีมสำหรับวางฮีโร่และวาดเส้น")}</p><div className="flex gap-2">
             {(["blue","red"] as Team[]).map((v) => <Button size="md" variant="outline" key={v} onClick={() => setTeam(v)} aria-pressed={team === v} className="min-h-12 flex-1 rounded-full border px-3 py-2 text-xs font-medium transition-colors" style={{ borderColor: team === v ? TEAM_COLOR[v] : undefined, background: team === v ? TEAM_COLOR[v] : undefined, color: team === v ? "white" : undefined }} >{team === v && <Check size={15} strokeWidth={3} />}{v === "blue" ? t("ทีมฟ้า") : t("ทีมแดง")}</Button>)}
           </div></div>
-          <div className="max-h-[min(60vh,32rem)] overflow-y-auto overscroll-contain pr-1">
+          <div className="max-h-[min(30vh,16rem)] overflow-y-auto overscroll-contain pr-1">
             <div className="grid grid-cols-5 gap-2 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-3">
               {heroLoading ? <Skeleton className="col-span-full h-24" /> : heroError ? <div className="col-span-full"><ErrorState message={heroError} onRetry={() => void loadHeroes()} /></div> : filteredHeroes.length === 0 ? <div className="col-span-full"><EmptyState icon={Search} title={t("ไม่พบฮีโร่")} description={t("ลองเปลี่ยนคำค้นหาหรือตัวกรอง")} /></div> : filteredHeroes.map((hero) => (
                 <button type="button" key={hero.id} draggable onDragStart={(e) => { e.dataTransfer.setData("text/rovlab-hero", hero.id); e.dataTransfer.effectAllowed = "copy"; setSelectedHero(hero.id); }} onClick={() => setSelectedHero((old) => old === hero.id ? null : hero.id)} aria-pressed={selectedHero === hero.id} className={`flex min-w-0 flex-col items-center gap-1 overflow-hidden rounded-lg border p-0 pb-1 text-center transition-colors ${selectedHero === hero.id ? "border-accent bg-accent/10" : "border-border bg-bg-surface hover:border-accent/40"}`}>
