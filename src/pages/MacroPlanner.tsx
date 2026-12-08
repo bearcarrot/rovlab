@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Download, FileDown, FilePlus2, FileUp, HelpCircle, Minus, Pause, Play, Plus, Redo2, Search, Trash2, Undo2, X, Copy, RotateCcw, PencilLine, MapPin, CircleDashed, Move } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Download, FileDown, FilePlus2, FileUp, HelpCircle, Minus, Pause, Play, Plus, Redo2, Search, Trash2, Undo2, X, Copy, RotateCcw, PencilLine, MapPin, CircleDashed, Move, MoveDiagonal } from "lucide-react";
 import { getMacroHeroes, type MacroHero } from "@/services/heroes";
 import { t } from "@/i18n";
 import { HeroIcon } from "@/components/HeroIcon";
@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/layout/Skeleton";
 import { confirmDialog } from "@/features/community/confirm";
 import { MAP_URL, MAP_ASPECT_FALLBACK, DEFAULT_VIEW, mapRect, mapToScreen, screenToMap, zoomAt, panBy, type Point, type View } from "@/features/macro/coords";
 import { arrowBarbs, finishStroke, pathLength } from "@/features/macro/path";
-import { addMark, addPath, addStep, canPlaceHero, commit, createHistory, createScenario, deleteStep, duplicateStep, interpolateHeroes, moveHero, placeHero, removeHero, removeMark, removePath, reorderStep, renameScenario, renameStep, undo, redo, playbackFrame, touch, canUndo, canRedo, type History, type Scenario, type Team } from "@/features/macro/scenario";
+import { addMark, addPath, addStep, canPlaceHero, commit, createHistory, createScenario, deleteStep, duplicateStep, interpolateHeroes, moveHero, placeHero, removeHero, removeMark, removePath, resizeMark, reorderStep, renameScenario, renameStep, undo, redo, playbackFrame, touch, canUndo, canRedo, type History, type Scenario, type Team } from "@/features/macro/scenario";
 import { exportScenarioJson, parseScenarioJson } from "@/features/macro/scenarioJson";
 import { openScenarioStore, type ScenarioStore, type ScenarioSummary } from "@/features/macro/store";
 import { makeFilename, renderImage, shareImage } from "@/lib/share-image";
@@ -48,9 +48,12 @@ export function MacroPlanner() {
   const [playing, setPlaying] = useState(false);
   const [playElapsed, setPlayElapsed] = useState(0);
   const [notice, setNotice] = useState("");
+  const [selectedZoneId, setSelectedZoneId] = useState<string | null>(null);
+  const [zoneResizeMode, setZoneResizeMode] = useState(false);
 
   const svgRef = useRef<SVGSVGElement>(null);
   const dragRef = useRef<{ id: string; pointer: number; origin: Scenario } | null>(null);
+  const resizeRef = useRef<{ id: string; centerX: number; origin: Scenario } | null>(null);
   const panRef = useRef<{ x: number; y: number } | null>(null);
   const [draftPoint, setDraftPoint] = useState<Point[] | null>(null);
   const onboarding = useDraftOnboarding(!heroLoading && !heroError && heroes.length > 0, "rovlab:macro:onboarding:v1");
@@ -62,6 +65,9 @@ export function MacroPlanner() {
     { target: "macro-tools", fallback: "macro-map", title: "วาดแผนการเล่น", body: () => <p>{t("เลือกวาดเส้น ปักหมุด หรือโซน และใช้เครื่องมือเลื่อนแผนที่เมื่อต้องการขยับมุมมอง")}</p> },
     { target: "macro-steps", fallback: "macro-map", title: "แบ่งแผนเป็น Step", body: () => <p>{t("เพิ่ม Step เพื่อแสดงลำดับเหตุการณ์ เช่น เริ่มเกม แย่ง Objective และเข้าทีมไฟต์ จากนั้นกดเล่นเพื่อจำลองการเคลื่อนที่")}</p> },
     { title: "บันทึกและแชร์", body: () => <p>{t("ระบบบันทึก Scenario ในเครื่องอัตโนมัติ ใช้ Export PNG เพื่อแชร์ภาพ หรือ Export/Import JSON เพื่อสำรองและย้าย Scenario")}</p> },
+    { target: "macro-export-json", fallback: "macro-map", title: "Export JSON", body: () => <p>{t("ดาวน์โหลดไฟล์ JSON เพื่อสำรอง Scenario ทั้งหมดใน Step และนำกลับมาใช้ภายหลังได้")}</p> },
+    { target: "macro-import-json", fallback: "macro-map", title: "Import JSON", body: () => <p>{t("นำไฟล์ JSON ที่เคย Export ไว้กลับมาใช้ เพื่อกู้คืนหรือย้าย Scenario เข้ามาในเครื่องนี้")}</p> },
+    { target: "macro-export-png", fallback: "macro-map", title: "ดาวน์โหลดภาพ", body: () => <p>{t("สร้างภาพ PNG ของ Step ปัจจุบัน เพื่อบันทึกหรือแชร์แผนการเล่น")}</p> },
   ];
 
   const scenario = history?.present ?? null;
@@ -173,6 +179,11 @@ export function MacroPlanner() {
     }
   };
   const onMapPointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
+    if (resizeRef.current && scenario && step) {
+      const p = svgPoint(event);
+      setHistory((h) => h && resizeRef.current ? { ...h, present: resizeMark(h.present, step.id, resizeRef.current.id, Math.abs(p.x - resizeRef.current.centerX)) } : h);
+      return;
+    }
     if (panRef.current) {
       const rect = event.currentTarget.getBoundingClientRect();
       const dx = (event.clientX - panRef.current.x) * 1000 / Math.max(1, rect.width);
@@ -204,6 +215,13 @@ export function MacroPlanner() {
     const p = svgPoint(event);
     setHistory((h) => h ? { ...h, present: moveHero(h.present, step.id, dragRef.current!.id, p) } : h);
   };
+  const onZoneResizePointerUp = () => {
+    const resize = resizeRef.current;
+    if (!resize) return;
+    resizeRef.current = null;
+    setHistory((h) => !h || h.present === resize.origin ? h : commit({ ...h, present: resize.origin }, touch(h.present, Date.now())));
+  };
+
   const onHeroPointerUp = () => {
     if (!dragRef.current) return;
     const origin = dragRef.current.origin;
@@ -327,9 +345,9 @@ export function MacroPlanner() {
           </div>
           <span className="h-8 w-px bg-border" aria-hidden="true"/>
           <div className="flex items-center gap-2">
-            <Button size="icon" variant="outline" onClick={exportJson} className="rounded-lg border border-border p-2" title={t("Export JSON")} aria-label={t("Export JSON")}><FileDown size={16}/></Button>
-            <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg border border-border p-2" title={t("Import JSON")} aria-label={t("Import JSON")}><FileUp size={16}/><Input type="file" accept="application/json,.json" className="hidden" onChange={(e) => { void importJson(e.target.files?.[0]); e.currentTarget.value = ""; }}/></label>
-            <Button size="icon" variant="outline" onClick={() => void exportPng()} disabled={exporting} className="rounded-lg border border-border p-2 disabled:opacity-50" title={pendingPng ? t("แตะเพื่อแชร์") : t("Export PNG")} aria-label={pendingPng ? t("แตะเพื่อแชร์") : t("Export PNG")}>{exporting ? <span className="text-xs">{t("กำลังสร้างรูป...")}</span> : <Download size={16}/>}</Button>
+            <Button data-tour="macro-export-json" size="icon" variant="outline" onClick={exportJson} className="rounded-lg border border-border p-2" title={t("Export JSON")} aria-label={t("Export JSON")}><FileDown size={16}/></Button>
+            <label data-tour="macro-import-json" className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg border border-border p-2" title={t("Import JSON")} aria-label={t("Import JSON")}><FileUp size={16}/><Input type="file" accept="application/json,.json" className="hidden" onChange={(e) => { void importJson(e.target.files?.[0]); e.currentTarget.value = ""; }}/></label>
+            <Button data-tour="macro-export-png" size="icon" variant="outline" onClick={() => void exportPng()} disabled={exporting} className="rounded-lg border border-border p-2 disabled:opacity-50" title={pendingPng ? t("แตะเพื่อแชร์") : t("Export PNG")} aria-label={pendingPng ? t("แตะเพื่อแชร์") : t("Export PNG")}>{exporting ? <span className="text-xs">{t("กำลังสร้างรูป...")}</span> : <Download size={16}/>}</Button>
           </div>
           {!persistent && <p className="basis-full text-xs text-warn">{t("โหมดชั่วคราว: รีเฟรชแล้วข้อมูลหาย")}</p>}
         </div>
@@ -370,7 +388,7 @@ export function MacroPlanner() {
             </div>
           </div>
           <div className="overflow-hidden rounded-xl border border-border bg-bg">
-            <svg data-tour="macro-map" ref={svgRef} viewBox={`0 0 1000 ${mapViewport.height}`} className="block h-auto w-full touch-none select-none" style={{ aspectRatio: `${mapAspect}` }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (!scenario || !step) return; const id = e.dataTransfer.getData("text/rovlab-hero"); const hero = heroes.find((h) => h.id === id); if (!hero) return; const rect = e.currentTarget.getBoundingClientRect(); const pixel = { x: (e.clientX - rect.left) * mapViewport.width / rect.width, y: (e.clientY - rect.top) * mapViewport.height / rect.height }; const p = screenToMap(pixel, view, mapViewport, mapAspect); const check = canPlaceHero(step, hero.id, team); if (p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1 && check === "ok") edit(placeHero(scenario, step.id, { id: uid(), heroId: hero.id, heroSlug: hero.slug, team, x: p.x, y: p.y })); else setNotice(check === "team_full" ? t("ทีมนี้มีฮีโร่ครบ 5 ตัวแล้ว") : t("ไม่สามารถวางฮีโร่ตำแหน่งนี้ได้")); }} onPointerDown={onMapPointerDown} onPointerMove={(e) => { onMapPointerMove(e); onHeroPointerMove(e); }} onPointerUp={() => { onMapPointerUp(); onHeroPointerUp(); }} onPointerCancel={() => { panRef.current = null; setDraftPoint(null); onHeroPointerUp(); }}>
+            <svg data-tour="macro-map" ref={svgRef} viewBox={`0 0 1000 ${mapViewport.height}`} className="block h-auto w-full touch-none select-none" style={{ aspectRatio: `${mapAspect}` }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (!scenario || !step) return; const id = e.dataTransfer.getData("text/rovlab-hero"); const hero = heroes.find((h) => h.id === id); if (!hero) return; const rect = e.currentTarget.getBoundingClientRect(); const pixel = { x: (e.clientX - rect.left) * mapViewport.width / rect.width, y: (e.clientY - rect.top) * mapViewport.height / rect.height }; const p = screenToMap(pixel, view, mapViewport, mapAspect); const check = canPlaceHero(step, hero.id, team); if (p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1 && check === "ok") edit(placeHero(scenario, step.id, { id: uid(), heroId: hero.id, heroSlug: hero.slug, team, x: p.x, y: p.y })); else setNotice(check === "team_full" ? t("ทีมนี้มีฮีโร่ครบ 5 ตัวแล้ว") : t("ไม่สามารถวางฮีโร่ตำแหน่งนี้ได้")); }} onPointerDown={onMapPointerDown} onPointerMove={(e) => { onMapPointerMove(e); onHeroPointerMove(e); }} onPointerUp={() => { onMapPointerUp(); onHeroPointerUp(); onZoneResizePointerUp(); }} onPointerCancel={() => { panRef.current = null; setDraftPoint(null); onHeroPointerUp(); onZoneResizePointerUp(); }}>
               <image href={MAP_URL} x={rect.x} y={rect.y} width={rect.width} height={rect.height} preserveAspectRatio="none"/>
               {(displayStep?.paths ?? []).map((path) => {
                 const barbs = path.arrow ? arrowBarbs(path.points) : null;
@@ -381,7 +399,7 @@ export function MacroPlanner() {
                   {a && b && tip && <path d={`M ${a.x} ${a.y} L ${tip.x} ${tip.y} L ${b.x} ${b.y}`} fill="none" stroke={TEAM_COLOR[path.side === "red" ? "red" : "blue"]} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>}
                 </g>;
               })}
-              {(displayStep?.marks ?? []).map((mark) => { const p = toSvg(mark); const radius = mark.radius * 1000 * view.zoom; return <g key={mark.id} transform={`translate(${p.x} ${p.y})`}><circle r={radius} fill={mark.kind === "zone" ? "rgb(var(--accent) / 0.13)" : "rgb(var(--accent))"} stroke="rgb(var(--accent))" strokeWidth="3" vectorEffect="non-scaling-stroke"/><text y={radius + 18} textAnchor="middle" fill="rgb(var(--text))" stroke="rgb(var(--bg))" strokeWidth="3" paintOrder="stroke" fontSize="16">{mark.label}</text><g role="button" tabIndex={0} aria-label={t("ลบหมุดหรือโซน")} className="cursor-pointer" onPointerDown={(e) => e.stopPropagation()} onClick={() => !playing && edit(removeMark(scenario, displayStep?.id ?? step.id, mark.id))} onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !playing) edit(removeMark(scenario, displayStep?.id ?? step.id, mark.id)); }}><circle cx={radius - 4} cy={-radius + 4} r="18" fill="rgb(var(--bg-raised))" stroke="rgb(var(--text))" strokeWidth="2"/><text x={radius - 4} y={-radius + 11} textAnchor="middle" fill="rgb(var(--text))" fontSize="21" fontWeight="700" pointerEvents="none">×</text></g></g>; })}
+              {(displayStep?.marks ?? []).map((mark) => { const p = toSvg(mark); const radius = mark.radius * 1000 * view.zoom; const isZone = mark.kind === "zone"; return <g key={mark.id} transform={`translate(${p.x} ${p.y})`}><circle r={radius} fill={isZone ? "rgb(var(--accent) / 0.08)" : "rgb(var(--accent))"} stroke="rgb(var(--accent))" strokeWidth="3" strokeDasharray={isZone ? "9 7" : undefined} vectorEffect="non-scaling-stroke" className={isZone ? "cursor-pointer" : undefined} onPointerDown={isZone ? (e) => e.stopPropagation() : undefined} onClick={isZone ? (e) => { e.stopPropagation(); if (!playing) { setSelectedZoneId(mark.id); setZoneResizeMode(false); } } : undefined} aria-label={isZone ? t("เลือกโซนเพื่อปรับขนาด") : undefined}/>{isZone && <g role="button" tabIndex={0} aria-label={t("ปรับขนาดโซน")} className="cursor-pointer" onPointerDown={(e) => { e.stopPropagation(); if (playing || !history) return; e.preventDefault(); svgRef.current?.setPointerCapture(e.pointerId); setSelectedZoneId(mark.id); setZoneResizeMode(true); resizeRef.current = { id: mark.id, centerX: mark.x, origin: history.present }; }} onClick={(e) => { e.stopPropagation(); if (!playing) { setSelectedZoneId(mark.id); setZoneResizeMode(true); } }} onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !playing) { e.preventDefault(); setSelectedZoneId(mark.id); setZoneResizeMode(true); } }}><circle cx={radius} cy="0" r="18" fill="rgb(var(--bg-raised))" stroke="rgb(var(--text))" strokeWidth="2" vectorEffect="non-scaling-stroke"/><foreignObject x={radius - 10} y="-10" width="20" height="20" pointerEvents="none"><div className="flex h-5 w-5 items-center justify-center text-text"><MoveDiagonal size={18} strokeWidth={2}/></div></foreignObject></g>}<text y={radius + 18} textAnchor="middle" fill="rgb(var(--text))" stroke="rgb(var(--bg))" strokeWidth="3" paintOrder="stroke" fontSize="16">{mark.label}</text><g role="button" tabIndex={0} aria-label={t("ลบหมุดหรือโซน")} className="cursor-pointer" onPointerDown={(e) => e.stopPropagation()} onClick={() => !playing && edit(removeMark(scenario, displayStep?.id ?? step.id, mark.id))} onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !playing) edit(removeMark(scenario, displayStep?.id ?? step.id, mark.id)); }}><circle cx={radius - 4} cy={-radius + 4} r="18" fill="rgb(var(--bg-raised))" stroke="rgb(var(--text))" strokeWidth="2"/><text x={radius - 4} y={-radius + 11} textAnchor="middle" fill="rgb(var(--text))" fontSize="21" fontWeight="700" pointerEvents="none">×</text></g></g>; })}
               {draftPoint && <polyline points={pointString(finishStroke(draftPoint))} fill="none" stroke={TEAM_COLOR[team]} strokeWidth="4" strokeDasharray="6 5" vectorEffect="non-scaling-stroke"/>}
               {displayHeroes.map((marker) => {
                 const p = toSvg(marker);
@@ -394,6 +412,9 @@ export function MacroPlanner() {
                 </g>;
               })}
             </svg>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-bg-surface p-2">
+            {step.marks.some((mark) => mark.id === selectedZoneId && mark.kind === "zone") ? (() => { const zone = step.marks.find((mark) => mark.id === selectedZoneId && mark.kind === "zone")!; return <><span className="mr-auto text-xs text-text-muted">{t("ขนาดโซน")}</span>{zoneResizeMode && <input type="range" min="0.01" max="0.25" step="0.005" value={zone.radius} disabled={playing} aria-label={t("ขนาดโซน")} className="min-w-0 flex-1 accent-accent" onChange={(event) => edit(resizeMark(scenario, step.id, zone.id, Number(event.target.value)))}/>}<span className="w-12 text-right text-xs tabular-nums">{Math.round(zone.radius * 100)}%</span><Button size="icon" variant="outline" onClick={() => { edit(removeMark(scenario, step.id, zone.id)); setSelectedZoneId(null); setZoneResizeMode(false); }} disabled={playing} aria-label={t("ลบหมุดหรือโซน")} title={t("ลบหมุดหรือโซน")} className="text-loss"><X size={16}/></Button><Button size="icon" variant="outline" onClick={() => { setSelectedZoneId(null); setZoneResizeMode(false); }} aria-label={t("เสร็จสิ้น")} title={t("เสร็จสิ้น")}><Check size={16}/></Button></>; })() : <p className="text-xs text-text-faint">{t("แตะไอคอนปรับขนาดที่ขอบโซน")}</p>}
           </div>
           <div data-tour="macro-tools" className="flex flex-wrap items-center justify-between gap-2"><p className="text-[11px] text-text-faint">{tool === "pan" ? t("ลากแผนที่เพื่อเลื่อนมุมมอง") : t("ลากฮีโร่เพื่อย้ายตำแหน่ง · เลือกเครื่องมือเพื่อวาดเส้น ปักหมุด หรือเลื่อนแผนที่")}</p><div className="flex gap-1"><Button size="icon" variant="outline" onClick={() => setTool("path")} className={`rounded-lg border ${tool === "path" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={t("วาดเส้น")} aria-label={t("วาดเส้น")} aria-pressed={tool === "path"}><PencilLine size={17}/></Button><Button size="icon" variant="outline" onClick={() => setTool("pin")} className={`rounded-lg border ${tool === "pin" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={t("ปักหมุด")} aria-label={t("ปักหมุด")} aria-pressed={tool === "pin"}><MapPin size={17}/></Button><Button size="icon" variant="outline" onClick={() => setTool("zone")} className={`rounded-lg border ${tool === "zone" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={t("โซน")} aria-label={t("โซน")} aria-pressed={tool === "zone"}><CircleDashed size={17}/></Button><Button size="icon" variant="outline" onClick={() => setTool("pan")} className={`rounded-lg border ${tool === "pan" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={t("เลื่อนแผนที่")} aria-label={t("เลื่อนแผนที่")} aria-pressed={tool === "pan"}><Move size={17}/></Button></div></div>
           {step.paths.length > 0 && <div className="flex flex-wrap items-center gap-2">{step.paths.map((path, i) => <span key={path.id} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] text-text-muted">{t("เส้นทาง")} {i + 1}<Button size="icon" variant="outline" onClick={() => edit(removePath(scenario, step.id, path.id))} aria-label={t("ลบเส้นทาง")} title={t("ลบเส้นทาง")} className="text-loss"><Trash2 size={14}/></Button></span>)}</div>}

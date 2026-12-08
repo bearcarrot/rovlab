@@ -211,6 +211,16 @@ export function moveMark(s: Scenario, stepId: string, markId: string, to: Point)
   );
 }
 
+/** Resize a zone while preserving its center; pins keep their fixed marker radius. */
+export function resizeMark(s: Scenario, stepId: string, markId: string, radius: number): Scenario {
+  const nextRadius = Math.min(ZONE_RADIUS_MAX, Math.max(ZONE_RADIUS_MIN, Number.isFinite(radius) ? radius : ZONE_RADIUS_MIN));
+  return updateStep(s, stepId, (st) =>
+    st.marks.some((m) => m.id === markId && m.kind === "zone")
+      ? { ...st, marks: st.marks.map((m) => (m.id === markId && m.kind === "zone" ? { ...m, radius: nextRadius } : m)) }
+      : st,
+  );
+}
+
 export function removeMark(s: Scenario, stepId: string, markId: string): Scenario {
   return updateStep(s, stepId, (st) =>
     st.marks.some((m) => m.id === markId) ? { ...st, marks: st.marks.filter((m) => m.id !== markId) } : st,

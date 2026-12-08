@@ -23,6 +23,7 @@ import {
   playbackFrame,
   redo,
   removeHero,
+  resizeMark,
   removePath,
   renameScenario,
   renameStep,
@@ -155,6 +156,13 @@ test("paths need two points and are clamped; marks are cleaned; removal works", 
   const mark = findStep(s, "s1")?.marks[0];
   assert.equal(mark?.radius, 0.25, "radius capped");
   assert.equal(mark?.label, "Baron pit");
+  const resized = resizeMark(s, "s1", "z", 0.18);
+  assert.equal(findStep(resized, "s1")?.marks[0]?.radius, 0.18);
+  assert.equal(findStep(s, "s1")?.marks[0]?.radius, 0.25, "resize is immutable");
+  assert.equal(resizeMark(s, "s1", "z", 0.001).steps[0]?.marks[0]?.radius, 0.01, "radius minimum is enforced");
+  assert.equal(resizeMark(s, "s1", "z", 1).steps[0]?.marks[0]?.radius, 0.25, "radius maximum is enforced");
+  assert.equal(resizeMark(s, "s1", "missing", 0.1), s, "unknown mark is ignored");
+
 });
 
 // ---- undo / redo ----
