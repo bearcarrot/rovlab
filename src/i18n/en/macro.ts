@@ -6,6 +6,7 @@ const pack: Pack = {
   "ลบฮีโร่": "Remove hero",
   "ยางลบ": "Eraser",
   "จุดสังเกต": "Point of interest",
+  "Map Pin": "Map Pin",
   "เลือก Move แล้วลากฮีโร่ หมุด หรือโซนเพื่อย้ายตำแหน่ง": "Select Move, then drag heroes, pins, or zones to reposition them.",
   "เลือกเครื่องมือเพื่อวาดเส้น ปักหมุด หรือเพิ่ม Object บนแผนที่": "Choose a tool to draw paths, place pins, or add objects to the map.",
 
