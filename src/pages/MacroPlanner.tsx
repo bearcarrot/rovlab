@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Download, FileDown, FileUp, Minus, Pause, Play, Plus, Redo2, Trash2, Undo2, X } from "lucide-react";
 import { getMacroHeroes, type MacroHero } from "@/services/heroes";
 import { t } from "@/i18n";
+import { confirmDialog } from "@/features/community/confirm";
 import { MAP_URL, MAP_ASPECT_FALLBACK, DEFAULT_VIEW, mapRect, mapToScreen, screenToMap, zoomAt, panBy, type Point, type View } from "@/features/macro/coords";
 import { arrowBarbs, finishStroke, pathLength } from "@/features/macro/path";
 import { addMark, addPath, addStep, canPlaceHero, commit, createHistory, createScenario, deleteStep, duplicateStep, interpolateHeroes, moveHero, placeHero, removeHero, removeMark, removePath, reorderStep, renameScenario, renameStep, undo, redo, playbackFrame, touch, canUndo, canRedo, type History, type Scenario, type Team } from "@/features/macro/scenario";
@@ -13,7 +14,7 @@ import { heroLanes, heroRoles } from "@/lib/heroPositions";
 import type { HeroLane, HeroRole } from "@/types/hero";
 
 const uid = () => crypto.randomUUID().replace(/-/g, "");
-const TEAM_COLOR: Record<Team, string> = { blue: "#4C8DFF", red: "#F06464" };
+const TEAM_COLOR: Record<Team, string> = { blue: "rgb(var(--rift))", red: "rgb(var(--loss))" };
 
 export function MacroPlanner() {
   const [heroes, setHeroes] = useState<MacroHero[]>([]);
@@ -203,7 +204,9 @@ export function MacroPlanner() {
     if (next) { setHistory(createHistory(next)); setStepId(next.steps[0]?.id ?? ""); setPlayElapsed(0); setPlaying(false); }
   };
   const deleteScenario = async () => {
-    if (!store || !scenario || !window.confirm(t("ลบ Scenario นี้?"))) return;
+    if (!store || !scenario) return;
+    const confirmed = await confirmDialog({ title: t("ลบ Scenario นี้?"), danger: true });
+    if (!confirmed) return;
     await store.remove(scenario.id);
     const list = await store.list(); setSavedScenarios(list);
     const next = list[0] ? await store.get(list[0].id) : null;
@@ -315,7 +318,7 @@ export function MacroPlanner() {
               <button onClick={() => setView(DEFAULT_VIEW)} className="rounded-lg border border-border px-2 py-2 text-xs">{t("รีเซ็ต")}</button>
             </div>
           </div>
-          <div className="overflow-hidden rounded-xl border border-border bg-[#10141b]">
+          <div className="overflow-hidden rounded-xl border border-border bg-bg">
             <svg ref={svgRef} viewBox={`0 0 1000 ${mapViewport.height}`} className="block h-auto w-full touch-none select-none" style={{ aspectRatio: `${mapAspect}` }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (!scenario || !step) return; const id = e.dataTransfer.getData("text/rovlab-hero"); const hero = heroes.find((h) => h.id === id); if (!hero) return; const rect = e.currentTarget.getBoundingClientRect(); const pixel = { x: (e.clientX - rect.left) * mapViewport.width / rect.width, y: (e.clientY - rect.top) * mapViewport.height / rect.height }; const p = screenToMap(pixel, view, mapViewport, mapAspect); const check = canPlaceHero(step, hero.id, team); if (p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1 && check === "ok") edit(placeHero(scenario, step.id, { id: uid(), heroId: hero.id, heroSlug: hero.slug, team, x: p.x, y: p.y })); else setNotice(check === "team_full" ? t("ทีมนี้มีฮีโร่ครบ 5 ตัวแล้ว") : t("ไม่สามารถวางฮีโร่ตำแหน่งนี้ได้")); }} onPointerDown={onMapPointerDown} onPointerMove={(e) => { onMapPointerMove(e); onHeroPointerMove(e); }} onPointerUp={() => { onMapPointerUp(); onHeroPointerUp(); }} onPointerCancel={() => { panRef.current = null; setDraftPoint(null); onHeroPointerUp(); }}>
               <image href={MAP_URL} x={rect.x} y={rect.y} width={rect.width} height={rect.height} preserveAspectRatio="none"/>
               {(displayStep?.paths ?? []).map((path) => {
@@ -327,7 +330,7 @@ export function MacroPlanner() {
                   {a && b && tip && <path d={`M ${a.x} ${a.y} L ${tip.x} ${tip.y} L ${b.x} ${b.y}`} fill="none" stroke={TEAM_COLOR[path.side === "red" ? "red" : "blue"]} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>}
                 </g>;
               })}
-              {(displayStep?.marks ?? []).map((mark) => { const p = toSvg(mark); const radius = mark.radius * 1000 * view.zoom; return <g key={mark.id} transform={`translate(${p.x} ${p.y})`}><circle r={radius} fill={mark.kind === "zone" ? "#E8A33D22" : "#E8A33D"} stroke="#E8A33D" strokeWidth="3" vectorEffect="non-scaling-stroke"/><text y={radius + 18} textAnchor="middle" fill="#fff" stroke="#111" strokeWidth="3" paintOrder="stroke" fontSize="16">{mark.label}</text><g onPointerDown={(e) => e.stopPropagation()} onClick={() => !playing && edit(removeMark(scenario, displayStep?.id ?? step.id, mark.id))}><circle cx={radius - 4} cy={-radius + 4} r="9" fill="#17191e" stroke="#fff"/><text x={radius - 4} y={-radius} textAnchor="middle" fill="#fff" fontSize="12">×</text></g></g>; })}
+              {(displayStep?.marks ?? []).map((mark) => { const p = toSvg(mark); const radius = mark.radius * 1000 * view.zoom; return <g key={mark.id} transform={`translate(${p.x} ${p.y})`}><circle r={radius} fill={mark.kind === "zone" ? "rgb(var(--accent) / 0.13)" : "rgb(var(--accent))} stroke="#E8A33D" strokeWidth="3" vectorEffect="non-scaling-stroke"/><text y={radius + 18} textAnchor="middle" fill="rgb(var(--text)) stroke="rgb(var(--bg)) strokeWidth="3" paintOrder="stroke" fontSize="16">{mark.label}</text><g onPointerDown={(e) => e.stopPropagation()} onClick={() => !playing && edit(removeMark(scenario, displayStep?.id ?? step.id, mark.id))}><circle cx={radius - 4} cy={-radius + 4} r="9" fill="rgb(var(--bg-raised)) stroke="#fff"/><text x={radius - 4} y={-radius} textAnchor="middle" fill="#fff" fontSize="12">×</text></g></g>; })}
               {draftPoint && <polyline points={pointString(finishStroke(draftPoint))} fill="none" stroke={TEAM_COLOR[team]} strokeWidth="4" strokeDasharray="6 5" vectorEffect="non-scaling-stroke"/>}
               {displayHeroes.map((marker) => {
                 const p = toSvg(marker);
