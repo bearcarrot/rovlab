@@ -311,7 +311,7 @@ export function MacroPlanner() {
         </div>
       </header>
 
-      {notice && <div role="status" className="flex items-center justify-between rounded-lg border border-border bg-bg-surface px-3 py-2 text-xs">{notice}<Button size="md" variant="outline" onClick={() => setNotice("")} aria-label={t("ปิด")}><X size={14}/></Button></div>}
+      {notice && <div role="status" className="flex items-center justify-between rounded-lg border border-border bg-bg-surface px-3 py-2 text-xs">{notice}<Button size="icon" variant="outline" onClick={() => setNotice("")} aria-label={t("ปิด")}><X size={14}/></Button></div>}
 
       <div className="grid gap-3 lg:grid-cols-[17rem_minmax(0,1fr)]">
         <aside className="sticky bottom-0 z-20 order-2 max-h-[45vh] space-y-3 overflow-y-auto rounded-t-2xl border border-border bg-bg-surface p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-xl lg:sticky lg:top-20 lg:order-1 lg:max-h-[calc(100vh-6rem)] lg:rounded-2xl">
@@ -331,9 +331,9 @@ export function MacroPlanner() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Input value={scenario.name} onChange={(e) => edit(renameScenario(scenario, e.target.value))} aria-label={t("ชื่อ Scenario")} className="min-w-0 flex-1 rounded-lg border border-border bg-bg-surface px-3 py-2 text-sm font-medium"/>
             <div className="flex items-center gap-1">
-              <Button size="md" variant="outline" onClick={() => changeView(1 / 1.25)} className="rounded-lg border border-border p-2" aria-label={t("ซูมออก")}><Minus size={16}/></Button>
+              <Button size="icon" variant="outline" onClick={() => changeView(1 / 1.25)} className="rounded-lg border border-border p-2" aria-label={t("ซูมออก")}><Minus size={16}/></Button>
               <span className="min-w-12 text-center text-xs tabular-nums">{Math.round(view.zoom * 100)}%</span>
-              <Button size="md" variant="outline" onClick={() => changeView(1.25)} className="rounded-lg border border-border p-2" aria-label={t("ซูมเข้า")}><Plus size={16}/></Button>
+              <Button size="icon" variant="outline" onClick={() => changeView(1.25)} className="rounded-lg border border-border p-2" aria-label={t("ซูมเข้า")}><Plus size={16}/></Button>
               <Button size="md" variant="outline" onClick={() => setView(DEFAULT_VIEW)} className="rounded-lg border border-border px-2 py-2 text-xs">{t("รีเซ็ต")}</Button>
             </div>
           </div>
@@ -368,14 +368,14 @@ export function MacroPlanner() {
           <div className="flex items-center justify-between gap-2"><span className="text-xs text-text-faint">{t("จำลองการเคลื่อนที่ตาม Step")}</span><Button size="md" variant="outline" onClick={() => { if (frame?.done) setPlayElapsed(0); setPlaying((v) => !v || !!frame?.done); }} className="inline-flex items-center gap-1.5 rounded-lg border border-accent/50 px-3 py-2 text-xs text-accent">{playing ? <Pause size={14}/> : <Play size={14} />}{playing ? t("หยุดชั่วคราว") : t("เล่นแผน")}</Button></div>
           <div className="flex items-center gap-2 overflow-x-auto pb-1">
             {scenario.steps.map((s, i) => <Button size="md" variant="outline" key={s.id} onClick={() => setStepId(s.id)} className={`shrink-0 rounded-lg border px-3 py-2 text-xs ${s.id === step.id ? "border-accent bg-accent/10 text-accent" : "border-border"}`}>{i + 1}. {s.name}</Button>)}
-            <Button size="md" variant="outline" onClick={addNewStep} disabled={scenario.steps.length >= 30} className="shrink-0 rounded-lg border border-dashed border-border px-3 py-2 text-xs disabled:opacity-40"><Plus size={14}/></Button>
+            <Button size="icon" variant="outline" onClick={addNewStep} disabled={scenario.steps.length >= 30} className="shrink-0 rounded-lg border border-dashed border-border px-3 py-2 text-xs disabled:opacity-40"><Plus size={14}/></Button>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Input value={step.name} onChange={(e) => edit(renameStep(scenario, step.id, e.target.value))} aria-label={t("ชื่อ Step")} className="min-w-0 flex-1 text-sm"/>
             <Button size="md" variant="outline" onClick={() => { const id = uid(); edit(duplicateStep(scenario, step.id, id)); setStepId(id); }} disabled={scenario.steps.length >= 30} className="rounded-lg border border-border px-3 py-2 text-xs">{t("ทำสำเนา Step")}</Button>
-            <Button size="md" variant="outline" onClick={() => { if (stepIndex > 0) { edit(reorderStep(scenario, stepIndex, stepIndex - 1)); } }} disabled={stepIndex <= 0} className="rounded-lg border border-border p-2 disabled:opacity-40" aria-label={t("เลื่อน Step ซ้าย")}><ArrowLeft size={14}/></Button>
-            <Button size="md" variant="outline" onClick={() => { if (stepIndex < scenario.steps.length - 1) edit(reorderStep(scenario, stepIndex, stepIndex + 1)); }} disabled={stepIndex >= scenario.steps.length - 1} className="rounded-lg border border-border p-2 disabled:opacity-40" aria-label={t("เลื่อน Step ขวา")}><ArrowRight size={14}/></Button>
-            <Button size="md" variant="outline" onClick={() => { if (scenario.steps.length > 1) { const next = scenario.steps[stepIndex === 0 ? 1 : stepIndex - 1]; edit(deleteStep(scenario, step.id)); if (next) setStepId(next.id); } }} disabled={scenario.steps.length <= 1} className="rounded-lg border border-loss/40 p-2 text-loss disabled:opacity-40" aria-label={t("ลบ Step")}><Trash2 size={14}/></Button>
+            <Button size="icon" variant="outline" onClick={() => { if (stepIndex > 0) { edit(reorderStep(scenario, stepIndex, stepIndex - 1)); } }} disabled={stepIndex <= 0} className="rounded-lg border border-border p-2 disabled:opacity-40" aria-label={t("เลื่อน Step ซ้าย")}><ArrowLeft size={14}/></Button>
+            <Button size="icon" variant="outline" onClick={() => { if (stepIndex < scenario.steps.length - 1) edit(reorderStep(scenario, stepIndex, stepIndex + 1)); }} disabled={stepIndex >= scenario.steps.length - 1} className="rounded-lg border border-border p-2 disabled:opacity-40" aria-label={t("เลื่อน Step ขวา")}><ArrowRight size={14}/></Button>
+            <Button size="icon" variant="outline" onClick={() => { if (scenario.steps.length > 1) { const next = scenario.steps[stepIndex === 0 ? 1 : stepIndex - 1]; edit(deleteStep(scenario, step.id)); if (next) setStepId(next.id); } }} disabled={scenario.steps.length <= 1} className="rounded-lg border border-loss/40 p-2 text-loss disabled:opacity-40" aria-label={t("ลบ Step")}><Trash2 size={14}/></Button>
           </div>
         </section>
       </div>
