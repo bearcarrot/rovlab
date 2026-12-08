@@ -51,6 +51,21 @@ const pack: Pack = {
   "แตะบนแผนที่เพื่อวางฮีโร่ ลากฮีโร่เพื่อย้ายตำแหน่ง": "Tap the map to place a hero. Drag a hero to move it.",
   "วาดแผนและแชร์": "Draw and share your plan",
   "เลือกเครื่องมือวาดเส้น ปักหมุด หรือโซน เพิ่ม Step เพื่อเล่าแผนเป็นลำดับ แล้ว Export PNG": "Choose a tool to draw paths, add pins or zones. Add steps to show the plan in sequence, then export a PNG.",
+  "วิธีใช้งาน": "How to use",
+  "Macro Planner คืออะไร?": "What is Macro Planner?",
+  "วางแผนการเดินเกมบนแผนที่ วางตำแหน่งฮีโร่ วาดเส้นทาง และแยกแผนเป็น Step เพื่ออธิบายจังหวะการเล่น": "Plan map movements, place heroes, draw routes, and split your strategy into steps.",
+  "เลือกทีม": "Choose a team",
+  "เลือกทีมฟ้าหรือทีมแดงก่อนเพิ่มฮีโร่หรือวาดเส้น สีของเครื่องมือจะอิงตามทีมที่เลือก": "Choose blue or red before placing heroes or drawing. Tools use the selected team's color.",
+  "เลือกฮีโร่": "Choose heroes",
+  "ค้นหาหรือกรองตาม Role และ Lane แล้วแตะฮีโร่ที่ต้องการ รายการฮีโร่เลื่อนดูได้ภายในกรอบนี้": "Search or filter by role and lane, then tap a hero. Scroll the list inside this panel.",
+  "วางและย้ายฮีโร่": "Place and move heroes",
+  "หลังเลือกฮีโร่ แตะตำแหน่งบนแผนที่เพื่อวาง จากนั้นลากฮีโร่เพื่อย้ายตำแหน่ง": "After selecting a hero, tap the map to place it. Drag a hero to move it.",
+  "วาดแผนการเล่น": "Draw your strategy",
+  "เลือกวาดเส้น ปักหมุด หรือโซน และใช้เครื่องมือเลื่อนแผนที่เมื่อต้องการขยับมุมมอง": "Choose path, pin, or zone tools. Use the pan tool to move the map view.",
+  "แบ่งแผนเป็น Step": "Break the plan into steps",
+  "เพิ่ม Step เพื่อแสดงลำดับเหตุการณ์ เช่น เริ่มเกม แย่ง Objective และเข้าทีมไฟต์ จากนั้นกดเล่นเพื่อจำลองการเคลื่อนที่": "Add steps to show events in order, such as the opening, objective contests, and team fights. Press play to preview movement.",
+  "บันทึกและแชร์": "Save and share",
+  "ระบบบันทึก Scenario ในเครื่องอัตโนมัติ ใช้ Export PNG เพื่อแชร์ภาพ หรือ Export/Import JSON เพื่อสำรองและย้าย Scenario": "Scenarios save automatically on this device. Export a PNG to share an image, or export/import JSON to back up and transfer a scenario.",
 };
 
 export default pack;
