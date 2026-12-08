@@ -5,6 +5,7 @@ const pack: Pack = {
   "ลบหมุดหรือโซน": "Delete pin or zone",
   "ลบฮีโร่": "Remove hero",
   "ปรับขนาดโซน": "Resize zone",
+  "ดาวน์โหลดภาพ": "Download image",
   "ดาวน์โหลดไฟล์ JSON เพื่อสำรอง Scenario ทั้งหมดใน Step และนำกลับมาใช้ภายหลังได้": "Download a JSON file to back up the scenario and all its steps for later use.",
   "นำไฟล์ JSON ที่เคย Export ไว้กลับมาใช้ เพื่อกู้คืนหรือย้าย Scenario เข้ามาในเครื่องนี้": "Import a previously exported JSON file to restore or transfer a scenario to this device.",
   "สร้างภาพ PNG ของ Step ปัจจุบัน เพื่อบันทึกหรือแชร์แผนการเล่น": "Create a PNG image of the current step to save or share your strategy.",
