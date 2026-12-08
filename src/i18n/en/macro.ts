@@ -25,7 +25,6 @@ const pack: Pack = {
   "วาดเส้น": "Draw path",
   "ลูกศรเส้นตรง": "Straight arrow",
   "สีเส้น": "Line color",
-  "ตามทีม": "Team color",
   "สีฟ้า": "Blue",
   "สีแดง": "Red",
   "สีทอง": "Gold",
