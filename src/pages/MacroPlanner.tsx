@@ -65,7 +65,7 @@ export function MacroPlanner() {
     { target: "macro-team", title: "เลือกทีม", body: () => <p>{t("เลือกทีมฟ้าหรือทีมแดงก่อนเพิ่มฮีโร่หรือวาดเส้น สีของเครื่องมือจะอิงตามทีมที่เลือก")}</p> },
     { target: "macro-heroes", title: "เลือกฮีโร่", body: () => <p>{t("ค้นหาหรือกรองตาม Role และ Lane แล้วแตะฮีโร่ที่ต้องการ รายการฮีโร่เลื่อนดูได้ภายในกรอบนี้")}</p> },
     { target: "macro-map", fallback: "macro-heroes", title: "วางและย้ายฮีโร่", body: () => <p>{t("หลังเลือกฮีโร่ แตะตำแหน่งบนแผนที่เพื่อวาง จากนั้นลากฮีโร่เพื่อย้ายตำแหน่ง")}</p> },
-    { target: "macro-tools", fallback: "macro-map", title: "วาดแผนการเล่น", body: () => <p>{t("เลือกวาดเส้น ปักหมุด หรือโซน และใช้เครื่องมือเลื่อนแผนที่เมื่อต้องการขยับมุมมอง")}</p> },
+    { target: "macro-tools", fallback: "macro-map", title: "วาดแผนการเล่น", body: () => <p>{t("เลือกวาดเส้น ปักหมุด โซน หรือใช้ Move เพื่อย้ายไอคอนบนแผนที่")}</p> },
     { target: "macro-steps", fallback: "macro-map", title: "แบ่งแผนเป็น Step", body: () => <p>{t("เพิ่ม Step เพื่อแสดงลำดับเหตุการณ์ เช่น เริ่มเกม แย่ง Objective และเข้าทีมไฟต์ จากนั้นกดเล่นเพื่อจำลองการเคลื่อนที่")}</p> },
     { title: "บันทึกและแชร์", body: () => <p>{t("ระบบบันทึก Scenario ในเครื่องอัตโนมัติ ใช้ Export PNG เพื่อแชร์ภาพ หรือ Export/Import JSON เพื่อสำรองและย้าย Scenario")}</p> },
     { target: "macro-export-json", fallback: "macro-map", title: "Export JSON", body: () => <p>{t("ดาวน์โหลดไฟล์ JSON เพื่อสำรอง Scenario ทั้งหมดใน Step และนำกลับมาใช้ภายหลังได้")}</p> },
