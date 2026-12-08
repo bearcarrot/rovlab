@@ -55,7 +55,7 @@ export function MacroPlanner() {
   const [notice, setNotice] = useState("");
   const [selectedZoneId, setSelectedZoneId] = useState<string | null>(null);
   const [zoneResizeMode, setZoneResizeMode] = useState(false);
-  // Color for the next line or arrow; null = follow the selected team (the original behavior).
+  // Color for the next line or arrow; blue is the default, independent of the selected team.
   const [pathColor, setPathColor] = useState<PathColor>("rift");
 
   const svgRef = useRef<SVGSVGElement>(null);
