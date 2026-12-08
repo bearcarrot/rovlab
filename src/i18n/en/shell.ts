@@ -691,7 +691,6 @@ const pack: Pack = {
   "โหลดการตั้งค่าการแจ้งเตือนไม่สำเร็จ": "Couldn't load your notification settings",
   "บันทึกการตั้งค่าไม่สำเร็จ": "Couldn't save your settings",
   "ส่งแจ้งเตือนไม่สำเร็จ": "Couldn't send the notification",
-"โหลดแผนที่เพื่อ Export ไม่สำเร็จ ตรวจสอบ CORS ของ R2": "Couldn't load map for export. Check R2 CORS.",
 };
 
 export default pack;
