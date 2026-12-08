@@ -24,6 +24,7 @@ import {
   playbackFrame,
   redo,
   removeHero,
+  removeMark,
   replaceHero,
   resizeMark,
   removePath,
@@ -184,6 +185,10 @@ test("paths need two points and are clamped; marks are cleaned; removal works", 
   assert.equal(resizeMark(s, "s1", "z", 0.001).steps[0]?.marks[0]?.radius, 0.01, "radius minimum is enforced");
   assert.equal(resizeMark(s, "s1", "z", 1).steps[0]?.marks[0]?.radius, 0.25, "radius maximum is enforced");
   assert.equal(resizeMark(s, "s1", "missing", 0.1), s, "unknown mark is ignored");
+  const withoutZone = removeMark(resized, "s1", "z");
+  assert.equal(findStep(withoutZone, "s1")?.marks.length, 0, "a zone can be removed");
+  assert.equal(findStep(resized, "s1")?.marks.length, 1, "removal is immutable");
+  assert.equal(removeMark(s, "s1", "missing"), s, "unknown mark is ignored");
 
 });
 
