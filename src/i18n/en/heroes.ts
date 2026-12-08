@@ -1,6 +1,7 @@
 import type { Pack } from "../t.ts";
 
-const pack: Pack = {  "ความคิดเห็นต้องยาว 1–{COMMENT_MAX_LENGTH} ตัวอักษร": "Comments must be 1–{COMMENT_MAX_LENGTH} characters",
+const pack: Pack = {
+  "ปักหมุด": "Place pin",  "ความคิดเห็นต้องยาว 1–{COMMENT_MAX_LENGTH} ตัวอักษร": "Comments must be 1–{COMMENT_MAX_LENGTH} characters",
   // comments (features/community) and balance (hero detail)
   "ส่งอีเมลยืนยันแล้ว กรุณาตรวจสอบกล่องจดหมาย": "Confirmation email sent. Check your inbox.",
   "กรุณายืนยันอีเมลก่อนจึงจะแสดงความคิดเห็นหรือใช้ฟีเจอร์ชุมชนได้": "Confirm your email before commenting or using community features",

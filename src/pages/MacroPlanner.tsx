@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Download, FileDown, FilePlus2, FileUp, HelpCircle, Minus, Pause, Play, Plus, Redo2, Search, Trash2, Undo2, X, Copy, RotateCcw, PencilLine, MapPin, CircleDashed, Move, MoveDiagonal } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Download, Eraser, Eye, FileDown, FilePlus2, FileUp, HelpCircle, Minus, Pause, Play, Plus, Redo2, Search, Trash2, Undo2, X, Copy, RotateCcw, PencilLine, MapPin, CircleDashed, Move, MoveDiagonal } from "lucide-react";
 import { getMacroHeroes, type MacroHero } from "@/services/heroes";
 import { t } from "@/i18n";
 import { HeroIcon } from "@/components/HeroIcon";
@@ -12,9 +12,10 @@ import { EmptyState } from "@/components/layout/EmptyState";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { confirmDialog } from "@/features/community/confirm";
-import { MAP_URL, MAP_ASPECT_FALLBACK, DEFAULT_VIEW, mapRect, mapToScreen, screenToMap, zoomAt, panBy, type Point, type View } from "@/features/macro/coords";
+import { Modal } from "@/features/community/Modal";
+import { MAP_URL, MAP_ASPECT_FALLBACK, DEFAULT_VIEW, mapRect, mapToScreen, screenToMap, zoomAt, type Point, type View } from "@/features/macro/coords";
 import { arrowBarbs, finishStroke, pathLength } from "@/features/macro/path";
-import { addMark, addPath, addStep, canPlaceHero, commit, createHistory, createScenario, deleteStep, duplicateStep, interpolateHeroes, moveHero, placeHero, removeHero, removeMark, removePath, resizeMark, reorderStep, renameScenario, renameStep, undo, redo, playbackFrame, touch, canUndo, canRedo, type History, type Scenario, type Team } from "@/features/macro/scenario";
+import { addMark, addPath, addStep, canPlaceHero, commit, createHistory, createScenario, deleteStep, duplicateStep, interpolateHeroes, moveHero, moveMark, placeHero, removeHero, removeMark, removePath, replaceHero, resizeMark, reorderStep, renameScenario, renameStep, undo, redo, playbackFrame, touch, canUndo, canRedo, type History, type Scenario, type Team } from "@/features/macro/scenario";
 import { exportScenarioJson, parseScenarioJson } from "@/features/macro/scenarioJson";
 import { openScenarioStore, type ScenarioStore, type ScenarioSummary } from "@/features/macro/store";
 import { makeFilename, renderImage, shareImage } from "@/lib/share-image";
@@ -44,7 +45,8 @@ export function MacroPlanner() {
   const [selectedHero, setSelectedHero] = useState<string | null>(null);
   const [lane, setLane] = useState<HeroLane | null>(null);
   const [role, setRole] = useState<HeroRole | null>(null);
-  const [tool, setTool] = useState<"path" | "pan" | "pin" | "zone">("path");
+  const [tool, setTool] = useState<"none" | "path" | "move" | "pin" | "zone" | "erase" | "eye">("none");
+  const [editingHeroMarkerId, setEditingHeroMarkerId] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const [playElapsed, setPlayElapsed] = useState(0);
   const [notice, setNotice] = useState("");
@@ -54,7 +56,8 @@ export function MacroPlanner() {
   const svgRef = useRef<SVGSVGElement>(null);
   const dragRef = useRef<{ id: string; pointer: number; origin: Scenario } | null>(null);
   const resizeRef = useRef<{ id: string; centerX: number; origin: Scenario } | null>(null);
-  const panRef = useRef<{ x: number; y: number } | null>(null);
+  const markMoveRef = useRef<{ id: string; origin: Scenario } | null>(null);
+  const heroMovedRef = useRef(false);
   const [draftPoint, setDraftPoint] = useState<Point[] | null>(null);
   const onboarding = useDraftOnboarding(!heroLoading && !heroError && heroes.length > 0, "rovlab:macro:onboarding:v1");
   const onboardingSteps: OnboardingStep[] = [
@@ -62,7 +65,7 @@ export function MacroPlanner() {
     { target: "macro-team", title: "เลือกทีม", body: () => <p>{t("เลือกทีมฟ้าหรือทีมแดงก่อนเพิ่มฮีโร่หรือวาดเส้น สีของเครื่องมือจะอิงตามทีมที่เลือก")}</p> },
     { target: "macro-heroes", title: "เลือกฮีโร่", body: () => <p>{t("ค้นหาหรือกรองตาม Role และ Lane แล้วแตะฮีโร่ที่ต้องการ รายการฮีโร่เลื่อนดูได้ภายในกรอบนี้")}</p> },
     { target: "macro-map", fallback: "macro-heroes", title: "วางและย้ายฮีโร่", body: () => <p>{t("หลังเลือกฮีโร่ แตะตำแหน่งบนแผนที่เพื่อวาง จากนั้นลากฮีโร่เพื่อย้ายตำแหน่ง")}</p> },
-    { target: "macro-tools", fallback: "macro-map", title: "วาดแผนการเล่น", body: () => <p>{t("เลือกวาดเส้น ปักหมุด หรือโซน และใช้เครื่องมือเลื่อนแผนที่เมื่อต้องการขยับมุมมอง")}</p> },
+    { target: "macro-tools", fallback: "macro-map", title: "วาดแผนการเล่น", body: () => <p>{t("เลือกวาดเส้น ปักหมุด โซน หรือใช้ Move เพื่อย้ายไอคอนบนแผนที่")}</p> },
     { target: "macro-steps", fallback: "macro-map", title: "แบ่งแผนเป็น Step", body: () => <p>{t("เพิ่ม Step เพื่อแสดงลำดับเหตุการณ์ เช่น เริ่มเกม แย่ง Objective และเข้าทีมไฟต์ จากนั้นกดเล่นเพื่อจำลองการเคลื่อนที่")}</p> },
     { title: "บันทึกและแชร์", body: () => <p>{t("ระบบบันทึก Scenario ในเครื่องอัตโนมัติ ใช้ Export PNG เพื่อแชร์ภาพ หรือ Export/Import JSON เพื่อสำรองและย้าย Scenario")}</p> },
     { target: "macro-export-json", fallback: "macro-map", title: "Export JSON", body: () => <p>{t("ดาวน์โหลดไฟล์ JSON เพื่อสำรอง Scenario ทั้งหมดใน Step และนำกลับมาใช้ภายหลังได้")}</p> },
@@ -163,33 +166,26 @@ export function MacroPlanner() {
       if (p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1) placeSelected(p);
       return;
     }
-    if (tool === "pin" || tool === "zone") {
+    if (tool === "pin" || tool === "zone" || tool === "eye") {
       const p = svgPoint(event);
-      if (p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1) edit(addMark(scenario, step.id, { id: uid(), kind: tool === "pin" ? "pin" : "zone", side: "neutral", x: p.x, y: p.y, radius: tool === "pin" ? 0.018 : 0.09, label: tool === "pin" ? "Objective" : "Zone" }));
+      if (p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1) edit(addMark(scenario, step.id, { id: uid(), kind: tool === "zone" ? "zone" : "pin", side: "neutral", x: p.x, y: p.y, radius: tool === "zone" ? 0.09 : tool === "eye" ? 0.025 : 0.018, label: tool === "zone" ? "Zone" : tool === "eye" ? "Eye" : "Objective" }));
       return;
     }
-    if (tool === "pan") {
-      event.currentTarget.setPointerCapture(event.pointerId);
-      panRef.current = { x: event.clientX, y: event.clientY };
-      return;
-    }
+    if (tool !== "path") return;
     if (event.target === event.currentTarget || (event.target as Element).tagName.toLowerCase() === "image") {
       event.currentTarget.setPointerCapture(event.pointerId);
       setDraftPoint([svgPoint(event)]);
     }
   };
   const onMapPointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
+    if (markMoveRef.current && scenario && step) {
+      const point = svgPoint(event);
+      setHistory((h) => h && markMoveRef.current ? { ...h, present: moveMark(h.present, step.id, markMoveRef.current.id, point) } : h);
+      return;
+    }
     if (resizeRef.current && scenario && step) {
       const p = svgPoint(event);
       setHistory((h) => h && resizeRef.current ? { ...h, present: resizeMark(h.present, step.id, resizeRef.current.id, Math.abs(p.x - resizeRef.current.centerX)) } : h);
-      return;
-    }
-    if (panRef.current) {
-      const rect = event.currentTarget.getBoundingClientRect();
-      const dx = (event.clientX - panRef.current.x) * 1000 / Math.max(1, rect.width);
-      const dy = (event.clientY - panRef.current.y) * mapViewport.height / Math.max(1, rect.height);
-      panRef.current = { x: event.clientX, y: event.clientY };
-      setView((v) => panBy(v, dx, dy, mapViewport, mapAspect));
       return;
     }
     if (!draftPoint) return;
@@ -197,7 +193,12 @@ export function MacroPlanner() {
     setDraftPoint((old) => old ? [...old, { x: Math.max(0, Math.min(1, p.x)), y: Math.max(0, Math.min(1, p.y)) }] : old);
   };
   const onMapPointerUp = () => {
-    if (panRef.current) { panRef.current = null; return; }
+    if (markMoveRef.current) {
+      const move = markMoveRef.current;
+      markMoveRef.current = null;
+      setHistory((h) => !h || h.present === move.origin ? h : commit({ ...h, present: move.origin }, touch(h.present, Date.now())));
+      return;
+    }
     if (!draftPoint || !scenario || !step) return;
     const points = finishStroke(draftPoint);
     if (pathLength(points) > 0.025) edit(addPath(scenario, step.id, { id: uid(), side: team, arrow: true, points }));
@@ -206,12 +207,16 @@ export function MacroPlanner() {
 
   const onHeroPointerDown = (event: React.PointerEvent<SVGGElement>, id: string) => {
     event.stopPropagation();
+    heroMovedRef.current = false;
     if (playing) return;
+    if (tool === "erase") { event.stopPropagation(); edit(removeHero(scenario!, step!.id, id)); return; }
+    if (tool !== "move") return;
     event.currentTarget.setPointerCapture(event.pointerId);
     if (history) dragRef.current = { id, pointer: event.pointerId, origin: history.present };
   };
   const onHeroPointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
     if (!dragRef.current || !scenario || !step) return;
+    heroMovedRef.current = true;
     const p = svgPoint(event);
     setHistory((h) => h ? { ...h, present: moveHero(h.present, step.id, dragRef.current!.id, p) } : h);
   };
@@ -354,20 +359,20 @@ export function MacroPlanner() {
       </header>
       {notice && <div role="status" className="flex items-center justify-between rounded-lg border border-border bg-bg-surface px-3 py-2 text-xs">{notice}<Button size="icon" variant="outline" onClick={() => setNotice("")} aria-label={t("ปิด")}><X size={14}/></Button></div>}
 
-      <div className="grid gap-3 lg:grid-cols-[17rem_minmax(0,1fr)]">
-        <aside data-tour="macro-heroes" className="order-2 space-y-3 rounded-2xl border border-border bg-bg-surface p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-xl lg:order-1">
+      <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_25rem]">
+        <aside data-tour="macro-heroes" className="order-2 min-w-0 space-y-3 rounded-2xl border border-border bg-bg-surface p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-xl md:order-2">
           <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-semibold">{t("เลือกฮีโร่")}</h2><span className="text-xs text-text-faint">{filteredHeroes.length}</span></div>
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("ค้นหาฮีโร่")} className="w-full"/>
           <div className="space-y-1.5"><div className="-mx-1"><RoleFilterRow value={role} onChange={setRole} /></div><div className="-mx-1"><LaneFilterRow value={lane} onChange={setLane} /></div></div>
           <div data-tour="macro-team" className="space-y-1"><p className="text-[11px] text-text-muted">{t("เลือกทีมสำหรับวางฮีโร่และวาดเส้น")}</p><div className="flex gap-2">
             {(["blue","red"] as Team[]).map((v) => <Button size="md" variant="outline" key={v} onClick={() => setTeam(v)} aria-pressed={team === v} className="min-h-12 flex-1 rounded-full border px-3 py-2 text-xs font-medium transition-colors" style={{ borderColor: team === v ? TEAM_COLOR[v] : undefined, background: team === v ? TEAM_COLOR[v] : undefined, color: team === v ? "white" : undefined }} >{team === v && <Check size={15} strokeWidth={3} />}{v === "blue" ? t("ทีมฟ้า") : t("ทีมแดง")}</Button>)}
           </div></div>
-          <div className="max-h-[min(30vh,16rem)] overflow-y-auto overscroll-contain rounded-b-xl border-b border-border pb-2 pr-1">
-            <div className="grid grid-cols-5 gap-2 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-3">
+          <div className="max-h-[min(30vh,16rem)] overflow-y-auto overscroll-contain rounded-b-xl border-b border-border pb-2 pr-1 md:max-h-[min(72vh,42rem)]">
+            <div className="grid grid-cols-5 gap-2 sm:grid-cols-6 md:grid-cols-5 xl:grid-cols-6">
               {heroLoading ? <Skeleton className="col-span-full h-24" /> : heroError ? <div className="col-span-full"><ErrorState message={heroError} onRetry={() => void loadHeroes()} /></div> : filteredHeroes.length === 0 ? <div className="col-span-full"><EmptyState icon={Search} title={t("ไม่พบฮีโร่")} description={t("ลองเปลี่ยนคำค้นหาหรือตัวกรอง")} /></div> : filteredHeroes.map((hero) => (
                 <button type="button" key={hero.id} draggable onDragStart={(e) => { e.dataTransfer.setData("text/rovlab-hero", hero.id); e.dataTransfer.effectAllowed = "copy"; setSelectedHero(hero.id); }} onClick={() => setSelectedHero((old) => old === hero.id ? null : hero.id)} aria-pressed={selectedHero === hero.id} className={`flex min-w-0 flex-col items-center gap-1 overflow-hidden rounded-lg border p-0 pb-1 text-center transition-colors ${selectedHero === hero.id ? "border-accent bg-accent/10" : "border-border bg-bg-surface hover:border-accent/40"}`}>
-                  <div className="flex aspect-square w-full items-center justify-center bg-bg-raised text-xs font-display text-text-faint">
-                    <HeroIcon icon={hero.icon} name={hero.name} decorative className="h-full w-full rounded-none text-sm sm:text-base"/>
+                  <div className="flex aspect-square w-full min-w-0 items-center justify-center overflow-hidden bg-bg-raised text-xs font-display text-text-faint">
+                    <HeroIcon icon={hero.icon} name={hero.name} decorative className="h-full w-full object-cover text-sm sm:text-base"/>
                   </div>
                   <span className="w-full truncate px-1 text-[11px] leading-tight sm:text-xs">{hero.name}</span>
                 </button>
@@ -377,7 +382,7 @@ export function MacroPlanner() {
           <p className="text-[11px] text-text-faint">{selectedHero ? t("แตะตำแหน่งบนแผนที่เพื่อวางฮีโร่") : t("เลือกฮีโร่ แล้วแตะบนแผนที่เพื่อวาง")}</p>
         </aside>
 
-        <section className="order-1 min-w-0 space-y-2 lg:order-2">
+        <section className="order-1 min-w-0 space-y-2 md:order-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Input value={scenario.name} onChange={(e) => edit(renameScenario(scenario, e.target.value))} aria-label={t("ชื่อ Scenario")} className="min-w-0 flex-1 rounded-lg border border-border bg-bg-surface px-3 py-2 text-sm font-medium"/>
             <div className="flex items-center gap-1">
@@ -387,8 +392,8 @@ export function MacroPlanner() {
               <Button size="icon" variant="outline" onClick={() => setView(DEFAULT_VIEW)} className="rounded-lg border border-border" title={t("รีเซ็ต")} aria-label={t("รีเซ็ต")}><RotateCcw size={16}/></Button>
             </div>
           </div>
-          <div className="overflow-hidden rounded-xl border border-border bg-bg">
-            <svg data-tour="macro-map" ref={svgRef} viewBox={`0 0 1000 ${mapViewport.height}`} className="block h-auto w-full touch-none select-none" style={{ aspectRatio: `${mapAspect}` }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (!scenario || !step) return; const id = e.dataTransfer.getData("text/rovlab-hero"); const hero = heroes.find((h) => h.id === id); if (!hero) return; const rect = e.currentTarget.getBoundingClientRect(); const pixel = { x: (e.clientX - rect.left) * mapViewport.width / rect.width, y: (e.clientY - rect.top) * mapViewport.height / rect.height }; const p = screenToMap(pixel, view, mapViewport, mapAspect); const check = canPlaceHero(step, hero.id, team); if (p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1 && check === "ok") edit(placeHero(scenario, step.id, { id: uid(), heroId: hero.id, heroSlug: hero.slug, team, x: p.x, y: p.y })); else setNotice(check === "team_full" ? t("ทีมนี้มีฮีโร่ครบ 5 ตัวแล้ว") : t("ไม่สามารถวางฮีโร่ตำแหน่งนี้ได้")); }} onPointerDown={onMapPointerDown} onPointerMove={(e) => { onMapPointerMove(e); onHeroPointerMove(e); }} onPointerUp={() => { onMapPointerUp(); onHeroPointerUp(); onZoneResizePointerUp(); }} onPointerCancel={() => { panRef.current = null; setDraftPoint(null); onHeroPointerUp(); onZoneResizePointerUp(); }}>
+          <div className="w-full min-w-0 max-w-full overflow-hidden rounded-xl border border-border bg-bg">
+            <svg data-tour="macro-map" ref={svgRef} viewBox={`0 0 1000 ${mapViewport.height}`} className="block h-auto w-full max-w-full select-none" style={{ width: "100%", maxWidth: "100%", aspectRatio: `${mapAspect}`, touchAction: tool === "none" && !selectedHero ? "pan-y" : "none" }} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (!scenario || !step) return; const id = e.dataTransfer.getData("text/rovlab-hero"); const hero = heroes.find((h) => h.id === id); if (!hero) return; const rect = e.currentTarget.getBoundingClientRect(); const pixel = { x: (e.clientX - rect.left) * mapViewport.width / rect.width, y: (e.clientY - rect.top) * mapViewport.height / rect.height }; const p = screenToMap(pixel, view, mapViewport, mapAspect); const check = canPlaceHero(step, hero.id, team); if (p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1 && check === "ok") edit(placeHero(scenario, step.id, { id: uid(), heroId: hero.id, heroSlug: hero.slug, team, x: p.x, y: p.y })); else setNotice(check === "team_full" ? t("ทีมนี้มีฮีโร่ครบ 5 ตัวแล้ว") : t("ไม่สามารถวางฮีโร่ตำแหน่งนี้ได้")); }} onPointerDown={onMapPointerDown} onPointerMove={(e) => { onMapPointerMove(e); onHeroPointerMove(e); }} onPointerUp={() => { onMapPointerUp(); onHeroPointerUp(); onZoneResizePointerUp(); }} onPointerCancel={() => { setDraftPoint(null); onMapPointerUp(); onHeroPointerUp(); onZoneResizePointerUp(); }}>
               <image href={MAP_URL} x={rect.x} y={rect.y} width={rect.width} height={rect.height} preserveAspectRatio="none"/>
               {(displayStep?.paths ?? []).map((path) => {
                 const barbs = path.arrow ? arrowBarbs(path.points) : null;
@@ -396,28 +401,28 @@ export function MacroPlanner() {
                 const end = path.points[path.points.length - 1]; const tip = end ? toSvg(end) : null;
                 return <g key={path.id}>
                   <polyline points={pointString(path.points)} fill="none" stroke={TEAM_COLOR[path.side === "red" ? "red" : "blue"]} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>
+                  <polyline points={pointString(path.points)} fill="none" stroke="transparent" strokeWidth="24" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" pointerEvents={tool === "erase" ? "stroke" : "none"} onPointerDown={(event) => { if (tool === "erase" && !playing) { event.stopPropagation(); edit(removePath(scenario, step.id, path.id)); } }} className={tool === "erase" ? "cursor-crosshair" : undefined}/>
                   {a && b && tip && <path d={`M ${a.x} ${a.y} L ${tip.x} ${tip.y} L ${b.x} ${b.y}`} fill="none" stroke={TEAM_COLOR[path.side === "red" ? "red" : "blue"]} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>}
                 </g>;
               })}
-              {(displayStep?.marks ?? []).map((mark) => { const p = toSvg(mark); const radius = mark.radius * 1000 * view.zoom; const isZone = mark.kind === "zone"; return <g key={mark.id} transform={`translate(${p.x} ${p.y})`}><circle r={radius} fill={isZone ? "rgb(var(--accent) / 0.08)" : "rgb(var(--accent))"} stroke="rgb(var(--accent))" strokeWidth="3" strokeDasharray={isZone ? "9 7" : undefined} vectorEffect="non-scaling-stroke" className={isZone ? "cursor-pointer" : undefined} onPointerDown={isZone ? (e) => e.stopPropagation() : undefined} onClick={isZone ? (e) => { e.stopPropagation(); if (!playing) { setSelectedZoneId(mark.id); setZoneResizeMode(false); } } : undefined} aria-label={isZone ? t("เลือกโซนเพื่อปรับขนาด") : undefined}/>{isZone && <g role="button" tabIndex={0} aria-label={t("ปรับขนาดโซน")} className="cursor-pointer" onPointerDown={(e) => { e.stopPropagation(); if (playing || !history) return; e.preventDefault(); svgRef.current?.setPointerCapture(e.pointerId); setSelectedZoneId(mark.id); setZoneResizeMode(true); resizeRef.current = { id: mark.id, centerX: mark.x, origin: history.present }; }} onClick={(e) => { e.stopPropagation(); if (!playing) { setSelectedZoneId(mark.id); setZoneResizeMode(true); } }} onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !playing) { e.preventDefault(); setSelectedZoneId(mark.id); setZoneResizeMode(true); } }}><circle cx={radius} cy="0" r="18" fill="rgb(var(--bg-raised))" stroke="rgb(var(--text))" strokeWidth="2" vectorEffect="non-scaling-stroke"/><foreignObject x={radius - 10} y="-10" width="20" height="20" pointerEvents="none"><div className="flex h-5 w-5 items-center justify-center text-text"><MoveDiagonal size={18} strokeWidth={2}/></div></foreignObject></g>}<text y={radius + 18} textAnchor="middle" fill="rgb(var(--text))" stroke="rgb(var(--bg))" strokeWidth="3" paintOrder="stroke" fontSize="16">{mark.label}</text><g role="button" tabIndex={0} aria-label={t("ลบหมุดหรือโซน")} className="cursor-pointer" onPointerDown={(e) => e.stopPropagation()} onClick={() => !playing && edit(removeMark(scenario, displayStep?.id ?? step.id, mark.id))} onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !playing) edit(removeMark(scenario, displayStep?.id ?? step.id, mark.id)); }}><circle cx={radius - 4} cy={-radius + 4} r="18" fill="rgb(var(--bg-raised))" stroke="rgb(var(--text))" strokeWidth="2"/><text x={radius - 4} y={-radius + 11} textAnchor="middle" fill="rgb(var(--text))" fontSize="21" fontWeight="700" pointerEvents="none">×</text></g></g>; })}
+              {(displayStep?.marks ?? []).map((mark) => { const p = toSvg(mark); const radius = mark.radius * 1000 * view.zoom; const isZone = mark.kind === "zone"; const isEye = mark.label === "Eye"; return <g key={mark.id} transform={`translate(${p.x} ${p.y})`} onPointerDown={(e) => { if (tool === "erase" && !playing) { e.stopPropagation(); edit(removeMark(scenario, step.id, mark.id)); return; } if (tool === "move" && !playing && history) { e.preventDefault(); svgRef.current?.setPointerCapture(e.pointerId); markMoveRef.current = { id: mark.id, origin: history.present }; } }}><circle r={radius} fill={isZone ? "rgb(var(--accent) / 0.08)" : "rgb(var(--accent))"} stroke="rgb(var(--accent))" strokeWidth="3" strokeDasharray={isZone ? "9 7" : undefined} vectorEffect="non-scaling-stroke" className={isZone ? "cursor-pointer" : undefined} onPointerDown={isZone ? (e) => { if (tool !== "move") e.stopPropagation(); } : undefined} onClick={isZone ? (e) => { e.stopPropagation(); if (!playing && tool !== "move") { setSelectedZoneId(mark.id); setZoneResizeMode(false); } } : undefined} aria-label={isZone ? t("เลือกโซนเพื่อปรับขนาด") : undefined}/>{!isZone && <foreignObject x="-16" y="-20" width="32" height="36" pointerEvents="none"><div className="flex h-9 w-8 items-center justify-center text-text">{isEye ? <Eye size={24}/> : <MapPin size={28} fill="currentColor"/>}</div></foreignObject>}{isZone && <g role="button" tabIndex={0} aria-label={t("ปรับขนาดโซน")} className="cursor-pointer" onPointerDown={(e) => { e.stopPropagation(); if (playing || !history || tool === "move") return; e.stopPropagation(); e.preventDefault(); svgRef.current?.setPointerCapture(e.pointerId); setSelectedZoneId(mark.id); setZoneResizeMode(true); resizeRef.current = { id: mark.id, centerX: mark.x, origin: history.present }; }} onClick={(e) => { e.stopPropagation(); if (!playing) { setSelectedZoneId(mark.id); setZoneResizeMode(true); } }} onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !playing) { e.preventDefault(); setSelectedZoneId(mark.id); setZoneResizeMode(true); } }}><circle cx={radius} cy="0" r="18" fill="rgb(var(--bg-raised))" stroke="rgb(var(--text))" strokeWidth="2" vectorEffect="non-scaling-stroke"/><foreignObject x={radius - 10} y="-10" width="20" height="20" pointerEvents="none"><div className="flex h-5 w-5 items-center justify-center text-text"><MoveDiagonal size={18} strokeWidth={2}/></div></foreignObject></g>}{!isEye && <text y={radius + 18} textAnchor="middle" fill="rgb(var(--text))" stroke="rgb(var(--bg))" strokeWidth="3" paintOrder="stroke" fontSize="16">{mark.label}</text>}</g>; })}
               {draftPoint && <polyline points={pointString(finishStroke(draftPoint))} fill="none" stroke={TEAM_COLOR[team]} strokeWidth="4" strokeDasharray="6 5" vectorEffect="non-scaling-stroke"/>}
               {displayHeroes.map((marker) => {
                 const p = toSvg(marker);
                 const hero = heroes.find((h) => h.id === marker.heroId);
-                return <g key={marker.id} opacity={"opacity" in marker && typeof marker.opacity === "number" ? marker.opacity : 1} transform={`translate(${p.x} ${p.y})`} onPointerDown={(e) => onHeroPointerDown(e, marker.id)} className="cursor-grab active:cursor-grabbing">
-                  <circle r="22" fill={TEAM_COLOR[marker.team]} stroke="rgb(var(--text))" strokeWidth="3"/>
-                  {hero?.icon && <image href={hero.icon} x="-17" y="-17" width="34" height="34" preserveAspectRatio="xMidYMid meet"/>}
-                  <text y="37" textAnchor="middle" fill="rgb(var(--text))" stroke="rgb(var(--bg))" strokeWidth="3" paintOrder="stroke" fontSize="17" fontWeight="700">{hero?.name ?? marker.heroSlug}</text>
-                  <g role="button" tabIndex={0} aria-label={t("ลบฮีโร่")} className="cursor-pointer" onPointerDown={(e) => e.stopPropagation()} onClick={() => !playing && edit(removeHero(scenario, step?.id ?? "", marker.id))} onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !playing) edit(removeHero(scenario, step?.id ?? "", marker.id)); }}><circle cx="20" cy="-20" r="18" fill="rgb(var(--bg-raised))" stroke="rgb(var(--text))" strokeWidth="2"/><text x="20" y="-13" textAnchor="middle" fill="rgb(var(--text))" fontSize="21" fontWeight="700" pointerEvents="none">×</text></g>
+                return <g key={marker.id} opacity={"opacity" in marker && typeof marker.opacity === "number" ? marker.opacity : 1} transform={`translate(${p.x} ${p.y})`} onPointerDown={(e) => onHeroPointerDown(e, marker.id)} onClick={() => { if (!playing && !heroMovedRef.current) setEditingHeroMarkerId(marker.id); }} className="cursor-grab active:cursor-grabbing">
+                  <circle r="30" fill={TEAM_COLOR[marker.team]} stroke="rgb(var(--text))" strokeWidth="3"/>
+                  {hero?.icon && <><defs><clipPath id={`macro-hero-clip-${marker.id}`}><circle r="25"/></clipPath></defs><image href={hero.icon} x="-25" y="-25" width="50" height="50" preserveAspectRatio="xMidYMid slice" clipPath={`url(#macro-hero-clip-${marker.id})`}/></>}
+                  <text y="48" textAnchor="middle" fill="rgb(var(--text))" stroke="rgb(var(--bg))" strokeWidth="3" paintOrder="stroke" fontSize="17" fontWeight="700">{hero?.name ?? marker.heroSlug}</text>
+                  
                 </g>;
               })}
             </svg>
           </div>
           <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-bg-surface p-2">
-            {step.marks.some((mark) => mark.id === selectedZoneId && mark.kind === "zone") ? (() => { const zone = step.marks.find((mark) => mark.id === selectedZoneId && mark.kind === "zone")!; return <><span className="mr-auto text-xs text-text-muted">{t("ขนาดโซน")}</span>{zoneResizeMode && <input type="range" min="0.01" max="0.25" step="0.005" value={zone.radius} disabled={playing} aria-label={t("ขนาดโซน")} className="min-w-0 flex-1 accent-accent" onChange={(event) => edit(resizeMark(scenario, step.id, zone.id, Number(event.target.value)))}/>}<span className="w-12 text-right text-xs tabular-nums">{Math.round(zone.radius * 100)}%</span><Button size="icon" variant="outline" onClick={() => { edit(removeMark(scenario, step.id, zone.id)); setSelectedZoneId(null); setZoneResizeMode(false); }} disabled={playing} aria-label={t("ลบหมุดหรือโซน")} title={t("ลบหมุดหรือโซน")} className="text-loss"><X size={16}/></Button><Button size="icon" variant="outline" onClick={() => { setSelectedZoneId(null); setZoneResizeMode(false); }} aria-label={t("เสร็จสิ้น")} title={t("เสร็จสิ้น")}><Check size={16}/></Button></>; })() : <p className="text-xs text-text-faint">{t("แตะไอคอนปรับขนาดที่ขอบโซน")}</p>}
+            {step.marks.some((mark) => mark.id === selectedZoneId && mark.kind === "zone") ? (() => { const zone = step.marks.find((mark) => mark.id === selectedZoneId && mark.kind === "zone")!; return <><span className="mr-auto text-xs text-text-muted">{t("ขนาดโซน")}</span>{zoneResizeMode && <input type="range" min="0.01" max="0.25" step="0.005" value={zone.radius} disabled={playing} aria-label={t("ขนาดโซน")} className="min-w-0 flex-1 accent-accent" onChange={(event) => edit(resizeMark(scenario, step.id, zone.id, Number(event.target.value)))}/>}<span className="w-12 text-right text-xs tabular-nums">{Math.round(zone.radius * 100)}%</span><Button size="icon" variant="outline" onClick={() => { setSelectedZoneId(null); setZoneResizeMode(false); }} aria-label={t("เสร็จสิ้น")} title={t("เสร็จสิ้น")}><Check size={16}/></Button></>; })() : <p className="text-xs text-text-faint">{t("แตะไอคอนปรับขนาดที่ขอบโซน")}</p>}
           </div>
-          <div data-tour="macro-tools" className="flex flex-wrap items-center justify-between gap-2"><p className="text-[11px] text-text-faint">{tool === "pan" ? t("ลากแผนที่เพื่อเลื่อนมุมมอง") : t("ลากฮีโร่เพื่อย้ายตำแหน่ง · เลือกเครื่องมือเพื่อวาดเส้น ปักหมุด หรือเลื่อนแผนที่")}</p><div className="flex gap-1"><Button size="icon" variant="outline" onClick={() => setTool("path")} className={`rounded-lg border ${tool === "path" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={t("วาดเส้น")} aria-label={t("วาดเส้น")} aria-pressed={tool === "path"}><PencilLine size={17}/></Button><Button size="icon" variant="outline" onClick={() => setTool("pin")} className={`rounded-lg border ${tool === "pin" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={t("ปักหมุด")} aria-label={t("ปักหมุด")} aria-pressed={tool === "pin"}><MapPin size={17}/></Button><Button size="icon" variant="outline" onClick={() => setTool("zone")} className={`rounded-lg border ${tool === "zone" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={t("โซน")} aria-label={t("โซน")} aria-pressed={tool === "zone"}><CircleDashed size={17}/></Button><Button size="icon" variant="outline" onClick={() => setTool("pan")} className={`rounded-lg border ${tool === "pan" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={t("เลื่อนแผนที่")} aria-label={t("เลื่อนแผนที่")} aria-pressed={tool === "pan"}><Move size={17}/></Button></div></div>
-          {step.paths.length > 0 && <div className="flex flex-wrap items-center gap-2">{step.paths.map((path, i) => <span key={path.id} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] text-text-muted">{t("เส้นทาง")} {i + 1}<Button size="icon" variant="outline" onClick={() => edit(removePath(scenario, step.id, path.id))} aria-label={t("ลบเส้นทาง")} title={t("ลบเส้นทาง")} className="text-loss"><Trash2 size={14}/></Button></span>)}</div>}
+          <div data-tour="macro-tools" className="flex flex-wrap items-center justify-between gap-2"><p className="text-[11px] text-text-faint">{selectedHero ? t("แตะตำแหน่งบนแผนที่เพื่อวางฮีโร่") : tool === "none" ? t("ลากบริเวณแผนที่เพื่อเลื่อนหน้า · แตะเครื่องมือซ้ำเพื่อยกเลิก") : tool === "move" ? t("เลือก Move แล้วลากฮีโร่ หมุด หรือโซนเพื่อย้ายตำแหน่ง · แตะซ้ำเพื่อยกเลิก") : t("แตะเครื่องมือที่เลือกซ้ำเพื่อยกเลิก")}</p><div className="flex gap-1"><Button size="icon" variant="outline" onClick={() => setTool((current) => current === "path" ? "none" : "path")} className={`rounded-lg border ${tool === "path" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={t("วาดเส้น")} aria-label={t("วาดเส้น")} aria-pressed={tool === "path"}><PencilLine size={17}/></Button><Button size="icon" variant="outline" onClick={() => setTool((current) => current === "erase" ? "none" : "erase")} className={`rounded-lg border ${tool === "erase" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={t("ยางลบ")} aria-label={t("ยางลบ")} aria-pressed={tool === "erase"}><Eraser size={17}/></Button><Button size="icon" variant="outline" onClick={() => setTool((current) => current === "pin" ? "none" : "pin")} className={`rounded-lg border ${tool === "pin" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={t("Map Pin")} aria-label={t("Map Pin")} aria-pressed={tool === "pin"}><MapPin size={17}/></Button><Button size="icon" variant="outline" onClick={() => setTool((current) => current === "eye" ? "none" : "eye")} className={`rounded-lg border ${tool === "eye" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={t("จุดสังเกต")} aria-label={t("จุดสังเกต")} aria-pressed={tool === "eye"}><Eye size={17}/></Button><Button size="icon" variant="outline" onClick={() => setTool((current) => current === "zone" ? "none" : "zone")} className={`rounded-lg border ${tool === "zone" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={t("โซน")} aria-label={t("โซน")} aria-pressed={tool === "zone"}><CircleDashed size={17}/></Button><Button size="icon" variant="outline" onClick={() => setTool((current) => current === "move" ? "none" : "move")} className={`rounded-lg border ${tool === "move" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title="Move" aria-label="Move" aria-pressed={tool === "move"}><Move size={17}/></Button></div></div>
           <div className="flex items-center justify-between gap-2"><span className="text-xs text-text-faint">{t("จำลองการเคลื่อนที่ตาม Step")}</span><Button size="md" variant="outline" onClick={() => { if (frame?.done) setPlayElapsed(0); setPlaying((v) => !v || !!frame?.done); }} className="inline-flex items-center gap-1.5 rounded-lg border border-accent/50 px-3 py-2 text-xs text-accent">{playing ? <Pause size={14}/> : <Play size={14} />}{playing ? t("หยุดชั่วคราว") : t("เล่นแผน")}</Button></div>
           <div data-tour="macro-steps" className="flex items-center gap-2 overflow-x-auto pb-1">
             {scenario.steps.map((s, i) => <Button size="md" variant="outline" key={s.id} onClick={() => setStepId(s.id)} className={`shrink-0 rounded-lg border px-3 py-2 text-xs ${s.id === step.id ? "border-accent bg-accent/10 text-accent" : "border-border"}`}>{i + 1}. {s.name}</Button>)}
@@ -432,6 +437,23 @@ export function MacroPlanner() {
           </div>
         </section>
       </div>
+      {editingHeroMarkerId && (() => {
+        const marker = step.heroes.find((item) => item.id === editingHeroMarkerId);
+        if (!marker) return null;
+        const choices = heroes.filter((hero) => hero.id === marker.heroId || !step.heroes.some((item) => item.id !== marker.id && item.heroId === hero.id));
+        return <Modal title={t("เปลี่ยนฮีโร่")} onClose={() => setEditingHeroMarkerId(null)} wide>
+          <div className="space-y-3">
+            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("ค้นหาฮีโร่")} className="w-full"/>
+            <div className="space-y-1.5"><div className="-mx-1"><RoleFilterRow value={role} onChange={setRole}/></div><div className="-mx-1"><LaneFilterRow value={lane} onChange={setLane}/></div></div>
+            <div className="grid max-h-[55vh] grid-cols-4 gap-2 overflow-y-auto sm:grid-cols-6 md:grid-cols-8">
+              {choices.filter((hero) => (!query.trim() || hero.name.toLowerCase().includes(query.trim().toLowerCase()) || hero.slug.toLowerCase().includes(query.trim().toLowerCase())) && (lane === null || heroLanes(hero).includes(lane)) && (role === null || heroRoles(hero).includes(role))).map((hero) => <button type="button" key={hero.id} onClick={() => { const next = replaceHero(scenario, step.id, marker.id, hero.id, hero.slug); if (next === scenario) setNotice(t("ฮีโร่นี้อยู่ในแผนแล้ว")); else edit(next); setEditingHeroMarkerId(null); setQuery(""); }} className="flex min-w-0 flex-col items-center gap-1 rounded-lg border border-border p-2 text-center hover:border-accent/50">
+                <HeroIcon icon={hero.icon} name={hero.name} decorative className="h-12 w-12"/>
+                <span className="w-full truncate text-xs">{hero.name}</span>
+              </button>)}
+            </div>
+          </div>
+        </Modal>;
+      })()}
       {onboarding.open && <DraftOnboarding onClose={onboarding.close} steps={onboardingSteps} />}
     </div>
   );

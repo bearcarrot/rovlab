@@ -19,10 +19,12 @@ import {
   findStep,
   interpolateHeroes,
   moveHero,
+  moveMark,
   placeHero,
   playbackFrame,
   redo,
   removeHero,
+  replaceHero,
   resizeMark,
   removePath,
   renameScenario,
@@ -68,6 +70,26 @@ test("placing, moving and removing a hero changes only that Step; the other Step
   assert.deepEqual(findStep(moved, "s1")?.heroes[0], { ...hero("a"), x: 0.9, y: 0.1 });
   assert.equal(findStep(s, "s1")?.heroes[0]?.x, 0.2, "the earlier scenario was not mutated");
   assert.equal(findStep(removeHero(moved, "s1", "m-a"), "s1")?.heroes.length, 0);
+});
+
+test("moveMark moves a zone and clamps the destination without mutating the original", () => {
+  const s = addMark(base(), "s1", { id: "z1", kind: "zone", side: "neutral", x: 0.2, y: 0.3, radius: 0.1, label: "Zone" });
+  const moved = moveMark(s, "s1", "z1", { x: 0.9, y: -2 });
+  assert.deepEqual([findStep(moved, "s1")?.marks[0]?.x, findStep(moved, "s1")?.marks[0]?.y], [0.9, 0]);
+  assert.deepEqual([findStep(s, "s1")?.marks[0]?.x, findStep(s, "s1")?.marks[0]?.y], [0.2, 0.3]);
+  assert.equal(moveMark(s, "s1", "missing", { x: 0.5, y: 0.5 }), s);
+});
+
+test("replaceHero preserves marker identity, team, and map position", () => {
+  let s = placeHero(base(), "s1", hero("a", "red", 0.31, 0.72));
+  s = replaceHero(s, "s1", "m-a", "h-new", "new-hero");
+  assert.deepEqual(findStep(s, "s1")?.heroes[0], { id: "m-a", heroId: "h-new", heroSlug: "new-hero", team: "red", x: 0.31, y: 0.72 });
+});
+
+test("replaceHero rejects a hero already used by another marker", () => {
+  let s = placeHero(base(), "s1", hero("a"));
+  s = placeHero(s, "s1", hero("b"));
+  assert.equal(replaceHero(s, "s1", "m-a", "h-b", "hero-b"), s);
 });
 
 test("positions are clamped to the map", () => {
