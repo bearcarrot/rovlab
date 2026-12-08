@@ -1,6 +1,6 @@
-import { arrowBarbs } from "@/features/macro/path";
-import { MAP_ASPECT_FALLBACK, MAP_URL } from "@/features/macro/coords";
-import type { Step } from "@/features/macro/scenario";
+import { arrowBarbs } from "../../../features/macro/path.ts";
+import { MAP_ASPECT_FALLBACK, MAP_URL } from "../../../features/macro/coords.ts";
+import type { Step } from "../../../features/macro/scenario.ts";
 import { drawBackground, drawHeroIcon, font, text } from "../draw";
 import { drawLogo } from "../logo";
 import { COLORS, SITE_LABEL, SITE_URL } from "../theme";
