@@ -199,7 +199,15 @@ export function MacroPlanner() {
 
   const onMapPointerMoveCapture = (event: React.PointerEvent<SVGSVGElement>) => {
     const pan = panRef.current;
-    if (!pan || !pan.pointers.has(event.pointerId)) return;
+    if (!pan) {
+      // Keep the first finger's latest position so the pinch baseline is accurate
+      // when the second finger joins after a short delay.
+      if (event.pointerType === "touch" && touchPointersRef.current.has(event.pointerId)) {
+        touchPointersRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      }
+      return;
+    }
+    if (!pan.pointers.has(event.pointerId)) return;
     event.preventDefault();
     event.stopPropagation();
     pan.pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
