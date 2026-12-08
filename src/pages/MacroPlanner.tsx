@@ -102,7 +102,7 @@ export function MacroPlanner() {
       svg.removeEventListener("touchend", onTouchEnd);
       svg.removeEventListener("touchcancel", onTouchCancel);
     };
-  }, [mapViewport.width, mapViewport.height, mapAspect]);
+  }, [stepId, mapViewport.width, mapViewport.height, mapAspect]);
   const dragRef = useRef<{ id: string; pointer: number; origin: Scenario } | null>(null);
   const resizeRef = useRef<{ id: string; centerX: number; origin: Scenario } | null>(null);
   const markMoveRef = useRef<{ id: string; origin: Scenario } | null>(null);
