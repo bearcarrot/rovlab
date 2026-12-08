@@ -170,6 +170,15 @@ export function moveHero(s: Scenario, stepId: string, markerId: string, to: Poin
   );
 }
 
+/** Change a marker's hero while preserving its team, position, and identity. */
+export function replaceHero(s: Scenario, stepId: string, markerId: string, heroId: string, heroSlug: string): Scenario {
+  return updateStep(s, stepId, (st) => {
+    const marker = st.heroes.find((h) => h.id === markerId);
+    if (!marker || st.heroes.some((h) => h.id !== markerId && h.heroId === heroId)) return st;
+    return { ...st, heroes: st.heroes.map((h) => h.id === markerId ? { ...h, heroId, heroSlug } : h) };
+  });
+}
+
 export function removeHero(s: Scenario, stepId: string, markerId: string): Scenario {
   return updateStep(s, stepId, (st) =>
     st.heroes.some((h) => h.id === markerId) ? { ...st, heroes: st.heroes.filter((h) => h.id !== markerId) } : st,
