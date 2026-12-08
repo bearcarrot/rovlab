@@ -2,13 +2,11 @@ import type { Pack } from "../t.ts";
 
 const pack: Pack = {
   "เลือกทีมสำหรับวางฮีโร่และวาดเส้น": "Choose a team to place heroes and draw paths",
-  "ลบหมุดหรือโซน": "Delete pin or zone",
-  "ลบฮีโร่": "Remove hero",
   "ยางลบ": "Eraser",
   "จุดสังเกต": "Point of interest",
-  "Map Pin": "Map Pin",
-  "เลือก Move แล้วลากฮีโร่ หมุด หรือโซนเพื่อย้ายตำแหน่ง": "Select Move, then drag heroes, pins, or zones to reposition them.",
-  "เลือกเครื่องมือเพื่อวาดเส้น ปักหมุด หรือเพิ่ม Object บนแผนที่": "Choose a tool to draw paths, place pins, or add objects to the map.",
+  "ลากบริเวณแผนที่เพื่อเลื่อนหน้า · แตะเครื่องมือซ้ำเพื่อยกเลิก": "Drag the map area to scroll the page · Tap the active tool again to cancel.",
+  "เลือก Move แล้วลากฮีโร่ หมุด หรือโซนเพื่อย้ายตำแหน่ง · แตะซ้ำเพื่อยกเลิก": "Select Move and drag heroes, pins, or zones to reposition them · Tap again to cancel.",
+  "แตะเครื่องมือที่เลือกซ้ำเพื่อยกเลิก": "Tap the selected tool again to cancel.",
 
   "ปรับขนาดโซน": "Resize zone",
   "แตะไอคอนปรับขนาดที่ขอบโซน": "Tap the resize handle at the edge of a zone.",
