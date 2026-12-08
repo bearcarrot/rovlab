@@ -57,6 +57,52 @@ export function MacroPlanner() {
   const panRef = useRef<{ pointerId: number; last: Point } | null>(null);
   const touchPointsRef = useRef<Map<number, Point>>(new Map());
   const touchPanRef = useRef<Point | null>(null);
+
+  // iOS Safari may take over vertical movement when touch-action is pan-y.
+  // Use a non-passive native TouchEvent listener so two-finger drags always
+  // pan the map, while one-finger gestures remain available for page scrolling.
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const centerOf = (touches: TouchList): Point => {
+      const points = Array.from(touches).slice(0, 2);
+      return {
+        x: points.reduce((sum, touch) => sum + touch.clientX, 0) / points.length,
+        y: points.reduce((sum, touch) => sum + touch.clientY, 0) / points.length,
+      };
+    };
+    const onTouchStart = (event: TouchEvent) => {
+      touchPanRef.current = event.touches.length >= 2 ? centerOf(event.touches) : null;
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      if (event.touches.length < 2) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const center = centerOf(event.touches);
+      const previous = touchPanRef.current;
+      if (previous) {
+        const rect = svg.getBoundingClientRect();
+        const dx = (center.x - previous.x) * mapViewport.width / Math.max(1, rect.width);
+        const dy = (center.y - previous.y) * mapViewport.height / Math.max(1, rect.height);
+        if (dx || dy) setView((current) => panBy(current, dx, dy, mapViewport, mapAspect));
+      }
+      touchPanRef.current = center;
+    };
+    const onTouchEnd = (event: TouchEvent) => {
+      touchPanRef.current = event.touches.length >= 2 ? centerOf(event.touches) : null;
+    };
+    const onTouchCancel = () => { touchPanRef.current = null; };
+    svg.addEventListener("touchstart", onTouchStart, { passive: true });
+    svg.addEventListener("touchmove", onTouchMove, { passive: false });
+    svg.addEventListener("touchend", onTouchEnd, { passive: true });
+    svg.addEventListener("touchcancel", onTouchCancel, { passive: true });
+    return () => {
+      svg.removeEventListener("touchstart", onTouchStart);
+      svg.removeEventListener("touchmove", onTouchMove);
+      svg.removeEventListener("touchend", onTouchEnd);
+      svg.removeEventListener("touchcancel", onTouchCancel);
+    };
+  }, [mapViewport.width, mapViewport.height, mapAspect]);
   const dragRef = useRef<{ id: string; pointer: number; origin: Scenario } | null>(null);
   const resizeRef = useRef<{ id: string; centerX: number; origin: Scenario } | null>(null);
   const markMoveRef = useRef<{ id: string; origin: Scenario } | null>(null);
@@ -198,21 +244,7 @@ export function MacroPlanner() {
   };
 
   const onMapPointerMoveCapture = (event: React.PointerEvent<SVGSVGElement>) => {
-    if (event.pointerType === "touch" && touchPointsRef.current.has(event.pointerId)) {
-      touchPointsRef.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
-      if (touchPointsRef.current.size >= 2 && touchPanRef.current) {
-        event.preventDefault();
-        event.stopPropagation();
-        const points = [...touchPointsRef.current.values()];
-        const center = { x: points.reduce((sum, p) => sum + p.x, 0) / points.length, y: points.reduce((sum, p) => sum + p.y, 0) / points.length };
-        const rect = event.currentTarget.getBoundingClientRect();
-        const dx = (center.x - touchPanRef.current.x) * mapViewport.width / Math.max(1, rect.width);
-        const dy = (center.y - touchPanRef.current.y) * mapViewport.height / Math.max(1, rect.height);
-        if (dx || dy) setView((current) => panBy(current, dx, dy, mapViewport, mapAspect));
-        touchPanRef.current = center;
-      }
-      return;
-    }
+    if (event.pointerType === "touch") return;
     const pan = panRef.current;
     if (!pan || pan.pointerId !== event.pointerId) return;
     event.preventDefault();
@@ -228,7 +260,6 @@ export function MacroPlanner() {
   const onMapPointerUpCapture = (event: React.PointerEvent<SVGSVGElement>) => {
     if (event.pointerType === "touch") {
       touchPointsRef.current.delete(event.pointerId);
-      if (touchPointsRef.current.size < 2) touchPanRef.current = null;
       return;
     }
     if (panRef.current?.pointerId !== event.pointerId) return;
