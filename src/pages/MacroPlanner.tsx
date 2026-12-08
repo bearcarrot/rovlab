@@ -425,3 +425,42 @@ export function MacroPlanner() {
               })}
             </svg>
           </div>
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-bg-surface p-2">
+            {step.marks.some((mark) => mark.id === selectedZoneId && mark.kind === "zone") ? (() => { const zone = step.marks.find((mark) => mark.id === selectedZoneId && mark.kind === "zone")!; return <><span className="mr-auto text-xs text-text-muted">{t("ขนาดโซน")}</span>{zoneResizeMode && <input type="range" min="0.01" max="0.25" step="0.005" value={zone.radius} disabled={playing} aria-label={t("ขนาดโซน")} className="min-w-0 flex-1 accent-accent" onChange={(event) => edit(resizeMark(scenario, step.id, zone.id, Number(event.target.value)))}/>}<span className="w-12 text-right text-xs tabular-nums">{Math.round(zone.radius * 100)}%</span><Button size="icon" variant="outline" onClick={() => { setSelectedZoneId(null); setZoneResizeMode(false); }} aria-label={t("เสร็จสิ้น")} title={t("เสร็จสิ้น")}><Check size={16}/></Button></>; })() : <p className="text-xs text-text-faint">{t("แตะไอคอนปรับขนาดที่ขอบโซน")}</p>}
+          </div>
+          <div data-tour="macro-tools" className="flex flex-wrap items-center justify-between gap-2"><p className="text-[11px] text-text-faint">{selectedHero ? t("แตะตำแหน่งบนแผนที่เพื่อวางฮีโร่") : tool === "none" ? t("ลากบริเวณแผนที่เพื่อเลื่อนหน้า · แตะเครื่องมือซ้ำเพื่อยกเลิก") : tool === "move" ? t("เลือก Move แล้วลากหมุดหรือโซนเพื่อย้ายตำแหน่ง · แตะซ้ำเพื่อยกเลิก") : t("แตะเครื่องมือที่เลือกซ้ำเพื่อยกเลิก")}</p><div className="flex gap-1"><Button size="icon" variant="outline" onClick={() => setTool((current) => current === "path" ? "none" : "path")} className={`rounded-lg border ${tool === "path" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={t("วาดเส้น")} aria-label={t("วาดเส้น")} aria-pressed={tool === "path"}><PencilLine size={17}/></Button><Button size="icon" variant="outline" onClick={() => setTool((current) => current === "erase" ? "none" : "erase")} className={`rounded-lg border ${tool === "erase" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={t("ยางลบ")} aria-label={t("ยางลบ")} aria-pressed={tool === "erase"}><Eraser size={17}/></Button><Button size="icon" variant="outline" onClick={() => setTool((current) => current === "pin" ? "none" : "pin")} className={`rounded-lg border ${tool === "pin" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={t("Map Pin")} aria-label={t("Map Pin")} aria-pressed={tool === "pin"}><MapPin size={17}/></Button><Button size="icon" variant="outline" onClick={() => setTool((current) => current === "eye" ? "none" : "eye")} className={`rounded-lg border ${tool === "eye" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={t("จุดสังเกต")} aria-label={t("จุดสังเกต")} aria-pressed={tool === "eye"}><Eye size={17}/></Button><Button size="icon" variant="outline" onClick={() => setTool((current) => current === "zone" ? "none" : "zone")} className={`rounded-lg border ${tool === "zone" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={t("โซน")} aria-label={t("โซน")} aria-pressed={tool === "zone"}><CircleDashed size={17}/></Button><Button size="icon" variant="outline" onClick={() => setTool((current) => current === "move" ? "none" : "move")} className={`rounded-lg border ${tool === "move" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title="Move" aria-label="Move" aria-pressed={tool === "move"}><Move size={17}/></Button></div></div>
+          <div className="flex items-center justify-between gap-2"><span className="text-xs text-text-faint">{t("จำลองการเคลื่อนที่ตาม Step")}</span><Button size="md" variant="outline" onClick={() => { if (frame?.done) setPlayElapsed(0); setPlaying((v) => !v || !!frame?.done); }} className="inline-flex items-center gap-1.5 rounded-lg border border-accent/50 px-3 py-2 text-xs text-accent">{playing ? <Pause size={14}/> : <Play size={14} />}{playing ? t("หยุดชั่วคราว") : t("เล่นแผน")}</Button></div>
+          <div data-tour="macro-steps" className="flex items-center gap-2 overflow-x-auto pb-1">
+            {scenario.steps.map((s, i) => <Button size="md" variant="outline" key={s.id} onClick={() => setStepId(s.id)} className={`shrink-0 rounded-lg border px-3 py-2 text-xs ${s.id === step.id ? "border-accent bg-accent/10 text-accent" : "border-border"}`}>{i + 1}. {s.name}</Button>)}
+            <Button size="icon" variant="outline" onClick={addNewStep} disabled={scenario.steps.length >= 30} className="shrink-0 rounded-lg border border-dashed border-border px-3 py-2 text-xs disabled:opacity-40"><Plus size={14}/></Button>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Input value={step.name} onChange={(e) => edit(renameStep(scenario, step.id, e.target.value))} aria-label={t("ชื่อ Step")} className="min-w-0 flex-1 text-sm"/>
+            <Button size="icon" variant="outline" onClick={() => { const id = uid(); edit(duplicateStep(scenario, step.id, id)); setStepId(id); }} disabled={scenario.steps.length >= 30} className="rounded-lg border border-border" title={t("ทำสำเนา Step")} aria-label={t("ทำสำเนา Step")}><Copy size={16}/></Button>
+            <Button size="icon" variant="outline" onClick={() => { if (stepIndex > 0) { edit(reorderStep(scenario, stepIndex, stepIndex - 1)); } }} disabled={stepIndex <= 0} className="rounded-lg border border-border p-2 disabled:opacity-40" aria-label={t("เลื่อน Step ซ้าย")}><ArrowLeft size={14}/></Button>
+            <Button size="icon" variant="outline" onClick={() => { if (stepIndex < scenario.steps.length - 1) edit(reorderStep(scenario, stepIndex, stepIndex + 1)); }} disabled={stepIndex >= scenario.steps.length - 1} className="rounded-lg border border-border p-2 disabled:opacity-40" aria-label={t("เลื่อน Step ขวา")}><ArrowRight size={14}/></Button>
+            <Button size="icon" variant="outline" onClick={() => { if (scenario.steps.length > 1) { const next = scenario.steps[stepIndex === 0 ? 1 : stepIndex - 1]; edit(deleteStep(scenario, step.id)); if (next) setStepId(next.id); } }} disabled={scenario.steps.length <= 1} className="rounded-lg border border-loss/40 p-2 text-loss disabled:opacity-40" aria-label={t("ลบ Step")}><Trash2 size={14}/></Button>
+          </div>
+        </section>
+      </div>
+      {editingHeroMarkerId && (() => {
+        const marker = step.heroes.find((item) => item.id === editingHeroMarkerId);
+        if (!marker) return null;
+        const choices = heroes.filter((hero) => hero.id === marker.heroId || !step.heroes.some((item) => item.id !== marker.id && item.heroId === hero.id));
+        return <Modal title={t("เปลี่ยนฮีโร่")} onClose={() => setEditingHeroMarkerId(null)} wide>
+          <div className="space-y-3">
+            <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("ค้นหาฮีโร่")} className="w-full"/>
+            <div className="space-y-1.5"><div className="-mx-1"><RoleFilterRow value={role} onChange={setRole}/></div><div className="-mx-1"><LaneFilterRow value={lane} onChange={setLane}/></div></div>
+            <div className="grid max-h-[55vh] grid-cols-4 gap-2 overflow-y-auto sm:grid-cols-6 md:grid-cols-8">
+              {choices.filter((hero) => (!query.trim() || hero.name.toLowerCase().includes(query.trim().toLowerCase()) || hero.slug.toLowerCase().includes(query.trim().toLowerCase())) && (lane === null || heroLanes(hero).includes(lane)) && (role === null || heroRoles(hero).includes(role))).map((hero) => <button type="button" key={hero.id} onClick={() => { const next = replaceHero(scenario, step.id, marker.id, hero.id, hero.slug); if (next === scenario) setNotice(t("ฮีโร่นี้อยู่ในแผนแล้ว")); else edit(next); setEditingHeroMarkerId(null); setQuery(""); }} className="flex min-w-0 flex-col items-center gap-1 rounded-lg border border-border p-2 text-center hover:border-accent/50">
+                <HeroIcon icon={hero.icon} name={hero.name} decorative className="h-12 w-12"/>
+                <span className="w-full truncate text-xs">{hero.name}</span>
+              </button>)}
+            </div>
+          </div>
+        </Modal>;
+      })()}
+      {onboarding.open && <DraftOnboarding onClose={onboarding.close} steps={onboardingSteps} />}
+    </div>
+  );
+}
