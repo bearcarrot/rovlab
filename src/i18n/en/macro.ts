@@ -51,6 +51,9 @@ const pack: Pack = {
   "เลือกทีม": "Choose a team",
   "เลือกทีมฟ้าหรือทีมแดงก่อนเพิ่มฮีโร่หรือวาดเส้น สีของเครื่องมือจะอิงตามทีมที่เลือก": "Choose blue or red before placing heroes or drawing. Tools use the selected team's color.",
   "ค้นหาหรือกรองตาม Role และ Lane แล้วแตะฮีโร่ที่ต้องการ รายการฮีโร่เลื่อนดูได้ภายในกรอบนี้": "Search or filter by role and lane, then tap a hero. Scroll the list inside this panel.",
+  "วางและเลื่อนแผนที่": "Place heroes and pan the map",
+  "แตะเพื่อวางฮีโร่ แล้วลากฮีโร่เพื่อย้ายตำแหน่ง ใช้นิ้วเดียวเลื่อนหน้าเว็บได้ตามปกติ บนคอมพิวเตอร์เลือกเครื่องมือ Hand แล้วลาก หรือกดเมาส์กลางค้างไว้เพื่อลากเลื่อนแผนที่": "Tap to place heroes, then drag them to reposition. Scroll the page with one finger. On desktop, select Hand and drag, or hold the middle mouse button to pan the map.",
+  "ลากเพื่อเลื่อนแผนที่ · แตะเครื่องมือซ้ำเพื่อยกเลิก": "Drag to pan the map · Tap the tool again to cancel",
   "วาดแผนการเล่น": "Draw your strategy",
 
   "แบ่งแผนเป็น Step": "Break the plan into steps",
