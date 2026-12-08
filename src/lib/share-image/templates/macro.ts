@@ -1,10 +1,10 @@
 import { arrowBarbs } from "../../../features/macro/path.ts";
 import { MAP_ASPECT_FALLBACK, MAP_URL } from "../../../features/macro/coords.ts";
 import type { Step } from "../../../features/macro/scenario.ts";
-import { drawBackground, drawHeroIcon, font, text } from "../draw";
-import { drawLogo } from "../logo";
-import { COLORS, SITE_LABEL, SITE_URL } from "../theme";
-import type { ImageTemplate, ShareHero } from "../types";
+import { drawBackground, drawHeroIcon, font, text } from "../draw.ts";
+import { drawLogo } from "../logo.ts";
+import { COLORS, SITE_LABEL, SITE_URL } from "../theme.ts";
+import type { ImageTemplate, ShareHero } from "../types.ts";
 
 export interface MacroImageData {
   scenarioName: string;
