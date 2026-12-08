@@ -1,8 +1,6 @@
 import type { Pack } from "../t.ts";
 
 const pack: Pack = {
-  "โหลดรายชื่อฮีโร่ไม่สำเร็จ": "Could not load the hero list",
-  "ไม่พบฮีโร่": "No heroes found",
   "ลองเปลี่ยนคำค้นหาหรือตัวกรอง": "Try another search or filter",
   "วางแผนการเคลื่อนที่ของทั้งสองทีมบนแผนที่": "Plan both teams' movement on the map",
   "บันทึกในเครื่องแล้ว": "Saved on this device",
@@ -36,7 +34,6 @@ const pack: Pack = {
   "สร้าง PNG ไม่สำเร็จ": "Couldn't create PNG",
   "ซูมออก": "Zoom out",
   "ซูมเข้า": "Zoom in",
-  "กำลังเตรียม Macro Planner...": "Preparing Macro Planner...",
   "ไม่สามารถวางฮีโร่ตำแหน่งนี้ได้": "Can't place this hero here",
   "แชร์รูปแล้ว": "Image shared",
   "แตะเพื่อแชร์อีกครั้ง": "Tap to share again",
