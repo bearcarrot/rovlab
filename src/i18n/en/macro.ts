@@ -5,6 +5,7 @@ const pack: Pack = {
   "ลบหมุดหรือโซน": "Delete pin or zone",
   "ลบฮีโร่": "Remove hero",
   "ปรับขนาดโซน": "Resize zone",
+  "แตะไอคอนปรับขนาดที่ขอบโซน": "Tap the resize handle at the edge of a zone.",
   "เลือกโซนเพื่อปรับขนาด": "Select a zone to resize",
   "ขนาดโซน": "Zone size",
   "ดาวน์โหลดภาพ": "Download image",
