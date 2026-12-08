@@ -29,6 +29,7 @@ const pack: Pack = {
   "ลบ Step": "Delete step",
   "ลบ Scenario นี้?": "Delete this scenario?",
   "เลือก Scenario": "Choose scenario",
+  "จัดการและส่งออก": "Edit and export",
   "ทำสำเนา": "Duplicate",
   "ไฟล์ Scenario ไม่ถูกต้อง": "Invalid scenario file",
   "สร้าง PNG ไม่สำเร็จ": "Couldn't create PNG",
