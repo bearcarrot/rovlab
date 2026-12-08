@@ -23,6 +23,7 @@ const pack: Pack = {
   "ลากฮีโร่บนแผนที่เพื่อย้ายตำแหน่งได้ทันที ส่วนหมุดและโซนใช้เครื่องมือ Move": "Drag heroes directly on the map to reposition them. Use Move for pins and zones.",
   "เลือกฮีโร่ แล้วแตะบนแผนที่เพื่อวาง": "Select a hero, then tap the map to place it",
   "วาดเส้น": "Draw path",
+  "ลูกศรเส้นตรง": "Straight arrow",
   "โซน": "Zone",
   "จำลองการเคลื่อนที่ตาม Step": "Play the steps in sequence",
   "หยุดชั่วคราว": "Pause",
