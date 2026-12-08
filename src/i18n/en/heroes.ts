@@ -26,7 +26,6 @@ const pack: Pack = {  "ความคิดเห็นต้องยาว 1�
   "ความคิดเห็นของ {name} บน RoV LAB": "{name}'s comment on RoV LAB",
   "แชร์ไม่สำเร็จ": "Couldn't share",
   "(คุณ)": "(you)",
-  "ปักหมุด": "Pinned",
   "ซ่อนอยู่ (ถูกรายงาน)": "Hidden (reported)",
   "(แก้ไขแล้ว)": "(edited)",
   "ไม่ถูกใจ": "Dislike",

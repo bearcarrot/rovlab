@@ -1,5 +1,5 @@
-import { COLORS, FONT_BODY, FONT_DISPLAY } from "./theme";
-import type { ImageSource, ImageStore } from "./types";
+import { COLORS, FONT_BODY, FONT_DISPLAY } from "./theme.ts";
+import type { ImageSource, ImageStore } from "./types.ts";
 
 type Ctx = CanvasRenderingContext2D;
 

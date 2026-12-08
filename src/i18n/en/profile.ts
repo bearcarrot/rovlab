@@ -68,7 +68,7 @@ const pack: Pack = {  // follow / username (shared features)
   "ดูโปรไฟล์ {publicName} บน RoV LAB ผลงาน คู่มือ และสไตล์การเล่นที่ผู้เล่นเลือกเผยแพร่": "See {publicName}'s profile on RoV LAB: the work, guides and play style they chose to share",
   "ไม่พบผู้เล่นนี้": "Player not found",
   "ลิงก์อาจไม่ถูกต้อง หรือผู้ใช้นี้ไม่มีอยู่แล้ว": "The link may be wrong, or this user no longer exists",
-  "คัดลอก @handle แล้ว": "Copied @handle",
+  "คัดลอกชื่อผู้ใช้แล้ว": "Username copied",
   "คัดลอก handle ไม่สำเร็จ": "Couldn't copy the handle",
   "· สมาชิกตั้งแต่ {sinceText}": "· member since {sinceText}",
   "สมาชิกตั้งแต่ {sinceText}": "Member since {sinceText}",

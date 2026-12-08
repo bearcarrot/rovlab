@@ -15,7 +15,12 @@ export function hasPushDevice(): boolean {
   }
 }
 
-export type PushSupport = "ready" | "denied" | "ios-install" | "in-app" | "unsupported";
+// "denied"     permission is blocked in a normal browser (desktop / Android / Safari on Mac): site settings of that browser.
+// "denied-ios" permission is blocked in the iOS Home Screen web app (standalone): there are no browser site settings there,
+//              the switch lives in iOS Settings > Notifications > RoV LAB (#542).
+// "ios-install" iPhone/iPad opened in a browser tab: no push until the site is added to the Home Screen.
+// "unsupported" this browser has no push at all.
+export type PushSupport = "ready" | "denied" | "denied-ios" | "ios-install" | "in-app" | "unsupported";
 
 export interface PushEnv {
   hasServiceWorker: boolean;
@@ -33,7 +38,8 @@ export function pushSupport(env: PushEnv): PushSupport {
   if (!env.hasServiceWorker || !env.hasPushManager || !env.hasNotification) {
     return ios && !env.standalone ? "ios-install" : "unsupported";
   }
-  return env.permission === "denied" ? "denied" : "ready";
+  if (env.permission === "denied") return ios && env.standalone ? "denied-ios" : "denied";
+  return "ready"; // "default" (not asked yet) and "granted"
 }
 
 /** The VAPID key a subscription was made with equals the server's current key. */

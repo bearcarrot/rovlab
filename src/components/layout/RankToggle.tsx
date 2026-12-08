@@ -13,6 +13,12 @@ const OPTIONS: { value: RankBucket; label: string }[] = [
   { value: "pro", label: "Pro" },
 ];
 
+// Radix returns focus to the trigger after a pick, and the shared Select paints its gold border/ring on :focus,
+// so the frame stayed until the next click elsewhere. Here the frame follows :focus-visible only: keyboard users
+// keep the indicator, touch/mouse picks do not leave one behind. Other Selects keep their behavior.
+const FOCUS_ON_KEYBOARD_ONLY =
+  "focus:border-border focus:ring-0 focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/20";
+
 export function RankToggle({ className }: { className?: string }) {
   const rank = useRank();
   const sourceRevision = useProSourcesVersion();
@@ -33,7 +39,7 @@ export function RankToggle({ className }: { className?: string }) {
         value={rank}
         onChange={(event) => setRank(event.target.value as RankBucket)}
         title={getRankLabel(rank)}
-        className="h-9 w-auto min-w-[7.25rem] max-w-[10rem] px-2.5 text-xs sm:min-w-[8.5rem]"
+        className={cn("h-9 w-auto min-w-[7.25rem] max-w-[10rem] px-2.5 text-xs sm:min-w-[8.5rem]", FOCUS_ON_KEYBOARD_ONLY)}
       >
         {OPTIONS.map((option) => (
           <option key={option.value} value={option.value}>

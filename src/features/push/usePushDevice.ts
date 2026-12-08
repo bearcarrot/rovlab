@@ -5,6 +5,7 @@ import {
   disablePush,
   enablePush,
   getPushSettings,
+  setAdminPushAlerts,
   setPushPreferences,
   type PushSettings,
 } from "./push";
@@ -70,5 +71,21 @@ export function usePushDevice(userId: string | undefined) {
     [prefs],
   );
 
-  return { support, enabled, busy, prefs, toggle, savePrefs };
+  // Admin Alerts (#542): only for an admin (prefs.adminAlerts is undefined for everyone else; the RPC refuses them anyway).
+  const saveAdminAlerts = useCallback(
+    async (next: boolean) => {
+      if (!prefs || prefs.adminAlerts === undefined) return;
+      const previous = prefs;
+      setPrefs({ ...prefs, adminAlerts: next });
+      try {
+        await setAdminPushAlerts(next);
+      } catch (error) {
+        setPrefs(previous);
+        throw error;
+      }
+    },
+    [prefs],
+  );
+
+  return { support, enabled, busy, prefs, toggle, savePrefs, saveAdminAlerts };
 }

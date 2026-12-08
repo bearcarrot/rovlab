@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Admin } from "@/pages/Admin";
 import { AdminAnnouncements } from "@/pages/AdminAnnouncements";
 import { AdminCoachFeedback } from "@/pages/AdminCoachFeedback";
@@ -34,6 +35,9 @@ const TAB_BADGE: Partial<Record<Mode, [keyof AdminMenuCounts, string]>> = {
   contact: ["contact", "มีข้อความใหม่"],
   reports: ["communityReports", "มีรายงาน Community ใหม่"],
 };
+// /admin?tab=… from an Admin Alert push (docs/WEB_PUSH.md, #542). Only these queue tabs; anything else is ignored.
+// This only picks the tab: the page still shows <Admin /> to non-admins and every query is checked by RLS/RPCs.
+const PUSH_TABS: Record<string, Mode> = { reports: "reports", rank: "rank", contact: "contact" };
 const MODES: [Mode, string][] = [
   ["dashboard", "Dashboard"],
   ["users", "ผู้ใช้"],
@@ -60,7 +64,25 @@ export function AdminHub() {
   // เปิด Community จากการ์ด "Combo ที่ซ่อนอยู่" ใน Dashboard ให้เริ่มที่ชิป Combo เลย (กดแท็บโหมดเองจะกลับไปเริ่มที่ Draft)
   const [communityStart, setCommunityStart] = useState<CommunityTab | undefined>(undefined);
   const [selectedAdminUserId, setSelectedAdminUserId] = useState<string | null>(null);
+  const [params, setParams] = useSearchParams();
   const toast = useToast();
+  // Admin Alert push → /admin?tab=reports|rank|contact: open that queue once the role is known, then drop the param
+  // (so a refresh or the back button does not keep forcing the tab). Non-admins keep the param until they are admins, which is never.
+  useEffect(() => {
+    const target = PUSH_TABS[params.get("tab") ?? ""];
+    if (!target || !isAdmin) return;
+    setMode(target);
+    setCommunityStart(undefined);
+    setSelectedAdminUserId(null);
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.delete("tab");
+        return next;
+      },
+      { replace: true },
+    );
+  }, [params, isAdmin, setMode, setParams]);
   // บันทึกในหน้าแอดมินจะล้าง cache ของ Cloudflare ให้อัตโนมัติ (services/edgeCache.ts) แจ้งเฉพาะตอนที่ล้างไม่ผ่าน
   useEffect(
     () =>

@@ -1,6 +1,6 @@
-import { font, text } from "./draw";
-import { COLORS, LOGO_URL, SITE_LABEL } from "./theme";
-import type { ImageStore } from "./types";
+import { font, text } from "./draw.ts";
+import { COLORS, LOGO_URL, SITE_LABEL } from "./theme.ts";
+import type { ImageStore } from "./types.ts";
 
 /**
  * วาดโลโก้ RoV LAB (แนวกว้าง) โดยกำหนด "ความสูง" ส่วนความกว้างคำนวณจากอัตราส่วนจริง (ไม่ crop ไม่บีบ)

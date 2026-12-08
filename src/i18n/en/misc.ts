@@ -11,6 +11,7 @@ const pack: Pack = {
   "รับแจ้งเตือนแม้ไม่ได้เปิดเว็บอยู่ เปิดแยกทีละอุปกรณ์": "Get notified even when the site isn't open. Turn it on for each device.",
   "บน iPhone/iPad ให้เพิ่ม RoV LAB ไปยังหน้าจอโฮมก่อน (iOS 16.4 ขึ้นไป) แล้วเปิดจากไอคอนนั้น": "On iPhone or iPad, add RoV LAB to your Home Screen first (iOS 16.4 or later) and open it from that icon.",
   "เปิดเว็บใน Safari หรือ Chrome ก่อน แอป LINE และ Facebook ไม่รองรับการแจ้งเตือน": "Open the site in Safari or Chrome first. The LINE and Facebook apps don't support notifications.",
+  "การแจ้งเตือนของ RoV LAB ถูกปิดไว้บนเครื่องนี้ เปิดได้ที่การตั้งค่า iOS › การแจ้งเตือน › RoV LAB ถ้าไม่เห็น RoV LAB ในรายการ ให้ลบไอคอนออกจากหน้าจอโฮม เปิดเว็บนี้ใน Safari แล้วเพิ่มลงหน้าจอโฮมใหม่ (แชร์ › เพิ่มลงหน้าจอโฮม) จากนั้นเปิดจากไอคอนนั้น": "Notifications for RoV LAB are turned off on this device. Turn them on in iOS Settings › Notifications › RoV LAB. If RoV LAB isn't in the list, remove its icon from your Home Screen, open this site in Safari, add it to your Home Screen again (Share › Add to Home Screen) and open it from that icon.",
   "เบราว์เซอร์บล็อกการแจ้งเตือนของเว็บนี้ไว้ เปิดได้ที่การตั้งค่าเว็บไซต์ของเบราว์เซอร์": "Your browser blocks notifications from this site. You can allow them in your browser's site settings.",
   "เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือน": "This browser doesn't support notifications",
   "เปิดการแจ้งเตือนบนอุปกรณ์นี้แล้ว": "Notifications are on for this device",
@@ -20,6 +21,8 @@ const pack: Pack = {
   "เมื่อมีคนตอบกลับหรือแท็กชื่อคุณในคอมเมนต์": "When someone replies to you or tags you in a comment",
   "ประกาศจาก RoV LAB": "RoV LAB announcements",
   "ข่าวสำคัญ เช่น แพตช์ใหม่หรือกิจกรรม (ไม่บ่อย)": "Important news such as a new patch or an event (rarely)",
+  "แจ้งเตือนงานแอดมิน": "Admin review alerts",
+  "เมื่อมีรายงานคอมเมนต์หรือ Community คำขอ Verified Rank หรือข้อความติดต่อใหม่ (เฉพาะแอดมิน ปิดไว้ก่อน และส่งไม่เกิน 1 ครั้งต่อประเภทใน 10 นาที)": "When a comment or Community report, a Verified Rank request or a contact message needs review (admins only, off by default, at most one per type every 10 minutes)",
   // Not found
   "ลิงก์อาจพิมพ์ผิดหรือหน้านี้ถูกย้ายแล้ว": "The link may be mistyped, or the page has moved",
   "กลับหน้าแรก →": "Back to Home →",

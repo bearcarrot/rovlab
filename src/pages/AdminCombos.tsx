@@ -173,6 +173,11 @@ export function AdminCombos() {
                 <div key={c.id} className="space-y-1.5">
                   <ComboCard combo={c} heroes={heroById} featured={c.isFeatured} />
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-border bg-bg-surface px-3 py-2">
+                    {c.ownerId === null ? (
+                      <span className="text-xs text-text-muted">รายการของทีมงาน</span>
+                    ) : !c.authorId && (
+                      <span className="text-xs text-text-faint">ไม่พบข้อมูลผู้สร้าง</span>
+                    )}
                     {c.likes + c.dislikes > 0 && (
                       <p className="flex items-center gap-3 text-xs text-text-muted">
                         <span className="inline-flex items-center gap-1" aria-label={`ถูกใจ ${c.likes}`}>

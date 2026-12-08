@@ -2,7 +2,7 @@
 // loaded with every route pack) and one per group of lazy routes (src/App.tsx).
 export const PACK_NAMES = [
   "shell", "common", "heroes", "tierlist", "counter", "combo", "draft", "matchup", "build", "gamedata",
-  "matches", "profile", "auth", "stats", "learn", "feed", "legal", "misc",
+  "matches", "profile", "auth", "stats", "learn", "feed", "legal", "misc", "macro",
 ] as const;
 
 export type PackName = (typeof PACK_NAMES)[number];
