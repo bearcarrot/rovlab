@@ -11,6 +11,7 @@ const pack: Pack = {
   // shared UI (Task 6)
   "ส่งรีวิวไม่สำเร็จ ลองใหม่อีกครั้ง": "Couldn't send your review. Try again.",
   "ถูกต้อง": "Correct",
+  "ตามทีม": "Team color",
   "ไม่ถูก": "Not right",
   "ผิดตรงไหน?": "What's wrong?",
   "บอกเราว่าคำตอบนี้ไม่ถูกตรงไหน ทีมงานจะตรวจสอบและแก้ไข": "Tell us what's wrong with this answer. The team will check and fix it.",
