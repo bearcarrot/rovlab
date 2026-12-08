@@ -1,7 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Download, FileDown, FileUp, Minus, Pause, Play, Plus, Redo2, Trash2, Undo2, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Download, FileDown, FileUp, Minus, Pause, Play, Plus, Redo2, Search, Trash2, Undo2, X } from "lucide-react";
 import { getMacroHeroes, type MacroHero } from "@/services/heroes";
 import { t } from "@/i18n";
+import { HeroIcon } from "@/components/HeroIcon";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { EmptyState } from "@/components/layout/EmptyState";
+import { ErrorState } from "@/components/layout/ErrorState";
+import { Skeleton } from "@/components/layout/Skeleton";
 import { confirmDialog } from "@/features/community/confirm";
 import { MAP_URL, MAP_ASPECT_FALLBACK, DEFAULT_VIEW, mapRect, mapToScreen, screenToMap, zoomAt, panBy, type Point, type View } from "@/features/macro/coords";
 import { arrowBarbs, finishStroke, pathLength } from "@/features/macro/path";
@@ -19,6 +26,7 @@ const TEAM_COLOR: Record<Team, string> = { blue: "rgb(var(--rift))", red: "rgb(v
 export function MacroPlanner() {
   const [heroes, setHeroes] = useState<MacroHero[]>([]);
   const [heroError, setHeroError] = useState("");
+  const [heroLoading, setHeroLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [team, setTeam] = useState<Team>("blue");
   const [history, setHistory] = useState<History<Scenario> | null>(null);
@@ -52,9 +60,21 @@ export function MacroPlanner() {
   const displayStep = playing && scenario && frame ? scenario.steps[frame.from] ?? step : step;
   const displayHeroes = playing && scenario && frame ? interpolateHeroes(scenario.steps[frame.from] ?? step!, scenario.steps[frame.to] ?? step!, frame.t) : (step?.heroes ?? []);
 
+  const loadHeroes = useCallback(async () => {
+    setHeroLoading(true);
+    setHeroError("");
+    try {
+      setHeroes(await getMacroHeroes());
+    } catch {
+      setHeroError(t("โหลดรายชื่อฮีโร่ไม่สำเร็จ"));
+    } finally {
+      setHeroLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     let active = true;
-    void getMacroHeroes().then((rows) => { if (active) setHeroes(rows); }).catch((e) => { if (active) setHeroError(e instanceof Error ? e.message : "Could not load heroes"); });
+    void loadHeroes();
     void openScenarioStore().then(({ store: s, persistent: p }) => {
       if (!active) return;
       setStore(s); setPersistent(p);
@@ -67,7 +87,7 @@ export function MacroPlanner() {
       });
     });
     return () => { active = false; };
-  }, []);
+  }, [loadHeroes]);
 
   useEffect(() => { setPendingPng(null); }, [scenario]);
 
@@ -264,58 +284,57 @@ export function MacroPlanner() {
     }
   };
 
-  if (!scenario || !step) return <div className="rounded-2xl border border-border bg-bg-surface p-6 text-sm text-text-muted">{t("กำลังเตรียม Macro Planner...")}</div>;
+  if (!scenario || !step) return <div className="mx-auto w-full max-w-5xl space-y-5 pb-4"><Skeleton className="h-48" /></div>;
 
   const rect = mapRect(view, mapViewport, mapAspect);
   const toSvg = (p: Point) => mapToScreen(p, view, mapViewport, mapAspect);
   const pointString = (points: Point[]) => points.map((p) => { const q = toSvg(p); return `${q.x},${q.y}`; }).join(" ");
 
   return (
-    <div className="space-y-4 pb-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div><h1 className="font-display text-xl font-semibold sm:text-2xl">{t("Macro Planner")}</h1><p className="text-xs text-text-faint">{t("วางแผนการเคลื่อนที่ของทั้งสองทีมบนแผนที่")}</p></div>
+    <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0 space-y-1"><h1 className="font-display text-xl font-semibold sm:text-2xl">{t("Macro Planner")}</h1><p className="max-w-2xl text-sm leading-relaxed text-text-muted">{t("วางแผนการเคลื่อนที่ของทั้งสองทีมบนแผนที่")}</p></div>
         <div className="flex flex-wrap items-center gap-2 text-xs">
-          <select value={scenario.id} onChange={(e) => void loadScenario(e.target.value)} className="max-w-44 rounded-lg border border-border bg-bg-surface px-2 py-2 text-xs" aria-label={t("เลือก Scenario")}>
+          <Select value={scenario.id} onChange={(e) => void loadScenario(e.target.value)} className="max-w-44 text-sm" aria-label={t("เลือก Scenario")}>
             {savedScenarios.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             {!savedScenarios.some((item) => item.id === scenario.id) && <option value={scenario.id}>{scenario.name}</option>}
           </select>
-          <button onClick={createNewScenario} className="rounded-lg border border-border px-2 py-2 text-xs">{t("ใหม่")}</button>
-          <button onClick={duplicateScenario} className="rounded-lg border border-border px-2 py-2 text-xs">{t("ทำสำเนา")}</button>
-          <button onClick={() => void deleteScenario()} className="rounded-lg border border-loss/40 px-2 py-2 text-xs text-loss">{t("ลบ")}</button>
+          <Button size="md" variant="outline" onClick={createNewScenario} className="rounded-lg border border-border px-2 py-2 text-xs">{t("ใหม่")}</Button>
+          <Button size="md" variant="outline" onClick={duplicateScenario} className="rounded-lg border border-border px-2 py-2 text-xs">{t("ทำสำเนา")}</Button>
+          <Button size="md" variant="outline" onClick={() => void deleteScenario()} className="rounded-lg border border-loss/40 px-2 py-2 text-xs text-loss">{t("ลบ")}</Button>
           <span className={persistent ? "text-text-faint" : "text-loss"}>{persistent ? (saved ? t("บันทึกในเครื่องแล้ว") : t("กำลังบันทึก...")) : t("โหมดชั่วคราว: รีเฟรชแล้วข้อมูลหาย")}</span>
-          <button onClick={undoEdit} disabled={!canUndo(history!)} className="rounded-lg border border-border p-2 disabled:opacity-40" aria-label={t("ย้อนกลับ")}><Undo2 size={16}/></button>
-          <button onClick={redoEdit} disabled={!canRedo(history!)} className="rounded-lg border border-border p-2 disabled:opacity-40" aria-label={t("ทำซ้ำ")}><Redo2 size={16}/></button>
-          <button onClick={exportJson} className="rounded-lg border border-border p-2" title={t("Export JSON")}><FileDown size={16}/></button>
-          <label className="cursor-pointer rounded-lg border border-border p-2" title={t("Import JSON")}><FileUp size={16}/><input type="file" accept="application/json,.json" className="hidden" onChange={(e) => { void importJson(e.target.files?.[0]); e.currentTarget.value = ""; }}/></label>
-          <button onClick={() => void exportPng()} disabled={exporting} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2 py-2 disabled:opacity-50" title={pendingPng ? t("แตะเพื่อแชร์") : t("Export PNG")} aria-label={pendingPng ? t("แตะเพื่อแชร์") : t("Export PNG")}>{exporting ? <span className="text-xs">{t("กำลังสร้างรูป...")}</span> : <><Download size={16}/><span className="hidden sm:inline text-xs">{pendingPng ? t("แตะเพื่อแชร์") : "PNG"}</span></>}</button>
+          <Button size="icon" variant="outline" onClick={undoEdit} disabled={!canUndo(history!)} className="rounded-lg border border-border p-2 disabled:opacity-40" aria-label={t("ย้อนกลับ")}><Undo2 size={16}/></Button>
+          <Button size="icon" variant="outline" onClick={redoEdit} disabled={!canRedo(history!)} className="rounded-lg border border-border p-2 disabled:opacity-40" aria-label={t("ทำซ้ำ")}><Redo2 size={16}/></Button>
+          <Button size="icon" variant="outline" onClick={exportJson} className="rounded-lg border border-border p-2" title={t("Export JSON")}><FileDown size={16}/></Button>
+          <label className="inline-flex min-h-11 min-w-11 items-center justify-center cursor-pointer rounded-lg border border-border p-2" title={t("Import JSON")}><FileUp size={16}/><Input type="file" accept="application/json,.json" className="hidden" onChange={(e) => { void importJson(e.target.files?.[0]); e.currentTarget.value = ""; }}/></label>
+          <Button size="md" variant="outline" onClick={() => void exportPng()} disabled={exporting} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2 py-2 disabled:opacity-50" title={pendingPng ? t("แตะเพื่อแชร์") : t("Export PNG")} aria-label={pendingPng ? t("แตะเพื่อแชร์") : t("Export PNG")}>{exporting ? <span className="text-xs">{t("กำลังสร้างรูป...")}</span> : <><Download size={16}/><span className="hidden sm:inline text-xs">{pendingPng ? t("แตะเพื่อแชร์") : "PNG"}</span></>}</Button>
         </div>
       </header>
 
-      {notice && <div role="status" className="flex items-center justify-between rounded-lg border border-border bg-bg-surface px-3 py-2 text-xs">{notice}<button onClick={() => setNotice("")} aria-label={t("ปิด")}><X size={14}/></button></div>}
-      {heroError && <p role="alert" className="text-xs text-loss">{heroError}</p>}
+      {notice && <div role="status" className="flex items-center justify-between rounded-lg border border-border bg-bg-surface px-3 py-2 text-xs">{notice}<Button size="md" variant="outline" onClick={() => setNotice("")} aria-label={t("ปิด")}><X size={14}/></Button></div>}
 
       <div className="grid gap-3 lg:grid-cols-[17rem_minmax(0,1fr)]">
         <aside className="sticky bottom-0 z-20 order-2 max-h-[45vh] space-y-3 overflow-y-auto rounded-t-2xl border border-border bg-bg-surface p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-xl lg:sticky lg:top-20 lg:order-1 lg:max-h-[calc(100vh-6rem)] lg:rounded-2xl">
           <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-semibold">{t("เลือกฮีโร่")}</h2><span className="text-xs text-text-faint">{filteredHeroes.length}</span></div>
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("ค้นหาฮีโร่")} className="w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm"/>
-          <div className="grid grid-cols-2 gap-2"><select value={lane} onChange={(e) => setLane(e.target.value as HeroLane | "")} className="min-w-0 rounded-lg border border-border bg-bg px-2 py-2 text-xs"><option value="">{t("ทุกเลน")}</option><option value="slayer">Slayer</option><option value="jungle">Jungle</option><option value="mid">Mid</option><option value="abyssal">Abyssal</option><option value="roaming">Roaming</option></select><select value={role} onChange={(e) => setRole(e.target.value as HeroRole | "")} className="min-w-0 rounded-lg border border-border bg-bg px-2 py-2 text-xs"><option value="">{t("ทุก Role")}</option><option value="assassin">Assassin</option><option value="fighter">Fighter</option><option value="mage">Mage</option><option value="carry">Carry</option><option value="support">Support</option><option value="tank">Tank</option></select></div>
+          <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("ค้นหาฮีโร่")} className="w-full"/>
+          <div className="grid grid-cols-2 gap-2"><Select value={lane} onChange={(e) => setLane(e.target.value as HeroLane | "")} className="min-w-0 text-sm"><option value="">{t("ทุกเลน")}</option><option value="slayer">Slayer</option><option value="jungle">Jungle</option><option value="mid">Mid</option><option value="abyssal">Abyssal</option><option value="roaming">Roaming</option></select><Select value={role} onChange={(e) => setRole(e.target.value as HeroRole | "")} className="min-w-0 rounded-lg border border-border bg-bg px-2 py-2 text-xs"><option value="">{t("ทุก Role")}</option><option value="assassin">Assassin</option><option value="fighter">Fighter</option><option value="mage">Mage</option><option value="carry">Carry</option><option value="support">Support</option><option value="tank">Tank</option></select></div>
           <div className="flex gap-2">
-            {(["blue","red"] as Team[]).map((v) => <button key={v} onClick={() => setTeam(v)} className="flex-1 rounded-lg border px-2 py-2 text-xs font-medium" style={{ borderColor: TEAM_COLOR[v], background: team === v ? TEAM_COLOR[v] + "22" : "transparent", color: TEAM_COLOR[v] }}>{v === "blue" ? t("ทีมฟ้า") : t("ทีมแดง")}</button>)}
+            {(["blue","red"] as Team[]).map((v) => <Button size="md" variant="outline" key={v} onClick={() => setTeam(v)} className="flex-1 rounded-lg border px-2 py-2 text-xs font-medium" style={{ borderColor: TEAM_COLOR[v], background: team === v ? TEAM_COLOR[v] + "22" : "transparent", color: TEAM_COLOR[v] }}>{v === "blue" ? t("ทีมฟ้า") : t("ทีมแดง")}</Button>)}
           </div>
           <div className="grid max-h-72 grid-cols-4 gap-2 overflow-y-auto sm:grid-cols-5 lg:grid-cols-3">
-            {filteredHeroes.map((hero) => <button key={hero.id} draggable onDragStart={(e) => { e.dataTransfer.setData("text/rovlab-hero", hero.id); e.dataTransfer.effectAllowed = "copy"; setSelectedHero(hero.id); }} onClick={() => setSelectedHero((old) => old === hero.id ? null : hero.id)} className={`rounded-lg border p-1 text-center ${selectedHero === hero.id ? "border-accent bg-accent/10" : "border-border"}`}><img src={hero.icon} alt="" loading="lazy" className="mx-auto h-10 w-10 object-contain"/><span className="block truncate text-[10px]">{hero.name}</span></button>)}
+            {heroLoading ? <Skeleton className="col-span-full h-24" /> : heroError ? <div className="col-span-full"><ErrorState message={heroError} onRetry={() => void loadHeroes()} /></div> : filteredHeroes.length === 0 ? <div className="col-span-full"><EmptyState icon={Search} title={t("ไม่พบฮีโร่")} description={t("ลองเปลี่ยนคำค้นหาหรือตัวกรอง")} /></div> : filteredHeroes.map((hero) => <Button size="md" variant="outline" key={hero.id} draggable onDragStart={(e) => { e.dataTransfer.setData("text/rovlab-hero", hero.id); e.dataTransfer.effectAllowed = "copy"; setSelectedHero(hero.id); }} onClick={() => setSelectedHero((old) => old === hero.id ? null : hero.id)} className={`rounded-lg border p-1 text-center ${selectedHero === hero.id ? "border-accent bg-accent/10" : "border-border"}`}><HeroIcon icon={hero.icon} name={hero.name} decorative className="mx-auto h-10 w-10"/><span className="block truncate text-[10px]">{hero.name}</span></Button>)}
           </div>
           <p className="text-[11px] text-text-faint">{selectedHero ? t("แตะตำแหน่งบนแผนที่เพื่อวางฮีโร่") : t("เลือกฮีโร่ แล้วแตะบนแผนที่เพื่อวาง")}</p>
         </aside>
 
         <section className="order-1 min-w-0 space-y-2 lg:order-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <input value={scenario.name} onChange={(e) => edit(renameScenario(scenario, e.target.value))} aria-label={t("ชื่อ Scenario")} className="min-w-0 flex-1 rounded-lg border border-border bg-bg-surface px-3 py-2 text-sm font-medium"/>
+            <Input value={scenario.name} onChange={(e) => edit(renameScenario(scenario, e.target.value))} aria-label={t("ชื่อ Scenario")} className="min-w-0 flex-1 rounded-lg border border-border bg-bg-surface px-3 py-2 text-sm font-medium"/>
             <div className="flex items-center gap-1">
-              <button onClick={() => changeView(1 / 1.25)} className="rounded-lg border border-border p-2" aria-label={t("ซูมออก")}><Minus size={16}/></button>
+              <Button size="md" variant="outline" onClick={() => changeView(1 / 1.25)} className="rounded-lg border border-border p-2" aria-label={t("ซูมออก")}><Minus size={16}/></Button>
               <span className="min-w-12 text-center text-xs tabular-nums">{Math.round(view.zoom * 100)}%</span>
-              <button onClick={() => changeView(1.25)} className="rounded-lg border border-border p-2" aria-label={t("ซูมเข้า")}><Plus size={16}/></button>
-              <button onClick={() => setView(DEFAULT_VIEW)} className="rounded-lg border border-border px-2 py-2 text-xs">{t("รีเซ็ต")}</button>
+              <Button size="md" variant="outline" onClick={() => changeView(1.25)} className="rounded-lg border border-border p-2" aria-label={t("ซูมเข้า")}><Plus size={16}/></Button>
+              <Button size="md" variant="outline" onClick={() => setView(DEFAULT_VIEW)} className="rounded-lg border border-border px-2 py-2 text-xs">{t("รีเซ็ต")}</Button>
             </div>
           </div>
           <div className="overflow-hidden rounded-xl border border-border bg-bg">
@@ -344,19 +363,19 @@ export function MacroPlanner() {
               })}
             </svg>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-[11px] text-text-faint">{tool === "pan" ? t("ลากแผนที่เพื่อเลื่อนมุมมอง") : t("ลากฮีโร่เพื่อย้ายตำแหน่ง · เลือกเครื่องมือเพื่อวาดเส้น ปักหมุด หรือเลื่อนแผนที่")}</p><div className="flex gap-1"><button onClick={() => setTool("path")} className={`rounded-lg border px-3 py-1.5 text-xs ${tool === "path" ? "border-accent text-accent" : "border-border"}`}>{t("วาดเส้น")}</button><button onClick={() => setTool("pin")} className={`rounded-lg border px-3 py-1.5 text-xs ${tool === "pin" ? "border-accent text-accent" : "border-border"}`}>{t("ปักหมุด")}</button><button onClick={() => setTool("zone")} className={`rounded-lg border px-3 py-1.5 text-xs ${tool === "zone" ? "border-accent text-accent" : "border-border"}`}>{t("โซน")}</button><button onClick={() => setTool("pan")} className={`rounded-lg border px-3 py-1.5 text-xs ${tool === "pan" ? "border-accent text-accent" : "border-border"}`}>{t("เลื่อนแผนที่")}</button></div></div>
-          {step.paths.length > 0 && <div className="flex flex-wrap items-center gap-2">{step.paths.map((path, i) => <span key={path.id} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] text-text-muted">{t("เส้นทาง")} {i + 1}<button onClick={() => edit(removePath(scenario, step.id, path.id))} aria-label={t("ลบเส้นทาง")} className="text-loss">×</button></span>)}</div>}
-          <div className="flex items-center justify-between gap-2"><span className="text-xs text-text-faint">{t("จำลองการเคลื่อนที่ตาม Step")}</span><button onClick={() => { if (frame?.done) setPlayElapsed(0); setPlaying((v) => !v || !!frame?.done); }} className="inline-flex items-center gap-1.5 rounded-lg border border-accent/50 px-3 py-2 text-xs text-accent">{playing ? <Pause size={14}/> : <Play size={14} />}{playing ? t("หยุดชั่วคราว") : t("เล่นแผน")}</button></div>
+          <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-[11px] text-text-faint">{tool === "pan" ? t("ลากแผนที่เพื่อเลื่อนมุมมอง") : t("ลากฮีโร่เพื่อย้ายตำแหน่ง · เลือกเครื่องมือเพื่อวาดเส้น ปักหมุด หรือเลื่อนแผนที่")}</p><div className="flex gap-1"><Button size="md" variant="outline" onClick={() => setTool("path")} className={`rounded-lg border px-3 py-1.5 text-xs ${tool === "path" ? "border-accent text-accent" : "border-border"}`}>{t("วาดเส้น")}</Button><Button size="md" variant="outline" onClick={() => setTool("pin")} className={`rounded-lg border px-3 py-1.5 text-xs ${tool === "pin" ? "border-accent text-accent" : "border-border"}`}>{t("ปักหมุด")}</Button><Button size="md" variant="outline" onClick={() => setTool("zone")} className={`rounded-lg border px-3 py-1.5 text-xs ${tool === "zone" ? "border-accent text-accent" : "border-border"}`}>{t("โซน")}</Button><Button size="md" variant="outline" onClick={() => setTool("pan")} className={`rounded-lg border px-3 py-1.5 text-xs ${tool === "pan" ? "border-accent text-accent" : "border-border"}`}>{t("เลื่อนแผนที่")}</Button></div></div>
+          {step.paths.length > 0 && <div className="flex flex-wrap items-center gap-2">{step.paths.map((path, i) => <span key={path.id} className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[11px] text-text-muted">{t("เส้นทาง")} {i + 1}<Button size="md" variant="outline" onClick={() => edit(removePath(scenario, step.id, path.id))} aria-label={t("ลบเส้นทาง")} className="text-loss">×</Button></span>)}</div>}
+          <div className="flex items-center justify-between gap-2"><span className="text-xs text-text-faint">{t("จำลองการเคลื่อนที่ตาม Step")}</span><Button size="md" variant="outline" onClick={() => { if (frame?.done) setPlayElapsed(0); setPlaying((v) => !v || !!frame?.done); }} className="inline-flex items-center gap-1.5 rounded-lg border border-accent/50 px-3 py-2 text-xs text-accent">{playing ? <Pause size={14}/> : <Play size={14} />}{playing ? t("หยุดชั่วคราว") : t("เล่นแผน")}</Button></div>
           <div className="flex items-center gap-2 overflow-x-auto pb-1">
-            {scenario.steps.map((s, i) => <button key={s.id} onClick={() => setStepId(s.id)} className={`shrink-0 rounded-lg border px-3 py-2 text-xs ${s.id === step.id ? "border-accent bg-accent/10 text-accent" : "border-border"}`}>{i + 1}. {s.name}</button>)}
-            <button onClick={addNewStep} disabled={scenario.steps.length >= 30} className="shrink-0 rounded-lg border border-dashed border-border px-3 py-2 text-xs disabled:opacity-40"><Plus size={14}/></button>
+            {scenario.steps.map((s, i) => <Button size="md" variant="outline" key={s.id} onClick={() => setStepId(s.id)} className={`shrink-0 rounded-lg border px-3 py-2 text-xs ${s.id === step.id ? "border-accent bg-accent/10 text-accent" : "border-border"}`}>{i + 1}. {s.name}</Button>)}
+            <Button size="md" variant="outline" onClick={addNewStep} disabled={scenario.steps.length >= 30} className="shrink-0 rounded-lg border border-dashed border-border px-3 py-2 text-xs disabled:opacity-40"><Plus size={14}/></Button>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <input value={step.name} onChange={(e) => edit(renameStep(scenario, step.id, e.target.value))} aria-label={t("ชื่อ Step")} className="min-w-0 flex-1 rounded-lg border border-border bg-bg-surface px-3 py-2 text-xs"/>
-            <button onClick={() => { const id = uid(); edit(duplicateStep(scenario, step.id, id)); setStepId(id); }} disabled={scenario.steps.length >= 30} className="rounded-lg border border-border px-3 py-2 text-xs">{t("ทำสำเนา Step")}</button>
-            <button onClick={() => { if (stepIndex > 0) { edit(reorderStep(scenario, stepIndex, stepIndex - 1)); } }} disabled={stepIndex <= 0} className="rounded-lg border border-border p-2 disabled:opacity-40" aria-label={t("เลื่อน Step ซ้าย")}><ArrowLeft size={14}/></button>
-            <button onClick={() => { if (stepIndex < scenario.steps.length - 1) edit(reorderStep(scenario, stepIndex, stepIndex + 1)); }} disabled={stepIndex >= scenario.steps.length - 1} className="rounded-lg border border-border p-2 disabled:opacity-40" aria-label={t("เลื่อน Step ขวา")}><ArrowRight size={14}/></button>
-            <button onClick={() => { if (scenario.steps.length > 1) { const next = scenario.steps[stepIndex === 0 ? 1 : stepIndex - 1]; edit(deleteStep(scenario, step.id)); if (next) setStepId(next.id); } }} disabled={scenario.steps.length <= 1} className="rounded-lg border border-loss/40 p-2 text-loss disabled:opacity-40" aria-label={t("ลบ Step")}><Trash2 size={14}/></button>
+            <Input value={step.name} onChange={(e) => edit(renameStep(scenario, step.id, e.target.value))} aria-label={t("ชื่อ Step")} className="min-w-0 flex-1 text-sm"/>
+            <Button size="md" variant="outline" onClick={() => { const id = uid(); edit(duplicateStep(scenario, step.id, id)); setStepId(id); }} disabled={scenario.steps.length >= 30} className="rounded-lg border border-border px-3 py-2 text-xs">{t("ทำสำเนา Step")}</Button>
+            <Button size="md" variant="outline" onClick={() => { if (stepIndex > 0) { edit(reorderStep(scenario, stepIndex, stepIndex - 1)); } }} disabled={stepIndex <= 0} className="rounded-lg border border-border p-2 disabled:opacity-40" aria-label={t("เลื่อน Step ซ้าย")}><ArrowLeft size={14}/></Button>
+            <Button size="md" variant="outline" onClick={() => { if (stepIndex < scenario.steps.length - 1) edit(reorderStep(scenario, stepIndex, stepIndex + 1)); }} disabled={stepIndex >= scenario.steps.length - 1} className="rounded-lg border border-border p-2 disabled:opacity-40" aria-label={t("เลื่อน Step ขวา")}><ArrowRight size={14}/></Button>
+            <Button size="md" variant="outline" onClick={() => { if (scenario.steps.length > 1) { const next = scenario.steps[stepIndex === 0 ? 1 : stepIndex - 1]; edit(deleteStep(scenario, step.id)); if (next) setStepId(next.id); } }} disabled={scenario.steps.length <= 1} className="rounded-lg border border-loss/40 p-2 text-loss disabled:opacity-40" aria-label={t("ลบ Step")}><Trash2 size={14}/></Button>
           </div>
         </section>
       </div>
