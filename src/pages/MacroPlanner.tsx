@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Download, FileDown, FilePlus2, FileUp, Minus, Pause, Play, Plus, Redo2, Search, Trash2, Undo2, X, Copy, RotateCcw, PencilLine, MapPin, CircleDashed, Move } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Download, FileDown, FilePlus2, FileUp, Minus, Pause, Play, Plus, Redo2, Search, Trash2, Undo2, X, Copy, RotateCcw, PencilLine, MapPin, CircleDashed, Move } from "lucide-react";
 import { getMacroHeroes, type MacroHero } from "@/services/heroes";
 import { t } from "@/i18n";
 import { HeroIcon } from "@/components/HeroIcon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
+import { RoleFilterRow, LaneFilterRow } from "@/features/heroes/HeroFilters";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { Skeleton } from "@/components/layout/Skeleton";
@@ -41,8 +42,8 @@ export function MacroPlanner() {
   const [view, setView] = useState<View>(DEFAULT_VIEW);
   const mapAspect = MAP_ASPECT_FALLBACK;
   const [selectedHero, setSelectedHero] = useState<string | null>(null);
-  const [lane, setLane] = useState<HeroLane | "">("");
-  const [role, setRole] = useState<HeroRole | "">("");
+  const [lane, setLane] = useState<HeroLane | null>(null);
+  const [role, setRole] = useState<HeroRole | null>(null);
   const [tool, setTool] = useState<"path" | "pan" | "pin" | "zone">("path");
   const [playing, setPlaying] = useState(false);
   const [playElapsed, setPlayElapsed] = useState(0);
@@ -120,7 +121,7 @@ export function MacroPlanner() {
   const edit = useCallback((next: Scenario) => setHistory((h) => !h || next === h.present ? h : commit(h, touch(next, Date.now()))), []);
   const filteredHeroes = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return heroes.filter((h) => (!q || h.name.toLowerCase().includes(q) || h.slug.toLowerCase().includes(q)) && (!lane || heroLanes(h).includes(lane)) && (!role || heroRoles(h).includes(role)) && !step?.heroes.some((m) => m.heroId === h.id));
+    return heroes.filter((h) => (!q || h.name.toLowerCase().includes(q) || h.slug.toLowerCase().includes(q)) && (lane === null || heroLanes(h).includes(lane)) && (role === null || heroRoles(h).includes(role)) && !step?.heroes.some((m) => m.heroId === h.id));
   }, [heroes, query, lane, role, step]);
 
   const svgPoint = (event: React.PointerEvent<SVGSVGElement>) => {
@@ -317,10 +318,10 @@ export function MacroPlanner() {
         <aside className="sticky bottom-0 z-20 order-2 max-h-[45vh] space-y-3 overflow-y-auto rounded-t-2xl border border-border bg-bg-surface p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-xl lg:sticky lg:top-20 lg:order-1 lg:max-h-[calc(100vh-6rem)] lg:rounded-2xl">
           <div className="flex items-center justify-between gap-2"><h2 className="text-sm font-semibold">{t("เลือกฮีโร่")}</h2><span className="text-xs text-text-faint">{filteredHeroes.length}</span></div>
           <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("ค้นหาฮีโร่")} className="w-full"/>
-          <div className="grid grid-cols-2 gap-2"><Select value={lane} onChange={(e) => setLane(e.target.value as HeroLane | "")} className="min-w-0 text-sm"><option value="">{t("ทุกเลน")}</option><option value="slayer">Slayer</option><option value="jungle">Jungle</option><option value="mid">Mid</option><option value="abyssal">Abyssal</option><option value="roaming">Roaming</option></Select><Select value={role} onChange={(e) => setRole(e.target.value as HeroRole | "")} className="min-w-0 rounded-lg border border-border bg-bg px-2 py-2 text-xs"><option value="">{t("ทุก Role")}</option><option value="assassin">Assassin</option><option value="fighter">Fighter</option><option value="mage">Mage</option><option value="carry">Carry</option><option value="support">Support</option><option value="tank">Tank</option></Select></div>
-          <div className="flex gap-2">
-            {(["blue","red"] as Team[]).map((v) => <Button size="md" variant="outline" key={v} onClick={() => setTeam(v)} className="flex-1 rounded-lg border px-2 py-2 text-xs font-medium" style={{ borderColor: TEAM_COLOR[v], background: team === v ? TEAM_COLOR[v] + "22" : "transparent", color: TEAM_COLOR[v] }}>{v === "blue" ? t("ทีมฟ้า") : t("ทีมแดง")}</Button>)}
-          </div>
+          <div className="space-y-1.5"><div className="-mx-1"><RoleFilterRow value={role} onChange={setRole} /></div><div className="-mx-1"><LaneFilterRow value={lane} onChange={setLane} /></div></div>
+          <div className="space-y-1"><p className="text-[11px] text-text-muted">{t("เลือกทีมสำหรับวางฮีโร่และวาดเส้น")}</p><div className="flex gap-2">
+            {(["blue","red"] as Team[]).map((v) => <Button size="md" variant="outline" key={v} onClick={() => setTeam(v)} aria-pressed={team === v} className={`min-h-12 flex-1 rounded-lg border-2 px-2 py-2 text-xs font-semibold transition-all ${team === v ? "ring-2 ring-offset-2 ring-offset-bg-surface shadow-sm" : "opacity-70"}`} style={{ borderColor: TEAM_COLOR[v], background: team === v ? TEAM_COLOR[v] + "30" : "transparent", color: TEAM_COLOR[v], ...(team === v ? { outlineColor: TEAM_COLOR[v] } : {}) }}>{team === v && <Check size={15} strokeWidth={3}/ >}{v === "blue" ? t("ทีมฟ้า") : t("ทีมแดง")}{team === v ? ` · ${t("เลือกอยู่")}` : ""}</Button>)}
+          </div></div>
           <div className="grid max-h-72 grid-cols-4 gap-2 overflow-y-auto sm:grid-cols-5 lg:grid-cols-3">
             {heroLoading ? <Skeleton className="col-span-full h-24" /> : heroError ? <div className="col-span-full"><ErrorState message={heroError} onRetry={() => void loadHeroes()} /></div> : filteredHeroes.length === 0 ? <div className="col-span-full"><EmptyState icon={Search} title={t("ไม่พบฮีโร่")} description={t("ลองเปลี่ยนคำค้นหาหรือตัวกรอง")} /></div> : filteredHeroes.map((hero) => <Button size="md" variant="outline" key={hero.id} draggable onDragStart={(e) => { e.dataTransfer.setData("text/rovlab-hero", hero.id); e.dataTransfer.effectAllowed = "copy"; setSelectedHero(hero.id); }} onClick={() => setSelectedHero((old) => old === hero.id ? null : hero.id)} className={`rounded-lg border p-1 text-center ${selectedHero === hero.id ? "border-accent bg-accent/10" : "border-border"}`}><HeroIcon icon={hero.icon} name={hero.name} decorative className="mx-auto h-10 w-10"/><span className="block truncate text-[10px]">{hero.name}</span></Button>)}
           </div>
@@ -349,7 +350,7 @@ export function MacroPlanner() {
                   {a && b && tip && <path d={`M ${a.x} ${a.y} L ${tip.x} ${tip.y} L ${b.x} ${b.y}`} fill="none" stroke={TEAM_COLOR[path.side === "red" ? "red" : "blue"]} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/>}
                 </g>;
               })}
-              {(displayStep?.marks ?? []).map((mark) => { const p = toSvg(mark); const radius = mark.radius * 1000 * view.zoom; return <g key={mark.id} transform={`translate(${p.x} ${p.y})`}><circle r={radius} fill={mark.kind === "zone" ? "rgb(var(--accent) / 0.13)" : "rgb(var(--accent))"} stroke="rgb(var(--accent))" strokeWidth="3" vectorEffect="non-scaling-stroke"/><text y={radius + 18} textAnchor="middle" fill="rgb(var(--text))" stroke="rgb(var(--bg))" strokeWidth="3" paintOrder="stroke" fontSize="16">{mark.label}</text><g onPointerDown={(e) => e.stopPropagation()} onClick={() => !playing && edit(removeMark(scenario, displayStep?.id ?? step.id, mark.id))}><circle cx={radius - 4} cy={-radius + 4} r="9" fill="rgb(var(--bg-raised))" stroke="rgb(var(--text))"/><text x={radius - 4} y={-radius} textAnchor="middle" fill="rgb(var(--text))" fontSize="12">×</text></g></g>; })}
+              {(displayStep?.marks ?? []).map((mark) => { const p = toSvg(mark); const radius = mark.radius * 1000 * view.zoom; return <g key={mark.id} transform={`translate(${p.x} ${p.y})`}><circle r={radius} fill={mark.kind === "zone" ? "rgb(var(--accent) / 0.13)" : "rgb(var(--accent))"} stroke="rgb(var(--accent))" strokeWidth="3" vectorEffect="non-scaling-stroke"/><text y={radius + 18} textAnchor="middle" fill="rgb(var(--text))" stroke="rgb(var(--bg))" strokeWidth="3" paintOrder="stroke" fontSize="16">{mark.label}</text><g role="button" tabIndex={0} aria-label={t("ลบหมุดหรือโซน")} className="cursor-pointer" onPointerDown={(e) => e.stopPropagation()} onClick={() => !playing && edit(removeMark(scenario, displayStep?.id ?? step.id, mark.id))} onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !playing) edit(removeMark(scenario, displayStep?.id ?? step.id, mark.id)); }}><circle cx={radius - 4} cy={-radius + 4} r="18" fill="rgb(var(--bg-raised))" stroke="rgb(var(--text))" strokeWidth="2"/><text x={radius - 4} y={-radius + 11} textAnchor="middle" fill="rgb(var(--text))" fontSize="21" fontWeight="700" pointerEvents="none">×</text></g></g>; })}
               {draftPoint && <polyline points={pointString(finishStroke(draftPoint))} fill="none" stroke={TEAM_COLOR[team]} strokeWidth="4" strokeDasharray="6 5" vectorEffect="non-scaling-stroke"/>}
               {displayHeroes.map((marker) => {
                 const p = toSvg(marker);
@@ -358,7 +359,7 @@ export function MacroPlanner() {
                   <circle r="22" fill={TEAM_COLOR[marker.team]} stroke="rgb(var(--text))" strokeWidth="3"/>
                   {hero?.icon && <image href={hero.icon} x="-17" y="-17" width="34" height="34" preserveAspectRatio="xMidYMid meet"/>}
                   <text y="37" textAnchor="middle" fill="rgb(var(--text))" stroke="rgb(var(--bg))" strokeWidth="3" paintOrder="stroke" fontSize="17" fontWeight="700">{hero?.name ?? marker.heroSlug}</text>
-                  <g onPointerDown={(e) => e.stopPropagation()} onClick={() => !playing && edit(removeHero(scenario, step?.id ?? "", marker.id))}><circle cx="20" cy="-20" r="9" fill="rgb(var(--bg-raised))" stroke="rgb(var(--text))"/><text x="20" y="-16" textAnchor="middle" fill="rgb(var(--text))" fontSize="12">×</text></g>
+                  <g role="button" tabIndex={0} aria-label={t("ลบฮีโร่")} className="cursor-pointer" onPointerDown={(e) => e.stopPropagation()} onClick={() => !playing && edit(removeHero(scenario, step?.id ?? "", marker.id))} onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !playing) edit(removeHero(scenario, step?.id ?? "", marker.id)); }}><circle cx="20" cy="-20" r="18" fill="rgb(var(--bg-raised))" stroke="rgb(var(--text))" strokeWidth="2"/><text x="20" y="-13" textAnchor="middle" fill="rgb(var(--text))" fontSize="21" fontWeight="700" pointerEvents="none">×</text></g>
                 </g>;
               })}
             </svg>
