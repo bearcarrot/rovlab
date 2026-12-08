@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/layout/Skeleton";
 import { confirmDialog } from "@/features/community/confirm";
 import { Modal } from "@/features/community/Modal";
 import { MAP_URL, MAP_ASPECT_FALLBACK, DEFAULT_VIEW, mapRect, mapToScreen, screenToMap, zoomAt, panBy, type Point, type View } from "@/features/macro/coords";
+import { pinchFactor, touchCenter, touchDistance } from "@/features/macro/pinch";
 import { arrowBarbs, finishStroke, pathLength } from "@/features/macro/path";
 import { addMark, addPath, addStep, canPlaceHero, commit, createHistory, createScenario, deleteStep, duplicateStep, interpolateHeroes, moveHero, moveMark, placeHero, removeHero, removeMark, removePath, replaceHero, resizeMark, reorderStep, renameScenario, renameStep, undo, redo, playbackFrame, touch, canUndo, canRedo, type History, type Scenario, type Team } from "@/features/macro/scenario";
 import { exportScenarioJson, parseScenarioJson } from "@/features/macro/scenarioJson";
@@ -82,48 +83,65 @@ export function MacroPlanner() {
   const stepIndex = scenario?.steps.findIndex((s) => s.id === step?.id) ?? 0;
   const mapViewport = { width: 1000, height: 1000 / mapAspect };
   // iOS Safari may take over vertical movement when touch-action is pan-y.
-  // Use a non-passive native TouchEvent listener so two-finger drags always
-  // pan the map, while one-finger gestures remain available for page scrolling.
+  // Use a non-passive native TouchEvent listener so two-finger gestures always
+  // act on the map (pinch = zoom at the midpoint, midpoint move = pan), while
+  // one-finger gestures remain available for page scrolling.
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return;
-    const centerOf = (touches: TouchList): Point => {
-      const points = Array.from(touches).slice(0, 2);
-      return {
-        x: points.reduce((sum, touch) => sum + touch.clientX, 0) / points.length,
-        y: points.reduce((sum, touch) => sum + touch.clientY, 0) / points.length,
-      };
+    let lastDistance = 0;
+    const gestureOf = (touches: TouchList) => {
+      const a = { x: touches[0].clientX, y: touches[0].clientY };
+      const b = { x: touches[1].clientX, y: touches[1].clientY };
+      return { center: touchCenter(a, b), distance: touchDistance(a, b) };
     };
-    const onTouchStart = (event: TouchEvent) => {
-      touchPanRef.current = event.touches.length >= 2 ? centerOf(event.touches) : null;
+    const syncGesture = (touches: TouchList) => {
+      if (touches.length >= 2) {
+        const gesture = gestureOf(touches);
+        touchPanRef.current = gesture.center;
+        lastDistance = gesture.distance;
+      } else {
+        touchPanRef.current = null;
+        lastDistance = 0;
+      }
     };
+    const onTouchStart = (event: TouchEvent) => syncGesture(event.touches);
     const onTouchMove = (event: TouchEvent) => {
       if (event.touches.length < 2) return;
       event.preventDefault();
       event.stopPropagation();
-      const center = centerOf(event.touches);
+      const { center, distance } = gestureOf(event.touches);
       const previous = touchPanRef.current;
+      const factor = pinchFactor(lastDistance, distance);
+      lastDistance = distance;
       if (previous) {
         const rect = svg.getBoundingClientRect();
-        const dx = (center.x - previous.x) * mapViewport.width / Math.max(1, rect.width);
-        const dy = (center.y - previous.y) * mapViewport.height / Math.max(1, rect.height);
-        if (dx || dy) setView((current) => panBy(current, dx, dy, mapViewport, mapAspect));
+        const sx = mapViewport.width / Math.max(1, rect.width);
+        const sy = mapViewport.height / Math.max(1, rect.height);
+        const dx = (center.x - previous.x) * sx;
+        const dy = (center.y - previous.y) * sy;
+        const anchor = { x: (previous.x - rect.left) * sx, y: (previous.y - rect.top) * sy };
+        if (factor !== 1 || dx || dy) setView((current) => panBy(zoomAt(current, factor, anchor, mapViewport, mapAspect), dx, dy, mapViewport, mapAspect));
       }
       touchPanRef.current = center;
     };
-    const onTouchEnd = (event: TouchEvent) => {
-      touchPanRef.current = event.touches.length >= 2 ? centerOf(event.touches) : null;
-    };
-    const onTouchCancel = () => { touchPanRef.current = null; };
+    const onTouchEnd = (event: TouchEvent) => syncGesture(event.touches);
+    const onTouchCancel = () => { touchPanRef.current = null; lastDistance = 0; };
+    // Safari fires its own page-zoom gesture events for a two-finger pinch; stop them so only the map zooms.
+    const onGesture = (event: Event) => event.preventDefault();
     svg.addEventListener("touchstart", onTouchStart, { passive: true });
     svg.addEventListener("touchmove", onTouchMove, { passive: false });
     svg.addEventListener("touchend", onTouchEnd, { passive: true });
     svg.addEventListener("touchcancel", onTouchCancel, { passive: true });
+    svg.addEventListener("gesturestart", onGesture);
+    svg.addEventListener("gesturechange", onGesture);
     return () => {
       svg.removeEventListener("touchstart", onTouchStart);
       svg.removeEventListener("touchmove", onTouchMove);
       svg.removeEventListener("touchend", onTouchEnd);
       svg.removeEventListener("touchcancel", onTouchCancel);
+      svg.removeEventListener("gesturestart", onGesture);
+      svg.removeEventListener("gesturechange", onGesture);
     };
   }, [stepId, mapViewport.width, mapViewport.height, mapAspect]);
   const frame = scenario ? playbackFrame(scenario.steps.length, playElapsed, 700, 300) : null;
