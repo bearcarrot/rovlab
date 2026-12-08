@@ -5,7 +5,7 @@ const pack: Pack = {
   "ยางลบ": "Eraser",
   "จุดสังเกต": "Point of interest",
   "ลากบริเวณแผนที่เพื่อเลื่อนหน้า · แตะเครื่องมือซ้ำเพื่อยกเลิก": "Drag the map area to scroll the page · Tap the active tool again to cancel.",
-  "เลือก Move แล้วลากฮีโร่ หมุด หรือโซนเพื่อย้ายตำแหน่ง · แตะซ้ำเพื่อยกเลิก": "Select Move and drag heroes, pins, or zones to reposition them · Tap again to cancel.",
+  "เลือก Move แล้วลากหมุดหรือโซนเพื่อย้ายตำแหน่ง · แตะซ้ำเพื่อยกเลิก": "Select Move and drag pins or zones to reposition them · Tap again to cancel.",
   "แตะเครื่องมือที่เลือกซ้ำเพื่อยกเลิก": "Tap the selected tool again to cancel.",
 
   "ปรับขนาดโซน": "Resize zone",
@@ -23,6 +23,7 @@ const pack: Pack = {
   "ทีมนี้มีฮีโร่ครบ 5 ตัวแล้ว": "This team already has 5 heroes",
   "ฮีโร่นี้อยู่ในแผนแล้ว": "This hero is already in the plan",
   "แตะตำแหน่งบนแผนที่เพื่อวางฮีโร่": "Tap the map to place this hero",
+  "ลากฮีโร่บนแผนที่เพื่อย้ายตำแหน่งได้ทันที ส่วนหมุดและโซนใช้เครื่องมือ Move": "Drag heroes directly on the map to reposition them. Use Move for pins and zones.",
   "เลือกฮีโร่ แล้วแตะบนแผนที่เพื่อวาง": "Select a hero, then tap the map to place it",
   "วาดเส้น": "Draw path",
   "โซน": "Zone",
@@ -56,7 +57,7 @@ const pack: Pack = {
   "วางและย้ายฮีโร่": "Place and move heroes",
   "หลังเลือกฮีโร่ แตะตำแหน่งบนแผนที่เพื่อวาง จากนั้นลากฮีโร่เพื่อย้ายตำแหน่ง": "After selecting a hero, tap the map to place it. Drag a hero to move it.",
   "วาดแผนการเล่น": "Draw your strategy",
-  "เลือกวาดเส้น ปักหมุด โซน หรือใช้ Move เพื่อย้ายไอคอนบนแผนที่": "Choose path, pin, or zone tools, or use Move to reposition icons on the map.",
+
   "แบ่งแผนเป็น Step": "Break the plan into steps",
   "เพิ่ม Step เพื่อแสดงลำดับเหตุการณ์ เช่น เริ่มเกม แย่ง Objective และเข้าทีมไฟต์ จากนั้นกดเล่นเพื่อจำลองการเคลื่อนที่": "Add steps to show events in order, such as the opening, objective contests, and team fights. Press play to preview movement.",
   "บันทึกและแชร์": "Save and share",
