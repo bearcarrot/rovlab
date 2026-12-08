@@ -3,6 +3,7 @@ import type { Pack } from "../t.ts";
 const plural = (n: unknown, one: string, many: string) => (Number(n) === 1 ? one : many.replace("{n}", String(n)));
 
 const pack: Pack = {
+  "เลือกวาดเส้น ปักหมุด โซน หรือใช้ Move เพื่อย้ายไอคอนบนแผนที่": "Choose path, pin, or zone tools, or use Move to reposition icons on the map.",
   // lib/timeAgo
   "เมื่อสักครู่": "just now",
   "{n} นาทีที่แล้ว": ({ n }) => plural(n, "1 minute ago", "{n} minutes ago"),
