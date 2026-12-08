@@ -436,7 +436,7 @@ export function MacroPlanner() {
         <section className="order-1 min-w-0 space-y-2 md:order-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Input value={scenario.name} onChange={(e) => edit(renameScenario(scenario, e.target.value))} aria-label={t("ชื่อ Scenario")} className="min-w-0 flex-1 rounded-lg border border-border bg-bg-surface px-3 py-2 text-base font-medium sm:text-sm"/>
-            <div className="hidden items-center gap-1 sm:flex">
+            <div className="flex items-center gap-1">
               <Button size="icon" variant="outline" onClick={() => setView((v) => zoomAt(v, 1 / 1.25, { x: 500, y: mapViewport.height / 2 }, mapViewport, mapAspect))} className="rounded-lg border border-border" aria-label={t("ซูมออก")}><Minus size={16}/></Button>
               <span className="min-w-12 text-center text-xs tabular-nums">{Math.round(view.zoom * 100)}%</span>
               <Button size="icon" variant="outline" onClick={() => setView((v) => zoomAt(v, 1.25, { x: 500, y: mapViewport.height / 2 }, mapViewport, mapAspect))} className="rounded-lg border border-border" aria-label={t("ซูมเข้า")}><Plus size={16}/></Button>
