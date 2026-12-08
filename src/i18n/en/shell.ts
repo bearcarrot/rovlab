@@ -8,10 +8,6 @@ const pack: Pack = {
   "{n} นาทีที่แล้ว": ({ n }) => plural(n, "1 minute ago", "{n} minutes ago"),
   "{n} ชั่วโมงที่แล้ว": ({ n }) => plural(n, "1 hour ago", "{n} hours ago"),
   "{n} วันที่แล้ว": ({ n }) => plural(n, "1 day ago", "{n} days ago"),
-  // Macro Planner onboarding (first render)
-  "วางและเลื่อนแผนที่": "Place heroes and pan the map",
-  "แตะเพื่อวางฮีโร่ แล้วลากฮีโร่เพื่อย้ายตำแหน่ง ใช้นิ้วเดียวเลื่อนหน้าเว็บได้ตามปกติ บนคอมพิวเตอร์เลือกเครื่องมือ Hand แล้วลาก หรือกดเมาส์กลางค้างไว้เพื่อลากเลื่อนแผนที่": "Tap to place heroes, then drag them to reposition. Scroll the page with one finger. On desktop, select Hand and drag, or hold the middle mouse button to pan the map.",
-  "ลากเพื่อเลื่อนแผนที่ · แตะเครื่องมือซ้ำเพื่อยกเลิก": "Drag to pan the map · Tap the tool again to cancel",
   // shared UI (Task 6)
   "ส่งรีวิวไม่สำเร็จ ลองใหม่อีกครั้ง": "Couldn't send your review. Try again.",
   "ถูกต้อง": "Correct",
