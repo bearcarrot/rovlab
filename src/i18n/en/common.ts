@@ -267,7 +267,6 @@ const pack: Pack = {
   "กำลังอัปโหลด...": "Uploading...",
 "ทีมฟ้า": "Blue team",
 "ทีมแดง": "Red team",
-"ปักหมุด": "Place pin",
 "ทำซ้ำ": "Redo",
 };
 
