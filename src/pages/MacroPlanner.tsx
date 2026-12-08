@@ -58,6 +58,29 @@ export function MacroPlanner() {
   const touchPointsRef = useRef<Map<number, Point>>(new Map());
   const touchPanRef = useRef<Point | null>(null);
 
+  const dragRef = useRef<{ id: string; pointer: number; origin: Scenario } | null>(null);
+  const resizeRef = useRef<{ id: string; centerX: number; origin: Scenario } | null>(null);
+  const markMoveRef = useRef<{ id: string; origin: Scenario } | null>(null);
+  const heroMovedRef = useRef(false);
+  const [draftPoint, setDraftPoint] = useState<Point[] | null>(null);
+  const onboarding = useDraftOnboarding(!heroLoading && !heroError && heroes.length > 0, "rovlab:macro:onboarding:v1");
+  const onboardingSteps: OnboardingStep[] = [
+    { title: "Macro Planner คืออะไร?", body: () => <p>{t("วางแผนการเดินเกมบนแผนที่ วางตำแหน่งฮีโร่ วาดเส้นทาง และแยกแผนเป็น Step เพื่ออธิบายจังหวะการเล่น")}</p> },
+    { target: "macro-team", title: "เลือกทีม", body: () => <p>{t("เลือกทีมฟ้าหรือทีมแดงก่อนเพิ่มฮีโร่หรือวาดเส้น สีของเครื่องมือจะอิงตามทีมที่เลือก")}</p> },
+    { target: "macro-heroes", title: "เลือกฮีโร่", body: () => <p>{t("ค้นหาหรือกรองตาม Role และ Lane แล้วแตะฮีโร่ที่ต้องการ รายการฮีโร่เลื่อนดูได้ภายในกรอบนี้")}</p> },
+    { target: "macro-map", fallback: "macro-heroes", title: "วางและเลื่อนแผนที่", body: () => <p>{t("แตะเพื่อวางฮีโร่ แล้วลากฮีโร่เพื่อย้ายตำแหน่ง ใช้นิ้วเดียวเลื่อนหน้าเว็บได้ตามปกติ บนคอมพิวเตอร์เลือกเครื่องมือ Hand แล้วลาก หรือกดเมาส์กลางค้างไว้เพื่อลากเลื่อนแผนที่")}</p> },
+    { target: "macro-tools", fallback: "macro-map", title: "วาดแผนการเล่น", body: () => <p>{t("ลากฮีโร่บนแผนที่เพื่อย้ายตำแหน่งได้ทันที ส่วนหมุดและโซนใช้เครื่องมือ Move")}</p> },
+    { target: "macro-steps", fallback: "macro-map", title: "แบ่งแผนเป็น Step", body: () => <p>{t("เพิ่ม Step เพื่อแสดงลำดับเหตุการณ์ เช่น เริ่มเกม แย่ง Objective และเข้าทีมไฟต์ จากนั้นกดเล่นเพื่อจำลองการเคลื่อนที่")}</p> },
+    { title: "บันทึกและแชร์", body: () => <p>{t("ระบบบันทึก Scenario ในเครื่องอัตโนมัติ ใช้ Export PNG เพื่อแชร์ภาพ หรือ Export/Import JSON เพื่อสำรองและย้าย Scenario")}</p> },
+    { target: "macro-export-json", fallback: "macro-map", title: "Export JSON", body: () => <p>{t("ดาวน์โหลดไฟล์ JSON เพื่อสำรอง Scenario ทั้งหมดใน Step และนำกลับมาใช้ภายหลังได้")}</p> },
+    { target: "macro-import-json", fallback: "macro-map", title: "Import JSON", body: () => <p>{t("นำไฟล์ JSON ที่เคย Export ไว้กลับมาใช้ เพื่อกู้คืนหรือย้าย Scenario เข้ามาในเครื่องนี้")}</p> },
+    { target: "macro-export-png", fallback: "macro-map", title: "ดาวน์โหลดภาพ", body: () => <p>{t("สร้างภาพ PNG ของ Step ปัจจุบัน เพื่อบันทึกหรือแชร์แผนการเล่น")}</p> },
+  ];
+
+  const scenario = history?.present ?? null;
+  const step = scenario?.steps.find((s) => s.id === stepId) ?? scenario?.steps[0] ?? null;
+  const stepIndex = scenario?.steps.findIndex((s) => s.id === step?.id) ?? 0;
+  const mapViewport = { width: 1000, height: 1000 / mapAspect };
   // iOS Safari may take over vertical movement when touch-action is pan-y.
   // Use a non-passive native TouchEvent listener so two-finger drags always
   // pan the map, while one-finger gestures remain available for page scrolling.
@@ -103,29 +126,6 @@ export function MacroPlanner() {
       svg.removeEventListener("touchcancel", onTouchCancel);
     };
   }, [stepId, mapViewport.width, mapViewport.height, mapAspect]);
-  const dragRef = useRef<{ id: string; pointer: number; origin: Scenario } | null>(null);
-  const resizeRef = useRef<{ id: string; centerX: number; origin: Scenario } | null>(null);
-  const markMoveRef = useRef<{ id: string; origin: Scenario } | null>(null);
-  const heroMovedRef = useRef(false);
-  const [draftPoint, setDraftPoint] = useState<Point[] | null>(null);
-  const onboarding = useDraftOnboarding(!heroLoading && !heroError && heroes.length > 0, "rovlab:macro:onboarding:v1");
-  const onboardingSteps: OnboardingStep[] = [
-    { title: "Macro Planner คืออะไร?", body: () => <p>{t("วางแผนการเดินเกมบนแผนที่ วางตำแหน่งฮีโร่ วาดเส้นทาง และแยกแผนเป็น Step เพื่ออธิบายจังหวะการเล่น")}</p> },
-    { target: "macro-team", title: "เลือกทีม", body: () => <p>{t("เลือกทีมฟ้าหรือทีมแดงก่อนเพิ่มฮีโร่หรือวาดเส้น สีของเครื่องมือจะอิงตามทีมที่เลือก")}</p> },
-    { target: "macro-heroes", title: "เลือกฮีโร่", body: () => <p>{t("ค้นหาหรือกรองตาม Role และ Lane แล้วแตะฮีโร่ที่ต้องการ รายการฮีโร่เลื่อนดูได้ภายในกรอบนี้")}</p> },
-    { target: "macro-map", fallback: "macro-heroes", title: "วางและเลื่อนแผนที่", body: () => <p>{t("แตะเพื่อวางฮีโร่ แล้วลากฮีโร่เพื่อย้ายตำแหน่ง ใช้นิ้วเดียวเลื่อนหน้าเว็บได้ตามปกติ บนคอมพิวเตอร์เลือกเครื่องมือ Hand แล้วลาก หรือกดเมาส์กลางค้างไว้เพื่อลากเลื่อนแผนที่")}</p> },
-    { target: "macro-tools", fallback: "macro-map", title: "วาดแผนการเล่น", body: () => <p>{t("ลากฮีโร่บนแผนที่เพื่อย้ายตำแหน่งได้ทันที ส่วนหมุดและโซนใช้เครื่องมือ Move")}</p> },
-    { target: "macro-steps", fallback: "macro-map", title: "แบ่งแผนเป็น Step", body: () => <p>{t("เพิ่ม Step เพื่อแสดงลำดับเหตุการณ์ เช่น เริ่มเกม แย่ง Objective และเข้าทีมไฟต์ จากนั้นกดเล่นเพื่อจำลองการเคลื่อนที่")}</p> },
-    { title: "บันทึกและแชร์", body: () => <p>{t("ระบบบันทึก Scenario ในเครื่องอัตโนมัติ ใช้ Export PNG เพื่อแชร์ภาพ หรือ Export/Import JSON เพื่อสำรองและย้าย Scenario")}</p> },
-    { target: "macro-export-json", fallback: "macro-map", title: "Export JSON", body: () => <p>{t("ดาวน์โหลดไฟล์ JSON เพื่อสำรอง Scenario ทั้งหมดใน Step และนำกลับมาใช้ภายหลังได้")}</p> },
-    { target: "macro-import-json", fallback: "macro-map", title: "Import JSON", body: () => <p>{t("นำไฟล์ JSON ที่เคย Export ไว้กลับมาใช้ เพื่อกู้คืนหรือย้าย Scenario เข้ามาในเครื่องนี้")}</p> },
-    { target: "macro-export-png", fallback: "macro-map", title: "ดาวน์โหลดภาพ", body: () => <p>{t("สร้างภาพ PNG ของ Step ปัจจุบัน เพื่อบันทึกหรือแชร์แผนการเล่น")}</p> },
-  ];
-
-  const scenario = history?.present ?? null;
-  const step = scenario?.steps.find((s) => s.id === stepId) ?? scenario?.steps[0] ?? null;
-  const stepIndex = scenario?.steps.findIndex((s) => s.id === step?.id) ?? 0;
-  const mapViewport = { width: 1000, height: 1000 / mapAspect };
   const frame = scenario ? playbackFrame(scenario.steps.length, playElapsed, 700, 300) : null;
   const displayStep = playing && scenario && frame ? scenario.steps[frame.from] ?? step : step;
   const displayHeroes = playing && scenario && frame ? interpolateHeroes(scenario.steps[frame.from] ?? step!, scenario.steps[frame.to] ?? step!, frame.t) : (step?.heroes ?? []);
