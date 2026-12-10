@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { Sparkles, X } from "lucide-react";
 import { t as tr } from "@/i18n";
 import {
@@ -114,7 +115,7 @@ export function DailyFortune() {
 
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/80 px-3 py-5 backdrop-blur-sm sm:px-6" role="presentation">
       <section
         aria-labelledby="daily-fortune-heading"
@@ -218,6 +219,7 @@ export function DailyFortune() {
           </a>
         </p>
       </section>
-    </div>
+    </div>,
+    document.body
   );
 }
