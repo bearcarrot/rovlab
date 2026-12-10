@@ -146,7 +146,7 @@ export function Notifications() {
             <span className="relative shrink-0">
               {n.type === "contact_reply" ? (
                 <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-bg-raised ring-1 ring-border">
-                  <img src="/logo-64.webp" alt="RoV LAB" className="h-9 w-9 object-contain" />
+                  <img src="https://assets.rovlab.app/v1/logo-64.webp" alt="RoV LAB" className="h-9 w-9 object-contain" />
                 </span>
               ) : (
                 <UserAvatar name={who} url={n.actorAvatarUrl} className="h-12 w-12 text-base ring-1 ring-border" />
