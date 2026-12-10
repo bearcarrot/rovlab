@@ -68,7 +68,7 @@ import { HeroFilterBar, useHeroFilters } from "@/features/heroes/HeroFilterBar";
 import { Chip, useFilterLabels } from "@/features/heroes/HeroFilters";
 import { SearchField } from "@/components/ui/search-field";
 import { heroLanes } from "@/lib/heroPositions";
-import { heroMatchesQuery, sortHeroesByQueryMatch } from "@/lib/heroSearch";
+import { heroMatchesQuery, heroQueryScore, sortHeroesByQueryMatch } from "@/lib/heroSearch";
 import type { HeroLane, HeroSummary } from "@/types/hero";
 import { t as tr } from "@/i18n";
 
@@ -392,7 +392,12 @@ export function DraftAssistant() {
     if (rank && active?.kind === "ban") {
       return ranked
         .map((hero, index) => ({ hero, index }))
-        .sort((a, b) => b.hero.stat.banRate - a.hero.stat.banRate || b.hero.stat.pickRate - a.hero.stat.pickRate || a.index - b.index)
+        .sort((a, b) =>
+          heroQueryScore(a.hero, deferredQuery) - heroQueryScore(b.hero, deferredQuery) ||
+          b.hero.stat.banRate - a.hero.stat.banRate ||
+          b.hero.stat.pickRate - a.hero.stat.pickRate ||
+          a.index - b.index
+        )
         .map(({ hero }) => hero);
     }
     return ranked;
