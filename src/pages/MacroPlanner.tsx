@@ -15,8 +15,9 @@ import { confirmDialog } from "@/features/community/confirm";
 import { Modal } from "@/features/community/Modal";
 import { MAP_URL, MAP_ASPECT_FALLBACK, DEFAULT_VIEW, mapRect, mapToScreen, screenToMap, zoomAt, panBy, type Point, type View } from "@/features/macro/coords";
 import { pinchFactor, touchCenter, touchDistance } from "@/features/macro/pinch";
+import { shortcutFor } from "@/features/macro/shortcuts";
 import { arrowBarbs, finishStroke, pathLength } from "@/features/macro/path";
-import { addMark, addPath, addStep, canPlaceHero, commit, createHistory, createScenario, deleteStep, duplicateStep, interpolateHeroes, moveHero, moveMark, placeHero, removeHero, removeMark, removePath, replaceHero, resizeMark, reorderStep, renameScenario, renameStep, undo, redo, playbackFrame, touch, canUndo, canRedo, PATH_COLORS, type History, type PathColor, type Scenario, type Team } from "@/features/macro/scenario";
+import { addMark, addPath, addStep, canPlaceHero, commit, createHistory, createScenario, deleteStep, duplicateStep, interpolateHeroes, moveHero, moveMark, placeHero, removeHero, removeMark, removePath, replaceHero, resizeMark, reorderStep, renameScenario, renameStep, undo, redo, playbackFrame, touch, canUndo, canRedo, NAME_MAX, PATH_COLORS, type History, type PathColor, type Scenario, type Team } from "@/features/macro/scenario";
 import { exportScenarioJson, parseScenarioJson } from "@/features/macro/scenarioJson";
 import { openScenarioStore, type ScenarioStore, type ScenarioSummary } from "@/features/macro/store";
 import { makeFilename, renderImage, shareImage } from "@/lib/share-image";
@@ -28,6 +29,8 @@ const uid = () => crypto.randomUUID().replace(/-/g, "");
 const TEAM_COLOR: Record<Team, string> = { blue: "rgb(var(--rift))", red: "rgb(var(--loss))" };
 // Colors the line/arrow picker offers (keys live in scenario.ts). The PNG template keeps the same palette as hex.
 const PATH_COLOR_CSS: Record<PathColor, string> = { rift: "rgb(var(--rift))", loss: "rgb(var(--loss))", accent: "rgb(var(--accent))", win: "rgb(var(--win))", text: "rgb(var(--text))" };
+// Tooltip text for a tool button: its name plus the keyboard shortcut (see features/macro/shortcuts.ts).
+const withKey = (label: string, key: string) => `${label} (${key})`;
 
 export function MacroPlanner() {
   const [heroes, setHeroes] = useState<MacroHero[]>([]);
@@ -57,6 +60,9 @@ export function MacroPlanner() {
   const [zoneResizeMode, setZoneResizeMode] = useState(false);
   // Color for the next line or arrow; blue is the default, independent of the selected team.
   const [pathColor, setPathColor] = useState<PathColor>("rift");
+  // What the Step name field shows while it is being edited. A Step always has a name, so an empty field cannot be stored:
+  // the field keeps the raw text (it may be empty or end with a space) and the Step falls back to its position when the field is left empty.
+  const [stepNameDraft, setStepNameDraft] = useState<{ id: string; text: string } | null>(null);
 
   const svgRef = useRef<SVGSVGElement>(null);
   const panRef = useRef<{ pointerId: number; last: Point } | null>(null);
@@ -460,6 +466,35 @@ export function MacroPlanner() {
     }
   };
 
+  // Desktop keyboard shortcuts (features/macro/shortcuts.ts decides which key is a shortcut). The handler is re-assigned on every
+  // render, so it always sees the current state; the window listener below is added once.
+  const keyHandlerRef = useRef<(event: KeyboardEvent) => void>(() => {});
+  keyHandlerRef.current = (event) => {
+    if (!scenario || !step || editingHeroMarkerId || onboarding.open) return;
+    const el = event.target instanceof HTMLElement ? event.target : null;
+    const action = shortcutFor(event, { tag: el?.tagName ?? "", editable: !!el?.isContentEditable, inDialog: !!el?.closest('[role="dialog"],[role="alertdialog"],[role="listbox"],[role="menu"]') });
+    if (!action) return;
+    // While Play runs the map is read-only, same as the buttons and the pointer handlers.
+    if (playing && (action.type === "undo" || action.type === "redo" || action.type === "step" || action.type === "deleteSelected")) return;
+    if (action.type === "deleteSelected" && !selectedZoneId) return;
+    event.preventDefault();
+    switch (action.type) {
+      case "tool": setTool((current) => (current === action.tool ? "none" : action.tool)); break;
+      case "undo": undoEdit(); break;
+      case "redo": redoEdit(); break;
+      case "step": { const next = scenario.steps[stepIndex + action.delta]; if (next) setStepId(next.id); break; }
+      case "play": if (frame?.done) setPlayElapsed(0); setPlaying((v) => !v || !!frame?.done); break;
+      case "zoom": setView((v) => action.to === "reset" ? DEFAULT_VIEW : zoomAt(v, action.to === "in" ? 1.25 : 1 / 1.25, { x: 500, y: mapViewport.height / 2 }, mapViewport, mapAspect)); break;
+      case "cancel": setSelectedHero(null); setTool("none"); setSelectedZoneId(null); setZoneResizeMode(false); setDraftPoint(null); break;
+      case "deleteSelected": if (selectedZoneId) { edit(removeMark(scenario, step.id, selectedZoneId)); setSelectedZoneId(null); setZoneResizeMode(false); } break;
+    }
+  };
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => keyHandlerRef.current(event);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
   if (!scenario || !step) return <div className="mx-auto w-full max-w-5xl space-y-5 pb-4"><Skeleton className="h-48" /></div>;
 
   const rect = mapRect(view, mapViewport, mapAspect);
@@ -470,7 +505,7 @@ export function MacroPlanner() {
     <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
       <header className="space-y-3">
         <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 space-y-1"><h1 className="font-display text-xl font-semibold sm:text-2xl">{t("Macro Planner")}</h1><p className="max-w-2xl text-sm leading-relaxed text-text-muted">{t("วางแผนการเคลื่อนที่ของทั้งสองทีมบนแผนที่")}</p></div>
+          <div className="min-w-0 space-y-1"><h1 className="font-display text-xl font-semibold sm:text-2xl">{t("Macro Planner")}</h1><p className="max-w-2xl text-sm leading-relaxed text-text-muted">{t("วางแผนการเล่นบนแผนที่")}</p></div>
           {!onboarding.open && <Button size="sm" variant="outline" onClick={onboarding.show} className="min-h-10 shrink-0 gap-1.5 rounded-lg border border-border px-3 py-2 text-sm text-text-muted hover:text-text"><HelpCircle size={16}/>{t("วิธีใช้งาน")}</Button>}
         </div>
         <div className="flex flex-wrap items-center gap-2 rounded-card border border-border bg-bg-surface p-3 sm:p-4">
@@ -572,7 +607,8 @@ export function MacroPlanner() {
           {step.marks.some((mark) => mark.id === selectedZoneId && mark.kind === "zone") && <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-bg-surface p-2">
             {step.marks.some((mark) => mark.id === selectedZoneId && mark.kind === "zone") ? (() => { const zone = step.marks.find((mark) => mark.id === selectedZoneId && mark.kind === "zone")!; return <><span className="mr-auto text-xs text-text-muted">{t("ขนาดโซน")}</span>{zoneResizeMode && <input type="range" min="0.01" max="0.25" step="0.005" value={zone.radius} disabled={playing} aria-label={t("ขนาดโซน")} className="min-w-0 flex-1 accent-accent" onChange={(event) => edit(resizeMark(scenario, step.id, zone.id, Number(event.target.value)))}/>}<span className="w-12 text-right text-xs tabular-nums">{Math.round(zone.radius * 100)}%</span><Button size="icon" variant="outline" onClick={() => { setSelectedZoneId(null); setZoneResizeMode(false); }} aria-label={t("เสร็จสิ้น")} title={t("เสร็จสิ้น")}><Check size={16}/></Button></>; })() : null}
           </div>}
-          <div data-tour="macro-tools" className="flex flex-wrap items-center justify-between gap-2"><p className="text-[11px] text-text-faint">{selectedHero ? t("แตะตำแหน่งบนแผนที่เพื่อวางฮีโร่") : tool === "pan" ? t("ลากเพื่อเลื่อนแผนที่ · แตะเครื่องมือซ้ำเพื่อยกเลิก") : t("แตะเครื่องมือซ้ำเพื่อยกเลิก")}</p><div className="flex gap-1"><Button size="icon" variant="outline" onClick={() => setTool((current) => current === "path" ? "none" : "path")} className={`rounded-lg border ${tool === "path" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={t("วาดเส้น")} aria-label={t("วาดเส้น")} aria-pressed={tool === "path"}><PencilLine size={17}/></Button><Button size="icon" variant="outline" onClick={() => setTool((current) => current === "line" ? "none" : "line")} className={`rounded-lg border ${tool === "line" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={t("ลูกศรเส้นตรง")} aria-label={t("ลูกศรเส้นตรง")} aria-pressed={tool === "line"}><ArrowUpRight size={17}/></Button><Button size="icon" variant="outline" onClick={() => setTool((current) => current === "erase" ? "none" : "erase")} className={`rounded-lg border ${tool === "erase" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={t("ยางลบ")} aria-label={t("ยางลบ")} aria-pressed={tool === "erase"}><Eraser size={17}/></Button><Button size="icon" variant="outline" onClick={() => setTool((current) => current === "pin" ? "none" : "pin")} className={`rounded-lg border ${tool === "pin" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={t("Map Pin")} aria-label={t("Map Pin")} aria-pressed={tool === "pin"}><MapPin size={17}/></Button><Button size="icon" variant="outline" onClick={() => setTool((current) => current === "eye" ? "none" : "eye")} className={`rounded-lg border ${tool === "eye" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={t("จุดสังเกต")} aria-label={t("จุดสังเกต")} aria-pressed={tool === "eye"}><Eye size={17}/></Button><Button size="icon" variant="outline" onClick={() => setTool((current) => current === "zone" ? "none" : "zone")} className={`rounded-lg border ${tool === "zone" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={t("โซน")} aria-label={t("โซน")} aria-pressed={tool === "zone"}><CircleDashed size={17}/></Button><Button size="icon" variant="outline" onClick={() => setTool((current) => current === "move" ? "none" : "move")} className={`rounded-lg border ${tool === "move" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title="Move" aria-label="Move" aria-pressed={tool === "move"}><Move size={17}/></Button></div></div>
+          <div data-tour="macro-tools" className="flex flex-wrap items-center justify-between gap-2"><p className="text-[11px] text-text-faint">{selectedHero ? t("แตะตำแหน่งบนแผนที่เพื่อวางฮีโร่") : tool === "pan" ? t("ลากเพื่อเลื่อนแผนที่ · แตะเครื่องมือซ้ำเพื่อยกเลิก") : t("แตะเครื่องมือซ้ำเพื่อยกเลิก")}</p><div className="flex gap-1"><Button size="icon" variant="outline" onClick={() => setTool((current) => current === "path" ? "none" : "path")} className={`rounded-lg border ${tool === "path" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={withKey(t("วาดเส้น"), "P")} aria-label={t("วาดเส้น")} aria-keyshortcuts="P" aria-pressed={tool === "path"}><PencilLine size={17}/></Button><Button size="icon" variant="outline" onClick={() => setTool((current) => current === "line" ? "none" : "line")} className={`rounded-lg border ${tool === "line" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={withKey(t("ลูกศรเส้นตรง"), "A")} aria-label={t("ลูกศรเส้นตรง")} aria-keyshortcuts="A" aria-pressed={tool === "line"}><ArrowUpRight size={17}/></Button><Button size="icon" variant="outline" onClick={() => setTool((current) => current === "erase" ? "none" : "erase")} className={`rounded-lg border ${tool === "erase" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={withKey(t("ยางลบ"), "E")} aria-label={t("ยางลบ")} aria-keyshortcuts="E" aria-pressed={tool === "erase"}><Eraser size={17}/></Button><Button size="icon" variant="outline" onClick={() => setTool((current) => current === "pin" ? "none" : "pin")} className={`rounded-lg border ${tool === "pin" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={withKey(t("Map Pin"), "M")} aria-label={t("Map Pin")} aria-keyshortcuts="M" aria-pressed={tool === "pin"}><MapPin size={17}/></Button><Button size="icon" variant="outline" onClick={() => setTool((current) => current === "eye" ? "none" : "eye")} className={`rounded-lg border ${tool === "eye" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={withKey(t("จุดสังเกต"), "O")} aria-label={t("จุดสังเกต")} aria-keyshortcuts="O" aria-pressed={tool === "eye"}><Eye size={17}/></Button><Button size="icon" variant="outline" onClick={() => setTool((current) => current === "zone" ? "none" : "zone")} className={`rounded-lg border ${tool === "zone" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={withKey(t("โซน"), "Z")} aria-label={t("โซน")} aria-keyshortcuts="Z" aria-pressed={tool === "zone"}><CircleDashed size={17}/></Button><Button size="icon" variant="outline" onClick={() => setTool((current) => current === "move" ? "none" : "move")} className={`rounded-lg border ${tool === "move" ? "border-accent bg-accent/10 text-accent" : "border-border"}`} title={withKey("Move", "V")} aria-label="Move" aria-keyshortcuts="V" aria-pressed={tool === "move"}><Move size={17}/></Button></div></div>
+          <p className="hidden text-[11px] leading-relaxed text-text-faint lg:block">{t("ปุ่มลัด: V Move · P วาดเส้น · A ลูกศร · E ยางลบ · M Pin · O จุดสังเกต · Z โซน · Space เล่นแผน · ← → เปลี่ยน Step · + - ซูม · Ctrl+Z ย้อนกลับ")}</p>
           {drawingTool && <div role="group" aria-label={t("สีเส้น")} className="flex flex-wrap items-center gap-1">
             <span className="mr-1 text-[11px] text-text-faint">{t("สีเส้น")}</span>
             {PATH_COLORS.map((c) => {
@@ -587,7 +623,7 @@ export function MacroPlanner() {
             <Button size="icon" variant="outline" onClick={addNewStep} disabled={scenario.steps.length >= 30} className="shrink-0 rounded-lg border border-dashed border-border px-3 py-2 text-xs disabled:opacity-40"><Plus size={14}/></Button>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <Input value={step.name} onChange={(e) => edit(renameStep(scenario, step.id, e.target.value))} aria-label={t("ชื่อ Step")} className="min-w-0 flex-1 text-base sm:text-sm"/>
+            <Input value={stepNameDraft?.id === step.id ? stepNameDraft.text : step.name} maxLength={NAME_MAX} onChange={(e) => { setStepNameDraft({ id: step.id, text: e.target.value }); edit(renameStep(scenario, step.id, e.target.value)); }} onBlur={() => { if (stepNameDraft?.id === step.id && stepNameDraft.text.trim() === "") edit(renameStep(scenario, step.id, String(stepIndex + 1))); setStepNameDraft(null); }} aria-label={t("ชื่อ Step")} className="min-w-0 flex-1 text-base sm:text-sm"/>
             <Button size="icon" variant="outline" onClick={() => { const id = uid(); edit(duplicateStep(scenario, step.id, id)); setStepId(id); }} disabled={scenario.steps.length >= 30} className="rounded-lg border border-border" title={t("ทำสำเนา Step")} aria-label={t("ทำสำเนา Step")}><Copy size={16}/></Button>
             <Button size="icon" variant="outline" onClick={() => { if (stepIndex > 0) { edit(reorderStep(scenario, stepIndex, stepIndex - 1)); } }} disabled={stepIndex <= 0} className="rounded-lg border border-border p-2 disabled:opacity-40" aria-label={t("เลื่อน Step ซ้าย")}><ArrowLeft size={14}/></Button>
             <Button size="icon" variant="outline" onClick={() => { if (stepIndex < scenario.steps.length - 1) edit(reorderStep(scenario, stepIndex, stepIndex + 1)); }} disabled={stepIndex >= scenario.steps.length - 1} className="rounded-lg border border-border p-2 disabled:opacity-40" aria-label={t("เลื่อน Step ขวา")}><ArrowRight size={14}/></Button>

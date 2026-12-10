@@ -104,7 +104,7 @@ export default function App() {
         <Route path="counter-pick" element={<CounterPick />} />
         <Route path="combo" element={<Combos />} />
         <Route path="matchup" element={<Matchup />} />
-        <Route path="macro" element={<WithNav crumbs={[HOME, { label: "Macro Planner" }]}><MacroPlanner /></WithNav>} />
+        <Route path="macro" element={<MacroPlanner />} />
         {/* ลิงก์แชร์ Community Draft: /draft/<id> */}
         <Route path="draft/:shareId" element={<DraftAssistant />} />
         <Route path="draft" element={<DraftAssistant />} />
