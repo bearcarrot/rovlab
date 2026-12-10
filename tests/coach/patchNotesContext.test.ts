@@ -86,5 +86,5 @@ test("limits patch context size and reports omitted entries", () => {
   );
   assert.equal((context.changes as unknown[]).length, 12);
   assert.equal(context.omittedChanges, 8);
-  assert.ok(JSON.stringify(context).length < 12_000);
+  assert.ok(JSON.stringify(context).length <= 5_600);
 });
