@@ -279,6 +279,7 @@ export async function listNotifications(limit = 50): Promise<NotificationItem[]>
     heroSlug: r.hero_slug,
     createdAt: r.created_at,
     readAt: r.read_at,
+    message: r.message ?? null,
   }));
 }
 

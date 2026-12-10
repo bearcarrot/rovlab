@@ -27,6 +27,7 @@ const EMPTY_NOTIFICATIONS: NotificationItem[] = [];
 // สีป้ายประเภทใช้เฉพาะ token ของธีม (accent / rift / loss / win) ไม่ใช้สีนอกพาเลตต์
 const META: Record<NotificationType, { icon: LucideIcon; text: string; tone: string }> = {
   mention: { icon: AtSign, text: "กล่าวถึงคุณในความคิดเห็น", tone: "bg-accent text-accent-fg" },
+  contact_reply: { icon: MessageCircle, text: "ตอบกลับข้อความติดต่อของคุณ", tone: "bg-accent text-accent-fg" },
   reply: { icon: MessageCircle, text: "ตอบกลับความคิดเห็นของคุณ", tone: "bg-win text-white" },
   like: { icon: ThumbsUp, text: "ถูกใจความคิดเห็นของคุณ", tone: "bg-loss text-white" },
   follow: { icon: UserPlus, text: "เริ่มติดตามคุณ", tone: "bg-rift text-white" },
@@ -39,9 +40,11 @@ const FILTERS: { id: FilterKey; label: string }[] = [
   { id: "reply", label: "ความคิดเห็น" },
   { id: "mention", label: "การกล่าวถึง" },
   { id: "follow", label: "ผู้ติดตาม" },
+  { id: "contact_reply", label: "ข้อความจาก RoV LAB" },
 ];
 
 function hrefFor(n: NotificationItem): string {
+  if (n.type === "contact_reply") return "/contact";
   if (n.type === "follow") return profilePathForHandle(n.actorHandle) ?? `/players/${n.actorId}`;
   if (n.heroSlug && n.commentId) return `/heroes/${n.heroSlug}?c=${n.commentId}`;
   return "/";
@@ -120,7 +123,7 @@ export function Notifications() {
 
   function renderItem(n: NotificationItem) {
     const { icon: Icon, text, tone } = META[n.type];
-    const who = n.actorName?.trim() || n.actorHandle;
+    const who = n.type === "contact_reply" ? "RoV LAB" : n.actorName?.trim() || n.actorHandle;
     const unread = !n.readAt;
     return (
       <li key={n.id} className="overflow-hidden rounded-xl border border-border/50 bg-bg-surface/40">
@@ -161,6 +164,9 @@ export function Notifications() {
                 </span>{" "}
                 <span className={unread ? "text-text/90" : "text-text-muted"}>{t(text)}</span>
               </span>
+              {n.type === "contact_reply" && n.message && (
+                <span className="mt-1 line-clamp-3 whitespace-pre-wrap break-words text-xs leading-5 text-text-muted">{n.message}</span>
+              )}
               <span className={cn("mt-0.5 block text-xs", unread ? "font-medium text-accent" : "text-text-faint")}>
                 {timeAgo(n.createdAt)}
               </span>

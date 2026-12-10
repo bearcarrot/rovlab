@@ -15,6 +15,7 @@ import {
   getContactCounts,
   listContactMessages,
   updateContactMessage,
+  replyToContactMessage,
   type ContactRow,
   type ContactStatus,
 } from "@/services/contact";
@@ -64,15 +65,33 @@ const BTN_SECONDARY = `${BTN} border border-border bg-bg-raised text-text hover:
 function ContactCard({ row, onChanged }: { row: ContactRow; onChanged: () => void }) {
   const toast = useToast();
   const [note, setNote] = useState(row.adminNote ?? "");
+  const [reply, setReply] = useState("");
   const [busy, setBusy] = useState(false);
   const member = row.displayName || row.handle;
   const canReply = SAFE_EMAIL.test(row.email);
+  const canNotifyReply = Boolean(row.userId);
   const important = row.topic === "privacy" || row.topic === "copyright" || row.topic === "bug_report";
   const subject = `Re: [RoV LAB] ${TOPIC_LABEL[row.topic] ?? "ติดต่อ"}`;
 
   useEffect(() => {
     setNote(row.adminNote ?? "");
-  }, [row.id, row.adminNote]);
+    setReply("");
+  }, [row.id, row.adminNote, row.adminReply]);
+
+  async function sendReply() {
+    if (!canNotifyReply || !reply.trim()) return;
+    setBusy(true);
+    try {
+      await replyToContactMessage(row.id, reply);
+      setReply("");
+      toast.success("ส่งการแจ้งเตือนตอบกลับแล้ว");
+      onChanged();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "ส่งข้อความตอบกลับไม่สำเร็จ");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function setStatus(status: ContactStatus) {
     setBusy(true);
@@ -119,6 +138,21 @@ function ContactCard({ row, onChanged }: { row: ContactRow; onChanged: () => voi
         {row.message}
       </p>
 
+      {row.adminReply && (
+        <div className="space-y-1 rounded-lg border border-accent/25 bg-accent/5 p-3">
+          <p className="text-xs font-semibold text-accent">ข้อความตอบกลับล่าสุด · {fmt(row.adminRepliedAt)}</p>
+          <p className="whitespace-pre-wrap break-words text-sm text-text">{row.adminReply}</p>
+        </div>
+      )}
+      {canNotifyReply ? (
+        <div className="space-y-2">
+          <label className="block text-xs font-medium text-text" htmlFor={"contact-reply-" + row.id}>ตอบกลับผ่านการแจ้งเตือนใน RoV LAB</label>
+          <Textarea id={"contact-reply-" + row.id} value={reply} onChange={(e) => setReply(e.target.value)} maxLength={2000} rows={3} placeholder="พิมพ์ข้อความที่ต้องการแจ้งกลับผู้ใช้..." className="w-full resize-y rounded-lg border border-border bg-bg-surface px-3 py-2 text-base outline-none placeholder:text-text-faint focus:border-accent sm:text-sm" />
+          <Button type="button" disabled={busy || !reply.trim()} onClick={() => void sendReply()} className={BTN + " bg-accent text-accent-fg"}>ตอบกลับ</Button>
+        </div>
+      ) : (
+        <p className="rounded-lg border border-border bg-bg-raised/50 px-3 py-2 text-xs text-text-faint">ผู้ส่งเป็นผู้เยี่ยมชมที่ไม่ได้เข้าสู่ระบบ จึงส่งการแจ้งเตือนกลับใน RoV LAB ไม่ได้ · ใช้ปุ่มตอบทางอีเมลแทน</p>
+      )}
       <div className="space-y-2">
         <label className="block text-xs text-text-faint" htmlFor={`contact-note-${row.id}`}>
           บันทึกของแอดมิน {row.reviewedAt ? `· อัปเดตเมื่อ ${fmt(row.reviewedAt)}` : ""}
@@ -157,7 +191,7 @@ function ContactCard({ row, onChanged }: { row: ContactRow; onChanged: () => voi
   );
 }
 
-// แท็บ "ข้อความติดต่อ" ในหน้า /admin: กล่องจดหมายจากฟอร์ม /contact ให้แอดมินอ่าน ตอบทางอีเมล และเปลี่ยนสถานะ
+// แท็บ "ข้อความติดต่อ" ในหน้า /admin: อ่านข้อความ ตอบทางอีเมล/แจ้งเตือนในแอป และเปลี่ยนสถานะ
 // ทุกการเรียกผ่าน RPC ที่เช็ค is_admin() ฝั่งเซิร์ฟเวอร์
 export function AdminContact() {
   const [status, setStatus] = useState<ContactStatus | "all">("new");
