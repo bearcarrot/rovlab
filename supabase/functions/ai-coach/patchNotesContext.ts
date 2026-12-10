@@ -11,7 +11,7 @@ export type PatchBalanceRecord = {
 export type PatchHeroRecord = { id: string; name?: string | null; name_th?: string | null };
 
 export function isPatchNotesQuestion(question: string): boolean {
-  return /patch\\s*notes|patch|hotfix|แพตช์|แพทช์|แพต\\b|แพท\\b|บัฟ|เนิฟ|ปรับสมดุล|รีเวิร์ก/i.test(question);
+  return /patch\s*notes|patch|hotfix|แพตช์|แพทช์|แพต\b|แพท\b|บัฟ|เนิฟ|ปรับสมดุล|รีเวิร์ก/i.test(question);
 }
 
 function cleanText(value: unknown, maxLength: number): string | null {
@@ -22,11 +22,11 @@ function cleanText(value: unknown, maxLength: number): string | null {
 
 function cleanSkillChanges(value: unknown) {
   if (!Array.isArray(value)) return [];
-  return value.slice(0, 5).flatMap((item) => {
+  return value.slice(0, 2).flatMap((item) => {
     if (!item || typeof item !== "object") return [];
     const row = item as Record<string, unknown>;
     const slot = cleanText(row.slot, 50);
-    const content = cleanText(row.content, 320);
+    const content = cleanText(row.content, 180);
     if (!slot && !content) return [];
     return [{
       slot,
@@ -71,7 +71,7 @@ export function buildLatestPatchNotesContext(
       hero: hero?.name_th || hero?.name || "ไม่ทราบชื่อฮีโร่",
       kind: change.kind,
       tag: cleanText(change.tag, 120),
-      reason: cleanText(change.reason, 320),
+      reason: cleanText(change.reason, 180),
       changedAt: change.changed_at,
       skillChanges: cleanSkillChanges(change.skill_changes),
     };
