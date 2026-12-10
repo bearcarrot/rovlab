@@ -65,8 +65,8 @@ export function ProfileHeroHeader({
               <button
                 type="button"
                 onClick={avatarAction}
-                aria-label={t(avatarActionLabel)}
-                title={t(avatarActionLabel === "ขยายรูปโปรไฟล์" ? "กดเพื่อดูรูปโปรไฟล์ขนาดใหญ่" : "กดเพื่อเปลี่ยนรูปโปรไฟล์")}
+                aria-label={avatarActionLabel}
+                title={avatarActionLabel === t("เปลี่ยนรูปโปรไฟล์") ? t("กดเพื่อเปลี่ยนรูปโปรไฟล์") : t("กดเพื่อดูรูปโปรไฟล์ขนาดใหญ่")}
                 className="block rounded-full transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg-surface"
               >
                 <UserAvatar

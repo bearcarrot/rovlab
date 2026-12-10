@@ -28,6 +28,8 @@ const pack: Pack = {  "ตัวเลือกการแจ้งเตือ
   "ลองเลือกตัวกรองประเภทอื่น": "Try another filter",
   "ยังไม่มีการแจ้งเตือน": "No notifications yet",
   "เมื่อมีคนแท็ก ตอบกลับ ถูกใจ หรือติดตามคุณ การแจ้งเตือนจะแสดงที่นี่": "When someone tags, replies to, likes or follows you, it will show up here",
+  "ตอบกลับข้อความติดต่อของคุณ": "replied to your contact message",
+  "ข้อความจาก RoV LAB": "RoV LAB messages",
 };
 
 export default pack;
