@@ -931,7 +931,7 @@ export function DraftAssistant() {
                 }
                 className="bg-bg"
                 onKeyDown={(event) => {
-                  if (event.key !== "Enter") return;
+                  if (event.key !== "Enter" || !query.trim()) return;
                   const matches = activePool.filter((hero) => filters.match(hero) && heroMatchesQuery(hero, query));
                   const firstMatch = sortHeroesByQueryMatch(matches, query)[0];
                   if (!firstMatch) return;
