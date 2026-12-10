@@ -64,6 +64,32 @@ export function drawDailyChoices(random: () => number = Math.random): string[] {
   return pool.slice(0, 3);
 }
 
+export function parseDailyFortune(raw: string | null, today: string): DailyFortuneState {
+  if (raw) {
+    try {
+      const saved = JSON.parse(raw) as Partial<DailyFortuneState>;
+      const validChoices =
+        Array.isArray(saved.choices) &&
+        saved.choices.length === 3 &&
+        new Set(saved.choices).size === 3 &&
+        saved.choices.every((id) => typeof id === "string" && FORTUNE_DECK.some((card) => card.id === id));
+      const validSelection =
+        saved.selectedCardId === null ||
+        (typeof saved.selectedCardId === "string" && validChoices && saved.choices?.includes(saved.selectedCardId));
+      if (saved.date === today && validChoices && validSelection) {
+        return {
+          date: today,
+          choices: saved.choices as string[],
+          selectedCardId: saved.selectedCardId as string | null,
+        };
+      }
+    } catch {
+      // Invalid JSON falls back to a fresh daily draw.
+    }
+  }
+  return createDailyFortuneState(today);
+}
+
 export function createDailyFortuneState(date = getBangkokDateKey(), random: () => number = Math.random): DailyFortuneState {
   return { date, choices: drawDailyChoices(random), selectedCardId: null };
 }
