@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useRef, useState } from "react";
+import * as Dialog from "@radix-ui/react-dialog";
 import { Sparkles, X } from "lucide-react";
 import { t as tr } from "@/i18n";
 import {
@@ -7,29 +7,19 @@ import {
   DAILY_FORTUNE_STORAGE_KEY,
   FORTUNE_DECK,
   getBangkokDateKey,
+  parseDailyFortune,
   type DailyFortuneState,
 } from "./dailyFortune";
 
 const TAROT_BACK_URL = "https://assets.rovlab.app/v1/logo-64.webp";
 
 function readDailyFortune(): DailyFortuneState {
-  const today = getBangkokDateKey();
   try {
-    const raw = window.localStorage.getItem(DAILY_FORTUNE_STORAGE_KEY);
-    if (raw) {
-      const saved = JSON.parse(raw) as Partial<DailyFortuneState>;
-      const validChoices =
-        Array.isArray(saved.choices) &&
-        saved.choices.length === 3 &&
-        new Set(saved.choices).size === 3 &&
-        saved.choices.every((id) => FORTUNE_DECK.some((card) => card.id === id));
-      const validSelection = saved.selectedCardId == null || saved.choices?.includes(saved.selectedCardId);
-      if (saved.date === today && validChoices && validSelection) return saved as DailyFortuneState;
-    }
+    return parseDailyFortune(window.localStorage.getItem(DAILY_FORTUNE_STORAGE_KEY), getBangkokDateKey());
   } catch {
     // Storage can be unavailable in private browsing; the draw still works for this visit.
+    return createDailyFortuneState(getBangkokDateKey());
   }
-  return createDailyFortuneState(today);
 }
 
 function saveDailyFortune(state: DailyFortuneState) {
@@ -49,6 +39,8 @@ function millisecondsUntilBangkokMidnight(): number {
 export function DailyFortune() {
   const [state, setState] = useState<DailyFortuneState>(readDailyFortune);
   const [isOpen, setIsOpen] = useState(() => !state.selectedCardId);
+  const stateRef = useRef(state);
+  stateRef.current = state;
 
   useEffect(() => {
     saveDailyFortune(state);
@@ -66,11 +58,9 @@ export function DailyFortune() {
   useEffect(() => {
     const checkDate = () => {
       const today = getBangkokDateKey();
-      setState((current) => {
-        if (current.date === today) return current;
-        setIsOpen(true);
-        return createDailyFortuneState(today);
-      });
+      if (stateRef.current.date === today) return;
+      setState(createDailyFortuneState(today));
+      setIsOpen(true);
     };
     window.addEventListener("focus", checkDate);
     document.addEventListener("visibilitychange", checkDate);
@@ -79,15 +69,6 @@ export function DailyFortune() {
       document.removeEventListener("visibilitychange", checkDate);
     };
   }, []);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [isOpen]);
 
   // Keep the daily lock in sync across tabs on the same browser profile.
   useEffect(() => {
@@ -108,21 +89,19 @@ export function DailyFortune() {
 
   const chooseCard = (cardId: string) => {
     if (state.selectedCardId || !state.choices.includes(cardId)) return;
-    const nextState = { ...state, selectedCardId: cardId };
-    saveDailyFortune(nextState);
-    setState(nextState);
+    setState({ ...state, selectedCardId: cardId });
   };
 
-  if (!isOpen) return null;
-
-  return createPortal(
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/80 px-3 py-5 backdrop-blur-sm sm:px-6" role="presentation">
-      <section
-        aria-labelledby="daily-fortune-heading"
-        aria-modal="true"
-        className="relative my-auto w-full max-w-2xl overflow-hidden rounded-2xl border border-accent/35 bg-bg-surface p-4 shadow-2xl shadow-black/50 sm:p-6"
-        role="dialog"
-      >
+  return (
+    <Dialog.Root open={isOpen} onOpenChange={setIsOpen}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-[9999] bg-black/80 backdrop-blur-sm" />
+        <Dialog.Content
+          onEscapeKeyDown={(event) => event.preventDefault()}
+          onPointerDownOutside={(event) => event.preventDefault()}
+          className="fixed inset-0 z-[10000] flex items-center justify-center overflow-y-auto px-3 py-5 outline-none sm:px-6"
+        >
+          <section className="relative my-auto w-full max-w-2xl overflow-hidden rounded-2xl border border-accent/35 bg-bg-surface p-4 shadow-2xl shadow-black/50 sm:p-6">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent to-transparent" />
         <button
           type="button"
@@ -137,12 +116,12 @@ export function DailyFortune() {
           <p className="mb-1 flex items-center justify-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.22em] text-accent sm:text-xs">
             <Sparkles className="h-3.5 w-3.5" /> RoV LAB · DAILY TAROT
           </p>
-          <h2 id="daily-fortune-heading" className="font-display text-xl font-semibold text-text sm:text-2xl">
+          <Dialog.Title className="font-display text-xl font-semibold text-text sm:text-2xl">
             {tr("ดวง RoV วันนี้")}
-          </h2>
-          <p className="mt-1 text-xs text-text-muted sm:text-sm">
+          </Dialog.Title>
+          <Dialog.Description className="mt-1 text-xs text-text-muted sm:text-sm">
             {selected ? tr("ไพ่ที่เลือกวันนี้") : tr("เลือกไพ่หนึ่งใบเพื่อดูดวง RoV วันนี้")}
-          </p>
+          </Dialog.Description>
         </header>
 
         <div className="mx-auto grid max-w-lg grid-cols-3 items-start gap-2.5 sm:gap-6">
@@ -218,8 +197,9 @@ export function DailyFortune() {
             Wikimedia Commons
           </a>
         </p>
-      </section>
-    </div>,
-    document.body
+          </section>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
