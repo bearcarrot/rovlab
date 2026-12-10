@@ -72,6 +72,8 @@ export interface ContactRow {
   userId: string | null;
   displayName: string | null;
   handle: string | null;
+  adminReply: string | null;
+  adminRepliedAt: string | null;
 }
 
 export interface ContactPage {
@@ -116,6 +118,8 @@ export async function listContactMessages(opts: {
       userId: r.user_id ?? null,
       displayName: r.display_name ?? null,
       handle: r.handle ?? null,
+      adminReply: r.admin_reply ?? null,
+      adminRepliedAt: r.admin_replied_at ?? null,
     })
   );
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -130,4 +134,12 @@ export async function updateContactMessage(id: string, status: ContactStatus, no
     p_note: note.trim() || null,
   });
   if (error) throw new Error(error.message || tr("บันทึกไม่สำเร็จ"));
+}
+
+
+export async function replyToContactMessage(id: string, reply: string): Promise<void> {
+  const text = reply.trim();
+  if (!text || text.length > 2000) throw new Error("ข้อความตอบกลับต้องมีความยาว 1–2000 ตัวอักษร");
+  const { error } = await supabase.rpc("admin_reply_contact_message", { p_id: id, p_reply: text });
+  if (error) throw new Error(error.message || tr("ส่งข้อความตอบกลับไม่สำเร็จ"));
 }

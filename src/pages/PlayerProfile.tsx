@@ -124,6 +124,7 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
   const { user } = useAuth();
   const toast = useToast();
   const [activeTab, setActiveTab] = useState<ProfileTab>("works");
+  const [avatarOpen, setAvatarOpen] = useState(false);
   const [followers, setFollowers] = useState<number | undefined>(undefined);
   const valid = UUID_RE.test(id);
   const profileQ = useAsync(() => (valid ? getPublicProfile(id) : Promise.resolve(null)), [id]);
@@ -223,6 +224,8 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
         bio={p.bio}
         followers={followers}
         eager
+        avatarAction={() => setAvatarOpen(true)}
+        avatarActionLabel={t("ขยายรูปโปรไฟล์")}
         actions={
           mine ? (
             <Link
@@ -235,6 +238,13 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
           )
         }
       />
+
+      {avatarOpen && (
+        <div role="dialog" aria-modal="true" aria-label={t("รูปโปรไฟล์ขนาดใหญ่")} className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-3 sm:p-6" onClick={() => setAvatarOpen(false)}>
+          <button type="button" aria-label={t("ปิดรูปโปรไฟล์")} onClick={() => setAvatarOpen(false)} className="absolute right-4 top-4 flex h-11 w-11 items-center justify-center rounded-full border border-border bg-bg-raised text-2xl text-text">×</button>
+          {p.avatarUrl ? <img src={p.avatarUrl} alt={t("รูปโปรไฟล์ของ {name}", { name })} onClick={(event) => event.stopPropagation()} className="h-[min(88vw,78dvh)] w-[min(88vw,78dvh)] max-h-[78dvh] max-w-[88vw] rounded-full object-contain shadow-2xl" /> : <div onClick={(event) => event.stopPropagation()} className="flex h-[min(88vw,78dvh)] w-[min(88vw,78dvh)] items-center justify-center rounded-full bg-bg-raised text-[min(28vw,10rem)] font-semibold text-text">{name.slice(0, 1)}</div>}
+        </div>
+      )}
 
       <section className="rounded-2xl border border-border bg-bg-surface p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.10)] sm:p-2">
         <div className="grid grid-cols-3 gap-1" role="tablist" aria-label={t("ข้อมูลโปรไฟล์")}>

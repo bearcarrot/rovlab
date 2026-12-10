@@ -20,6 +20,7 @@ type ProfileHeroHeaderProps = {
   actions?: ReactNode;
   eager?: boolean;
   avatarAction?: () => void;
+  avatarActionLabel?: string;
 };
 
 // Shared profile card used by the public profile (/players/:id) and the edit page (/profile).
@@ -36,6 +37,7 @@ export function ProfileHeroHeader({
   actions,
   eager = false,
   avatarAction,
+  avatarActionLabel = "เปลี่ยนรูปโปรไฟล์",
 }: ProfileHeroHeaderProps) {
   return (
     <section className="relative z-0 isolate rounded-3xl border border-border bg-bg-surface shadow-[0_12px_32px_rgba(0,0,0,0.14)]">
@@ -63,8 +65,8 @@ export function ProfileHeroHeader({
               <button
                 type="button"
                 onClick={avatarAction}
-                aria-label={t("เปลี่ยนรูปโปรไฟล์")}
-                title={t("กดเพื่อเปลี่ยนรูปโปรไฟล์")}
+                aria-label={avatarActionLabel}
+                title={avatarActionLabel === t("เปลี่ยนรูปโปรไฟล์") ? t("กดเพื่อเปลี่ยนรูปโปรไฟล์") : t("กดเพื่อดูรูปโปรไฟล์ขนาดใหญ่")}
                 className="block rounded-full transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg-surface"
               >
                 <UserAvatar

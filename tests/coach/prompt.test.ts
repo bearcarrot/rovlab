@@ -56,6 +56,12 @@ test("freeform context nesting and supplied-build restrictions are scoped to the
   assert.match(COACH_SYSTEM_PROMPT, /เมื่อผู้ใช้ถามถึงบิลด์ที่ให้มา/);
 });
 
+test("Coach AI grounds patch-note answers in the latest supplied database snapshot", () => {
+  assert.match(COACH_SYSTEM_PROMPT, /Patch Notes ล่าสุดจากฐานข้อมูล RoV LAB/);
+  assert.match(COACH_SYSTEM_PROMPT, /ห้ามเดารายละเอียดจากความจำหรือแพตช์เก่า/);
+  assert.match(COACH_SYSTEM_PROMPT, /omittedChanges/);
+});
+
 test("coachSystemPrompt keeps the Thai prompt for Thai players", () => {
   assert.equal(coachSystemPrompt("th"), COACH_SYSTEM_PROMPT);
 });

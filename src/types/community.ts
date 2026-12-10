@@ -45,7 +45,7 @@ export interface CommentRow {
   myEmojis: EmojiKey[];
 }
 
-export type NotificationType = "mention" | "reply" | "like" | "follow";
+export type NotificationType = "mention" | "reply" | "like" | "follow" | "contact_reply";
 
 export interface NotificationItem {
   id: string;
@@ -63,6 +63,7 @@ export interface NotificationItem {
   heroSlug: string | null;
   createdAt: string;
   readAt: string | null;
+  message?: string | null;
 }
 
 export interface HandleSuggestion {

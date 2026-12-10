@@ -123,6 +123,11 @@ const pack: Pack = {  // follow / username (shared features)
   "ไม่พบผู้ใช้นี้": "User not found",
   "ชื่อผู้ใช้อาจไม่ถูกต้อง หรือผู้ใช้เปลี่ยนชื่อไปแล้ว": "The username may be wrong, or the user changed it",
   "ไม่พบหน้าที่คุณกำลังค้นหา": "The page you're looking for wasn't found",
+  "ขยายรูปโปรไฟล์": "View larger profile picture",
+  "กดเพื่อดูรูปโปรไฟล์ขนาดใหญ่": "Tap to view a larger profile picture",
+  "รูปโปรไฟล์ขนาดใหญ่": "Profile picture preview",
+  "ปิดรูปโปรไฟล์": "Close profile picture",
+  "รูปโปรไฟล์ของ {name}": "{name} profile picture",
 };
 
 export default pack;
