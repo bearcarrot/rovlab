@@ -11,12 +11,12 @@ drop function if exists public.list_notifications(integer);
 create function public.list_notifications(p_limit integer default 50)
 returns table(id uuid, type text, actor_id uuid, actor_name text, actor_handle text, comment_id uuid, hero_slug text,
  created_at timestamptz, read_at timestamptz, actor_verified_category text, actor_avatar_url text,
- actor_verified_rank text, actor_rank_code text, message text)
+ actor_verified_rank text, actor_rank_code text, actor_is_supporter boolean, message text)
 language sql stable security definer set search_path = '' as $function$
  select n.id,n.type,n.actor_id,p.display_name,p.handle,n.comment_id,n.hero_slug,n.created_at,n.read_at,
         p.verified_category,p.avatar_url,
         case when p.verified_rank_expires_at > now() then p.verified_rank else null end,
-        p.rank_code,n.message
+        p.rank_code,exists (select 1 from public.supporters s where s.user_id=n.actor_id),n.message
  from public.notifications n join public.profiles p on p.id=n.actor_id
  where n.user_id=auth.uid()
  order by n.created_at desc limit least(greatest(p_limit,1),100)
@@ -57,3 +57,20 @@ $$;
 revoke all on function public.admin_reply_contact_message(uuid,text) from public, anon;
 grant execute on function public.admin_reply_contact_message(uuid,text) to authenticated;
 notify pgrst,'reload schema';
+
+-- Keep web-push behavior aligned with the existing "replies" preference.
+create or replace function public.notifications_push_trg()
+returns trigger language plpgsql security definer set search_path = '' as $function$
+begin
+  if new.type in ('reply', 'mention', 'contact_reply')
+     and exists (select 1 from public.push_subscriptions s where s.user_id = new.user_id)
+     and coalesce((select p.replies from public.push_preferences p where p.user_id = new.user_id), true) then
+    begin
+      perform public.push_enqueue('notification', new.id, null);
+    exception when others then
+      raise warning 'push_enqueue failed: %', sqlerrm;
+    end;
+  end if;
+  return null;
+end
+$function$;
