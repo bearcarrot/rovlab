@@ -16,6 +16,14 @@ import {
   stopsAll,
   type Tier,
 } from "./router.ts";
+import {
+  buildLatestPatchNotesContext,
+  isPatchNotesQuestion,
+  unavailablePatchNotesContext,
+  type PatchBalanceRecord,
+  type PatchHeroRecord,
+  type PatchRecord,
+} from "./patchNotesContext.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -47,7 +55,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const cleanModel = (m: string) => m.trim().replace(/^models\//, "");
 
 // แคชคำตอบ (ต่อ isolate ของ Edge Function, best effort): เฉพาะคำตอบที่ผ่านการตรวจแล้ว; โควต้าต่อผู้ใช้ยังถูกหักก่อนเสมอ
-const CACHE_SCHEMA = "v5";
+const CACHE_SCHEMA = "v6";
 const CACHE_TTL_MS = 10 * 60 * 1000;
 type Answer =
   | { ok: true; out: string; cacheable: boolean }
@@ -234,14 +242,51 @@ Deno.serve(withCors(async (req) => {
       );
     }
 
-    // context ยาวเกินเพดานจะถูกตัดกลางทาง: ใส่หมายเหตุให้โมเดลรู้ว่าข้อมูลไม่ครบ (ไม่งั้นมันจะตอบเหมือนข้อมูลครบ)
-    // ฝั่งผู้ใช้เก็บ snapshot ของ context ด้วยการตัดแบบเดียวกัน (slice 8000) เพื่อให้แอดมินตรวจรีวิวย้อนหลังได้ตรงกัน
-    let ctxText = context ? JSON.stringify(context) : "";
-    if (ctxText.length > CONTEXT_LIMIT) {
-      console.warn("ai-coach context truncated", ctxText.length);
-      ctxText = ctxText.slice(0, CONTEXT_LIMIT) + `\n[หมายเหตุ: ข้อมูลยาวเกินและถูกตัดท้าย ส่วนที่เหลือไม่ครบ]`;
+    // โหลด Patch Notes ล่าสุดเฉพาะคำถามที่เกี่ยวข้อง ไม่เพิ่ม DB read ให้คำถาม Coach ทั่วไป
+    let patchNotesContext: Record<string, unknown> | null = null;
+    if (isPatchNotesQuestion(prompt)) {
+      t = performance.now();
+      try {
+        const [patchesResult, changesResult, heroesResult] = await Promise.all([
+          admin.from("patches").select("code, released_at").order("released_at", { ascending: false }).limit(50),
+          admin.from("hero_balance_changes")
+            .select("hero_id, kind, tag, reason, skill_changes, changed_at, patches(code)")
+            .order("changed_at", { ascending: false })
+            .limit(250),
+          admin.from("heroes").select("id, name, name_th"),
+        ]);
+        if (patchesResult.error || changesResult.error) {
+          throw new Error(patchesResult.error?.message ?? changesResult.error?.message ?? "patch_notes_query_failed");
+        }
+        patchNotesContext = buildLatestPatchNotesContext(
+          (patchesResult.data ?? []) as PatchRecord[],
+          (changesResult.data ?? []) as PatchBalanceRecord[],
+          (heroesResult.data ?? []) as PatchHeroRecord[],
+        );
+        log.patchNotes = patchNotesContext.status ?? "loaded";
+      } catch (error) {
+        patchNotesContext = unavailablePatchNotesContext();
+        log.patchNotes = "unavailable";
+        console.warn("ai-coach patch notes context unavailable", error instanceof Error ? error.message : "unknown");
+      }
+      log.patchNotesMs = ms(t);
     }
-    const text = ctxText ? `${prompt}\n\nข้อมูล:\n${ctxText}` : prompt;
+
+    // ให้ข้อมูล Patch Notes มาก่อนบริบทหน้า และจำกัด context รวมไม่ให้เกินเพดานเดิม
+    const patchContextText = patchNotesContext
+      ? `Patch Notes ล่าสุดจากฐานข้อมูล RoV LAB:\n${JSON.stringify(patchNotesContext)}`
+      : "";
+    let pageContextText = context ? JSON.stringify(context) : "";
+    const pageBudget = Math.max(0, CONTEXT_LIMIT - patchContextText.length - (patchContextText ? 160 : 0));
+    if (pageContextText.length > pageBudget) {
+      console.warn("ai-coach page context truncated for patch notes", pageContextText.length, pageBudget);
+      pageContextText = pageContextText.slice(0, pageBudget) + "\\n[หมายเหตุ: บริบทหน้าปัจจุบันถูกตัดเพื่อเก็บข้อมูล Patch Notes ล่าสุด]";
+    }
+    const ctxText = [
+      patchContextText,
+      pageContextText ? `บริบทจากหน้าปัจจุบัน:\n${pageContextText}` : "",
+    ].filter(Boolean).join("\\n\\n");
+    const text = ctxText ? `${prompt}\\n\\nข้อมูล:\\n${ctxText}` : prompt;
 
     // เลือกโมเดลฝั่งเซิร์ฟเวอร์จาก action id + context ที่ตรวจแล้ว (ไม่ใช้ LLM เลือก, ไม่เชื่อ client)
     let route = routeRequest(action, context);
