@@ -21,3 +21,28 @@ export function heroMatchesQuery(hero: Pick<HeroSummary, "name" | "nameTh" | "th
   if (q === "") return true;
   return [hero.name, hero.nameTh, hero.thaiName].some((s) => !!s && searchKey(s).includes(q));
 }
+
+/** Lower scores rank first: exact hero name, name prefix, then any substring match. */
+export function heroQueryScore(
+  hero: Pick<HeroSummary, "name" | "nameTh" | "thaiName">,
+  query: string,
+): number {
+  const q = searchKey(query);
+  if (!q) return 3;
+  const names = [hero.name, hero.nameTh, hero.thaiName].filter((name): name is string => !!name).map(searchKey);
+  if (names.some((name) => name === q)) return 0;
+  if (names.some((name) => name.startsWith(q))) return 1;
+  if (names.some((name) => name.includes(q))) return 2;
+  return Number.POSITIVE_INFINITY;
+}
+
+/** Prioritizes the most specific name match while preserving source order for ties. */
+export function sortHeroesByQueryMatch<T extends Pick<HeroSummary, "name" | "nameTh" | "thaiName">>(
+  heroes: readonly T[],
+  query: string,
+): T[] {
+  return heroes
+    .map((hero, index) => ({ hero, index, score: heroQueryScore(hero, query) }))
+    .sort((a, b) => a.score - b.score || a.index - b.index)
+    .map(({ hero }) => hero);
+}
