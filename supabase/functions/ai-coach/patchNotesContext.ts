@@ -76,17 +76,19 @@ export function buildLatestPatchNotesContext(
       skillChanges: cleanSkillChanges(change.skill_changes),
     };
   });
-
-  return {
+  const context: Record<string, unknown> = {
     source: "RoV LAB database · hero_balance_changes",
     status: visible.length ? "available" : "no-data",
     latestPatch: latest.code,
     releasedAt: latest.released_at,
     totalChanges: latestChanges.length,
     changes: visible,
-    omittedChanges: Math.max(0, latestChanges.length - visible.length),
     message: visible.length ? undefined : "ยังไม่มีรายการปรับสมดุลที่เชื่อมกับแพตช์ล่าสุดในฐานข้อมูล",
   };
+  // Reserve room for the current page context within the Edge Function's 8,000-character budget.
+  while (visible.length > 1 && JSON.stringify(context).length > 5_600) visible.pop();
+  context.omittedChanges = Math.max(0, latestChanges.length - visible.length);
+  return context;
 }
 
 export function unavailablePatchNotesContext(): Record<string, unknown> {
