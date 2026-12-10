@@ -71,6 +71,10 @@ const LIVE_QUOTA_COOLDOWN_MS = 60_000;
 const LIVE_ERROR_COOLDOWN_MS = 2 * 60 * 1000;
 let liveBlockedUntil = 0;
 
+// Latest patch snapshot is shared within this Edge isolate to avoid repeating DB reads.
+const PATCH_NOTES_CACHE_TTL_MS = 5 * 60 * 1000;
+let patchNotesCache: { at: number; context: Record<string, unknown> } | null = null;
+
 // ตั้ง secret GEMINI_THINKING_LEVEL_LITE / GEMINI_THINKING_LEVEL_FLASH (เช่น "low") เพื่อเปิด thinkingConfig; ไม่ตั้ง = ไม่ส่ง (พฤติกรรมเดิม)
 const thinkingFor = (t: Tier) => {
   const lvl = Deno.env.get(t === "lite" ? "GEMINI_THINKING_LEVEL_LITE" : "GEMINI_THINKING_LEVEL_FLASH")?.trim();
@@ -246,29 +250,36 @@ Deno.serve(withCors(async (req) => {
     let patchNotesContext: Record<string, unknown> | null = null;
     if (isPatchNotesQuestion(prompt)) {
       t = performance.now();
-      try {
-        const [patchesResult, changesResult, heroesResult] = await Promise.all([
-          admin.from("patches").select("code, released_at").order("released_at", { ascending: false }).limit(50),
-          admin.from("hero_balance_changes")
-            .select("hero_id, kind, tag, reason, skill_changes, changed_at, patches(code)")
-            .order("changed_at", { ascending: false })
-            .limit(250),
-          admin.from("heroes").select("id, name, name_th"),
-        ]);
-        if (patchesResult.error || changesResult.error) {
-          throw new Error(patchesResult.error?.message ?? changesResult.error?.message ?? "patch_notes_query_failed");
+      if (patchNotesCache && Date.now() - patchNotesCache.at < PATCH_NOTES_CACHE_TTL_MS) {
+        patchNotesContext = patchNotesCache.context;
+        log.patchNotesCache = "hit";
+      } else {
+        try {
+          const [patchesResult, changesResult, heroesResult] = await Promise.all([
+            admin.from("patches").select("code, released_at").order("released_at", { ascending: false }).limit(50),
+            admin.from("hero_balance_changes")
+              .select("hero_id, kind, tag, reason, skill_changes, changed_at, patches(code)")
+              .order("changed_at", { ascending: false })
+              .limit(250),
+            admin.from("heroes").select("id, name, name_th"),
+          ]);
+          if (patchesResult.error || changesResult.error) {
+            throw new Error(patchesResult.error?.message ?? changesResult.error?.message ?? "patch_notes_query_failed");
+          }
+          patchNotesContext = buildLatestPatchNotesContext(
+            (patchesResult.data ?? []) as PatchRecord[],
+            (changesResult.data ?? []) as PatchBalanceRecord[],
+            (heroesResult.data ?? []) as PatchHeroRecord[],
+          );
+          patchNotesCache = { at: Date.now(), context: patchNotesContext };
+          log.patchNotesCache = "miss";
+        } catch (error) {
+          patchNotesContext = unavailablePatchNotesContext();
+          log.patchNotesCache = "error";
+          console.warn("ai-coach patch notes context unavailable", error instanceof Error ? error.message : "unknown");
         }
-        patchNotesContext = buildLatestPatchNotesContext(
-          (patchesResult.data ?? []) as PatchRecord[],
-          (changesResult.data ?? []) as PatchBalanceRecord[],
-          (heroesResult.data ?? []) as PatchHeroRecord[],
-        );
-        log.patchNotes = patchNotesContext.status ?? "loaded";
-      } catch (error) {
-        patchNotesContext = unavailablePatchNotesContext();
-        log.patchNotes = "unavailable";
-        console.warn("ai-coach patch notes context unavailable", error instanceof Error ? error.message : "unknown");
       }
+      log.patchNotes = patchNotesContext.status ?? "loaded";
       log.patchNotesMs = ms(t);
     }
 
