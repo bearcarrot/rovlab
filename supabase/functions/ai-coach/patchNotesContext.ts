@@ -11,7 +11,7 @@ export type PatchBalanceRecord = {
 export type PatchHeroRecord = { id: string; name?: string | null; name_th?: string | null };
 
 export function isPatchNotesQuestion(question: string): boolean {
-  return /patch\s*notes|patch|hotfix|แพตช์|แพทช์|แพต\b|แพท\b|บัฟ|เนิฟ|ปรับสมดุล|รีเวิร์ก/i.test(question);
+  return /patch\s*notes|patch|hotfix|แพตช์|แพทช์|แพต|แพท|บัฟ|เนิฟ|ปรับสมดุล|รีเวิร์ก/i.test(question);
 }
 
 function cleanText(value: unknown, maxLength: number): string | null {
