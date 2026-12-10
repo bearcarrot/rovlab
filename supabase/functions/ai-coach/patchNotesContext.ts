@@ -65,7 +65,7 @@ export function buildLatestPatchNotesContext(
     const code = patchByReleaseDate.get(changedDate) ?? change.patches?.code;
     return code === latest.code;
   });
-  const visible = latestChanges.slice(0, 12).map((change) => {
+  const visible = latestChanges.slice(0, 40).map((change) => {
     const hero = heroById.get(change.hero_id);
     return {
       hero: hero?.name_th || hero?.name || "ไม่ทราบชื่อฮีโร่",
