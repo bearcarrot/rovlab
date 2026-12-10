@@ -115,7 +115,7 @@ export function DailyFortune() {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/80 px-3 py-5 backdrop-blur-sm sm:px-6" role="presentation">
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-black/80 px-3 py-5 backdrop-blur-sm sm:px-6" role="presentation">
       <section
         aria-labelledby="daily-fortune-heading"
         aria-modal="true"
@@ -207,7 +207,7 @@ export function DailyFortune() {
         )}
 
         <p className="mt-5 text-center text-[9px] text-text-faint">
-          Tarot artwork: Pamela Colman Smith · Public domain ·{" "}
+          Tarot artwork: Pamela Colman Smith ·{" "}
           <a
             href="https://commons.wikimedia.org/wiki/Category:Major_Arcana"
             target="_blank"
