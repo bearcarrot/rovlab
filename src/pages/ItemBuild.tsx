@@ -74,7 +74,7 @@ function HeroPicker({ heroes, value, onChange }: { heroes: HeroSummary[]; value:
               placeholder={tr("ค้นหาชื่อฮีโร่")}
               ariaLabel={tr("ค้นหาชื่อฮีโร่")}
               onKeyDown={(event) => {
-                if (event.key !== "Enter" || list.length === 0) return;
+                if (event.key !== "Enter" || !query.trim() || list.length === 0) return;
                 event.preventDefault();
                 setEditing(false);
                 onChange(sortHeroesByQueryMatch(list, query)[0]);
