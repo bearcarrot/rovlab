@@ -144,55 +144,54 @@ export function DailyFortune() {
           </p>
         </header>
 
-        {!selected ? (
-          <>
-            <div className="mx-auto grid max-w-lg grid-cols-3 items-start gap-2.5 sm:gap-6">
-              {state.choices.map((cardId, index) => {
-                const card = FORTUNE_DECK.find((item) => item.id === cardId);
-                if (!card) return null;
-                return (
-                  <button
-                    key={card.id}
-                    type="button"
-                    aria-label={tr("เลือกไพ่ใบที่ {number}", { number: index + 1 })}
-                    onClick={() => chooseCard(card.id)}
-                    className="group mx-auto w-full max-w-[156px] rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-bg"
-                  >
-                    <span className="relative block aspect-[3/5] w-full overflow-hidden rounded-lg border-2 border-accent/70 bg-bg-raised p-1 shadow-lg shadow-black/30 transition duration-300 group-hover:-translate-y-1 group-hover:border-accent group-hover:shadow-accent/15">
-                      <span className="absolute inset-1.5 z-10 rounded-md border border-accent/40" />
-                      <img
-                        src={TAROT_BACK_URL}
-                        alt=""
-                        aria-hidden="true"
-                        className="absolute inset-0 h-full w-full object-contain p-[22%]"
-                      />
-                      <span className="absolute inset-x-0 bottom-3 z-10 text-center font-display text-[9px] font-semibold tracking-[0.2em] text-accent drop-shadow sm:text-[11px]">
-                        RoV LAB
-                      </span>
+        <div className="mx-auto grid max-w-lg grid-cols-3 items-start gap-2.5 sm:gap-6">
+          {state.choices.map((cardId, index) => {
+            const card = FORTUNE_DECK.find((item) => item.id === cardId);
+            if (!card) return null;
+            const isSelected = selected?.id === card.id;
+            const isUnavailable = Boolean(selected) && !isSelected;
+            return (
+              <button
+                key={card.id}
+                type="button"
+                disabled={Boolean(selected)}
+                aria-label={tr("เลือกไพ่ใบที่ {number}", { number: index + 1 })}
+                aria-pressed={isSelected}
+                onClick={() => chooseCard(card.id)}
+                className="group mx-auto w-full max-w-[156px] rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-4 focus-visible:ring-offset-bg disabled:cursor-default"
+              >
+                <span
+                  className={`relative block aspect-[3/5] w-full [transform-style:preserve-3d] transition-transform duration-700 motion-reduce:transition-none ${isSelected ? "[transform:rotateY(180deg)]" : "[transform:rotateY(0deg)]"} ${isUnavailable ? "scale-[0.94] opacity-25" : "group-hover:-translate-y-1"}`}
+                >
+                  <span className="absolute inset-0 flex items-center justify-center overflow-hidden rounded-lg border-2 border-accent/70 bg-bg-raised p-1 shadow-lg shadow-black/30 [backface-visibility:hidden]">
+                    <span className="absolute inset-1.5 rounded-md border border-accent/40" />
+                    <img src={TAROT_BACK_URL} alt="" aria-hidden="true" className="h-full w-full object-contain p-[22%]" />
+                    <span className="absolute inset-x-0 bottom-3 text-center font-display text-[9px] font-semibold tracking-[0.2em] text-accent drop-shadow sm:text-[11px]">
+                      RoV LAB
                     </span>
-                    <span className="mt-2 block text-center text-[11px] font-medium text-text-muted sm:text-xs">
-                      {tr("เลือกใบที่ {number}", { number: index + 1 })}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-            <p className="mt-5 text-center text-[11px] text-text-faint sm:text-xs">
-              {tr("เลือกได้วันละ 1 ใบ · ไพ่จะเปลี่ยนใหม่เวลา 00:00 น.")}
-            </p>
-          </>
-        ) : (
-          <div className="mx-auto flex max-w-md flex-col items-center text-center" aria-live="polite">
-            <div className="w-[min(46vw,220px)] overflow-hidden rounded-lg border-2 border-accent/70 bg-bg-raised p-1 shadow-xl shadow-black/30 [animation:tarot-reveal_700ms_ease-out_both]">
-              <img
-                src={selected.imageUrl}
-                alt={`${selected.name} — Rider–Waite–Smith Major Arcana tarot card`}
-                className="block h-auto w-full rounded-sm"
-              />
-            </div>
-            <p className="mt-4 text-xs font-semibold uppercase tracking-[0.2em] text-accent">{selected.number} · {selected.name}</p>
-            <p className="mt-2 max-w-sm text-sm leading-relaxed text-text sm:text-base">{tr(selected.fortune)}</p>
-            <p className="mt-4 text-[11px] text-text-faint">{tr("กลับมาเปิดไพ่ใหม่ได้พรุ่งนี้ เวลา 00:00 น.")}</p>
+                  </span>
+                  <span className="absolute inset-0 overflow-hidden rounded-lg border-2 border-accent/70 bg-bg-raised p-1 [backface-visibility:hidden] [transform:rotateY(180deg)]">
+                    <img
+                      src={card.imageUrl}
+                      alt={isSelected ? `${card.name} — Rider–Waite–Smith tarot card` : ""}
+                      aria-hidden={!isSelected}
+                      className="h-full w-full rounded-sm object-cover"
+                    />
+                  </span>
+                </span>
+                <span className="mt-2 block text-center text-[11px] font-medium text-text-muted sm:text-xs">
+                  {tr("เลือกใบที่ {number}", { number: index + 1 })}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {selected ? (
+          <div className="mx-auto mt-5 max-w-md text-center" role="status" aria-live="polite">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-accent">{selected.number} · {selected.name}</p>
+            <p className="mt-2 text-sm leading-relaxed text-text sm:text-base">{tr(selected.fortune)}</p>
+            <p className="mt-3 text-[11px] text-text-faint">{tr("กลับมาเปิดไพ่ใหม่ได้พรุ่งนี้ เวลา 00:00 น.")}</p>
             <button
               type="button"
               onClick={() => setIsOpen(false)}
@@ -201,6 +200,10 @@ export function DailyFortune() {
               {tr("ปิด")}
             </button>
           </div>
+        ) : (
+          <p className="mt-5 text-center text-[11px] text-text-faint sm:text-xs">
+            {tr("เลือกได้วันละ 1 ใบ · ไพ่จะเปลี่ยนใหม่เวลา 00:00 น.")}
+          </p>
         )}
 
         <p className="mt-5 text-center text-[9px] text-text-faint">
