@@ -1,15 +1,7 @@
-import type { LucideIcon } from "lucide-react";
-import {
-  BookOpen, CircleDot, Compass, Crown, Droplets, Eye, Footprints, Globe, Heart,
-  Hourglass, Link, Moon, RefreshCw, Scale, Shield, Sprout, Star, Sun,
-  Swords, Wand2, Zap, Bell,
-} from "lucide-react";
-
 export type FortuneCard = {
   id: string;
   number: string;
   name: string;
-  icon: LucideIcon;
   imageUrl: string;
   fortune: string;
 };
@@ -17,31 +9,31 @@ export type FortuneCard = {
 // Higher-fidelity, colour-restored 1910 Rider–Waite–Smith scans by Pamela Colman Smith.
 // Wikimedia Commons identifies this historical deck as public domain.
 const commonsCard = (filename: string) =>
-  `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(filename)}?width=700`;
+  `https://assets.rovlab.app/tarot/${filename.replace(/^RWS Tarot /, "RWS_Tarot_").replace(/ /g, "_")}`;
 
 export const FORTUNE_DECK: FortuneCard[] = [
-  { id: "fool", number: "0", name: "The Fool", imageUrl: commonsCard("RWS Tarot 00 Fool.jpg"), icon: Footprints, fortune: "วันนี้เหมาะกับการลองฮีโร่หรือแผนใหม่ แต่ควรเล่นอย่างมีสติ" },
-  { id: "magician", number: "I", name: "The Magician", imageUrl: commonsCard("RWS Tarot 01 Magician.jpg"), icon: Wand2, fortune: "จังหวะใช้สกิลและคอมโบกำลังเข้าที่ เลือกเปิดไฟต์ให้แม่น" },
-  { id: "high-priestess", number: "II", name: "The High Priestess", imageUrl: commonsCard("RWS Tarot 02 High Priestess.jpg"), icon: Eye, fortune: "สังเกตตำแหน่งศัตรูให้ดี ข้อมูลบนแผนที่สำคัญกว่าการเดา" },
-  { id: "empress", number: "III", name: "The Empress", imageUrl: commonsCard("RWS Tarot 03 Empress.jpg"), icon: Sprout, fortune: "ช่วยเพื่อนคุมเลนและเก็บ Objective แล้วเกมจะง่ายขึ้น" },
-  { id: "emperor", number: "IV", name: "The Emperor", imageUrl: commonsCard("RWS Tarot 04 Emperor.jpg"), icon: Crown, fortune: "วันนี้เหมาะกับการคุมจังหวะทีม อย่าลังเลเมื่อถึงเวลาเปิดไฟต์" },
-  { id: "hierophant", number: "V", name: "The Hierophant", imageUrl: commonsCard("RWS Tarot 05 Hierophant.jpg"), icon: BookOpen, fortune: "เล่นตามหน้าที่ของตำแหน่ง และสื่อสารแผนให้ทีมเข้าใจ" },
-  { id: "lovers", number: "VI", name: "The Lovers", imageUrl: commonsCard("RWS Tarot 06 Lovers.jpg"), icon: Heart, fortune: "วันนี้การเล่นเข้าขากันสำคัญกว่าการโชว์เดี่ยว" },
-  { id: "chariot", number: "VII", name: "The Chariot", imageUrl: commonsCard("RWS Tarot 07 Chariot.jpg"), icon: Swords, fortune: "มีจังหวะบุกที่ดี รอให้เพื่อนพร้อมก่อนเข้าปะทะ" },
-  { id: "strength", number: "VIII", name: "Strength", imageUrl: commonsCard("RWS Tarot 08 Strength.jpg"), icon: Shield, fortune: "ยืนตำแหน่งให้ดี อย่าใช้สกิลสำคัญพร่ำเพรื่อ" },
-  { id: "hermit", number: "IX", name: "The Hermit", imageUrl: commonsCard("RWS Tarot 09 Hermit.jpg"), icon: Compass, fortune: "ฟาร์มอย่างมีจังหวะ มองแผนที่ก่อนตัดสินใจเดินเกม" },
-  { id: "wheel-of-fortune", number: "X", name: "Wheel of Fortune", imageUrl: commonsCard("RWS Tarot 10 Wheel of Fortune.jpg"), icon: CircleDot, fortune: "จังหวะเกมเปลี่ยนได้เสมอ อย่าประมาทเมื่อกำลังได้เปรียบ" },
-  { id: "justice", number: "XI", name: "Justice", imageUrl: commonsCard("RWS Tarot 11 Justice.jpg"), icon: Scale, fortune: "เลือกไฟต์จากความได้เปรียบ อย่าฝืนสู้ในจังหวะเสียเปรียบ" },
-  { id: "hanged-man", number: "XII", name: "The Hanged Man", imageUrl: commonsCard("RWS Tarot 12 Hanged Man.jpg"), icon: Hourglass, fortune: "ถอยหนึ่งก้าวเพื่อรักษาชีวิต แล้วกลับมาเล่นจังหวะถัดไป" },
-  { id: "death", number: "XIII", name: "Death", imageUrl: commonsCard("RWS Tarot 13 Death.jpg"), icon: RefreshCw, fortune: "ถึงเวลาเปลี่ยนแผนหรือไอเทมให้เหมาะกับสถานการณ์" },
-  { id: "temperance", number: "XIV", name: "Temperance", imageUrl: commonsCard("RWS Tarot 14 Temperance.jpg"), icon: Droplets, fortune: "จัดสมดุลการฟาร์ม การช่วยทีม และการเก็บ Objective" },
-  { id: "devil", number: "XV", name: "The Devil", imageUrl: commonsCard("RWS Tarot 15 Devil.jpg"), icon: Link, fortune: "อย่าไล่เก็บคิลจนหลุดตำแหน่งและเสีย Objective" },
-  { id: "tower", number: "XVI", name: "The Tower", imageUrl: commonsCard("RWS Tarot 16 Tower.jpg"), icon: Zap, fortune: "ระวังเกมพลิก อย่าประมาทแม้กำลังนำอยู่" },
-  { id: "star", number: "XVII", name: "The Star", imageUrl: commonsCard("RWS Tarot 17 Star.jpg"), icon: Star, fortune: "วันนี้มีโอกาสเจอจังหวะทีมเวิร์กที่ดี จงเปิดใจเล่นร่วมกัน" },
-  { id: "moon", number: "XVIII", name: "The Moon", imageUrl: commonsCard("RWS Tarot 18 Moon.jpg"), icon: Moon, fortune: "ข้อมูลยังไม่ครบ อย่าเดินเข้าพื้นที่มืดเพียงลำพัง" },
-  { id: "sun", number: "XIX", name: "The Sun", imageUrl: commonsCard("RWS Tarot 19 Sun.jpg"), icon: Sun, fortune: "จังหวะทีมกำลังสดใส ใช้ความได้เปรียบปิดเกมอย่างรอบคอบ" },
-  { id: "judgement", number: "XX", name: "Judgement", imageUrl: commonsCard("RWS Tarot 20 Judgement.jpg"), icon: Bell, fortune: "ทบทวนจังหวะพลาดจากเกมก่อน แล้วนำมาแก้ไขในเกมนี้" },
-  { id: "world", number: "XXI", name: "The World", imageUrl: commonsCard("RWS Tarot 21 World.jpg"), icon: Globe, fortune: "เล่นตามแผนจนจบ อย่าหยุดโฟกัสก่อนป้อมสุดท้ายแตก" },
+  { id: "fool", number: "0", name: "The Fool", imageUrl: commonsCard("RWS Tarot 00 Fool.jpg"), fortune: "วันนี้เหมาะกับการลองฮีโร่หรือแผนใหม่ แต่ควรเล่นอย่างมีสติ" },
+  { id: "magician", number: "I", name: "The Magician", imageUrl: commonsCard("RWS Tarot 01 Magician.jpg"), fortune: "จังหวะใช้สกิลและคอมโบกำลังเข้าที่ เลือกเปิดไฟต์ให้แม่น" },
+  { id: "high-priestess", number: "II", name: "The High Priestess", imageUrl: commonsCard("RWS Tarot 02 High Priestess.jpg"), fortune: "สังเกตตำแหน่งศัตรูให้ดี ข้อมูลบนแผนที่สำคัญกว่าการเดา" },
+  { id: "empress", number: "III", name: "The Empress", imageUrl: commonsCard("RWS Tarot 03 Empress.jpg"), fortune: "ช่วยเพื่อนคุมเลนและเก็บ Objective แล้วเกมจะง่ายขึ้น" },
+  { id: "emperor", number: "IV", name: "The Emperor", imageUrl: commonsCard("RWS Tarot 04 Emperor.jpg"), fortune: "วันนี้เหมาะกับการคุมจังหวะทีม อย่าลังเลเมื่อถึงเวลาเปิดไฟต์" },
+  { id: "hierophant", number: "V", name: "The Hierophant", imageUrl: commonsCard("RWS Tarot 05 Hierophant.jpg"), fortune: "เล่นตามหน้าที่ของตำแหน่ง และสื่อสารแผนให้ทีมเข้าใจ" },
+  { id: "lovers", number: "VI", name: "The Lovers", imageUrl: commonsCard("RWS Tarot 06 Lovers.jpg"), fortune: "วันนี้การเล่นเข้าขากันสำคัญกว่าการโชว์เดี่ยว" },
+  { id: "chariot", number: "VII", name: "The Chariot", imageUrl: commonsCard("RWS Tarot 07 Chariot.jpg"), fortune: "มีจังหวะบุกที่ดี รอให้เพื่อนพร้อมก่อนเข้าปะทะ" },
+  { id: "strength", number: "VIII", name: "Strength", imageUrl: commonsCard("RWS Tarot 08 Strength.jpg"), fortune: "ยืนตำแหน่งให้ดี อย่าใช้สกิลสำคัญพร่ำเพรื่อ" },
+  { id: "hermit", number: "IX", name: "The Hermit", imageUrl: commonsCard("RWS Tarot 09 Hermit.jpg"), fortune: "ฟาร์มอย่างมีจังหวะ มองแผนที่ก่อนตัดสินใจเดินเกม" },
+  { id: "wheel-of-fortune", number: "X", name: "Wheel of Fortune", imageUrl: commonsCard("RWS Tarot 10 Wheel of Fortune.jpg"), fortune: "จังหวะเกมเปลี่ยนได้เสมอ อย่าประมาทเมื่อกำลังได้เปรียบ" },
+  { id: "justice", number: "XI", name: "Justice", imageUrl: commonsCard("RWS Tarot 11 Justice.jpg"), fortune: "เลือกไฟต์จากความได้เปรียบ อย่าฝืนสู้ในจังหวะเสียเปรียบ" },
+  { id: "hanged-man", number: "XII", name: "The Hanged Man", imageUrl: commonsCard("RWS Tarot 12 Hanged Man.jpg"), fortune: "ถอยหนึ่งก้าวเพื่อรักษาชีวิต แล้วกลับมาเล่นจังหวะถัดไป" },
+  { id: "death", number: "XIII", name: "Death", imageUrl: commonsCard("RWS Tarot 13 Death.jpg"), fortune: "ถึงเวลาเปลี่ยนแผนหรือไอเทมให้เหมาะกับสถานการณ์" },
+  { id: "temperance", number: "XIV", name: "Temperance", imageUrl: commonsCard("RWS Tarot 14 Temperance.jpg"), fortune: "จัดสมดุลการฟาร์ม การช่วยทีม และการเก็บ Objective" },
+  { id: "devil", number: "XV", name: "The Devil", imageUrl: commonsCard("RWS Tarot 15 Devil.jpg"), fortune: "อย่าไล่เก็บคิลจนหลุดตำแหน่งและเสีย Objective" },
+  { id: "tower", number: "XVI", name: "The Tower", imageUrl: commonsCard("RWS Tarot 16 Tower.jpg"), fortune: "ระวังเกมพลิก อย่าประมาทแม้กำลังนำอยู่" },
+  { id: "star", number: "XVII", name: "The Star", imageUrl: commonsCard("RWS Tarot 17 Star.jpg"), fortune: "วันนี้มีโอกาสเจอจังหวะทีมเวิร์กที่ดี จงเปิดใจเล่นร่วมกัน" },
+  { id: "moon", number: "XVIII", name: "The Moon", imageUrl: commonsCard("RWS Tarot 18 Moon.jpg"), fortune: "ข้อมูลยังไม่ครบ อย่าเดินเข้าพื้นที่มืดเพียงลำพัง" },
+  { id: "sun", number: "XIX", name: "The Sun", imageUrl: commonsCard("RWS Tarot 19 Sun.jpg"), fortune: "จังหวะทีมกำลังสดใส ใช้ความได้เปรียบปิดเกมอย่างรอบคอบ" },
+  { id: "judgement", number: "XX", name: "Judgement", imageUrl: commonsCard("RWS Tarot 20 Judgement.jpg"), fortune: "ทบทวนจังหวะพลาดจากเกมก่อน แล้วนำมาแก้ไขในเกมนี้" },
+  { id: "world", number: "XXI", name: "The World", imageUrl: commonsCard("RWS Tarot 21 World.jpg"), fortune: "เล่นตามแผนจนจบ อย่าหยุดโฟกัสก่อนป้อมสุดท้ายแตก" },
 ];
 
 export type DailyFortuneState = {
