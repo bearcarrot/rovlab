@@ -280,13 +280,13 @@ Deno.serve(withCors(async (req) => {
     const pageBudget = Math.max(0, CONTEXT_LIMIT - patchContextText.length - (patchContextText ? 160 : 0));
     if (pageContextText.length > pageBudget) {
       console.warn("ai-coach page context truncated for patch notes", pageContextText.length, pageBudget);
-      pageContextText = pageContextText.slice(0, pageBudget) + "\\n[หมายเหตุ: บริบทหน้าปัจจุบันถูกตัดเพื่อเก็บข้อมูล Patch Notes ล่าสุด]";
+      pageContextText = pageContextText.slice(0, pageBudget) + "\n[หมายเหตุ: บริบทหน้าปัจจุบันถูกตัดเพื่อเก็บข้อมูล Patch Notes ล่าสุด]";
     }
     const ctxText = [
       patchContextText,
       pageContextText ? `บริบทจากหน้าปัจจุบัน:\n${pageContextText}` : "",
-    ].filter(Boolean).join("\\n\\n");
-    const text = ctxText ? `${prompt}\\n\\nข้อมูล:\\n${ctxText}` : prompt;
+    ].filter(Boolean).join("\n\n");
+    const text = ctxText ? `${prompt}\n\nข้อมูล:\n${ctxText}` : prompt;
 
     // เลือกโมเดลฝั่งเซิร์ฟเวอร์จาก action id + context ที่ตรวจแล้ว (ไม่ใช้ LLM เลือก, ไม่เชื่อ client)
     let route = routeRequest(action, context);
