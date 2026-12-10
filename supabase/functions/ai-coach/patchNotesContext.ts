@@ -22,7 +22,7 @@ function cleanText(value: unknown, maxLength: number): string | null {
 
 function cleanSkillChanges(value: unknown) {
   if (!Array.isArray(value)) return [];
-  return value.slice(0, 1).flatMap((item) => {
+  return value.slice(0, 2).flatMap((item) => {
     if (!item || typeof item !== "object") return [];
     const row = item as Record<string, unknown>;
     const slot = cleanText(row.slot, 50);
