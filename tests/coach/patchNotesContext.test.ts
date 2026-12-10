@@ -9,6 +9,8 @@ import {
 test("detects Thai and English patch-note questions", () => {
   for (const question of [
     "Patch Notes ล่าสุดมีอะไรบ้าง",
+    "แพทล่าสุดมีอะไรบ้าง",
+    "แพตล่าสุดมีอะไรบ้าง",
     "แพทล่าสุดบัฟใครบ้าง",
     "แพตช์ 12.10 ปรับอะไร",
     "ฮีโร่ตัวไหนโดนเนิฟ",
