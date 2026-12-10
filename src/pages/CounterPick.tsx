@@ -162,7 +162,7 @@ export function CounterPick() {
               placeholder={tr("ค้นหาฮีโร่ศัตรู...")}
               ariaLabel={tr("ค้นหาฮีโร่ศัตรู")}
               onKeyDown={(event) => {
-                if (event.key !== "Enter" || filtered.length === 0) return;
+                if (event.key !== "Enter" || !query.trim() || filtered.length === 0) return;
                 event.preventDefault();
                 setSelected(sortHeroesByQueryMatch(filtered, query)[0].slug);
                 setEditing(false);
