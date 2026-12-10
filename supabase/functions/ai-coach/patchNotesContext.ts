@@ -22,11 +22,11 @@ function cleanText(value: unknown, maxLength: number): string | null {
 
 function cleanSkillChanges(value: unknown) {
   if (!Array.isArray(value)) return [];
-  return value.slice(0, 2).flatMap((item) => {
+  return value.slice(0, 1).flatMap((item) => {
     if (!item || typeof item !== "object") return [];
     const row = item as Record<string, unknown>;
     const slot = cleanText(row.slot, 50);
-    const content = cleanText(row.content, 180);
+    const content = cleanText(row.content, 140);
     if (!slot && !content) return [];
     return [{
       slot,
@@ -71,7 +71,7 @@ export function buildLatestPatchNotesContext(
       hero: hero?.name_th || hero?.name || "ไม่ทราบชื่อฮีโร่",
       kind: change.kind,
       tag: cleanText(change.tag, 120),
-      reason: cleanText(change.reason, 180),
+      reason: cleanText(change.reason, 140),
       changedAt: change.changed_at,
       skillChanges: cleanSkillChanges(change.skill_changes),
     };
