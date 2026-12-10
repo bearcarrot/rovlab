@@ -34,6 +34,7 @@ Operational details should be verified against the deployed Edge Function before
 - The model may answer from general RoV knowledge when appropriate, but must label it as general knowledge rather than RoV LAB-verified data. Patch-sensitive values, current meta, and unsupported statistics must be qualified or left unanswered.
 - Server-side hero/item name validation remains strict for structured Quick Chats. Generic `coach-chat` skips page-only name validation and the associated catalog reads so valid general-knowledge examples are not rejected; the prompt still forbids invented LAB statistics and unsupported patch details.
 - Combo analysis uses the Combo and hero summary data already loaded by the page. If skill-level detail is not present in that context, Coach AI must not invent skill names or combo sequences.
+- Patch Notes questions trigger an on-demand read of `patches`, `hero_balance_changes`, and hero names in the `ai-coach` Edge Function. It resolves the newest patch by `released_at`, maps balance rows using the release date before the joined patch code (matching the Patch Notes page), and sends a compact set of changes to Gemini. Ordinary Coach questions do not run these queries. No migration, client query, Realtime subscription, or new table is required. If the query fails or no rows exist for the newest patch, Coach must say the data is unavailable rather than inventing patch details; if the context is capped, it must disclose omitted entries.
 
 ## Context Supplied to the Model
 
