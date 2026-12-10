@@ -1,3 +1,4 @@
+import type { KeyboardEventHandler } from "react";
 import { Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
@@ -11,6 +12,7 @@ type SearchFieldProps = {
   inputType?: "text" | "search";
   autoComplete?: string;
   autoFocus?: boolean;
+  onKeyDown?: KeyboardEventHandler<HTMLInputElement>;
   className?: string;
 };
 
@@ -29,7 +31,7 @@ export function SearchClearButton({ onClear, className }: { onClear: () => void;
   );
 }
 
-export function SearchField({ value, onChange, placeholder, ariaLabel, inputType = "text", autoComplete, autoFocus, className }: SearchFieldProps) {
+export function SearchField({ value, onChange, placeholder, ariaLabel, inputType = "text", autoComplete, autoFocus, onKeyDown, className }: SearchFieldProps) {
   return (
     <div className={cn(
       "flex h-11 min-w-0 items-center gap-2 rounded-lg border border-border bg-bg-surface px-3 transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/20",
@@ -44,6 +46,7 @@ export function SearchField({ value, onChange, placeholder, ariaLabel, inputType
         aria-label={ariaLabel}
         autoComplete={autoComplete}
         autoFocus={autoFocus}
+        onKeyDown={onKeyDown}
         className="h-auto min-w-0 flex-1 rounded-none border-0 bg-transparent px-0 py-0 shadow-none focus:border-0 focus:ring-0 sm:text-sm"
       />
       {value.length > 0 && <SearchClearButton onClear={() => onChange("")} /> }
