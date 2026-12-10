@@ -263,8 +263,8 @@ Deno.serve(withCors(async (req) => {
               .limit(250),
             admin.from("heroes").select("id, name, name_th"),
           ]);
-          if (patchesResult.error || changesResult.error) {
-            throw new Error(patchesResult.error?.message ?? changesResult.error?.message ?? "patch_notes_query_failed");
+          if (patchesResult.error || changesResult.error || heroesResult.error) {
+            throw new Error(patchesResult.error?.message ?? changesResult.error?.message ?? heroesResult.error?.message ?? "patch_notes_query_failed");
           }
           patchNotesContext = buildLatestPatchNotesContext(
             (patchesResult.data ?? []) as PatchRecord[],
