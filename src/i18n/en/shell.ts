@@ -232,9 +232,6 @@ const pack: Pack = {
   "ยังไม่มีข้อมูลสถิติ": "No stats yet",
   "ข้อมูลจะแสดงเมื่อมีสถิติฮีโร่ในระบบ": "Data appears once hero stats are in the system",
   // Daily RoV Fortune
-  "RoV LAB · ไพ่ประจำวัน": "RoV LAB · DAILY ARCANA",
-  "ดวงประจำวัน": "DAILY FORTUNE",
-  "ไพ่ RoV LAB": "ROV LAB ARCANA",
   "ดวง RoV วันนี้": "Today's RoV fortune",
   "เลือกไพ่หนึ่งใบเพื่อดูดวง RoV วันนี้": "Choose one card to reveal your RoV fortune today",
   "เลือกไพ่ใบที่ {number}": "Choose card {number}",
@@ -722,6 +719,8 @@ const pack: Pack = {
   "โหลดการตั้งค่าการแจ้งเตือนไม่สำเร็จ": "Couldn't load your notification settings",
   "บันทึกการตั้งค่าไม่สำเร็จ": "Couldn't save your settings",
   "ส่งแจ้งเตือนไม่สำเร็จ": "Couldn't send the notification",
+  "เลือกใบที่ {number}": "Choose card {number}",
+  "เลือกได้วันละ 1 ใบ · ไพ่จะเปลี่ยนใหม่เวลา 00:00 น.": "Choose one card per day · New cards are available at 00:00",
 };
 
 export default pack;
