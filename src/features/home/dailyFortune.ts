@@ -1,0 +1,95 @@
+export type FortuneCard = {
+  id: string;
+  number: string;
+  name: string;
+  imageUrl: string;
+  fortune: string;
+};
+
+// Higher-fidelity, colour-restored 1910 Rider–Waite–Smith scans by Pamela Colman Smith.
+// Wikimedia Commons identifies this historical deck as public domain.
+const commonsCard = (filename: string) =>
+  `https://assets.rovlab.app/tarot/${filename.replace(/^RWS Tarot /, "RWS_Tarot_").replace(/ /g, "_")}`;
+
+export const FORTUNE_DECK: FortuneCard[] = [
+  { id: "fool", number: "0", name: "The Fool", imageUrl: commonsCard("RWS Tarot 00 Fool.jpg"), fortune: "วันนี้เหมาะกับการลองฮีโร่หรือแผนใหม่ แต่ควรเล่นอย่างมีสติ" },
+  { id: "magician", number: "I", name: "The Magician", imageUrl: commonsCard("RWS Tarot 01 Magician.jpg"), fortune: "จังหวะใช้สกิลและคอมโบกำลังเข้าที่ เลือกเปิดไฟต์ให้แม่น" },
+  { id: "high-priestess", number: "II", name: "The High Priestess", imageUrl: commonsCard("RWS Tarot 02 High Priestess.jpg"), fortune: "สังเกตตำแหน่งศัตรูให้ดี ข้อมูลบนแผนที่สำคัญกว่าการเดา" },
+  { id: "empress", number: "III", name: "The Empress", imageUrl: commonsCard("RWS Tarot 03 Empress.jpg"), fortune: "ช่วยเพื่อนคุมเลนและเก็บ Objective แล้วเกมจะง่ายขึ้น" },
+  { id: "emperor", number: "IV", name: "The Emperor", imageUrl: commonsCard("RWS Tarot 04 Emperor.jpg"), fortune: "วันนี้เหมาะกับการคุมจังหวะทีม อย่าลังเลเมื่อถึงเวลาเปิดไฟต์" },
+  { id: "hierophant", number: "V", name: "The Hierophant", imageUrl: commonsCard("RWS Tarot 05 Hierophant.jpg"), fortune: "เล่นตามหน้าที่ของตำแหน่ง และสื่อสารแผนให้ทีมเข้าใจ" },
+  { id: "lovers", number: "VI", name: "The Lovers", imageUrl: commonsCard("RWS Tarot 06 Lovers.jpg"), fortune: "วันนี้การเล่นเข้าขากันสำคัญกว่าการโชว์เดี่ยว" },
+  { id: "chariot", number: "VII", name: "The Chariot", imageUrl: commonsCard("RWS Tarot 07 Chariot.jpg"), fortune: "มีจังหวะบุกที่ดี รอให้เพื่อนพร้อมก่อนเข้าปะทะ" },
+  { id: "strength", number: "VIII", name: "Strength", imageUrl: commonsCard("RWS Tarot 08 Strength.jpg"), fortune: "ยืนตำแหน่งให้ดี อย่าใช้สกิลสำคัญพร่ำเพรื่อ" },
+  { id: "hermit", number: "IX", name: "The Hermit", imageUrl: commonsCard("RWS Tarot 09 Hermit.jpg"), fortune: "ฟาร์มอย่างมีจังหวะ มองแผนที่ก่อนตัดสินใจเดินเกม" },
+  { id: "wheel-of-fortune", number: "X", name: "Wheel of Fortune", imageUrl: commonsCard("RWS Tarot 10 Wheel of Fortune.jpg"), fortune: "จังหวะเกมเปลี่ยนได้เสมอ อย่าประมาทเมื่อกำลังได้เปรียบ" },
+  { id: "justice", number: "XI", name: "Justice", imageUrl: commonsCard("RWS Tarot 11 Justice.jpg"), fortune: "เลือกไฟต์จากความได้เปรียบ อย่าฝืนสู้ในจังหวะเสียเปรียบ" },
+  { id: "hanged-man", number: "XII", name: "The Hanged Man", imageUrl: commonsCard("RWS Tarot 12 Hanged Man.jpg"), fortune: "ถอยหนึ่งก้าวเพื่อรักษาชีวิต แล้วกลับมาเล่นจังหวะถัดไป" },
+  { id: "death", number: "XIII", name: "Death", imageUrl: commonsCard("RWS Tarot 13 Death.jpg"), fortune: "ถึงเวลาเปลี่ยนแผนหรือไอเทมให้เหมาะกับสถานการณ์" },
+  { id: "temperance", number: "XIV", name: "Temperance", imageUrl: commonsCard("RWS Tarot 14 Temperance.jpg"), fortune: "จัดสมดุลการฟาร์ม การช่วยทีม และการเก็บ Objective" },
+  { id: "devil", number: "XV", name: "The Devil", imageUrl: commonsCard("RWS Tarot 15 Devil.jpg"), fortune: "อย่าไล่เก็บคิลจนหลุดตำแหน่งและเสีย Objective" },
+  { id: "tower", number: "XVI", name: "The Tower", imageUrl: commonsCard("RWS Tarot 16 Tower.jpg"), fortune: "ระวังเกมพลิก อย่าประมาทแม้กำลังนำอยู่" },
+  { id: "star", number: "XVII", name: "The Star", imageUrl: commonsCard("RWS Tarot 17 Star.jpg"), fortune: "วันนี้มีโอกาสเจอจังหวะทีมเวิร์กที่ดี จงเปิดใจเล่นร่วมกัน" },
+  { id: "moon", number: "XVIII", name: "The Moon", imageUrl: commonsCard("RWS Tarot 18 Moon.jpg"), fortune: "ข้อมูลยังไม่ครบ อย่าเดินเข้าพื้นที่มืดเพียงลำพัง" },
+  { id: "sun", number: "XIX", name: "The Sun", imageUrl: commonsCard("RWS Tarot 19 Sun.jpg"), fortune: "จังหวะทีมกำลังสดใส ใช้ความได้เปรียบปิดเกมอย่างรอบคอบ" },
+  { id: "judgement", number: "XX", name: "Judgement", imageUrl: commonsCard("RWS Tarot 20 Judgement.jpg"), fortune: "ทบทวนจังหวะพลาดจากเกมก่อน แล้วนำมาแก้ไขในเกมนี้" },
+  { id: "world", number: "XXI", name: "The World", imageUrl: commonsCard("RWS Tarot 21 World.jpg"), fortune: "เล่นตามแผนจนจบ อย่าหยุดโฟกัสก่อนป้อมสุดท้ายแตก" },
+];
+
+export type DailyFortuneState = {
+  date: string;
+  choices: string[];
+  selectedCardId: string | null;
+};
+
+export const DAILY_FORTUNE_STORAGE_KEY = "rovlab:daily-fortune:v1";
+
+export function getBangkokDateKey(date = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Bangkok",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((item) => item.type === type)?.value ?? "";
+  return `${part("year")}-${part("month")}-${part("day")}`;
+}
+
+export function drawDailyChoices(random: () => number = Math.random): string[] {
+  const pool = FORTUNE_DECK.map((card) => card.id);
+  for (let index = pool.length - 1; index > 0; index -= 1) {
+    const swapIndex = Math.floor(random() * (index + 1));
+    [pool[index], pool[swapIndex]] = [pool[swapIndex], pool[index]];
+  }
+  return pool.slice(0, 3);
+}
+
+export function parseDailyFortune(raw: string | null, today: string): DailyFortuneState {
+  if (raw) {
+    try {
+      const saved = JSON.parse(raw) as Partial<DailyFortuneState>;
+      const validChoices =
+        Array.isArray(saved.choices) &&
+        saved.choices.length === 3 &&
+        new Set(saved.choices).size === 3 &&
+        saved.choices.every((id) => typeof id === "string" && FORTUNE_DECK.some((card) => card.id === id));
+      const validSelection =
+        saved.selectedCardId === null ||
+        (typeof saved.selectedCardId === "string" && validChoices && saved.choices?.includes(saved.selectedCardId));
+      if (saved.date === today && validChoices && validSelection) {
+        return {
+          date: today,
+          choices: saved.choices as string[],
+          selectedCardId: saved.selectedCardId as string | null,
+        };
+      }
+    } catch {
+      // Invalid JSON falls back to a fresh daily draw.
+    }
+  }
+  return createDailyFortuneState(today);
+}
+
+export function createDailyFortuneState(date = getBangkokDateKey(), random: () => number = Math.random): DailyFortuneState {
+  return { date, choices: drawDailyChoices(random), selectedCardId: null };
+}

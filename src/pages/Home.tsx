@@ -25,6 +25,7 @@ import { HeroBalanceBadge } from "@/features/balance/HeroBalanceBadge";
 import { useAuth } from "@/features/auth/AuthContext";
 import { DraftPreviewSlot } from "@/features/draft/DraftPreviewSlot";
 import { AccountCountLine } from "@/features/home/AccountCountLine";
+import { DailyFortune } from "@/features/home/DailyFortune";
 import { SupportSection } from "@/features/home/SupportSection";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
@@ -155,6 +156,9 @@ export function Home() {
         />
         <AccountCountLine />
       </div>
+
+      {/* ดวง RoV วันนี้: เลือกไพ่ได้ทันที ไม่ต้องเข้าสู่ระบบ */}
+      <DailyFortune />
 
       {/* 2. ทางลัดเครื่องมือ แบ่งหมวดเดียวกับ Sidebar */}
       <section aria-labelledby="tools-heading" className="space-y-6">

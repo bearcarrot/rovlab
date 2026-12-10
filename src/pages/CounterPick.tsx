@@ -15,7 +15,7 @@ import { HeroFilterBar, useHeroFilters } from "@/features/heroes/HeroFilterBar";
 import { HeroBalanceBadge } from "@/features/balance/HeroBalanceBadge";
 import { Chip } from "@/features/heroes/HeroFilters";
 import { MyCounterPicks } from "@/features/counter/MyCounterPicks";
-import { heroMatchesQuery } from "@/lib/heroSearch";
+import { heroMatchesQuery, sortHeroesByQueryMatch } from "@/lib/heroSearch";
 import { cn } from "@/lib/utils";
 import { t as tr } from "@/i18n";
 
@@ -161,6 +161,12 @@ export function CounterPick() {
               onChange={setQuery}
               placeholder={tr("ค้นหาฮีโร่ศัตรู...")}
               ariaLabel={tr("ค้นหาฮีโร่ศัตรู")}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" || !query.trim() || filtered.length === 0) return;
+                event.preventDefault();
+                setSelected(sortHeroesByQueryMatch(filtered, query)[0].slug);
+                setEditing(false);
+              }}
             />
             <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} />
           </section>

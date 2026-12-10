@@ -68,7 +68,7 @@ import { HeroFilterBar, useHeroFilters } from "@/features/heroes/HeroFilterBar";
 import { Chip, useFilterLabels } from "@/features/heroes/HeroFilters";
 import { SearchField } from "@/components/ui/search-field";
 import { heroLanes } from "@/lib/heroPositions";
-import { heroMatchesQuery } from "@/lib/heroSearch";
+import { heroMatchesQuery, heroQueryScore, sortHeroesByQueryMatch } from "@/lib/heroSearch";
 import type { HeroLane, HeroSummary } from "@/types/hero";
 import { t as tr } from "@/i18n";
 
@@ -387,9 +387,20 @@ export function DraftAssistant() {
   }, [active, heroes, takenNow, ds.series, ds.gameNumber]);
   const filteredPool = useMemo(() => {
     const list = activePool.filter((h) => filters.match(h) && heroMatchesQuery(h, deferredQuery));
-    // During ranked bans, surface the highest ban-rate heroes first to reduce search time during the turn timer.
-    if (rank && active?.kind === "ban") list.sort((a, b) => b.stat.banRate - a.stat.banRate || b.stat.pickRate - a.stat.pickRate);
-    return list;
+    const ranked = sortHeroesByQueryMatch(list, deferredQuery);
+    // During ranked bans, ban rate only breaks ties between equally relevant search matches.
+    if (rank && active?.kind === "ban") {
+      return ranked
+        .map((hero, index) => ({ hero, index }))
+        .sort((a, b) =>
+          heroQueryScore(a.hero, deferredQuery) - heroQueryScore(b.hero, deferredQuery) ||
+          b.hero.stat.banRate - a.hero.stat.banRate ||
+          b.hero.stat.pickRate - a.hero.stat.pickRate ||
+          a.index - b.index
+        )
+        .map(({ hero }) => hero);
+    }
+    return ranked;
   }, [activePool, filters.match, deferredQuery, active, rank]);
 
   // สิทธิ์แบนที่เสียไปเพราะหมดเวลา แยกตามเกม (ล้างเมื่อเริ่ม/โหลด Draft ใหม่ หรือรีเซ็ตเกม/ซีรีส์)
@@ -924,6 +935,14 @@ export function DraftAssistant() {
                     : tr("เลือกฮีโร่สำหรับ {v} ช่อง {v2}", { v: tr(TEAM_LABEL[active.team]), v2: active.index + 1 })
                 }
                 className="bg-bg"
+                onKeyDown={(event) => {
+                  if (event.key !== "Enter" || !query.trim()) return;
+                  const matches = activePool.filter((hero) => filters.match(hero) && heroMatchesQuery(hero, query));
+                  const firstMatch = sortHeroesByQueryMatch(matches, query)[0];
+                  if (!firstMatch) return;
+                  event.preventDefault();
+                  assignRef.current(firstMatch);
+                }}
               />
               <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} />
               <button
