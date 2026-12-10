@@ -13,7 +13,7 @@ const pack: Pack = {
   "นำไฟล์ JSON ที่เคย Export ไว้กลับมาใช้ เพื่อกู้คืนหรือย้าย Scenario เข้ามาในเครื่องนี้": "Import a previously exported JSON file to restore or transfer a scenario to this device.",
   "สร้างภาพ PNG ของ Step ปัจจุบัน เพื่อบันทึกหรือแชร์แผนการเล่น": "Create a PNG image of the current step to save or share your strategy.",
   "ลองเปลี่ยนคำค้นหาหรือตัวกรอง": "Try another search or filter",
-  "วางแผนการเคลื่อนที่ของทั้งสองทีมบนแผนที่": "Plan both teams' movement on the map",
+  "วางแผนการเล่นบนแผนที่": "Plan your strategy on the map",
   "โหมดชั่วคราว: รีเฟรชแล้วข้อมูลหาย": "Temporary mode: data will be lost on refresh",
   "บันทึกในเครื่องไม่สำเร็จ": "Couldn't save locally",
   "ทีมนี้มีฮีโร่ครบ 5 ตัวแล้ว": "This team already has 5 heroes",
@@ -62,6 +62,7 @@ const pack: Pack = {
   "แตะเพื่อวางฮีโร่ แล้วลากฮีโร่เพื่อย้ายตำแหน่ง ใช้นิ้วเดียวเลื่อนหน้าเว็บได้ตามปกติ บนคอมพิวเตอร์เลือกเครื่องมือ Hand แล้วลาก หรือกดเมาส์กลางค้างไว้เพื่อลากเลื่อนแผนที่": "Tap to place heroes, then drag them to reposition. Scroll the page with one finger. On desktop, select Hand and drag, or hold the middle mouse button to pan the map.",
   "ลากเพื่อเลื่อนแผนที่ · แตะเครื่องมือซ้ำเพื่อยกเลิก": "Drag to pan the map · Tap the tool again to cancel",
   "วาดแผนการเล่น": "Draw your strategy",
+  "ปุ่มลัด: V Move · P วาดเส้น · A ลูกศร · E ยางลบ · M Pin · O จุดสังเกต · Z โซน · Space เล่นแผน · ← → เปลี่ยน Step · + - ซูม · Ctrl+Z ย้อนกลับ": "Shortcuts: V Move · P Draw path · A Arrow · E Eraser · M Pin · O Point of interest · Z Zone · Space Play · ← → Switch step · + - Zoom · Ctrl+Z Undo",
 
   "แบ่งแผนเป็น Step": "Break the plan into steps",
   "เพิ่ม Step เพื่อแสดงลำดับเหตุการณ์ เช่น เริ่มเกม แย่ง Objective และเข้าทีมไฟต์ จากนั้นกดเล่นเพื่อจำลองการเคลื่อนที่": "Add steps to show events in order, such as the opening, objective contests, and team fights. Press play to preview movement.",
