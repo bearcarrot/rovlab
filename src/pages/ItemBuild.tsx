@@ -20,7 +20,7 @@ import { ReadOnlyBuild } from "@/features/build/buildView";
 import { BuildCard } from "@/features/build/BuildCard";
 import { ItemUsage } from "@/features/build/ItemUsage";
 import { toViewBuild } from "@/features/build/toViewBuild";
-import { heroMatchesQuery } from "@/lib/heroSearch";
+import { heroMatchesQuery, sortHeroesByQueryMatch } from "@/lib/heroSearch";
 import { cn } from "@/lib/utils";
 import { buildForCoach } from "@/features/heroes/buildCoachContext";
 import { useCoachQuickChats } from "@/features/coach/CoachChatContext";
@@ -73,6 +73,12 @@ function HeroPicker({ heroes, value, onChange }: { heroes: HeroSummary[]; value:
               onChange={setQuery}
               placeholder={tr("ค้นหาชื่อฮีโร่")}
               ariaLabel={tr("ค้นหาชื่อฮีโร่")}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" || list.length === 0) return;
+                event.preventDefault();
+                setEditing(false);
+                onChange(sortHeroesByQueryMatch(list, query)[0]);
+              }}
             />
             <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} />
           </section>
