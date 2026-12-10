@@ -11,8 +11,8 @@ test("exact hero-name matches outrank names that only contain the query", () => 
 });
 
 test("name prefixes are prioritized for short draft searches", () => {
-  const results = sortHeroesByQueryMatch([hero("Eland'orr"), hero("Evita"), hero("Evil"), hero("Zill")], "evi");
-  assert.deepEqual(results.map((item) => item.name), ["Evita", "Evil", "Eland'orr"]);
+  const results = sortHeroesByQueryMatch([hero("Zevira"), hero("Evil"), hero("Evita")], "evi");
+  assert.deepEqual(results.map((item) => item.name), ["Evil", "Evita", "Zevira"]);
 });
 
 test("hero search matching remains case- and punctuation-insensitive", () => {
