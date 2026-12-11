@@ -25,7 +25,7 @@ export function buildPatchHistoryContext(patches: PatchRecord[], changes: PatchB
 }
 export function buildItemKnowledgeContext(rows: Array<{name?:string|null;stats?:string[]|null;passive?:string|null}>): Record<string,unknown> {
   const relevant=rows.filter(r=>r.name && (/heal|healing|regen|ฟื้นฟู|รักษา|ดูดเลือด|lifesteal|shield|โล่|เกราะ|armor|pierc|ต้านทาน|cooldown|คูลดาวน์/i.test([...(r.stats??[]),r.passive??"",r.name].join(" "))));
-  const source=relevant.length?relevant:rows.filter(r=>r.name);
+  const source=(relevant.length?relevant:rows.filter(r=>r.name)).sort((a,b)=>Number(/soul scroll/i.test(b.name??""))-Number(/soul scroll/i.test(a.name??"")));
   const items=source.map(r=>({name:r.name,stats:(r.stats??[]).slice(0,6),passive:(r.passive??"").slice(0,320)}));
   return {source:"RoV LAB database · items",status:items.length?"available":"no-data",items:items.slice(0,40),omittedItems:Math.max(0,items.length-40)};
 }
