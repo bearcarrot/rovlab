@@ -91,7 +91,7 @@ export function buildItemKnowledgeContext(
     /heal|healing|regen|ฟื้นฟู|รักษา|ดูดเลือด|lifesteal|shield|โล่|เกราะ|armor|pierc|ต้านทาน|cooldown|คูลดาวน์|ตัดเลือด|anti.?heal/i
       .test([...(r.stats??[]),r.passive??"",r.name??""].join(" ")),
   );
-  const selected = aliasMatchedRows.length
+  const selected = matchedAliasEntries.length
     ? aliasMatchedRows.map(item => ({ ...item.row, aliases: item.aliases, matchedAliases: item.matchedAliases }))
     : relevant.map(row => {
         const entry = Object.entries(ITEM_ALIASES).find(([canonical]) =>
