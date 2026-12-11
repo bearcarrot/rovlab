@@ -23,7 +23,7 @@ import {
   type PatchBalanceRecord,
   type PatchHeroRecord,
   type PatchRecord,
-} from "./patchNotesContext.ts";
+} from "./patchNotesContext.ts";\nimport { buildGuideKnowledgeContext, buildItemKnowledgeContext, buildPatchHistoryContext, isGuideQuestion, isItemCounterQuestion, isPatchHistoryQuestion } from "./knowledgeContext.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -283,15 +283,55 @@ Deno.serve(withCors(async (req) => {
       log.patchNotesMs = ms(t);
     }
 
+    // Fetch extra knowledge only for relevant questions; no additional reads for ordinary chat.
+    let extraKnowledge: Record<string, unknown> | null = null;
+    const wantsHistory = isPatchHistoryQuestion(prompt);
+    const wantsGuides = isGuideQuestion(prompt);
+    const wantsItemCounters = isItemCounterQuestion(prompt);
+    if (wantsHistory || wantsGuides || wantsItemCounters) {
+      try {
+        const jobs: Promise<any>[] = [];
+        if (wantsHistory) jobs.push(Promise.all([
+          admin.from("patches").select("code, released_at").order("released_at", { ascending: false }).limit(50),
+          admin.from("hero_balance_changes").select("hero_id, kind, tag, reason, skill_changes, changed_at, patches(code)").order("changed_at", { ascending: false }).limit(250),
+          admin.from("heroes").select("id, name, name_th"),
+        ]));
+        if (wantsGuides) jobs.push(admin.from("guides").select("title, excerpt, content, published_at, patches(code)").eq("status", "published").order("published_at", { ascending: false }).limit(5));
+        if (wantsItemCounters) jobs.push(admin.from("items").select("name, stats, passive").limit(200));
+        const results = await Promise.all(jobs);
+        let cursor = 0;
+        const sections: Record<string, unknown>[] = [];
+        if (wantsHistory) {
+          const [p,c,h] = results[cursor++];
+          if (p.error || c.error || h.error) throw new Error("patch_history_query_failed");
+          sections.push(buildPatchHistoryContext(p.data ?? [], c.data ?? [], h.data ?? [], prompt));
+        }
+        if (wantsGuides) {
+          const guides = results[cursor++];
+          if (guides.error) throw new Error("guide_query_failed");
+          sections.push(buildGuideKnowledgeContext(guides.data ?? []));
+        }
+        if (wantsItemCounters) {
+          const items = results[cursor++];
+          if (items.error) throw new Error("item_knowledge_query_failed");
+          sections.push(buildItemKnowledgeContext(items.data ?? []));
+        }
+        extraKnowledge = { sections };
+      } catch (error) {
+        extraKnowledge = { status: "unavailable", message: "ข้อมูลเสริมจาก RoV LAB โหลดไม่สำเร็จ ห้ามเดาแทน" };
+        console.warn("ai-coach extra knowledge unavailable", error instanceof Error ? error.message : "unknown");
+      }
+    }
+
     // ให้ข้อมูล Patch Notes มาก่อนบริบทหน้า และจำกัด context รวมไม่ให้เกินเพดานเดิม
     const patchContextText = patchNotesContext
       ? `Patch Notes ล่าสุดจากฐานข้อมูล RoV LAB:\n${JSON.stringify(patchNotesContext)}`
       : "";
     let pageContextText = context ? JSON.stringify(context) : "";
-    const pageBudget = Math.max(0, CONTEXT_LIMIT - patchContextText.length - (patchContextText ? 160 : 0));
+    const pageBudget = Math.max(0, CONTEXT_LIMIT - groundedContextText.length - (groundedContextText ? 160 : 0));
     if (pageContextText.length > pageBudget) {
       console.warn("ai-coach page context truncated for patch notes", pageContextText.length, pageBudget);
-      pageContextText = pageContextText.slice(0, pageBudget) + "\n[หมายเหตุ: บริบทหน้าปัจจุบันถูกตัดเพื่อเก็บข้อมูล Patch Notes ล่าสุด]";
+      pageContextText = pageContextText.slice(0, pageBudget) + "\n[หมายเหตุ: บริบทหน้าปัจจุบันถูกตัดเพื่อเก็บข้อมูล RoV LAB]";
     }
     const ctxText = [
       patchContextText,
