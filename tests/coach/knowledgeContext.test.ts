@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  buildApprovedFeedbackContext,
   buildGuideKnowledgeContext,
   buildItemKnowledgeContext,
+  isItemNameMentioned,
   buildPatchHistoryContext,
   isGuideQuestion,
   isItemCounterQuestion,
@@ -86,4 +88,55 @@ test("guide context includes published guide content", () => {
   const context=buildGuideKnowledgeContext([{title:"Taara Guide",excerpt:"How to play",content:"Build and rotation",published_at:"2026-12-01"}]);
   assert.equal(context.status,"available");
   assert.equal((context.guides as Array<{title:string}>)[0].title,"Taara Guide");
+});
+
+
+test("approved feedback retrieval matches Thai terms and excludes unapproved reports", () => {
+  const result = buildApprovedFeedbackContext([
+    { question: "Mantle of Ra ใช้แก้ฮีลหรือไม่", admin_note: "ตรวจสอบแล้ว: ใช้ข้อมูลจากฐานข้อมูลไอเทมปัจจุบันเท่านั้น" },
+    { question: "Mantle of Ra ใช้แก้ฮีลหรือไม่", admin_note: null },
+    { question: "คนละเรื่อง", admin_note: "คำแก้ไขนี้ไม่เกี่ยวข้องกับคำถามปัจจุบัน" },
+  ], "Mantle of Ra แก้ฮีลได้หรือไม่");
+
+  assert.equal(result.status, "available");
+  assert.equal((result.corrections as unknown[]).length, 1);
+  assert.equal((result.corrections as Array<{ verifiedCorrection?: string }>)[0].verifiedCorrection,
+    "ตรวจสอบแล้ว: ใช้ข้อมูลจากฐานข้อมูลไอเทมปัจจุบันเท่านั้น");
+});
+
+test("approved feedback matches Thai wording variations without requiring identical phrases", () => {
+  const result = buildApprovedFeedbackContext([
+    { question: "Soul Scroll ใช้แก้ฮีลหรือไม่", admin_note: "ยืนยันจากข้อมูลไอเทมปัจจุบันว่า Soul Scroll ลดการฟื้นฟู HP" },
+  ], "Soul Scroll แก้การฟื้นฟูเลือดได้ไหม");
+  assert.equal(result.status, "available");
+  assert.equal((result.corrections as unknown[]).length, 1);
+});
+
+test("approved feedback context is bounded to the three strongest matches", () => {
+  const rows = Array.from({ length: 6 }, (_, i) => ({
+    question: `Florentino combo guide ${i}`,
+    admin_note: `ตรวจสอบแล้ว: คำแนะนำที่ถูกต้อง ${i}`,
+  }));
+  const result = buildApprovedFeedbackContext(rows, "Florentino combo guide");
+  assert.equal((result.corrections as unknown[]).length, 3);
+});
+
+test("approved feedback returns no-match without a relevant verified correction", () => {
+  const result = buildApprovedFeedbackContext([
+    { question: "Florentino combo", admin_note: "คำแก้ไขที่ผ่านการตรวจสอบแล้ว" },
+    { question: "Florentino combo", admin_note: "" },
+  ], "วิธีเล่น Tel'Annas");
+  assert.equal(result.status, "no-match");
+  assert.deepEqual(result.corrections, []);
+});
+
+test("item name mention detection checks exact catalog names", () => {
+  assert.equal(isItemNameMentioned("Mantle of Ra ใช้ทำอะไร", [{ name: "Mantle of Ra" }]), true);
+  assert.equal(isItemNameMentioned("Soul Scroll ใช้แก้อะไร", [{ name: "Mantle of Ra" }]), false);
+});
+
+test("missing item data stays no-data rather than inventing item details", () => {
+  const result = buildItemKnowledgeContext([], "Mantle of Ra ใช้แก้อะไร");
+  assert.equal(result.status, "no-data");
+  assert.deepEqual(result.items, []);
 });

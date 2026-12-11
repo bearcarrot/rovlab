@@ -24,7 +24,7 @@ import {
   type PatchHeroRecord,
   type PatchRecord,
 } from "./patchNotesContext.ts";
-import { buildGuideKnowledgeContext, buildItemKnowledgeContext, buildPatchHistoryContext, isGuideQuestion, isItemCounterQuestion, isPatchHistoryQuestion } from "./knowledgeContext.ts";
+import { buildApprovedFeedbackContext, buildGuideKnowledgeContext, buildItemKnowledgeContext, buildPatchHistoryContext, isGuideQuestion, isItemCounterQuestion, isPatchHistoryQuestion } from "./knowledgeContext.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -56,7 +56,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const cleanModel = (m: string) => m.trim().replace(/^models\//, "");
 
 // แคชคำตอบ (ต่อ isolate ของ Edge Function, best effort): เฉพาะคำตอบที่ผ่านการตรวจแล้ว; โควต้าต่อผู้ใช้ยังถูกหักก่อนเสมอ
-const CACHE_SCHEMA = "v6";
+const CACHE_SCHEMA = "v7";
 const CACHE_TTL_MS = 10 * 60 * 1000;
 type Answer =
   | { ok: true; out: string; cacheable: boolean }
@@ -76,6 +76,39 @@ let liveBlockedUntil = 0;
 const PATCH_NOTES_CACHE_TTL_MS = 5 * 60 * 1000;
 let patchNotesCache: { at: number; context: Record<string, unknown> } | null = null;
 let extraKnowledgeCache: { at: number; key: string; context: Record<string, unknown> } | null = null;
+let approvedFeedbackCache: { at: number; rows: Array<{ question?: string | null; admin_note?: string | null }> } | null = null;
+const APPROVED_FEEDBACK_CACHE_TTL_MS = 15 * 60 * 1000;
+
+// Read only the small, admin-approved correction set. The cache is isolate-local;
+// no new table, vector service, scheduled job, or per-request DB query is required.
+async function loadApprovedFeedback(
+  admin: { from: (table: string) => any },
+  prompt: string,
+): Promise<{ context: Record<string, unknown> | null; source: "hit" | "miss" | "stale" | "error" }> {
+  if (approvedFeedbackCache && Date.now() - approvedFeedbackCache.at < APPROVED_FEEDBACK_CACHE_TTL_MS) {
+    return { context: buildApprovedFeedbackContext(approvedFeedbackCache.rows, prompt), source: "hit" };
+  }
+  try {
+    const { data, error } = await admin.from("coach_feedback")
+      .select("question, admin_note")
+      .eq("status", "fixed")
+      .eq("rating", "dislike")
+      .not("admin_note", "is", null)
+      .order("created_at", { ascending: false })
+      .limit(100);
+    if (error) throw error;
+    const rows = (data ?? []) as Array<{ question?: string | null; admin_note?: string | null }>;
+    approvedFeedbackCache = { at: Date.now(), rows };
+    return { context: buildApprovedFeedbackContext(rows, prompt), source: "miss" };
+  } catch (error) {
+    console.warn("ai-coach approved feedback unavailable", error instanceof Error ? error.message : "unknown");
+    if (approvedFeedbackCache) {
+      return { context: buildApprovedFeedbackContext(approvedFeedbackCache.rows, prompt), source: "stale" };
+    }
+    return { context: null, source: "error" };
+  }
+}
+
 
 // ตั้ง secret GEMINI_THINKING_LEVEL_LITE / GEMINI_THINKING_LEVEL_FLASH (เช่น "low") เพื่อเปิด thinkingConfig; ไม่ตั้ง = ไม่ส่ง (พฤติกรรมเดิม)
 const thinkingFor = (t: Tier) => {
@@ -331,16 +364,28 @@ Deno.serve(withCors(async (req) => {
       }
     }
 
+    // Approved feedback is a low-cost retrieval memory: one bounded read per 15-minute isolate cache.
+    // Only fixed, disliked reports with an admin note are eligible; no raw user feedback is sent to Gemini.
+    t = performance.now();
+    const feedbackLoaded = await loadApprovedFeedback(admin, prompt);
+    const feedbackContext = feedbackLoaded.context;
+    log.approvedFeedback = feedbackLoaded.source;
+    log.approvedFeedbackStatus = feedbackContext?.status ?? "unavailable";
+    log.approvedFeedbackMs = ms(t);
+
     // ให้ข้อมูล Patch Notes มาก่อนบริบทหน้า และจำกัด context รวมไม่ให้เกินเพดานเดิม
     const patchContextText = patchNotesContext
       ? `Patch Notes ล่าสุดจากฐานข้อมูล RoV LAB:\n${JSON.stringify(patchNotesContext)}`
       : "";
+    const feedbackContextText = feedbackContext?.status === "available"
+      ? `คำแก้ไข Coach AI ที่ Admin ตรวจสอบและอนุมัติแล้ว:\n${JSON.stringify(feedbackContext)}`
+      : "";
     const extraKnowledgeTextRaw = extraKnowledge ? `ข้อมูลเสริมจาก RoV LAB:\n${JSON.stringify(extraKnowledge)}` : "";
-    const extraBudget = Math.max(0, 5_600 - patchContextText.length);
+    const extraBudget = Math.max(0, 5_600 - patchContextText.length - feedbackContextText.length);
     const extraKnowledgeText = extraKnowledgeTextRaw.length > extraBudget
       ? `${extraKnowledgeTextRaw.slice(0, extraBudget)}\n[ข้อมูลเสริมถูกตัดตามเพดาน context; อย่าสรุปส่วนที่ขาด]`
       : extraKnowledgeTextRaw;
-    const groundedContextText = [patchContextText, extraKnowledgeText].filter(Boolean).join("\n\n");
+    const groundedContextText = [patchContextText, feedbackContextText, extraKnowledgeText].filter(Boolean).join("\n\n");
     let pageContextText = context ? JSON.stringify(context) : "";
     const pageBudget = Math.max(0, CONTEXT_LIMIT - groundedContextText.length - (groundedContextText ? 160 : 0));
     if (pageContextText.length > pageBudget) {

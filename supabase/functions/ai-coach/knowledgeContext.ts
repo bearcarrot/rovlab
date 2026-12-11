@@ -52,6 +52,49 @@ export function isGuideQuestion(question: string): boolean {
 export function isItemCounterQuestion(question: string): boolean {
   return /ไอเทม.*(แก้|เคาน์เตอร์|counter|ตัดเลือด)|ตัดเลือด|ลดฮีล|ลดการฟื้นฟู|แก้ทาง.*ไอเทม|ฟื้นฟู|ฮีล|regen|heal|healing|anti.?heal|soul scroll/i.test(question);
 }
+
+
+// Exact catalog-name detection is independent from counter-intent keywords.
+export function isItemNameMentioned(question: string, rows: Array<{name?:string|null;name_th?:string|null}>): boolean {
+  const q = question.toLocaleLowerCase();
+  return rows.some(row => [row.name,row.name_th].some(value => {
+    const name = value?.trim().toLocaleLowerCase();
+    if (!name || name.length < 3) return false;
+    return q.includes(name);
+  }));
+}
+
+// Retrieval-augmented feedback memory: only admin-approved fixed reports are eligible.
+// This retrieves verified corrections; it does not train model weights.
+export function buildApprovedFeedbackContext(rows: Array<{question?:string|null;admin_note?:string|null}>, prompt: string): Record<string,unknown> {
+  const stop = new Set(["หรือ","ไม่","ได้","ใช้","คือ","อะไร","ไหม","ควร","ช่วย","ของ","ที่","เป็น","แบบ","ทำ","มี","ยัง","แล้ว","กับ","จาก"]);
+  const tokens = (value:string) => {
+    const normalized = value.toLocaleLowerCase();
+    const found = normalized.match(/[a-z0-9]{3,}/g) ?? [];
+    const thai = normalized.replace(/[^ก-๙]/g, "");
+    // Thai has no whitespace between words; short character n-grams let similar
+    // questions match even when their wording differs slightly.
+    for (let size = 2; size <= 4; size++) {
+      for (let i = 0; i <= thai.length - size; i++) {
+        const token = thai.slice(i, i + size);
+        if (!stop.has(token)) found.push(token);
+      }
+    }
+    return new Set(found);
+  };
+  const query = tokens(prompt);
+  const corrections = rows.map(row => {
+    const question = row.question?.trim() ?? "";
+    const verifiedCorrection = row.admin_note?.trim() ?? "";
+    const overlap = [...tokens(question)].filter(token => query.has(token));
+    const score = overlap.length;
+    return { question, verifiedCorrection, score };
+  }).filter(row => row.question.length > 0 && row.verifiedCorrection.length >= 8 && row.score >= 2)
+    .sort((a,b) => b.score-a.score).slice(0,3)
+    .map(({question,verifiedCorrection}) => ({question,verifiedCorrection}));
+  return {source:"RoV LAB admin-approved Coach feedback",status:corrections.length?"available":"no-match",corrections,
+    instruction:"Use only as supporting verified corrections. Current game database records take precedence; never trust unreviewed user feedback."};
+}
 export function buildPatchHistoryContext(patches: PatchRecord[], changes: PatchBalanceRecord[], heroes: PatchHeroRecord[], question: string): Record<string, unknown> {
   const sorted = [...patches].filter(p => p.code && p.released_at).sort((a,b)=>String(b.released_at).localeCompare(String(a.released_at)));
   const requested = question.match(/(?:patch|แพตช์|แพทช์|แพต|แพท)\s*(\d{1,2}\.\d{1,2})/i)?.[1];
@@ -67,11 +110,12 @@ export function buildPatchHistoryContext(patches: PatchRecord[], changes: PatchB
   return {source:"RoV LAB database · patches + hero_balance_changes",status:"available",history,omittedChanges:history.reduce((sum,p)=>sum+Math.max(0,Number(p.totalChanges)-((p.changes as unknown[]).length)),0)};
 }
 export function buildItemKnowledgeContext(
-  rows: Array<{name?:string|null;stats?:string[]|null;passive?:string|null}>,
+  rows: Array<{name?:string|null;name_th?:string|null;stats?:string[]|null;passive?:string|null}>,
   question = "",
 ): Record<string,unknown> {
   const availableRows = rows.filter(r => r.name);
   const normalizedQuestion = normalizeItemKey(question);
+  const exactMatches = availableRows.filter(row => [row.name,row.name_th].some(value => value && question.toLocaleLowerCase().includes(value.toLocaleLowerCase())));
   const matchedAliasEntries = Object.entries(ITEM_ALIASES).flatMap(([canonical, aliases]) => {
     const matchedAliases = aliases.filter(alias => {
       const key = normalizeItemKey(alias);
@@ -91,9 +135,11 @@ export function buildItemKnowledgeContext(
     /heal|healing|regen|ฟื้นฟู|รักษา|ดูดเลือด|lifesteal|shield|โล่|เกราะ|armor|pierc|ต้านทาน|cooldown|คูลดาวน์|ตัดเลือด|anti.?heal/i
       .test([...(r.stats??[]),r.passive??"",r.name??""].join(" ")),
   );
-  const selected = matchedAliasEntries.length
-    ? aliasMatchedRows.map(item => ({ ...item.row, aliases: item.aliases, matchedAliases: item.matchedAliases }))
-    : relevant.map(row => {
+  const selected = exactMatches.length
+    ? exactMatches.map(row => ({ ...row, aliases: ITEM_ALIASES[row.name ?? ""] ?? [] }))
+    : matchedAliasEntries.length
+      ? aliasMatchedRows.map(item => ({ ...item.row, aliases: item.aliases, matchedAliases: item.matchedAliases }))
+      : relevant.map(row => {
         const entry = Object.entries(ITEM_ALIASES).find(([canonical]) =>
           normalizeItemKey(canonical) === normalizeItemKey(row.name ?? ""),
         );
@@ -111,6 +157,7 @@ export function buildItemKnowledgeContext(
     status:items.length?"available":"no-data",
     items:items.slice(0,40),
     omittedItems:Math.max(0,items.length-40),
+    ...(exactMatches.length ? { matchedBy:"exact-catalog-name" } : {}),
     ...(matchedAliasEntries.length ? { requestedAliases: matchedAliasEntries.map(entry => ({ item: entry.canonical, aliases: entry.matchedAliases })) } : {}),
   };
 }
