@@ -55,8 +55,9 @@ export function isItemCounterQuestion(question: string): boolean {
 
 // Detect direct catalog-item questions even when the player does not say "item".
 export function isItemKnowledgeQuestion(question: string): boolean {
-  const namedItem = /\\b[A-Z][a-z]+(?:\\s+(?:of|the|and)\\s+[A-Z][a-z]+|\\s+[A-Z][a-z]+){1,3}\\b/.test(question);
-  return isItemCounterQuestion(question) || /ไอเทม|\\bitem\\b/i.test(question) || namedItem;
+  const englishItemName = /\b[A-Z][a-z]+(?:\s+(?:of|the|and)\s+[A-Z][a-z]+|\s+[A-Z][a-z]+){1,3}\b/.test(question);
+  const localizedItemName = /[\u0E00-\u0E7F]{3,}(?:\s+[\u0E00-\u0E7F]{2,})*\s+[A-Z][a-z]+/.test(question);
+  return isItemCounterQuestion(question) || /ไอเทม|\bitem\b/i.test(question) || englishItemName || localizedItemName;
 }
 
 

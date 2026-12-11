@@ -24,7 +24,7 @@ import {
   type PatchHeroRecord,
   type PatchRecord,
 } from "./patchNotesContext.ts";
-import { buildApprovedFeedbackContext, buildGuideKnowledgeContext, buildItemKnowledgeContext, buildPatchHistoryContext, isGuideQuestion, isItemKnowledgeQuestion, isPatchHistoryQuestion } from "./knowledgeContext.ts";
+import { buildApprovedFeedbackContext, buildGuideKnowledgeContext, buildItemKnowledgeContext, buildPatchHistoryContext, isGuideQuestion, isItemCounterQuestion, isPatchHistoryQuestion } from "./knowledgeContext.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -76,24 +76,8 @@ let liveBlockedUntil = 0;
 const PATCH_NOTES_CACHE_TTL_MS = 5 * 60 * 1000;
 let patchNotesCache: { at: number; context: Record<string, unknown> } | null = null;
 let extraKnowledgeCache: { at: number; key: string; context: Record<string, unknown> } | null = null;
-let itemCatalogCache: { at: number; rows: Array<{ name?: string | null; name_th?: string | null; stats?: string[] | null; passive?: string | null }> } | null = null;
-const ITEM_CATALOG_CACHE_TTL_MS = 5 * 60 * 1000;
 let approvedFeedbackCache: { at: number; rows: Array<{ question?: string | null; admin_note?: string | null }> } | null = null;
 const APPROVED_FEEDBACK_CACHE_TTL_MS = 15 * 60 * 1000;
-
-
-// Item definitions are global catalog data, not patch-scoped. Cache the bounded
-// catalog read per Edge isolate so repeated item questions do not hit the DB.
-async function loadItemCatalog(
-  admin: { from: (table: string) => any },
-): Promise<Array<{ name?: string | null; name_th?: string | null; stats?: string[] | null; passive?: string | null }>> {
-  if (itemCatalogCache && Date.now() - itemCatalogCache.at < ITEM_CATALOG_CACHE_TTL_MS) return itemCatalogCache.rows;
-  const { data, error } = await admin.from("items").select("name, name_th, stats, passive").limit(500);
-  if (error) throw error;
-  const rows = (data ?? []) as Array<{ name?: string | null; name_th?: string | null; stats?: string[] | null; passive?: string | null }>;
-  itemCatalogCache = { at: Date.now(), rows };
-  return rows;
-}
 
 // Read only the small, admin-approved correction set. The cache is isolate-local;
 // no new table, vector service, scheduled job, or per-request DB query is required.
@@ -338,9 +322,9 @@ Deno.serve(withCors(async (req) => {
     let extraKnowledge: Record<string, unknown> | null = null;
     const wantsHistory = isPatchHistoryQuestion(prompt);
     const wantsGuides = isGuideQuestion(prompt);
-    const wantsItems = isItemKnowledgeQuestion(prompt);
-    const knowledgeKey = [wantsHistory ? `history:${prompt.match(/\d{1,2}\.\d{1,2}/)?.[0] ?? "recent"}` : "", wantsGuides ? "guides" : "", wantsItems ? `items:${prompt.toLocaleLowerCase().trim()}` : ""].filter(Boolean).join("|");
-    if (wantsHistory || wantsGuides || wantsItems) {
+    const wantsItemCounters = isItemCounterQuestion(prompt);
+    const knowledgeKey = [wantsHistory ? `history:${prompt.match(/\d{1,2}\.\d{1,2}/)?.[0] ?? "recent"}` : "", wantsGuides ? "guides" : "", wantsItemCounters ? `items:${prompt.toLocaleLowerCase().trim()}` : ""].filter(Boolean).join("|");
+    if (wantsHistory || wantsGuides || wantsItemCounters) {
       if (extraKnowledgeCache && extraKnowledgeCache.key === knowledgeKey && Date.now() - extraKnowledgeCache.at < PATCH_NOTES_CACHE_TTL_MS) {
         extraKnowledge = extraKnowledgeCache.context;
         log.extraKnowledgeCache = "hit";
@@ -352,7 +336,7 @@ Deno.serve(withCors(async (req) => {
           admin.from("heroes").select("id, name, name_th"),
         ]));
         if (wantsGuides) jobs.push(admin.from("guides").select("title, excerpt, content, published_at, patches(code)").eq("status", "published").order("published_at", { ascending: false }).limit(3));
-        if (wantsItems) jobs.push(loadItemCatalog(admin));
+        if (wantsItemCounters) jobs.push(admin.from("items").select("name, stats, passive").limit(500));
         const results = await Promise.all(jobs);
         let cursor = 0;
         const sections: Record<string, unknown>[] = [];
@@ -366,9 +350,10 @@ Deno.serve(withCors(async (req) => {
           if (guides.error) throw new Error("guide_query_failed");
           sections.push(buildGuideKnowledgeContext(guides.data ?? []));
         }
-        if (wantsItems) {
+        if (wantsItemCounters) {
           const items = results[cursor++];
-          sections.push(buildItemKnowledgeContext(items, prompt));
+          if (items.error) throw new Error("item_knowledge_query_failed");
+          sections.push(buildItemKnowledgeContext(items.data ?? [], prompt));
         }
         extraKnowledge = { sections };
         extraKnowledgeCache = { at: Date.now(), key: knowledgeKey, context: extraKnowledge };
