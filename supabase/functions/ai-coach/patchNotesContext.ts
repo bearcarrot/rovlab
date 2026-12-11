@@ -68,7 +68,7 @@ export function buildLatestPatchNotesContext(
   const visible = latestChanges.slice(0, 40).map((change) => {
     const hero = heroById.get(change.hero_id);
     return {
-      hero: hero?.name_th || hero?.name || "ไม่ทราบชื่อฮีโร่",
+      hero: hero?.name || hero?.name_th || "Unknown hero",
       kind: change.kind,
       tag: cleanText(change.tag, 120),
       reason: cleanText(change.reason, 140),

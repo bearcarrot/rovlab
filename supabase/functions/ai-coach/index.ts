@@ -23,7 +23,7 @@ import {
   type PatchBalanceRecord,
   type PatchHeroRecord,
   type PatchRecord,
-} from "./patchNotesContext.ts";
+} from "./patchNotesContext.ts";\nimport { buildGuideKnowledgeContext, buildItemKnowledgeContext, buildPatchHistoryContext, isGuideQuestion, isItemCounterQuestion, isPatchHistoryQuestion } from "./knowledgeContext.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -74,6 +74,7 @@ let liveBlockedUntil = 0;
 // Latest patch snapshot is shared within this Edge isolate to avoid repeating DB reads.
 const PATCH_NOTES_CACHE_TTL_MS = 5 * 60 * 1000;
 let patchNotesCache: { at: number; context: Record<string, unknown> } | null = null;
+let extraKnowledgeCache: { at: number; key: string; context: Record<string, unknown> } | null = null;
 
 // ตั้ง secret GEMINI_THINKING_LEVEL_LITE / GEMINI_THINKING_LEVEL_FLASH (เช่น "low") เพื่อเปิด thinkingConfig; ไม่ตั้ง = ไม่ส่ง (พฤติกรรมเดิม)
 const thinkingFor = (t: Tier) => {
@@ -248,7 +249,7 @@ Deno.serve(withCors(async (req) => {
 
     // โหลด Patch Notes ล่าสุดเฉพาะคำถามที่เกี่ยวข้อง ไม่เพิ่ม DB read ให้คำถาม Coach ทั่วไป
     let patchNotesContext: Record<string, unknown> | null = null;
-    if (isPatchNotesQuestion(prompt)) {
+    if (isPatchNotesQuestion(prompt) && !isPatchHistoryQuestion(prompt)) {
       t = performance.now();
       if (patchNotesCache && Date.now() - patchNotesCache.at < PATCH_NOTES_CACHE_TTL_MS) {
         patchNotesContext = patchNotesCache.context;
@@ -283,18 +284,70 @@ Deno.serve(withCors(async (req) => {
       log.patchNotesMs = ms(t);
     }
 
+    // Fetch extra knowledge only for relevant questions; no additional reads for ordinary chat.
+    let extraKnowledge: Record<string, unknown> | null = null;
+    const wantsHistory = isPatchHistoryQuestion(prompt);
+    const wantsGuides = isGuideQuestion(prompt);
+    const wantsItemCounters = isItemCounterQuestion(prompt);
+    const knowledgeKey = [wantsHistory ? `history:${prompt.match(/\d{1,2}\.\d{1,2}/)?.[0] ?? "recent"}` : "", wantsGuides ? "guides" : "", wantsItemCounters ? "items" : ""].filter(Boolean).join("|");
+    if (wantsHistory || wantsGuides || wantsItemCounters) {
+      if (extraKnowledgeCache && extraKnowledgeCache.key === knowledgeKey && Date.now() - extraKnowledgeCache.at < PATCH_NOTES_CACHE_TTL_MS) {
+        extraKnowledge = extraKnowledgeCache.context;
+        log.extraKnowledgeCache = "hit";
+      } else try {
+        const jobs: PromiseLike<any>[] = [];
+        if (wantsHistory) jobs.push(Promise.all([
+          admin.from("patches").select("code, released_at").order("released_at", { ascending: false }).limit(50),
+          admin.from("hero_balance_changes").select("hero_id, kind, tag, reason, skill_changes, changed_at, patches(code)").order("changed_at", { ascending: false }).limit(1000),
+          admin.from("heroes").select("id, name, name_th"),
+        ]));
+        if (wantsGuides) jobs.push(admin.from("guides").select("title, excerpt, content, published_at, patches(code)").eq("status", "published").order("published_at", { ascending: false }).limit(3));
+        if (wantsItemCounters) jobs.push(admin.from("items").select("name, stats, passive").limit(200));
+        const results = await Promise.all(jobs);
+        let cursor = 0;
+        const sections: Record<string, unknown>[] = [];
+        if (wantsHistory) {
+          const [p,c,h] = results[cursor++];
+          if (p.error || c.error || h.error) throw new Error("patch_history_query_failed");
+          sections.push(buildPatchHistoryContext((p.data ?? []) as PatchRecord[], (c.data ?? []) as PatchBalanceRecord[], (h.data ?? []) as PatchHeroRecord[], prompt));
+        }
+        if (wantsGuides) {
+          const guides = results[cursor++];
+          if (guides.error) throw new Error("guide_query_failed");
+          sections.push(buildGuideKnowledgeContext(guides.data ?? []));
+        }
+        if (wantsItemCounters) {
+          const items = results[cursor++];
+          if (items.error) throw new Error("item_knowledge_query_failed");
+          sections.push(buildItemKnowledgeContext(items.data ?? []));
+        }
+        extraKnowledge = { sections };
+        extraKnowledgeCache = { at: Date.now(), key: knowledgeKey, context: extraKnowledge };
+        log.extraKnowledgeCache = "miss";
+      } catch (error) {
+        extraKnowledge = { status: "unavailable", message: "ข้อมูลเสริมจาก RoV LAB โหลดไม่สำเร็จ ห้ามเดาแทน" };
+        console.warn("ai-coach extra knowledge unavailable", error instanceof Error ? error.message : "unknown");
+      }
+    }
+
     // ให้ข้อมูล Patch Notes มาก่อนบริบทหน้า และจำกัด context รวมไม่ให้เกินเพดานเดิม
     const patchContextText = patchNotesContext
       ? `Patch Notes ล่าสุดจากฐานข้อมูล RoV LAB:\n${JSON.stringify(patchNotesContext)}`
       : "";
+    const extraKnowledgeTextRaw = extraKnowledge ? `ข้อมูลเสริมจาก RoV LAB:\n${JSON.stringify(extraKnowledge)}` : "";
+    const extraBudget = Math.max(0, 5_600 - patchContextText.length);
+    const extraKnowledgeText = extraKnowledgeTextRaw.length > extraBudget
+      ? `${extraKnowledgeTextRaw.slice(0, extraBudget)}\n[ข้อมูลเสริมถูกตัดตามเพดาน context; อย่าสรุปส่วนที่ขาด]`
+      : extraKnowledgeTextRaw;
+    const groundedContextText = [patchContextText, extraKnowledgeText].filter(Boolean).join("\n\n");
     let pageContextText = context ? JSON.stringify(context) : "";
-    const pageBudget = Math.max(0, CONTEXT_LIMIT - patchContextText.length - (patchContextText ? 160 : 0));
+    const pageBudget = Math.max(0, CONTEXT_LIMIT - groundedContextText.length - (groundedContextText ? 160 : 0));
     if (pageContextText.length > pageBudget) {
       console.warn("ai-coach page context truncated for patch notes", pageContextText.length, pageBudget);
-      pageContextText = pageContextText.slice(0, pageBudget) + "\n[หมายเหตุ: บริบทหน้าปัจจุบันถูกตัดเพื่อเก็บข้อมูล Patch Notes ล่าสุด]";
+      pageContextText = pageContextText.slice(0, pageBudget) + "\n[หมายเหตุ: บริบทหน้าปัจจุบันถูกตัดเพื่อเก็บข้อมูล RoV LAB]";
     }
     const ctxText = [
-      patchContextText,
+      groundedContextText,
       pageContextText ? `บริบทจากหน้าปัจจุบัน:\n${pageContextText}` : "",
     ].filter(Boolean).join("\n\n");
     const text = ctxText ? `${prompt}\n\nข้อมูล:\n${ctxText}` : prompt;
