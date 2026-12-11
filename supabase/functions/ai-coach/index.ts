@@ -315,36 +315,22 @@ Deno.serve(withCors(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
     t = performance.now();
-    // Only trusted server-side admin roles bypass the daily user quota.
-    // Moderators and ordinary users continue to consume the normal 20/day allowance.
-    const { data: adminRecord, error: adminRoleErr } = await admin.from("admin_users")
-      .select("role")
-      .eq("user_id", user.id)
-      .in("role", ["admin", "super_admin"])
-      .maybeSingle();
-    if (adminRoleErr) {
-      console.error("ai-coach admin role check error", adminRoleErr.message);
-      return done(json({ error: "ระบบขัดข้องชั่วคราว ลองใหม่อีกครั้ง", code: "quota_check_failed" }, 500), "admin_role_check_failed");
-    }
-    const isQuotaExemptAdmin = Boolean(adminRecord);
-    log.adminQuotaExempt = isQuotaExemptAdmin;
-    if (!isQuotaExemptAdmin) {
-      const { data: allowed, error: quotaErr } = await admin.rpc("consume_ai_quota", {
-        p_user: user.id,
-        p_limit: DAILY_LIMIT,
-      });
-      if (quotaErr) {
-        console.error("ai-coach quota error", quotaErr.message);
-        return done(json({ error: "ระบบขัดข้องชั่วคราว ลองใหม่อีกครั้ง", code: "quota_check_failed" }, 500), "quota_check_failed");
-      }
-      if (!allowed) {
-        return done(
-          json({ error: `ใช้ AI Coach ครบ ${DAILY_LIMIT} ครั้งต่อวันแล้ว ลองใหม่พรุ่งนี้`, code: "user_quota" }, 429),
-          "user_quota",
-        );
-      }
-    }
+    // The quota RPC checks trusted admin_users roles and skips counting for admin/super_admin.
+    const { data: allowed, error: quotaErr } = await admin.rpc("consume_ai_quota", {
+      p_user: user.id,
+      p_limit: DAILY_LIMIT,
+    });
     log.quotaMs = ms(t);
+    if (quotaErr) {
+      console.error("ai-coach quota error", quotaErr.message);
+      return done(json({ error: "ระบบขัดข้องชั่วคราว ลองใหม่อีกครั้ง", code: "quota_check_failed" }, 500), "quota_check_failed");
+    }
+    if (!allowed) {
+      return done(
+        json({ error: `ใช้ AI Coach ครบ ${DAILY_LIMIT} ครั้งต่อวันแล้ว ลองใหม่พรุ่งนี้`, code: "user_quota" }, 429),
+        "user_quota",
+      );
+    }
 
     // โหลด Patch Notes ล่าสุดเฉพาะคำถามที่เกี่ยวข้อง ไม่เพิ่ม DB read ให้คำถาม Coach ทั่วไป
     let patchNotesContext: Record<string, unknown> | null = null;
