@@ -364,9 +364,9 @@ test("Worker, Vercel fallback and client proxy the same tables, including refere
   for (const t of ["rank_assets", "matchups", "pro_sources", "guide_categories", "guides"]) assert.ok(worker.includes(t), t);
 });
 
-test("purgeTags accepts the maintenance snapshot and the new reference tables", () => {
-  assert.deepEqual(purgeTags({ purge: ["maintenance", "rank_assets", "matchups", "pro_sources", "guide_categories"] }), [
-    "sb-maintenance", "sb-rank_assets", "sb-matchups", "sb-pro_sources", "sb-guide_categories",
+test("purgeTags accepts the maintenance snapshot, reference tables and published guides", () => {
+  assert.deepEqual(purgeTags({ purge: ["maintenance", "rank_assets", "matchups", "pro_sources", "guide_categories", "guides"] }), [
+    "sb-maintenance", "sb-rank_assets", "sb-matchups", "sb-pro_sources", "sb-guide_categories", "sb-guides",
   ]);
 });
 
