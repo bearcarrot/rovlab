@@ -16,6 +16,7 @@ test("detects historical patch, guide and item-counter questions", () => {
   assert.equal(isGuideQuestion("มีคู่มือสอนเล่น Taara ไหม"), true);
   assert.equal(isItemCounterQuestion("Taara ฟื้นฟู HP เยอะควรออกอะไร"), true);
   assert.equal(isItemCounterQuestion("Soul Scroll ใช้แก้ใคร"), true);
+  assert.equal(isItemCounterQuestion("ไอเทมตัดเลือดมีอะไรบ้าง"), true);
 });
 
 test("patch history uses English hero names and can select a requested patch", () => {
@@ -28,6 +29,48 @@ test("patch history uses English hero names and can select a requested patch", (
   assert.equal(context.status,"available");
   assert.equal((context.history as Array<{patch:string}>)[0].patch,"12.10");
   assert.equal(((context.history as Array<{changes:Array<{hero:string}>}>)[0].changes)[0].hero,"Taara");
+});
+
+test("item alias resolves only items that exist in the current database rows", () => {
+  const context = buildItemKnowledgeContext([
+    {name:"Soul Scroll",stats:["Magic Power"],passive:"ลดการฟื้นฟู HP"},
+    {name:"Tome of the Reaper",stats:["Magic Power"],passive:"ลดการฟื้นฟู HP"},
+    {name:"Gloves",stats:["Critical Chance"],passive:""},
+  ], "ไอเทมตัดเลือดมีอะไรบ้าง");
+  const items = context.items as Array<{name:string;aliases:string[]}>;
+  assert.equal(context.status, "available");
+  assert.deepEqual(items.map(item => item.name), ["Soul Scroll"]);
+  assert.ok(items[0].aliases.includes("ตัดเลือด"));
+});
+
+test("item alias dictionary maps player shorthand to canonical English item names", () => {
+  const rows = [
+    {name:"Gloves",stats:["Critical Chance"],passive:""},
+    {name:"Gilded Greaves",stats:["Magic Defense"],passive:""},
+    {name:"Bow of Slaughter",stats:["Lifesteal"],passive:""},
+  ];
+  assert.equal((buildItemKnowledgeContext(rows, "ถุงมือคริ").items as Array<{name:string}>)[0].name, "Gloves");
+  assert.equal((buildItemKnowledgeContext(rows, "รองเท้ากัน CC").items as Array<{name:string}>)[0].name, "Gilded Greaves");
+  assert.equal((buildItemKnowledgeContext(rows, "ดูดเลือดใหญ่").items as Array<{name:string}>)[0].name, "Bow of Slaughter");
+});
+
+test("ambiguous support aliases return every matching current item, not a guessed single upgrade", () => {
+  const rows = [
+    {name:"Mother Earth: Rejuvenate",stats:["HP"],passive:"ฟื้นฟู"},
+    {name:"Aquaflame: Rejuvenate",stats:["HP"],passive:"ฟื้นฟู"},
+    {name:"Mother Earth: Magic Eye",stats:["Vision"],passive:"เปิดการมองเห็น"},
+  ];
+  const context = buildItemKnowledgeContext(rows, "ซัพพอร์ตมีไอเทมฮีลอะไรบ้าง");
+  assert.deepEqual((context.items as Array<{name:string}>).map(item => item.name), ["Mother Earth: Rejuvenate", "Aquaflame: Rejuvenate"]);
+});
+
+test("missing alias target returns no-data instead of suggesting stale or unrelated items", () => {
+  const context = buildItemKnowledgeContext([
+    {name:"Gloves",stats:["Critical Chance"],passive:""},
+    {name:"Soul Scroll",stats:["Magic Power"],passive:"ลดการฟื้นฟู HP"},
+  ], "เกราะสะท้อน");
+  assert.equal(context.status, "no-data");
+  assert.deepEqual(context.items, []);
 });
 
 test("item knowledge prioritizes counter effects and keeps English item names", () => {
