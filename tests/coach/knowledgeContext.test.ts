@@ -104,6 +104,23 @@ test("approved feedback retrieval matches Thai terms and excludes unapproved rep
     "ตรวจสอบแล้ว: ใช้ข้อมูลจากฐานข้อมูลไอเทมปัจจุบันเท่านั้น");
 });
 
+test("approved feedback matches Thai wording variations without requiring identical phrases", () => {
+  const result = buildApprovedFeedbackContext([
+    { question: "Soul Scroll ใช้แก้ฮีลหรือไม่", admin_note: "ยืนยันจากข้อมูลไอเทมปัจจุบันว่า Soul Scroll ลดการฟื้นฟู HP" },
+  ], "Soul Scroll แก้การฟื้นฟูเลือดได้ไหม");
+  assert.equal(result.status, "available");
+  assert.equal((result.corrections as unknown[]).length, 1);
+});
+
+test("approved feedback context is bounded to the three strongest matches", () => {
+  const rows = Array.from({ length: 6 }, (_, i) => ({
+    question: `Florentino combo guide ${i}`,
+    admin_note: `ตรวจสอบแล้ว: คำแนะนำที่ถูกต้อง ${i}`,
+  }));
+  const result = buildApprovedFeedbackContext(rows, "Florentino combo guide");
+  assert.equal((result.corrections as unknown[]).length, 3);
+});
+
 test("approved feedback returns no-match without a relevant verified correction", () => {
   const result = buildApprovedFeedbackContext([
     { question: "Florentino combo", admin_note: "คำแก้ไขที่ผ่านการตรวจสอบแล้ว" },
