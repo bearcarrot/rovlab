@@ -217,8 +217,7 @@ function findUnknownHeroes(answer: string, names: string[], haystack: string): s
 }
 
 // ---- ตรวจว่า AI ไม่อ้างชื่อไอเทมที่ไม่อยู่ในข้อมูลที่ส่งไป (ใช้เฉพาะเมื่อ context มี build.items) ----
-// ข้ามชื่อสั้น (ไทย < 6 ตัว, อังกฤษ < 5 ตัว) เพราะซ้ำกับคำทั่วไปง่าย; Proxy ใช้งานไม่ได้ = ข้ามการตรวจ (fail open)
-let itemNameCache: { at: number; names: string[] } | null = null;
+// Derive names from the same global item catalog used by knowledge retrieval; never issue a second URL shape.
 
 async function loadItemNames(): Promise<string[]> {
   try {
