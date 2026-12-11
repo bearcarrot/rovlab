@@ -290,13 +290,13 @@ Deno.serve(withCors(async (req) => {
     const wantsItemCounters = isItemCounterQuestion(prompt);
     if (wantsHistory || wantsGuides || wantsItemCounters) {
       try {
-        const jobs: Promise<any>[] = [];
+        const jobs: PromiseLike<any>[] = [];
         if (wantsHistory) jobs.push(Promise.all([
           admin.from("patches").select("code, released_at").order("released_at", { ascending: false }).limit(50),
           admin.from("hero_balance_changes").select("hero_id, kind, tag, reason, skill_changes, changed_at, patches(code)").order("changed_at", { ascending: false }).limit(250),
           admin.from("heroes").select("id, name, name_th"),
         ]));
-        if (wantsGuides) jobs.push(admin.from("guides").select("title, excerpt, content, published_at, patches(code)").eq("status", "published").order("published_at", { ascending: false }).limit(5));
+        if (wantsGuides) jobs.push(admin.from("guides").select("title, excerpt, content, published_at, patches(code)").eq("status", "published").order("published_at", { ascending: false }).limit(3));
         if (wantsItemCounters) jobs.push(admin.from("items").select("name, stats, passive").limit(200));
         const results = await Promise.all(jobs);
         let cursor = 0;
