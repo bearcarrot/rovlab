@@ -357,11 +357,11 @@ const MAINT = (over: Record<string, unknown> = {}) => ({
   enabled: false, starts_at: null, ends_at: null, message: "", eta_note: "", server_now: iso(0), ...over,
 });
 
-test("Worker, Vercel fallback and client proxy the same tables, including the 4 reference tables", () => {
+test("Worker, Vercel fallback and client proxy the same tables, including reference tables and published guides", () => {
   const worker = Object.keys(WORKER_TABLES).sort();
   assert.deepEqual(worker, Object.keys(VERCEL_TABLES).sort());
   assert.deepEqual(worker, [...PROXY_TABLES].sort());
-  for (const t of ["rank_assets", "matchups", "pro_sources", "guide_categories"]) assert.ok(worker.includes(t), t);
+  for (const t of ["rank_assets", "matchups", "pro_sources", "guide_categories", "guides"]) assert.ok(worker.includes(t), t);
 });
 
 test("purgeTags accepts the maintenance snapshot and the new reference tables", () => {
@@ -446,6 +446,16 @@ test("Workers Cache on: the new reference tables are cached a week and tagged", 
       assert.equal(response.headers.get("cloudflare-cdn-cache-control"), "public, max-age=604800, stale-while-revalidate=86400");
       assert.equal(response.headers.get("cache-tag"), `sb,sb-${table}`);
     }
+  }));
+
+test("Workers Cache on: published guides use a short edge TTL and their own purge tag", () =>
+  withWorker(async () => {
+    globalThis.fetch = (async () => Response.json([{ title: "Published guide" }])) as typeof fetch;
+    const query = "select=title%2Cexcerpt%2Ccontent&status=eq.published&order=published_at.desc&limit=3";
+    const response = await handler.fetch(new Request(`https://rovlab.app/api/sb?t=guides&q=${encodeURIComponent(query)}`), ON);
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("cloudflare-cdn-cache-control"), "public, max-age=300, stale-while-revalidate=1800");
+    assert.equal(response.headers.get("cache-tag"), "sb,sb-guides");
   }));
 
 // Regression (security review 2026-12-02): /sb-rest anonymous reads are cached by URL only, so a request that asks PostgREST for
