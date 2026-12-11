@@ -4,6 +4,7 @@ import { runGeminiLiveDraft } from "./liveDraft.ts";
 import { runGeminiLiveCoach } from "./liveCoach.ts";
 import { acquireLiveAdmission, liveAdmissionSnapshot } from "./liveAdmission.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { loadProxyRows } from "./proxyData.ts";
 import {
   RETRYABLE,
   ResponseCache,
@@ -30,6 +31,10 @@ const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
+const PROXY_URL = Deno.env.get("ROVLAB_PROXY_URL")?.trim() || "https://rovlab.app/api/sb";
+const proxyRead = <T>(table: string, query: Record<string, string>) =>
+  loadProxyRows<T>(PROXY_URL, table, new URLSearchParams(query).toString());
+
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
@@ -84,13 +89,11 @@ const APPROVED_FEEDBACK_CACHE_TTL_MS = 15 * 60 * 1000;
 
  // Item definitions are global catalog data, not patch-scoped. Cache the bounded
  // catalog read per Edge isolate so repeated item questions do not hit the DB.
- async function loadItemCatalog(
-   admin: { from: (table: string) => any },
- ): Promise<Array<{ name?: string | null; name_th?: string | null; stats?: string[] | null; passive?: string | null }>> {
+ async function loadItemCatalog(): Promise<Array<{ name?: string | null; name_th?: string | null; stats?: string[] | null; passive?: string | null }>> {
    if (itemCatalogCache && Date.now() - itemCatalogCache.at < ITEM_CATALOG_CACHE_TTL_MS) return itemCatalogCache.rows;
-   const { data, error } = await admin.from("items").select("name, name_th, stats, passive").limit(500);
-   if (error) throw error;
-   const rows = (data ?? []) as Array<{ name?: string | null; name_th?: string | null; stats?: string[] | null; passive?: string | null }>;
+   const rows = await proxyRead<{ name?: string | null; name_th?: string | null; stats?: string[] | null; passive?: string | null }>("items", {
+     select: "name,name_th,stats,passive", limit: "500",
+   });
    itemCatalogCache = { at: Date.now(), rows };
    return rows;
  }
@@ -149,13 +152,12 @@ let nameCache: { at: number; names: string[] } | null = null;
 const NAME_TTL_MS = 10 * 60 * 1000;
 
 // deno-lint-ignore no-explicit-any
-async function loadHeroNames(sb: { from: (t: string) => any }): Promise<string[]> {
+async function loadHeroNames(): Promise<string[]> {
   if (nameCache && Date.now() - nameCache.at < NAME_TTL_MS) return nameCache.names;
   try {
-    const { data, error } = await sb.from("heroes").select("name, name_th");
-    if (error || !data) return nameCache?.names ?? [];
+    const data = await proxyRead<{ name?: string; name_th?: string }>("heroes", { select: "name,name_th" });
     const set = new Set<string>();
-    for (const r of data as { name?: string; name_th?: string }[]) {
+    for (const r of data) {
       for (const n of [r.name, r.name_th]) if (typeof n === "string" && n.trim()) set.add(n.trim());
     }
     nameCache = { at: Date.now(), names: [...set] };
@@ -186,13 +188,12 @@ function findUnknownHeroes(answer: string, names: string[], haystack: string): s
 let itemNameCache: { at: number; names: string[] } | null = null;
 
 // deno-lint-ignore no-explicit-any
-async function loadItemNames(sb: { from: (t: string) => any }): Promise<string[]> {
+async function loadItemNames(): Promise<string[]> {
   if (itemNameCache && Date.now() - itemNameCache.at < NAME_TTL_MS) return itemNameCache.names;
   try {
-    const { data, error } = await sb.from("items").select("name, name_th");
-    if (error || !data) return itemNameCache?.names ?? [];
+    const data = await proxyRead<{ name?: string; name_th?: string }>("items", { select: "name,name_th" });
     const set = new Set<string>();
-    for (const r of data as { name?: string; name_th?: string }[]) {
+    for (const r of data) {
       for (const n of [r.name, r.name_th]) {
         if (typeof n !== "string") continue;
         const t = n.trim();
@@ -306,22 +307,15 @@ Deno.serve(withCors(async (req) => {
         log.patchNotesCache = "hit";
       } else {
         try {
-          const [patchesResult, changesResult, heroesResult] = await Promise.all([
-            admin.from("patches").select("code, released_at").order("released_at", { ascending: false }).limit(50),
-            admin.from("hero_balance_changes")
-              .select("hero_id, kind, tag, reason, skill_changes, changed_at, patches(code)")
-              .order("changed_at", { ascending: false })
-              .limit(250),
-            admin.from("heroes").select("id, name, name_th"),
+          const [patches, changes, heroes] = await Promise.all([
+            proxyRead<PatchRecord>("patches", { select: "code,released_at", order: "released_at.desc", limit: "50" }),
+            proxyRead<PatchBalanceRecord>("hero_balance_changes", {
+              select: "hero_id,kind,tag,reason,skill_changes,changed_at,patches(code)",
+              order: "changed_at.desc", limit: "250",
+            }),
+            proxyRead<PatchHeroRecord>("heroes", { select: "id,name,name_th" }),
           ]);
-          if (patchesResult.error || changesResult.error || heroesResult.error) {
-            throw new Error(patchesResult.error?.message ?? changesResult.error?.message ?? heroesResult.error?.message ?? "patch_notes_query_failed");
-          }
-          patchNotesContext = buildLatestPatchNotesContext(
-            (patchesResult.data ?? []) as PatchRecord[],
-            (changesResult.data ?? []) as PatchBalanceRecord[],
-            (heroesResult.data ?? []) as PatchHeroRecord[],
-          );
+          patchNotesContext = buildLatestPatchNotesContext(patches, changes, heroes);
           patchNotesCache = { at: Date.now(), context: patchNotesContext };
           log.patchNotesCache = "miss";
         } catch (error) {
@@ -347,24 +341,28 @@ Deno.serve(withCors(async (req) => {
       } else try {
         const jobs: PromiseLike<any>[] = [];
         if (wantsHistory) jobs.push(Promise.all([
-          admin.from("patches").select("code, released_at").order("released_at", { ascending: false }).limit(50),
-          admin.from("hero_balance_changes").select("hero_id, kind, tag, reason, skill_changes, changed_at, patches(code)").order("changed_at", { ascending: false }).limit(1000),
-          admin.from("heroes").select("id, name, name_th"),
+          proxyRead<PatchRecord>("patches", { select: "code,released_at", order: "released_at.desc", limit: "50" }),
+          proxyRead<PatchBalanceRecord>("hero_balance_changes", {
+            select: "hero_id,kind,tag,reason,skill_changes,changed_at,patches(code)",
+            order: "changed_at.desc", limit: "1000",
+          }),
+          proxyRead<PatchHeroRecord>("heroes", { select: "id,name,name_th" }),
         ]));
-        if (wantsGuides) jobs.push(admin.from("guides").select("title, excerpt, content, published_at, patches(code)").eq("status", "published").order("published_at", { ascending: false }).limit(3));
-        if (wantsItems) jobs.push(loadItemCatalog(admin));
+        if (wantsGuides) jobs.push(proxyRead<{title?:string|null;excerpt?:string|null;content?:string|null;published_at?:string|null;patches?:{code:string}|{code:string}[]|null}>("guides", {
+          select: "title,excerpt,content,published_at,patches(code)", status: "eq.published",
+          order: "published_at.desc", limit: "3",
+        }));
+        if (wantsItems) jobs.push(loadItemCatalog());
         const results = await Promise.all(jobs);
         let cursor = 0;
         const sections: Record<string, unknown>[] = [];
         if (wantsHistory) {
-          const [p,c,h] = results[cursor++];
-          if (p.error || c.error || h.error) throw new Error("patch_history_query_failed");
-          sections.push(buildPatchHistoryContext((p.data ?? []) as PatchRecord[], (c.data ?? []) as PatchBalanceRecord[], (h.data ?? []) as PatchHeroRecord[], prompt));
+          const [patches, changes, heroes] = results[cursor++] as [PatchRecord[], PatchBalanceRecord[], PatchHeroRecord[]];
+          sections.push(buildPatchHistoryContext(patches, changes, heroes, prompt));
         }
         if (wantsGuides) {
-          const guides = results[cursor++];
-          if (guides.error) throw new Error("guide_query_failed");
-          sections.push(buildGuideKnowledgeContext(guides.data ?? []));
+          const guides = results[cursor++] as Array<{title?:string|null;excerpt?:string|null;content?:string|null;published_at?:string|null;patches?:{code:string}|{code:string}[]|null}>;
+          sections.push(buildGuideKnowledgeContext(guides));
         }
         if (wantsItems) {
           const items = results[cursor++];
@@ -490,7 +488,7 @@ Deno.serve(withCors(async (req) => {
       // Freeform questions can use general RoV knowledge; skip strict page-only name validation
       // and its supporting catalog reads. Structured Quick Chats remain fully grounded.
       const namesP = validateNames
-        ? Promise.all([loadHeroNames(sb), hasBuild ? loadItemNames(sb) : Promise.resolve<string[]>([])])
+        ? Promise.all([loadHeroNames(), hasBuild ? loadItemNames() : Promise.resolve<string[]>([])])
         : Promise.resolve([[], []] as [string[], string[]]);
       let r: GeminiResult;
       if (useLiveCoach && Date.now() < liveBlockedUntil) {
