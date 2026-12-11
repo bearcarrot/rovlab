@@ -19,7 +19,7 @@ test("builds a bounded Cloudflare Proxy read and parses its JSON rows", async ()
   assert.equal(url.origin, "https://rovlab.app");
   assert.equal(url.pathname, "/api/sb");
   assert.equal(url.searchParams.get("t"), "items");
-  assert.equal(url.searchParams.get("q"), "select=name%2Cname_th%2Cstats%2Cpassive&limit=500");
+  assert.equal(url.searchParams.get("q"), "limit=500&select=name%2Cname_th%2Cstats%2Cpassive");
   assert.deepEqual(rows, [{ name: "Mantle of Ra" }]);
 });
 
