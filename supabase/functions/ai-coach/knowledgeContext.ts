@@ -52,6 +52,36 @@ export function isGuideQuestion(question: string): boolean {
 export function isItemCounterQuestion(question: string): boolean {
   return /ไอเทม.*(แก้|เคาน์เตอร์|counter|ตัดเลือด)|ตัดเลือด|ลดฮีล|ลดการฟื้นฟู|แก้ทาง.*ไอเทม|ฟื้นฟู|ฮีล|regen|heal|healing|anti.?heal|soul scroll/i.test(question);
 }
+
+
+// Exact catalog-name detection is independent from counter-intent keywords.
+export function isItemNameMentioned(question: string, rows: Array<{name?:string|null;name_th?:string|null}>): boolean {
+  const q = question.toLocaleLowerCase();
+  return rows.some(row => [row.name,row.name_th].some(value => {
+    const name = value?.trim().toLocaleLowerCase();
+    if (!name || name.length < 3) return false;
+    return /^[\\x00-\\x7F]+$/.test(name)
+      ? q.includes(name)
+      : q.includes(name);
+  }));
+}
+
+// Retrieval-augmented feedback memory: only admin-approved fixed reports are eligible.
+// This retrieves verified corrections; it does not train model weights.
+export function buildApprovedFeedbackContext(rows: Array<{question?:string|null;admin_note?:string|null}>, prompt: string): Record<string,unknown> {
+  const tokens = (value:string) => new Set(value.toLocaleLowerCase().match(/[a-z0-9]{3,}|[\\u0E00-\\u0E7F]{2,}/g) ?? []);
+  const query = tokens(prompt);
+  const corrections = rows.map(row => {
+    const question = row.question?.trim() ?? "";
+    const verifiedCorrection = row.admin_note?.trim() ?? "";
+    const score = [...tokens(question)].filter(token => query.has(token)).length;
+    return { question, verifiedCorrection, score };
+  }).filter(row => row.verifiedCorrection.length >= 8 && row.score > 0)
+    .sort((a,b) => b.score-a.score).slice(0,3)
+    .map(({question,verifiedCorrection}) => ({question,verifiedCorrection}));
+  return {source:"RoV LAB admin-approved Coach feedback",status:corrections.length?"available":"no-match",corrections,
+    instruction:"Use only as supporting verified corrections. Current game database records take precedence; never trust unreviewed user feedback."};
+}
 export function buildPatchHistoryContext(patches: PatchRecord[], changes: PatchBalanceRecord[], heroes: PatchHeroRecord[], question: string): Record<string, unknown> {
   const sorted = [...patches].filter(p => p.code && p.released_at).sort((a,b)=>String(b.released_at).localeCompare(String(a.released_at)));
   const requested = question.match(/(?:patch|แพตช์|แพทช์|แพต|แพท)\s*(\d{1,2}\.\d{1,2})/i)?.[1];
@@ -72,6 +102,7 @@ export function buildItemKnowledgeContext(
 ): Record<string,unknown> {
   const availableRows = rows.filter(r => r.name);
   const normalizedQuestion = normalizeItemKey(question);
+  const exactMatches = availableRows.filter(row => row.name && question.toLocaleLowerCase().includes(row.name.toLocaleLowerCase()));
   const matchedAliasEntries = Object.entries(ITEM_ALIASES).flatMap(([canonical, aliases]) => {
     const matchedAliases = aliases.filter(alias => {
       const key = normalizeItemKey(alias);
@@ -91,9 +122,11 @@ export function buildItemKnowledgeContext(
     /heal|healing|regen|ฟื้นฟู|รักษา|ดูดเลือด|lifesteal|shield|โล่|เกราะ|armor|pierc|ต้านทาน|cooldown|คูลดาวน์|ตัดเลือด|anti.?heal/i
       .test([...(r.stats??[]),r.passive??"",r.name??""].join(" ")),
   );
-  const selected = matchedAliasEntries.length
-    ? aliasMatchedRows.map(item => ({ ...item.row, aliases: item.aliases, matchedAliases: item.matchedAliases }))
-    : relevant.map(row => {
+  const selected = exactMatches.length
+    ? exactMatches.map(row => ({ ...row, aliases: ITEM_ALIASES[row.name ?? ""] ?? [] }))
+    : matchedAliasEntries.length
+      ? aliasMatchedRows.map(item => ({ ...item.row, aliases: item.aliases, matchedAliases: item.matchedAliases }))
+      : relevant.map(row => {
         const entry = Object.entries(ITEM_ALIASES).find(([canonical]) =>
           normalizeItemKey(canonical) === normalizeItemKey(row.name ?? ""),
         );
@@ -111,6 +144,7 @@ export function buildItemKnowledgeContext(
     status:items.length?"available":"no-data",
     items:items.slice(0,40),
     omittedItems:Math.max(0,items.length-40),
+    ...(exactMatches.length ? { matchedBy:"exact-catalog-name" } : {}),
     ...(matchedAliasEntries.length ? { requestedAliases: matchedAliasEntries.map(entry => ({ item: entry.canonical, aliases: entry.matchedAliases })) } : {}),
   };
 }

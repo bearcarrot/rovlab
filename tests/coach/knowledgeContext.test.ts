@@ -6,6 +6,8 @@ import {
   buildPatchHistoryContext,
   isGuideQuestion,
   isItemCounterQuestion,
+  isItemNameMentioned,
+  buildApprovedFeedbackContext,
   isPatchHistoryQuestion,
 } from "../../supabase/functions/ai-coach/knowledgeContext.ts";
 
@@ -86,4 +88,22 @@ test("guide context includes published guide content", () => {
   const context=buildGuideKnowledgeContext([{title:"Taara Guide",excerpt:"How to play",content:"Build and rotation",published_at:"2026-12-01"}]);
   assert.equal(context.status,"available");
   assert.equal((context.guides as Array<{title:string}>)[0].title,"Taara Guide");
+});
+
+
+test("detects exact English and Thai item names without counter keywords", () => {
+ const rows=[{name:"Curse of Death",name_th:"คำสาปแห่งความตาย"},{name:"Mantle of Ra",name_th:"เกราะไฟ"}];
+ assert.equal(isItemNameMentioned("Curse of Death คืออะไร?",rows),true);
+ assert.equal(isItemNameMentioned("Mantle of Ra มีสถิติอะไร",rows),true);
+ assert.equal(isItemNameMentioned("เกราะไฟทำอะไร",rows),true);
+ assert.equal(isItemNameMentioned("วิเคราะห์ Taara",rows),false);
+});
+test("exact item-name match is prioritized over generic counter items",()=>{
+ const c=buildItemKnowledgeContext([{name:"Curse of Death",stats:["พลังโจมตี +80"],passive:"ลดการฟื้นฟู"},{name:"Soul Scroll",stats:[],passive:"ลดการฟื้นฟู"}],"Curse of Death คืออะไร");
+ assert.deepEqual((c.items as Array<{name:string}>).map(x=>x.name),["Curse of Death"]);
+ assert.equal(c.matchedBy,"exact-catalog-name");
+});
+test("approved feedback retrieval only returns relevant admin corrections",()=>{
+ const c=buildApprovedFeedbackContext([{question:"Curse of Death มีข้อมูลไหม",admin_note:"ยืนยันแล้วว่ามีใน DB"},{question:"Taara เล่นอย่างไร",admin_note:"ข้อมูล Taara ถูกต้อง"}],"Curse of Death คืออะไร");
+ assert.equal((c.corrections as unknown[]).length,1);
 });

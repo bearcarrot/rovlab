@@ -170,7 +170,7 @@ function FeedbackCard({ row, onChanged }: { row: FeedbackRow; onChanged: () => v
             onChange={(e) => setNote(e.target.value)}
             maxLength={1000}
             rows={2}
-            placeholder="เช่น แก้ข้อมูลสกิลแล้ว / AI เข้าใจผิดจาก description"
+            placeholder="หากเลือก “แก้แล้ว” ให้ใส่ข้อเท็จจริงที่ตรวจสอบแล้ว เช่น ชื่อหรือค่าสเตตัสจาก DB เพื่อให้ Coach ใช้เป็นความรู้ประกอบในอนาคต"
             className="w-full resize-none rounded-lg border border-border bg-bg-surface px-3 py-2 text-base outline-none placeholder:text-text-faint focus:border-accent sm:text-sm"
           />
           <div className="flex flex-wrap gap-2">
