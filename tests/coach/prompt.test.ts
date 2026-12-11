@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { COACH_EN_RULE, COACH_SYSTEM_PROMPT, coachSystemPrompt } from "../../supabase/functions/ai-coach/prompt.ts";
 
-test("Coach AI consistently uses player-facing CC terminology and English catalog names", () => {\n  assert.match(COACH_SYSTEM_PROMPT, /ชื่อฮีโร่และไอเทมทุกตัวต้องใช้ภาษาอังกฤษ/);\n  assert.match(COACH_SYSTEM_PROMPT, /Soul Scroll/);\n  assert.match(COACH_SYSTEM_PROMPT, /Patch History/);\n  assert.match(COACH_SYSTEM_PROMPT, /คู่มือที่เผยแพร่แล้ว/);
+test("Coach AI consistently uses player-facing CC terminology and English catalog names", () => {
+  assert.match(COACH_SYSTEM_PROMPT, /ชื่อฮีโร่และไอเทมทุกตัวต้องใช้ภาษาอังกฤษ/);
+  assert.match(COACH_SYSTEM_PROMPT, /Soul Scroll/);\n  assert.match(COACH_SYSTEM_PROMPT, /Patch History/);\n  assert.match(COACH_SYSTEM_PROMPT, /คู่มือที่เผยแพร่แล้ว/);
   assert.match(COACH_SYSTEM_PROMPT, /ใช้คำว่า CC เป็นมาตรฐานเสมอ/);
   assert.match(COACH_SYSTEM_PROMPT, /ห้ามเปลี่ยนเป็น พลังควบคุมฝูงชน/);
   assert.match(COACH_SYSTEM_PROMPT, /ประเภท CC/);
