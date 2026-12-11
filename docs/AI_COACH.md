@@ -36,7 +36,7 @@ Operational details should be verified against the deployed Edge Function before
 - Combo analysis uses the Combo and hero summary data already loaded by the page. If skill-level detail is not present in that context, Coach AI must not invent skill names or combo sequences.
 - Patch Notes questions trigger an on-demand read of `patches`, `hero_balance_changes`, and hero names in the `ai-coach` Edge Function. It resolves the newest patch by `released_at`, maps balance rows using the release date before the joined patch code (matching the Patch Notes page), and sends a compact set of changes to Gemini. Ordinary Coach questions do not run these queries. No migration, client query, Realtime subscription, or new table is required. If the query fails or no rows exist for the newest patch, Coach must say the data is unavailable rather than inventing patch details; if the context is capped, it must disclose omitted entries.
 
-## Context Supplied to the Model
+## Additional on-demand knowledge (1.6.7)\n\n- Hero and item names are always English, including patch-note and guide answers.\n- Patch History is loaded only for historical/specific-patch questions; it returns the requested patch or the latest five patches.\n- Published guides are queried only for guide/how-to questions.\n- Item counter questions load the item catalog on demand and ground recommendations in English names, stats, and passives. Anti-heal advice must explain effects and limitations.\n- These lookups reuse existing tables and do not require migrations, Realtime, or client queries.\n\n## Context Supplied to the Model
 
 Depending on the feature, Coach AI may receive assembled information such as:
 
