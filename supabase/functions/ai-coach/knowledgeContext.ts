@@ -24,7 +24,9 @@ export function buildPatchHistoryContext(patches: PatchRecord[], changes: PatchB
   return {source:"RoV LAB database · patches + hero_balance_changes",status:"available",history,omittedPatches:Math.max(0,selected.length-history.length)};
 }
 export function buildItemKnowledgeContext(rows: Array<{name?:string|null;stats?:string[]|null;passive?:string|null}>): Record<string,unknown> {
-  const items=rows.filter(r=>r.name).map(r=>({name:r.name,stats:(r.stats??[]).slice(0,8),passive:(r.passive??"").slice(0,500)}));
+  const relevant=rows.filter(r=>r.name && (/heal|healing|regen|ฟื้นฟู|รักษา|ดูดเลือด|lifesteal|shield|โล่|เกราะ|armor|pierc|ต้านทาน|cooldown|คูลดาวน์/i.test([...(r.stats??[]),r.passive??"",r.name].join(" "))));
+  const source=relevant.length?relevant:rows.filter(r=>r.name);
+  const items=source.map(r=>({name:r.name,stats:(r.stats??[]).slice(0,6),passive:(r.passive??"").slice(0,320)}));
   return {source:"RoV LAB database · items",status:items.length?"available":"no-data",items:items.slice(0,40),omittedItems:Math.max(0,items.length-40)};
 }
 export function buildGuideKnowledgeContext(rows: Array<{title?:string|null;excerpt?:string|null;content?:string|null;published_at?:string|null;patches?:{code:string}|{code:string}[]|null}>): Record<string,unknown> {
