@@ -60,16 +60,14 @@ export function isItemNameMentioned(question: string, rows: Array<{name?:string|
   return rows.some(row => [row.name,row.name_th].some(value => {
     const name = value?.trim().toLocaleLowerCase();
     if (!name || name.length < 3) return false;
-    return /^[\\x00-\\x7F]+$/.test(name)
-      ? q.includes(name)
-      : q.includes(name);
+    return q.includes(name);
   }));
 }
 
 // Retrieval-augmented feedback memory: only admin-approved fixed reports are eligible.
 // This retrieves verified corrections; it does not train model weights.
 export function buildApprovedFeedbackContext(rows: Array<{question?:string|null;admin_note?:string|null}>, prompt: string): Record<string,unknown> {
-  const tokens = (value:string) => new Set(value.toLocaleLowerCase().match(/[a-z0-9]{3,}|[\\u0E00-\\u0E7F]{2,}/g) ?? []);
+  const tokens = (value:string) => new Set(value.toLocaleLowerCase().match(/[a-z0-9]{3,}|[ก-๙]{2,}/g) ?? []);
   const query = tokens(prompt);
   const corrections = rows.map(row => {
     const question = row.question?.trim() ?? "";
