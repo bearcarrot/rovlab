@@ -44,6 +44,8 @@ export const PROXY_TTL: Record<string, [number, number]> = {
   matchups: [21600, 86400],
   pro_sources: [21600, 86400],
   guide_categories: [21600, 86400],
+  // Published community guides are dynamic; keep a short edge TTL because author publishes do not trigger admin purges.
+  guides: [300, 1800],
   // Official (admin-curated) tier lists. Community/user tier lists live in other tables and are never proxied.
   tier_lists: [300, 1800],
   tier_list_entries: [300, 1800],
@@ -53,6 +55,7 @@ export const PROXY_TTL: Record<string, [number, number]> = {
 // safety net in case a purge is missed. Browsers still get max-age=0, so a purge reaches every visitor on their next request.
 const EDGE_TTL = 604800; // 7 days
 const EDGE_SWR = 86400;
+const EDGE_TABLE_TTL: Record<string, [number, number]> = { guides: [300, 1800] };
 const ANNOUNCEMENT_EDGE_TTL = 86400; // still cut at the next scheduled start/end (boundary TTL below)
 // Maintenance window: one hour at most, also cut at the next start/end. Short on purpose (it costs ~24 rpc calls a day): if an
 // admin's purge is ever missed, visitors still see a newly scheduled window within the hour.
@@ -503,7 +506,8 @@ async function handleApiSb(request: Request, env: Env, ctx?: Ctx): Promise<Respo
   const [ttl, swr] = PROXY_TTL[table];
   if (!edge) return cachedPublicRead(request, ttl, swr, () => loadTable(env, table, query, ttl, swr));
   const response = await loadTable(env, table, query, ttl, swr);
-  return response.ok ? edgeCached(response, EDGE_TTL, EDGE_SWR, tagsForQuery(table, query)) : response;
+  const [tableTtl, tableSwr] = EDGE_TABLE_TTL[table] ?? [EDGE_TTL, EDGE_SWR];
+  return response.ok ? edgeCached(response, tableTtl, tableSwr, tagsForQuery(table, query)) : response;
 }
 
 // POST /api/sb with { purge: "all" | string[] } and the admin's own Supabase access token. Reuses the existing /api/sb route,

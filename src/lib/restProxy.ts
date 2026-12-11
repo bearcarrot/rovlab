@@ -28,6 +28,7 @@ export const PROXY_TABLES = [
   "matchups",
   "pro_sources",
   "guide_categories",
+  "guides", // Published-only RLS; short proxy TTL keeps community publishing fresh.
 ] as const;
 
 // True when the request wants a plain JSON array. supabase-js sends no Accept header for an ordinary GET read, so the browser's fetch

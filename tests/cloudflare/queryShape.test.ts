@@ -33,6 +33,7 @@ test("every read form the site uses passes", async () => {
     built((db) => db.from("hero_abilities").select("*").contains("effect_tags", ["stun"]).or("slot.eq.1,slot.eq.2")),
     built((db) => db.from("matchups").select("*").filter("lane", "eq", "mid").ilike("note", "%gank%").gte("score", 3)),
     built((db) => db.from("rune").select("*").match({ color: "red", tier: 3 })),
+    built((db) => db.from("guides").select("title,excerpt,content,published_at,patches(code)").eq("status", "published").order("published_at", { ascending: false }).limit(3)),
   ]);
   for (const q of queries) {
     assert.equal(isPostgrestReadQuery(q), true, q);

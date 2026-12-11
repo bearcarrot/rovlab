@@ -78,6 +78,7 @@ export const PROXY_TTL: Record<string, [number, number]> = {
   matchups: [21600, 86400],
   pro_sources: [21600, 86400],
   guide_categories: [21600, 86400],
+  guides: [300, 1800],
 };
 
 const MAX_QUERY = 2000;

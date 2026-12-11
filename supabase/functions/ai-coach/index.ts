@@ -4,6 +4,7 @@ import { runGeminiLiveDraft } from "./liveDraft.ts";
 import { runGeminiLiveCoach } from "./liveCoach.ts";
 import { acquireLiveAdmission, liveAdmissionSnapshot } from "./liveAdmission.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { loadProxyRows } from "./proxyData.ts";
 import {
   RETRYABLE,
   ResponseCache,
@@ -30,6 +31,13 @@ const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
+const PROXY_URL = Deno.env.get("ROVLAB_PROXY_URL")?.trim() || "https://rovlab.app/api/sb";
+const proxyRead = <T>(table: string, query: Record<string, string>) => {
+  const params = new URLSearchParams(query);
+  params.sort();
+  return loadProxyRows<T>(PROXY_URL, table, params.toString());
+};
+
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
@@ -56,7 +64,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const cleanModel = (m: string) => m.trim().replace(/^models\//, "");
 
 // แคชคำตอบ (ต่อ isolate ของ Edge Function, best effort): เฉพาะคำตอบที่ผ่านการตรวจแล้ว; โควต้าต่อผู้ใช้ยังถูกหักก่อนเสมอ
-const CACHE_SCHEMA = "v7";
+const CACHE_SCHEMA = "v8";
 const CACHE_TTL_MS = 10 * 60 * 1000;
 type Answer =
   | { ok: true; out: string; cacheable: boolean }
@@ -72,28 +80,59 @@ const LIVE_QUOTA_COOLDOWN_MS = 60_000;
 const LIVE_ERROR_COOLDOWN_MS = 2 * 60 * 1000;
 let liveBlockedUntil = 0;
 
-// Latest patch snapshot is shared within this Edge isolate to avoid repeating DB reads.
+// Latest patch snapshot is shared within this Edge isolate to avoid repeating Proxy reads.
 const PATCH_NOTES_CACHE_TTL_MS = 5 * 60 * 1000;
 let patchNotesCache: { at: number; context: Record<string, unknown> } | null = null;
 let extraKnowledgeCache: { at: number; key: string; context: Record<string, unknown> } | null = null;
-let itemCatalogCache: { at: number; rows: Array<{ name?: string | null; name_th?: string | null; stats?: string[] | null; passive?: string | null }> } | null = null;
+type ItemCatalogRow = { name?: string | null; name_th?: string | null; stats?: string[] | null; passive?: string | null };
+let itemCatalogCache: { at: number; rows: ItemCatalogRow[] } | null = null;
 const ITEM_CATALOG_CACHE_TTL_MS = 5 * 60 * 1000;
+type HeroCatalogRow = { id?: string; name?: string | null; name_th?: string | null };
+let heroCatalogCache: { at: number; rows: HeroCatalogRow[] } | null = null;
+const HERO_CATALOG_CACHE_TTL_MS = 10 * 60 * 1000;
+type PatchData = { patches: PatchRecord[]; changes: PatchBalanceRecord[]; heroes: PatchHeroRecord[] };
+const patchDataCache = new Map<string, { at: number; data: PatchData }>();
+const patchDataPending = new Map<string, Promise<PatchData>>();
+const PATCH_DATA_CACHE_TTL_MS = 5 * 60 * 1000;
 let approvedFeedbackCache: { at: number; rows: Array<{ question?: string | null; admin_note?: string | null }> } | null = null;
 const APPROVED_FEEDBACK_CACHE_TTL_MS = 15 * 60 * 1000;
 
 
  // Item definitions are global catalog data, not patch-scoped. Cache the bounded
  // catalog read per Edge isolate so repeated item questions do not hit the DB.
- async function loadItemCatalog(
-   admin: { from: (table: string) => any },
- ): Promise<Array<{ name?: string | null; name_th?: string | null; stats?: string[] | null; passive?: string | null }>> {
-   if (itemCatalogCache && Date.now() - itemCatalogCache.at < ITEM_CATALOG_CACHE_TTL_MS) return itemCatalogCache.rows;
-   const { data, error } = await admin.from("items").select("name, name_th, stats, passive").limit(500);
-   if (error) throw error;
-   const rows = (data ?? []) as Array<{ name?: string | null; name_th?: string | null; stats?: string[] | null; passive?: string | null }>;
-   itemCatalogCache = { at: Date.now(), rows };
-   return rows;
- }
+async function loadItemCatalog(): Promise<ItemCatalogRow[]> {
+  if (itemCatalogCache && Date.now() - itemCatalogCache.at < ITEM_CATALOG_CACHE_TTL_MS) return itemCatalogCache.rows;
+  const rows = await proxyRead<ItemCatalogRow>("items", { select: "name,name_th,stats,passive", limit: "500" });
+  itemCatalogCache = { at: Date.now(), rows };
+  return rows;
+}
+
+async function loadHeroCatalog(): Promise<HeroCatalogRow[]> {
+  if (heroCatalogCache && Date.now() - heroCatalogCache.at < HERO_CATALOG_CACHE_TTL_MS) return heroCatalogCache.rows;
+  const rows = await proxyRead<HeroCatalogRow>("heroes", { select: "id,name,name_th" });
+  heroCatalogCache = { at: Date.now(), rows };
+  return rows;
+}
+
+async function loadPatchData(changeLimit: "250" | "1000"): Promise<PatchData> {
+  const cached = patchDataCache.get(changeLimit);
+  if (cached && Date.now() - cached.at < PATCH_DATA_CACHE_TTL_MS) return cached.data;
+  const pending = patchDataPending.get(changeLimit);
+  if (pending) return pending;
+  const request = Promise.all([
+    proxyRead<PatchRecord>("patches", { select: "code,released_at", order: "released_at.desc", limit: "50" }),
+    proxyRead<PatchBalanceRecord>("hero_balance_changes", {
+      select: "hero_id,kind,tag,reason,skill_changes,changed_at,patches(code)", order: "changed_at.desc", limit: changeLimit,
+    }),
+    loadHeroCatalog(),
+  ]).then(([patches, changes, heroes]) => {
+    const data = { patches, changes, heroes: heroes as PatchHeroRecord[] };
+    patchDataCache.set(changeLimit, { at: Date.now(), data });
+    return data;
+  }).finally(() => { patchDataPending.delete(changeLimit); });
+  patchDataPending.set(changeLimit, request);
+  return request;
+}
  
 // Read only the small, admin-approved correction set. The cache is isolate-local;
 // no new table, vector service, scheduled job, or per-request DB query is required.
@@ -144,18 +183,17 @@ function callGemini(model: string, key: string, payload: string) {
 }
 
 // ---- ตรวจว่า AI ไม่อ้างฮีโร่ที่ไม่อยู่ในข้อมูลที่ส่งไป ----
-// ดึงรายชื่อฮีโร่ทั้งหมดจาก DB (cache 10 นาที) ถ้าดึงไม่ได้ให้ข้ามการตรวจ (fail open)
+// ดึงรายชื่อฮีโร่ผ่าน Cloudflare Proxy (cache 10 นาที) ถ้าดึงไม่ได้ให้ข้ามการตรวจ (fail open)
 let nameCache: { at: number; names: string[] } | null = null;
 const NAME_TTL_MS = 10 * 60 * 1000;
 
 // deno-lint-ignore no-explicit-any
-async function loadHeroNames(sb: { from: (t: string) => any }): Promise<string[]> {
+async function loadHeroNames(): Promise<string[]> {
   if (nameCache && Date.now() - nameCache.at < NAME_TTL_MS) return nameCache.names;
   try {
-    const { data, error } = await sb.from("heroes").select("name, name_th");
-    if (error || !data) return nameCache?.names ?? [];
+    const data = await loadHeroCatalog();
     const set = new Set<string>();
-    for (const r of data as { name?: string; name_th?: string }[]) {
+    for (const r of data) {
       for (const n of [r.name, r.name_th]) if (typeof n === "string" && n.trim()) set.add(n.trim());
     }
     nameCache = { at: Date.now(), names: [...set] };
@@ -182,27 +220,23 @@ function findUnknownHeroes(answer: string, names: string[], haystack: string): s
 }
 
 // ---- ตรวจว่า AI ไม่อ้างชื่อไอเทมที่ไม่อยู่ในข้อมูลที่ส่งไป (ใช้เฉพาะเมื่อ context มี build.items) ----
-// ข้ามชื่อสั้น (ไทย < 6 ตัว, อังกฤษ < 5 ตัว) เพราะซ้ำกับคำทั่วไปง่าย; ดึงชื่อไม่ได้ = ข้ามการตรวจ (fail open)
-let itemNameCache: { at: number; names: string[] } | null = null;
+// Derive names from the same global item catalog used by knowledge retrieval; never issue a second URL shape.
 
-// deno-lint-ignore no-explicit-any
-async function loadItemNames(sb: { from: (t: string) => any }): Promise<string[]> {
-  if (itemNameCache && Date.now() - itemNameCache.at < NAME_TTL_MS) return itemNameCache.names;
+async function loadItemNames(): Promise<string[]> {
   try {
-    const { data, error } = await sb.from("items").select("name, name_th");
-    if (error || !data) return itemNameCache?.names ?? [];
+    const data = await loadItemCatalog();
     const set = new Set<string>();
-    for (const r of data as { name?: string; name_th?: string }[]) {
+    for (const r of data) {
       for (const n of [r.name, r.name_th]) {
         if (typeof n !== "string") continue;
         const t = n.trim();
         if (t.length >= (isLatin(t) ? 5 : 6)) set.add(t);
       }
     }
-    itemNameCache = { at: Date.now(), names: [...set] };
-    return itemNameCache.names;
+    return [...set];
   } catch {
-    return itemNameCache?.names ?? [];
+    return itemCatalogCache?.rows.flatMap((r) => [r.name, r.name_th])
+      .filter((n): n is string => typeof n === "string" && n.trim().length >= (isLatin(n.trim()) ? 5 : 6)) ?? [];
   }
 }
 
@@ -281,6 +315,7 @@ Deno.serve(withCors(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
     t = performance.now();
+    // The quota RPC checks trusted admin_users roles and skips counting for admin/super_admin.
     const { data: allowed, error: quotaErr } = await admin.rpc("consume_ai_quota", {
       p_user: user.id,
       p_limit: DAILY_LIMIT,
@@ -306,22 +341,8 @@ Deno.serve(withCors(async (req) => {
         log.patchNotesCache = "hit";
       } else {
         try {
-          const [patchesResult, changesResult, heroesResult] = await Promise.all([
-            admin.from("patches").select("code, released_at").order("released_at", { ascending: false }).limit(50),
-            admin.from("hero_balance_changes")
-              .select("hero_id, kind, tag, reason, skill_changes, changed_at, patches(code)")
-              .order("changed_at", { ascending: false })
-              .limit(250),
-            admin.from("heroes").select("id, name, name_th"),
-          ]);
-          if (patchesResult.error || changesResult.error || heroesResult.error) {
-            throw new Error(patchesResult.error?.message ?? changesResult.error?.message ?? heroesResult.error?.message ?? "patch_notes_query_failed");
-          }
-          patchNotesContext = buildLatestPatchNotesContext(
-            (patchesResult.data ?? []) as PatchRecord[],
-            (changesResult.data ?? []) as PatchBalanceRecord[],
-            (heroesResult.data ?? []) as PatchHeroRecord[],
-          );
+          const { patches, changes, heroes } = await loadPatchData("250");
+          patchNotesContext = buildLatestPatchNotesContext(patches, changes, heroes);
           patchNotesCache = { at: Date.now(), context: patchNotesContext };
           log.patchNotesCache = "miss";
         } catch (error) {
@@ -346,25 +367,22 @@ Deno.serve(withCors(async (req) => {
         log.extraKnowledgeCache = "hit";
       } else try {
         const jobs: PromiseLike<any>[] = [];
-        if (wantsHistory) jobs.push(Promise.all([
-          admin.from("patches").select("code, released_at").order("released_at", { ascending: false }).limit(50),
-          admin.from("hero_balance_changes").select("hero_id, kind, tag, reason, skill_changes, changed_at, patches(code)").order("changed_at", { ascending: false }).limit(1000),
-          admin.from("heroes").select("id, name, name_th"),
-        ]));
-        if (wantsGuides) jobs.push(admin.from("guides").select("title, excerpt, content, published_at, patches(code)").eq("status", "published").order("published_at", { ascending: false }).limit(3));
-        if (wantsItems) jobs.push(loadItemCatalog(admin));
+        if (wantsHistory) jobs.push(loadPatchData("1000"));
+        if (wantsGuides) jobs.push(proxyRead<{title?:string|null;excerpt?:string|null;content?:string|null;published_at?:string|null;patches?:{code:string}|{code:string}[]|null}>("guides", {
+          select: "title,excerpt,content,published_at,patches(code)", status: "eq.published",
+          order: "published_at.desc", limit: "3",
+        }));
+        if (wantsItems) jobs.push(loadItemCatalog());
         const results = await Promise.all(jobs);
         let cursor = 0;
         const sections: Record<string, unknown>[] = [];
         if (wantsHistory) {
-          const [p,c,h] = results[cursor++];
-          if (p.error || c.error || h.error) throw new Error("patch_history_query_failed");
-          sections.push(buildPatchHistoryContext((p.data ?? []) as PatchRecord[], (c.data ?? []) as PatchBalanceRecord[], (h.data ?? []) as PatchHeroRecord[], prompt));
+          const { patches, changes, heroes } = results[cursor++] as PatchData;
+          sections.push(buildPatchHistoryContext(patches, changes, heroes, prompt));
         }
         if (wantsGuides) {
-          const guides = results[cursor++];
-          if (guides.error) throw new Error("guide_query_failed");
-          sections.push(buildGuideKnowledgeContext(guides.data ?? []));
+          const guides = results[cursor++] as Array<{title?:string|null;excerpt?:string|null;content?:string|null;published_at?:string|null;patches?:{code:string}|{code:string}[]|null}>;
+          sections.push(buildGuideKnowledgeContext(guides));
         }
         if (wantsItems) {
           const items = results[cursor++];
@@ -490,7 +508,7 @@ Deno.serve(withCors(async (req) => {
       // Freeform questions can use general RoV knowledge; skip strict page-only name validation
       // and its supporting catalog reads. Structured Quick Chats remain fully grounded.
       const namesP = validateNames
-        ? Promise.all([loadHeroNames(sb), hasBuild ? loadItemNames(sb) : Promise.resolve<string[]>([])])
+        ? Promise.all([loadHeroNames(), hasBuild ? loadItemNames() : Promise.resolve<string[]>([])])
         : Promise.resolve([[], []] as [string[], string[]]);
       let r: GeminiResult;
       if (useLiveCoach && Date.now() < liveBlockedUntil) {
