@@ -289,7 +289,7 @@ Deno.serve(withCors(async (req) => {
     const wantsHistory = isPatchHistoryQuestion(prompt);
     const wantsGuides = isGuideQuestion(prompt);
     const wantsItemCounters = isItemCounterQuestion(prompt);
-    const knowledgeKey = [wantsHistory ? `history:${prompt.match(/(?:patch|แพตช์|แพทช์|แพต|แพท)\\s*(\\d{1,2}\\.\\d{1,2})/i)?.[1] ?? "recent"}` : "", wantsGuides ? "guides" : "", wantsItemCounters ? "items" : ""].filter(Boolean).join("|");
+    const knowledgeKey = [wantsHistory ? `history:${prompt.match(/\d{1,2}\.\d{1,2}/)?.[0] ?? "recent"}` : "", wantsGuides ? "guides" : "", wantsItemCounters ? "items" : ""].filter(Boolean).join("|");
     if (wantsHistory || wantsGuides || wantsItemCounters) {
       if (extraKnowledgeCache && extraKnowledgeCache.key === knowledgeKey && Date.now() - extraKnowledgeCache.at < PATCH_NOTES_CACHE_TTL_MS) {
         extraKnowledge = extraKnowledgeCache.context;
@@ -309,7 +309,7 @@ Deno.serve(withCors(async (req) => {
         if (wantsHistory) {
           const [p,c,h] = results[cursor++];
           if (p.error || c.error || h.error) throw new Error("patch_history_query_failed");
-          sections.push(buildPatchHistoryContext(p.data ?? [], c.data ?? [], h.data ?? [], prompt));
+          sections.push(buildPatchHistoryContext((p.data ?? []) as PatchRecord[], (c.data ?? []) as PatchBalanceRecord[], (h.data ?? []) as PatchHeroRecord[], prompt));
         }
         if (wantsGuides) {
           const guides = results[cursor++];
