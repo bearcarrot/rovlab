@@ -63,6 +63,15 @@ export function Stats() {
     );
   }, [heroesQ, metric]);
 
+  const hasProMovementBaseline = useMemo(() => {
+    if (rank !== "pro" || heroesQ.status !== "success") return false;
+    return heroesQ.data.some((hero) => hero.stat.hasStats && (
+      hero.stat.previousWinRateRank != null ||
+      hero.stat.previousPickRateRank != null ||
+      hero.stat.previousBanRateRank != null
+    ));
+  }, [heroesQ, rank]);
+
   const sorted = useMemo(() => {
     if (heroesQ.status !== "success") return [];
     // ฮีโร่ที่ไปได้หลายตำแหน่ง/เลนต้องขึ้นในทุกตัวกรองที่ตรง (ใช้ roles/lanes ทั้งอาร์เรย์)
@@ -185,6 +194,7 @@ export function Stats() {
                     : h.stat.previousBanRateRank
               }
               movementRank={movementRanks.get(h.id)}
+              showNew={rank === "pro" && hasProMovementBaseline}
               balanceKind={recentBalance?.get(h.id) ?? null}
             />
           ))}
