@@ -53,6 +53,14 @@ export function isItemCounterQuestion(question: string): boolean {
   return /ไอเทม.*(แก้|เคาน์เตอร์|counter|ตัดเลือด)|ตัดเลือด|ลดฮีล|ลดการฟื้นฟู|แก้ทาง.*ไอเทม|ฟื้นฟู|ฮีล|regen|heal|healing|anti.?heal|soul scroll/i.test(question);
 }
 
+// Detect direct catalog-item questions even when the player does not say "item".
+export function isItemKnowledgeQuestion(question: string): boolean {
+  const englishItemName = /\b[A-Z][a-z]+(?:\s+(?:of|the|and)\s+[A-Z][a-z]+|\s+[A-Z][a-z]+){1,3}\b/.test(question);
+  const localizedItemName = !/(?:วิธีเล่น|สอนเล่น|ฮีโร่|ตัวละคร|แนะนำ|วิเคราะห์)\s+[A-Z]/i.test(question) &&
+    /[\u0E00-\u0E7F]{3,}(?:\s+[\u0E00-\u0E7F]{2,})*\s+[A-Z][a-z]+/.test(question);
+  return isItemCounterQuestion(question) || /ไอเทม|\bitem\b/i.test(question) || englishItemName || localizedItemName;
+}
+
 
 // Exact catalog-name detection is independent from counter-intent keywords.
 export function isItemNameMentioned(question: string, rows: Array<{name?:string|null;name_th?:string|null}>): boolean {
@@ -135,11 +143,15 @@ export function buildItemKnowledgeContext(
     /heal|healing|regen|ฟื้นฟู|รักษา|ดูดเลือด|lifesteal|shield|โล่|เกราะ|armor|pierc|ต้านทาน|cooldown|คูลดาวน์|ตัดเลือด|anti.?heal/i
       .test([...(r.stats??[]),r.passive??"",r.name??""].join(" ")),
   );
+  const namedItemQuestion = isItemKnowledgeQuestion(question) && !isItemCounterQuestion(question) &&
+    !/ไอเทม|\\bitem\\b/i.test(question);
   const selected = exactMatches.length
     ? exactMatches.map(row => ({ ...row, aliases: ITEM_ALIASES[row.name ?? ""] ?? [] }))
     : matchedAliasEntries.length
       ? aliasMatchedRows.map(item => ({ ...item.row, aliases: item.aliases, matchedAliases: item.matchedAliases }))
-      : relevant.map(row => {
+      : namedItemQuestion
+        ? []
+        : relevant.map(row => {
         const entry = Object.entries(ITEM_ALIASES).find(([canonical]) =>
           normalizeItemKey(canonical) === normalizeItemKey(row.name ?? ""),
         );
