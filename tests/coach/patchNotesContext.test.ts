@@ -55,7 +55,7 @@ test("builds latest patch context from release-date mapping and joined patch dat
   assert.equal(context.latestPatch, "12.10");
   assert.equal(context.totalChanges, 1);
   assert.deepEqual(context.changes, [{
-    hero: "ฮีโร่ใหม่",
+    hero: "Hero New",
     kind: "nerf",
     tag: "ลดความเสียหาย",
     reason: "ปรับลดพลังโจมตี",
