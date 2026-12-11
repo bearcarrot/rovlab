@@ -303,7 +303,7 @@ Deno.serve(withCors(async (req) => {
           admin.from("heroes").select("id, name, name_th"),
         ]));
         if (wantsGuides) jobs.push(admin.from("guides").select("title, excerpt, content, published_at, patches(code)").eq("status", "published").order("published_at", { ascending: false }).limit(3));
-        if (wantsItemCounters) jobs.push(admin.from("items").select("name, stats, passive").limit(200));
+        if (wantsItemCounters) jobs.push(admin.from("items").select("name, stats, passive").limit(500));
         const results = await Promise.all(jobs);
         let cursor = 0;
         const sections: Record<string, unknown>[] = [];
