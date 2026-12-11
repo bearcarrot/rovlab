@@ -329,6 +329,8 @@ Deno.serve(withCors(async (req) => {
       : "";
     const extraKnowledgeText = extraKnowledge ? `ข้อมูลเสริมจาก RoV LAB:\n${JSON.stringify(extraKnowledge)}` : "";
     const groundedContextText = [patchContextText, extraKnowledgeText].filter(Boolean).join("\n\n");
+    const extraKnowledgeText = extraKnowledge ? `ข้อมูลเสริมจาก RoV LAB:\n${JSON.stringify(extraKnowledge)}` : "";
+    const groundedContextText = [patchContextText, extraKnowledgeText].filter(Boolean).join("\n\n");
     let pageContextText = context ? JSON.stringify(context) : "";
     const pageBudget = Math.max(0, CONTEXT_LIMIT - groundedContextText.length - (groundedContextText ? 160 : 0));
     if (pageContextText.length > pageBudget) {
