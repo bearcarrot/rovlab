@@ -5,8 +5,14 @@ export async function loadProxyRows<T>(
   fetcher: typeof fetch = fetch,
 ): Promise<T[]> {
   const url = new URL(proxyUrl);
+  // Keep one canonical cache key: discard accidental base query/hash and sort PostgREST keys.
+  const canonicalQuery = new URLSearchParams(query);
+  canonicalQuery.sort();
+  url.search = "";
+  url.hash = "";
   url.searchParams.set("t", table);
-  url.searchParams.set("q", query);
+  url.searchParams.set("q", canonicalQuery.toString());
+  url.searchParams.sort();
   const response = await fetcher(url.toString(), {
     method: "GET",
     headers: { Accept: "application/json" },
