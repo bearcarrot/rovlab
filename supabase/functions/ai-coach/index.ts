@@ -327,6 +327,8 @@ Deno.serve(withCors(async (req) => {
     const patchContextText = patchNotesContext
       ? `Patch Notes ล่าสุดจากฐานข้อมูล RoV LAB:\n${JSON.stringify(patchNotesContext)}`
       : "";
+    const extraKnowledgeText = extraKnowledge ? `ข้อมูลเสริมจาก RoV LAB:\n${JSON.stringify(extraKnowledge)}` : "";
+    const groundedContextText = [patchContextText, extraKnowledgeText].filter(Boolean).join("\n\n");
     let pageContextText = context ? JSON.stringify(context) : "";
     const pageBudget = Math.max(0, CONTEXT_LIMIT - groundedContextText.length - (groundedContextText ? 160 : 0));
     if (pageContextText.length > pageBudget) {
@@ -334,7 +336,7 @@ Deno.serve(withCors(async (req) => {
       pageContextText = pageContextText.slice(0, pageBudget) + "\n[หมายเหตุ: บริบทหน้าปัจจุบันถูกตัดเพื่อเก็บข้อมูล RoV LAB]";
     }
     const ctxText = [
-      patchContextText,
+      groundedContextText,
       pageContextText ? `บริบทจากหน้าปัจจุบัน:\n${pageContextText}` : "",
     ].filter(Boolean).join("\n\n");
     const text = ctxText ? `${prompt}\n\nข้อมูล:\n${ctxText}` : prompt;
