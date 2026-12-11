@@ -74,6 +74,7 @@ let liveBlockedUntil = 0;
 // Latest patch snapshot is shared within this Edge isolate to avoid repeating DB reads.
 const PATCH_NOTES_CACHE_TTL_MS = 5 * 60 * 1000;
 let patchNotesCache: { at: number; context: Record<string, unknown> } | null = null;
+let extraKnowledgeCache: { at: number; key: string; context: Record<string, unknown> } | null = null;
 
 // ตั้ง secret GEMINI_THINKING_LEVEL_LITE / GEMINI_THINKING_LEVEL_FLASH (เช่น "low") เพื่อเปิด thinkingConfig; ไม่ตั้ง = ไม่ส่ง (พฤติกรรมเดิม)
 const thinkingFor = (t: Tier) => {
@@ -248,7 +249,7 @@ Deno.serve(withCors(async (req) => {
 
     // โหลด Patch Notes ล่าสุดเฉพาะคำถามที่เกี่ยวข้อง ไม่เพิ่ม DB read ให้คำถาม Coach ทั่วไป
     let patchNotesContext: Record<string, unknown> | null = null;
-    if (isPatchNotesQuestion(prompt)) {
+    if (isPatchNotesQuestion(prompt) && !isPatchHistoryQuestion(prompt)) {
       t = performance.now();
       if (patchNotesCache && Date.now() - patchNotesCache.at < PATCH_NOTES_CACHE_TTL_MS) {
         patchNotesContext = patchNotesCache.context;
@@ -288,12 +289,16 @@ Deno.serve(withCors(async (req) => {
     const wantsHistory = isPatchHistoryQuestion(prompt);
     const wantsGuides = isGuideQuestion(prompt);
     const wantsItemCounters = isItemCounterQuestion(prompt);
+    const knowledgeKey = [wantsHistory ? `history:${prompt.match(/(?:patch|แพตช์|แพทช์|แพต|แพท)\\s*(\\d{1,2}\\.\\d{1,2})/i)?.[1] ?? "recent"}` : "", wantsGuides ? "guides" : "", wantsItemCounters ? "items" : ""].filter(Boolean).join("|");
     if (wantsHistory || wantsGuides || wantsItemCounters) {
-      try {
+      if (extraKnowledgeCache && extraKnowledgeCache.key === knowledgeKey && Date.now() - extraKnowledgeCache.at < PATCH_NOTES_CACHE_TTL_MS) {
+        extraKnowledge = extraKnowledgeCache.context;
+        log.extraKnowledgeCache = "hit";
+      } else try {
         const jobs: PromiseLike<any>[] = [];
         if (wantsHistory) jobs.push(Promise.all([
           admin.from("patches").select("code, released_at").order("released_at", { ascending: false }).limit(50),
-          admin.from("hero_balance_changes").select("hero_id, kind, tag, reason, skill_changes, changed_at, patches(code)").order("changed_at", { ascending: false }).limit(250),
+          admin.from("hero_balance_changes").select("hero_id, kind, tag, reason, skill_changes, changed_at, patches(code)").order("changed_at", { ascending: false }).limit(1000),
           admin.from("heroes").select("id, name, name_th"),
         ]));
         if (wantsGuides) jobs.push(admin.from("guides").select("title, excerpt, content, published_at, patches(code)").eq("status", "published").order("published_at", { ascending: false }).limit(3));
@@ -317,6 +322,8 @@ Deno.serve(withCors(async (req) => {
           sections.push(buildItemKnowledgeContext(items.data ?? []));
         }
         extraKnowledge = { sections };
+        extraKnowledgeCache = { at: Date.now(), key: knowledgeKey, context: extraKnowledge };
+        log.extraKnowledgeCache = "miss";
       } catch (error) {
         extraKnowledge = { status: "unavailable", message: "ข้อมูลเสริมจาก RoV LAB โหลดไม่สำเร็จ ห้ามเดาแทน" };
         console.warn("ai-coach extra knowledge unavailable", error instanceof Error ? error.message : "unknown");
@@ -327,8 +334,6 @@ Deno.serve(withCors(async (req) => {
     const patchContextText = patchNotesContext
       ? `Patch Notes ล่าสุดจากฐานข้อมูล RoV LAB:\n${JSON.stringify(patchNotesContext)}`
       : "";
-    const extraKnowledgeText = extraKnowledge ? `ข้อมูลเสริมจาก RoV LAB:\n${JSON.stringify(extraKnowledge)}` : "";
-    const groundedContextText = [patchContextText, extraKnowledgeText].filter(Boolean).join("\n\n");
     const extraKnowledgeText = extraKnowledge ? `ข้อมูลเสริมจาก RoV LAB:\n${JSON.stringify(extraKnowledge)}` : "";
     const groundedContextText = [patchContextText, extraKnowledgeText].filter(Boolean).join("\n\n");
     let pageContextText = context ? JSON.stringify(context) : "";
