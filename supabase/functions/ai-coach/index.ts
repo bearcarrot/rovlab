@@ -61,7 +61,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const cleanModel = (m: string) => m.trim().replace(/^models\//, "");
 
 // แคชคำตอบ (ต่อ isolate ของ Edge Function, best effort): เฉพาะคำตอบที่ผ่านการตรวจแล้ว; โควต้าต่อผู้ใช้ยังถูกหักก่อนเสมอ
-const CACHE_SCHEMA = "v7";
+const CACHE_SCHEMA = "v8";
 const CACHE_TTL_MS = 10 * 60 * 1000;
 type Answer =
   | { ok: true; out: string; cacheable: boolean }
@@ -77,7 +77,7 @@ const LIVE_QUOTA_COOLDOWN_MS = 60_000;
 const LIVE_ERROR_COOLDOWN_MS = 2 * 60 * 1000;
 let liveBlockedUntil = 0;
 
-// Latest patch snapshot is shared within this Edge isolate to avoid repeating DB reads.
+// Latest patch snapshot is shared within this Edge isolate to avoid repeating Proxy reads.
 const PATCH_NOTES_CACHE_TTL_MS = 5 * 60 * 1000;
 let patchNotesCache: { at: number; context: Record<string, unknown> } | null = null;
 let extraKnowledgeCache: { at: number; key: string; context: Record<string, unknown> } | null = null;
@@ -147,7 +147,7 @@ function callGemini(model: string, key: string, payload: string) {
 }
 
 // ---- ตรวจว่า AI ไม่อ้างฮีโร่ที่ไม่อยู่ในข้อมูลที่ส่งไป ----
-// ดึงรายชื่อฮีโร่ทั้งหมดจาก DB (cache 10 นาที) ถ้าดึงไม่ได้ให้ข้ามการตรวจ (fail open)
+// ดึงรายชื่อฮีโร่ผ่าน Cloudflare Proxy (cache 10 นาที) ถ้าดึงไม่ได้ให้ข้ามการตรวจ (fail open)
 let nameCache: { at: number; names: string[] } | null = null;
 const NAME_TTL_MS = 10 * 60 * 1000;
 
@@ -184,7 +184,7 @@ function findUnknownHeroes(answer: string, names: string[], haystack: string): s
 }
 
 // ---- ตรวจว่า AI ไม่อ้างชื่อไอเทมที่ไม่อยู่ในข้อมูลที่ส่งไป (ใช้เฉพาะเมื่อ context มี build.items) ----
-// ข้ามชื่อสั้น (ไทย < 6 ตัว, อังกฤษ < 5 ตัว) เพราะซ้ำกับคำทั่วไปง่าย; ดึงชื่อไม่ได้ = ข้ามการตรวจ (fail open)
+// ข้ามชื่อสั้น (ไทย < 6 ตัว, อังกฤษ < 5 ตัว) เพราะซ้ำกับคำทั่วไปง่าย; Proxy ใช้งานไม่ได้ = ข้ามการตรวจ (fail open)
 let itemNameCache: { at: number; names: string[] } | null = null;
 
 // deno-lint-ignore no-explicit-any
