@@ -1,7 +1,7 @@
 import type { PatchBalanceRecord, PatchHeroRecord, PatchRecord } from "./patchNotesContext.ts";
 
 export function isPatchHistoryQuestion(question: string): boolean {
-  return /ย้อนหลัง|ประวัติแพต|ประวัติแพท|แพตช์\s*\d|แพทช์\s*\d|patch\s*history|history.*patch|compare.*patch|เปรียบเทียบ.*แพต/i.test(question);
+  return /ย้อนหลัง|ประวัติแพต|ประวัติแพท|แพตช์?\s*\d|แพทช์?\s*\d|patch\s*\d|patch\s*history|history.*patch|compare.*patch|เปรียบเทียบ.*แพต/i.test(question);
 }
 export function isGuideQuestion(question: string): boolean {
   return /คู่มือ|guide|สอนเล่น|วิธีเล่น|how to play|how to use|แนวทางการเล่น/i.test(question);
