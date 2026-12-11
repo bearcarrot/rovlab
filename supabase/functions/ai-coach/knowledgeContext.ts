@@ -21,7 +21,7 @@ export function buildPatchHistoryContext(patches: PatchRecord[], changes: PatchB
     return { patch:p.code, releasedAt:p.released_at, totalChanges:rows.length,
       changes:rows.slice(0,18).map(c=>({hero:heroMap.get(c.hero_id) || "Unknown hero",kind:c.kind,tag:c.tag,reason:c.reason,changedAt:c.changed_at,skillChanges:c.skill_changes})) };
   });
-  return {source:"RoV LAB database · patches + hero_balance_changes",status:"available",history,omittedPatches:Math.max(0,selected.length-history.length)};
+  return {source:"RoV LAB database · patches + hero_balance_changes",status:"available",history,omittedChanges:history.reduce((sum,p)=>sum+Math.max(0,Number(p.totalChanges)-((p.changes as unknown[]).length)),0)};
 }
 export function buildItemKnowledgeContext(rows: Array<{name?:string|null;stats?:string[]|null;passive?:string|null}>): Record<string,unknown> {
   const relevant=rows.filter(r=>r.name && (/heal|healing|regen|ฟื้นฟู|รักษา|ดูดเลือด|lifesteal|shield|โล่|เกราะ|armor|pierc|ต้านทาน|cooldown|คูลดาวน์/i.test([...(r.stats??[]),r.passive??"",r.name].join(" "))));
