@@ -290,7 +290,7 @@ Deno.serve(withCors(async (req) => {
     const wantsHistory = isPatchHistoryQuestion(prompt);
     const wantsGuides = isGuideQuestion(prompt);
     const wantsItemCounters = isItemCounterQuestion(prompt);
-    const knowledgeKey = [wantsHistory ? `history:${prompt.match(/\d{1,2}\.\d{1,2}/)?.[0] ?? "recent"}` : "", wantsGuides ? "guides" : "", wantsItemCounters ? "items" : ""].filter(Boolean).join("|");
+    const knowledgeKey = [wantsHistory ? `history:${prompt.match(/\d{1,2}\.\d{1,2}/)?.[0] ?? "recent"}` : "", wantsGuides ? "guides" : "", wantsItemCounters ? `items:${prompt.toLocaleLowerCase().trim()}` : ""].filter(Boolean).join("|");
     if (wantsHistory || wantsGuides || wantsItemCounters) {
       if (extraKnowledgeCache && extraKnowledgeCache.key === knowledgeKey && Date.now() - extraKnowledgeCache.at < PATCH_NOTES_CACHE_TTL_MS) {
         extraKnowledge = extraKnowledgeCache.context;
@@ -303,7 +303,7 @@ Deno.serve(withCors(async (req) => {
           admin.from("heroes").select("id, name, name_th"),
         ]));
         if (wantsGuides) jobs.push(admin.from("guides").select("title, excerpt, content, published_at, patches(code)").eq("status", "published").order("published_at", { ascending: false }).limit(3));
-        if (wantsItemCounters) jobs.push(admin.from("items").select("name, stats, passive").limit(200));
+        if (wantsItemCounters) jobs.push(admin.from("items").select("name, stats, passive").limit(500));
         const results = await Promise.all(jobs);
         let cursor = 0;
         const sections: Record<string, unknown>[] = [];
@@ -320,7 +320,7 @@ Deno.serve(withCors(async (req) => {
         if (wantsItemCounters) {
           const items = results[cursor++];
           if (items.error) throw new Error("item_knowledge_query_failed");
-          sections.push(buildItemKnowledgeContext(items.data ?? []));
+          sections.push(buildItemKnowledgeContext(items.data ?? [], prompt));
         }
         extraKnowledge = { sections };
         extraKnowledgeCache = { at: Date.now(), key: knowledgeKey, context: extraKnowledge };
