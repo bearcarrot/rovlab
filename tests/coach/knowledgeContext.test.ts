@@ -11,7 +11,7 @@ import {
 
 test("detects historical patch, guide and item-counter questions", () => {
   assert.equal(isPatchHistoryQuestion("แพตช์ 12.10 ปรับอะไรบ้าง"), true);
-  assert.equal(isPatchHistoryQuestion("Patch History"), true);
+  assert.equal(isPatchHistoryQuestion("Patch History"), true);\n  assert.equal(isPatchHistoryQuestion("Patch 12.10"), true);
   assert.equal(isGuideQuestion("มีคู่มือสอนเล่น Taara ไหม"), true);
   assert.equal(isItemCounterQuestion("Taara ฟื้นฟู HP เยอะควรออกอะไร"), true);
   assert.equal(isItemCounterQuestion("Soul Scroll ใช้แก้ใคร"), true);
