@@ -38,3 +38,18 @@ test("rejects unexpected non-array Proxy payloads", async () => {
     /proxy_items_invalid_response/,
   );
 });
+
+test("canonicalizes equivalent PostgREST query order into the same cache URL", async () => {
+  const urls: string[] = [];
+  const fetcher = (async (input) => {
+    urls.push(String(input));
+    return Response.json([]);
+  }) as typeof fetch;
+  await loadProxyRows("https://rovlab.app/api/sb?ignored=1#fragment", "items", "limit=500&select=name,name_th", fetcher);
+  await loadProxyRows("https://rovlab.app/api/sb", "items", "select=name,name_th&limit=500", fetcher);
+  assert.equal(urls[0], urls[1]);
+  const url = new URL(urls[0]);
+  assert.equal(url.searchParams.get("t"), "items");
+  assert.equal(url.searchParams.get("q"), "limit=500&select=name%2Cname_th");
+  assert.equal(url.hash, "");
+});
