@@ -334,7 +334,11 @@ Deno.serve(withCors(async (req) => {
     const patchContextText = patchNotesContext
       ? `Patch Notes ล่าสุดจากฐานข้อมูล RoV LAB:\n${JSON.stringify(patchNotesContext)}`
       : "";
-    const extraKnowledgeText = extraKnowledge ? `ข้อมูลเสริมจาก RoV LAB:\n${JSON.stringify(extraKnowledge)}` : "";
+    const extraKnowledgeTextRaw = extraKnowledge ? `ข้อมูลเสริมจาก RoV LAB:\n${JSON.stringify(extraKnowledge)}` : "";
+    const extraBudget = Math.max(0, 5_600 - patchContextText.length);
+    const extraKnowledgeText = extraKnowledgeTextRaw.length > extraBudget
+      ? `${extraKnowledgeTextRaw.slice(0, extraBudget)}\n[ข้อมูลเสริมถูกตัดตามเพดาน context; อย่าสรุปส่วนที่ขาด]`
+      : extraKnowledgeTextRaw;
     const groundedContextText = [patchContextText, extraKnowledgeText].filter(Boolean).join("\n\n");
     let pageContextText = context ? JSON.stringify(context) : "";
     const pageBudget = Math.max(0, CONTEXT_LIMIT - groundedContextText.length - (groundedContextText ? 160 : 0));
