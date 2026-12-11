@@ -134,6 +134,7 @@ test("approved feedback returns no-match without a relevant verified correction"
 test("detects direct English item-name questions without counter keywords", () => {
   assert.equal(isItemKnowledgeQuestion("Mantle of Ra ใช้ทำอะไร"), true);
   assert.equal(isItemKnowledgeQuestion("Curse of Death ดีไหม"), true);
+  assert.equal(isItemKnowledgeQuestion("เสื้อคลุมแห่ง Ra ใช้ทำอะไร"), true);
   assert.equal(isItemKnowledgeQuestion("วิธีเล่น Taara"), false);
   assert.equal(isItemKnowledgeQuestion("ช่วยวิเคราะห์ดราฟต์"), false);
 });
