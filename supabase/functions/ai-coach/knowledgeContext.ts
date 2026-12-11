@@ -7,7 +7,7 @@ export function isGuideQuestion(question: string): boolean {
   return /คู่มือ|guide|สอนเล่น|วิธีเล่น|how to play|how to use|แนวทางการเล่น/i.test(question);
 }
 export function isItemCounterQuestion(question: string): boolean {
-  return /ไอเทม.*(แก้|เคาน์เตอร์|counter)|แก้ทาง.*ไอเทม|ใช้แก้.*(ฟื้นฟู|ฮีล|เลือด)|ฟื้นฟู.*(ไอเทม|แก้)|heal|healing|anti.?heal|soul scroll/i.test(question);
+  return /ไอเทม.*(แก้|เคาน์เตอร์|counter)|แก้ทาง.*ไอเทม|ฟื้นฟู|ฮีล|regen|heal|healing|anti.?heal|soul scroll/i.test(question);
 }
 export function buildPatchHistoryContext(patches: PatchRecord[], changes: PatchBalanceRecord[], heroes: PatchHeroRecord[], question: string): Record<string, unknown> {
   const sorted = [...patches].filter(p => p.code && p.released_at).sort((a,b)=>String(b.released_at).localeCompare(String(a.released_at)));
@@ -25,7 +25,7 @@ export function buildPatchHistoryContext(patches: PatchRecord[], changes: PatchB
 }
 export function buildItemKnowledgeContext(rows: Array<{name?:string|null;stats?:string[]|null;passive?:string|null}>): Record<string,unknown> {
   const items=rows.filter(r=>r.name).map(r=>({name:r.name,stats:(r.stats??[]).slice(0,8),passive:(r.passive??"").slice(0,500)}));
-  return {source:"RoV LAB database · items",status:items.length?"available":"no-data",items:items.slice(0,80),omittedItems:Math.max(0,items.length-80)};
+  return {source:"RoV LAB database · items",status:items.length?"available":"no-data",items:items.slice(0,40),omittedItems:Math.max(0,items.length-40)};
 }
 export function buildGuideKnowledgeContext(rows: Array<{title?:string|null;excerpt?:string|null;content?:string|null;published_at?:string|null;patches?:{code:string}|{code:string}[]|null}>): Record<string,unknown> {
   const guides=rows.map(r=>({title:r.title,excerpt:r.excerpt,content:(r.content??"").slice(0,1800),publishedAt:r.published_at,patch:(Array.isArray(r.patches)?r.patches[0]:r.patches)?.code??null}));
