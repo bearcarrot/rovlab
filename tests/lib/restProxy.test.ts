@@ -34,6 +34,12 @@ test("hero lane and role reference reads are proxied", () => {
   }
 });
 
+test("published guide list reads are proxied with a short cache TTL", () => {
+  const qs = "select=id%2Ctitle%2Ccontent&status=eq.published&order=published_at.desc&limit=3";
+  assert.equal(proxyUrlFor(`${BASE}guides?${qs}`, BASE, json()), `/api/sb?t=guides&q=${encodeURIComponent(qs)}`);
+  assert.deepEqual(PROXY_TTL.guides, [300, 1800]);
+});
+
 test("other tables, other shapes and other hosts are never proxied", () => {
   assert.equal(proxyUrlFor(`${BASE}profiles?select=*`, BASE, json()), null);
   assert.equal(proxyUrlFor(`${BASE}rpc/list_comments`, BASE, json()), null);
