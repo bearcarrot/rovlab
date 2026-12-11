@@ -1,5 +1,48 @@
 import type { PatchBalanceRecord, PatchHeroRecord, PatchRecord } from "./patchNotesContext.ts";
 
+const ITEM_ALIASES: Record<string, string[]> = {
+  "Gloves": ["ถุงมือคริ"],
+  "Astral Spear": ["เจาะเกราะเล็ก"],
+  "Death Sickle": ["เคียว"],
+  "Eclipsing Bow": ["ธนูตีไกล"],
+  "The Diminisher": ["ดาบถึก"],
+  "Bow of Slaughter": ["ธนูดูดเลือด", "ดูดเลือดใหญ่"],
+  "Virtue's Necklace": ["สร้อยรีมานา"],
+  "Soul Scroll": ["ตัดเลือด", "ลดฮีล", "ลดการฟื้นฟู", "anti-heal", "anti heal"],
+  "Mail of Pain": ["เกราะสะท้อน"],
+  "Enchanted Kicks": ["รองเท้าเจาะเวท"],
+  "Flashy Boots": ["รองเท้าลดคูลดาวน์"],
+  "Gilded Greaves": ["รองเท้ากัน cc", "รองเท้ากันซีซี"],
+  "Hermes' Select": ["รองเท้าวิ่ง"],
+  "Sonic Boots": ["รองเท้าเกราะ"],
+  "War Boots": ["รองเท้าตีไว"],
+  "The Beast": ["ดาบดูดเลือด"],
+  "Blitz Blades": ["ดาบสายฟ้า"],
+  "Stealth Bracer": ["วินวอค", "หายตัว"],
+  "Frost Hammer": ["ค้อนสโลว์"],
+  "Claves Sancti": ["ดาบคริ"],
+  "Fenrir's Tooth": ["ดาบแดง"],
+  "Hecate's Diadem": ["มงกุฎ"],
+  "Mantle of Ra": ["เกราะไฟ"],
+  "Amulet of Longevity": ["สร้อยเขียว"],
+  "Blade of Eternity": ["เกราะเกิด", "เกิด"],
+  "Firestorm Bow": ["ธนูฟาม"],
+  "Leviathan": ["ขวานฟาม"],
+  "Loki's Curse": ["ดาบเวทฟาม"],
+  "Soulreaver": ["ดาบฟาม"],
+  "Mother Earth Barrier": ["โล่", "เกราะซับ"],
+  "Mother Earth Cleansing": ["ล้าง"],
+  "Mother Earth: Magic Eye": ["เปิดตา"],
+  "Mother Earth: Rejuvenate": ["ฮีล"],
+  "Wildfire: Barrier": ["โล่", "เกราะซับ"],
+  "Wildfire Cleansing": ["ล้าง"],
+  "Wildflame: Magic Eye": ["เปิดตา"],
+  "Aquaflame: Rejuvenate": ["ฮีล"],
+};
+
+const normalizeItemKey = (value: string) =>
+  value.toLocaleLowerCase().replace(/[^a-z0-9\u0E00-\u0E7F]/g, "");
+
 export function isPatchHistoryQuestion(question: string): boolean {
   return /ย้อนหลัง|ประวัติแพต|ประวัติแพท|แพตช์?\s*\d|แพทช์?\s*\d|patch\s*\d|patch\s*history|history.*patch|compare.*patch|เปรียบเทียบ.*แพต/i.test(question);
 }
@@ -7,7 +50,7 @@ export function isGuideQuestion(question: string): boolean {
   return /คู่มือ|guide|สอนเล่น|วิธีเล่น|how to play|how to use|แนวทางการเล่น/i.test(question);
 }
 export function isItemCounterQuestion(question: string): boolean {
-  return /ไอเทม.*(แก้|เคาน์เตอร์|counter)|แก้ทาง.*ไอเทม|ฟื้นฟู|ฮีล|regen|heal|healing|anti.?heal|soul scroll/i.test(question);
+  return /ไอเทม.*(แก้|เคาน์เตอร์|counter|ตัดเลือด)|ตัดเลือด|ลดฮีล|ลดการฟื้นฟู|แก้ทาง.*ไอเทม|ฟื้นฟู|ฮีล|regen|heal|healing|anti.?heal|soul scroll/i.test(question);
 }
 export function buildPatchHistoryContext(patches: PatchRecord[], changes: PatchBalanceRecord[], heroes: PatchHeroRecord[], question: string): Record<string, unknown> {
   const sorted = [...patches].filter(p => p.code && p.released_at).sort((a,b)=>String(b.released_at).localeCompare(String(a.released_at)));
@@ -23,11 +66,53 @@ export function buildPatchHistoryContext(patches: PatchRecord[], changes: PatchB
   });
   return {source:"RoV LAB database · patches + hero_balance_changes",status:"available",history,omittedChanges:history.reduce((sum,p)=>sum+Math.max(0,Number(p.totalChanges)-((p.changes as unknown[]).length)),0)};
 }
-export function buildItemKnowledgeContext(rows: Array<{name?:string|null;stats?:string[]|null;passive?:string|null}>): Record<string,unknown> {
-  const relevant=rows.filter(r=>r.name && (/heal|healing|regen|ฟื้นฟู|รักษา|ดูดเลือด|lifesteal|shield|โล่|เกราะ|armor|pierc|ต้านทาน|cooldown|คูลดาวน์/i.test([...(r.stats??[]),r.passive??"",r.name].join(" "))));
-  const source=(relevant.length?relevant:rows.filter(r=>r.name)).sort((a,b)=>Number(/soul scroll/i.test(b.name??""))-Number(/soul scroll/i.test(a.name??"")));
-  const items=source.map(r=>({name:r.name,stats:(r.stats??[]).slice(0,6),passive:(r.passive??"").slice(0,320)}));
-  return {source:"RoV LAB database · items",status:items.length?"available":"no-data",items:items.slice(0,40),omittedItems:Math.max(0,items.length-40)};
+export function buildItemKnowledgeContext(
+  rows: Array<{name?:string|null;stats?:string[]|null;passive?:string|null}>,
+  question = "",
+): Record<string,unknown> {
+  const availableRows = rows.filter(r => r.name);
+  const normalizedQuestion = normalizeItemKey(question);
+  const matchedAliasEntries = Object.entries(ITEM_ALIASES).flatMap(([canonical, aliases]) => {
+    const matchedAliases = aliases.filter(alias => {
+      const key = normalizeItemKey(alias);
+      return key.length > 0 && normalizedQuestion.includes(key);
+    });
+    const canonicalKey = normalizeItemKey(canonical);
+    const canonicalMentioned = canonicalKey.length > 0 && normalizedQuestion.includes(canonicalKey);
+    return matchedAliases.length || canonicalMentioned
+      ? [{ canonical, aliases, matchedAliases: canonicalMentioned ? [...matchedAliases, canonical] : matchedAliases }]
+      : [];
+  });
+  const aliasMatchedRows = availableRows.flatMap(row => {
+    const entry = matchedAliasEntries.find(item => normalizeItemKey(item.canonical) === normalizeItemKey(row.name ?? ""));
+    return entry ? [{ row, aliases: entry.aliases, matchedAliases: entry.matchedAliases }] : [];
+  });
+  const relevant = availableRows.filter(r =>
+    /heal|healing|regen|ฟื้นฟู|รักษา|ดูดเลือด|lifesteal|shield|โล่|เกราะ|armor|pierc|ต้านทาน|cooldown|คูลดาวน์|ตัดเลือด|anti.?heal/i
+      .test([...(r.stats??[]),r.passive??"",r.name??""].join(" ")),
+  );
+  const selected = aliasMatchedRows.length
+    ? aliasMatchedRows.map(item => ({ ...item.row, aliases: item.aliases, matchedAliases: item.matchedAliases }))
+    : relevant.map(row => {
+        const entry = Object.entries(ITEM_ALIASES).find(([canonical]) =>
+          normalizeItemKey(canonical) === normalizeItemKey(row.name ?? ""),
+        );
+        return { ...row, aliases: entry?.[1] ?? [] };
+      });
+  const items = selected.map(r=>({
+    name:r.name,
+    aliases:r.aliases,
+    matchedAliases: "matchedAliases" in r ? r.matchedAliases : undefined,
+    stats:(r.stats??[]).slice(0,6),
+    passive:(r.passive??"").slice(0,320),
+  }));
+  return {
+    source:"RoV LAB database · items + curated Thai player aliases",
+    status:items.length?"available":"no-data",
+    items:items.slice(0,40),
+    omittedItems:Math.max(0,items.length-40),
+    ...(matchedAliasEntries.length ? { requestedAliases: matchedAliasEntries.map(entry => ({ item: entry.canonical, aliases: entry.matchedAliases })) } : {}),
+  };
 }
 export function buildGuideKnowledgeContext(rows: Array<{title?:string|null;excerpt?:string|null;content?:string|null;published_at?:string|null;patches?:{code:string}|{code:string}[]|null}>): Record<string,unknown> {
   const guides=rows.map(r=>({title:r.title,excerpt:r.excerpt,content:(r.content??"").slice(0,1800),publishedAt:r.published_at,patch:(Array.isArray(r.patches)?r.patches[0]:r.patches)?.code??null}));
