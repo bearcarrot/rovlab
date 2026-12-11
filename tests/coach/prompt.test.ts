@@ -76,8 +76,7 @@ test("coachSystemPrompt adds the English override for English players", () => {
     "Language override: the player chose English. Answer entirely in natural, simple English. Keep hero, item, skill, rune, enchantment and spell names exactly as given. Where the rules above fix Thai wording (for example CC types), use the usual English game terms instead (CC, knock-up, stun, slow, push, pull). Context data may be in Thai: translate it as you explain.",
   );
   const en = coachSystemPrompt("en");
-  assert.ok(en.startsWith(COACH_SYSTEM_PROMPT + "
-"));
+  assert.ok(en.startsWith(COACH_SYSTEM_PROMPT + "\n"));
   assert.ok(en.endsWith(COACH_EN_RULE));
   assert.notEqual(en, COACH_SYSTEM_PROMPT, "different prompts give different cache keys");
 });
