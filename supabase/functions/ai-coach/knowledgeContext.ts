@@ -67,14 +67,29 @@ export function isItemNameMentioned(question: string, rows: Array<{name?:string|
 // Retrieval-augmented feedback memory: only admin-approved fixed reports are eligible.
 // This retrieves verified corrections; it does not train model weights.
 export function buildApprovedFeedbackContext(rows: Array<{question?:string|null;admin_note?:string|null}>, prompt: string): Record<string,unknown> {
-  const tokens = (value:string) => new Set(value.toLocaleLowerCase().match(/[a-z0-9]{3,}|[ก-๙]{2,}/g) ?? []);
+  const stop = new Set(["หรือ","ไม่","ได้","ใช้","คือ","อะไร","ไหม","ควร","ช่วย","ของ","ที่","เป็น","แบบ","ทำ","มี","ยัง","แล้ว","กับ","จาก"]);
+  const tokens = (value:string) => {
+    const normalized = value.toLocaleLowerCase();
+    const found = normalized.match(/[a-z0-9]{3,}/g) ?? [];
+    const thai = normalized.replace(/[^ก-๙]/g, "");
+    // Thai has no whitespace between words; short character n-grams let similar
+    // questions match even when their wording differs slightly.
+    for (let size = 2; size <= 4; size++) {
+      for (let i = 0; i <= thai.length - size; i++) {
+        const token = thai.slice(i, i + size);
+        if (!stop.has(token)) found.push(token);
+      }
+    }
+    return new Set(found);
+  };
   const query = tokens(prompt);
   const corrections = rows.map(row => {
     const question = row.question?.trim() ?? "";
     const verifiedCorrection = row.admin_note?.trim() ?? "";
-    const score = [...tokens(question)].filter(token => query.has(token)).length;
+    const overlap = [...tokens(question)].filter(token => query.has(token));
+    const score = overlap.length;
     return { question, verifiedCorrection, score };
-  }).filter(row => row.verifiedCorrection.length >= 8 && row.score > 0)
+  }).filter(row => row.question.length > 0 && row.verifiedCorrection.length >= 8 && row.score >= 2)
     .sort((a,b) => b.score-a.score).slice(0,3)
     .map(({question,verifiedCorrection}) => ({question,verifiedCorrection}));
   return {source:"RoV LAB admin-approved Coach feedback",status:corrections.length?"available":"no-match",corrections,
