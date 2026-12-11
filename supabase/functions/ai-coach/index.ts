@@ -91,8 +91,8 @@ type HeroCatalogRow = { id?: string; name?: string | null; name_th?: string | nu
 let heroCatalogCache: { at: number; rows: HeroCatalogRow[] } | null = null;
 const HERO_CATALOG_CACHE_TTL_MS = 10 * 60 * 1000;
 type PatchData = { patches: PatchRecord[]; changes: PatchBalanceRecord[]; heroes: PatchHeroRecord[] };
-let patchDataCache: { at: number; data: PatchData } | null = null;
-let patchDataPending: Promise<PatchData> | null = null;
+const patchDataCache = new Map<string, { at: number; data: PatchData }>();
+const patchDataPending = new Map<string, Promise<PatchData>>();
 const PATCH_DATA_CACHE_TTL_MS = 5 * 60 * 1000;
 let approvedFeedbackCache: { at: number; rows: Array<{ question?: string | null; admin_note?: string | null }> } | null = null;
 const APPROVED_FEEDBACK_CACHE_TTL_MS = 15 * 60 * 1000;
@@ -114,21 +114,24 @@ async function loadHeroCatalog(): Promise<HeroCatalogRow[]> {
   return rows;
 }
 
-async function loadPatchData(): Promise<PatchData> {
-  if (patchDataCache && Date.now() - patchDataCache.at < PATCH_DATA_CACHE_TTL_MS) return patchDataCache.data;
-  if (patchDataPending) return patchDataPending;
-  patchDataPending = Promise.all([
+async function loadPatchData(changeLimit: "250" | "1000"): Promise<PatchData> {
+  const cached = patchDataCache.get(changeLimit);
+  if (cached && Date.now() - cached.at < PATCH_DATA_CACHE_TTL_MS) return cached.data;
+  const pending = patchDataPending.get(changeLimit);
+  if (pending) return pending;
+  const request = Promise.all([
     proxyRead<PatchRecord>("patches", { select: "code,released_at", order: "released_at.desc", limit: "50" }),
     proxyRead<PatchBalanceRecord>("hero_balance_changes", {
-      select: "hero_id,kind,tag,reason,skill_changes,changed_at,patches(code)", order: "changed_at.desc", limit: "1000",
+      select: "hero_id,kind,tag,reason,skill_changes,changed_at,patches(code)", order: "changed_at.desc", limit: changeLimit,
     }),
     loadHeroCatalog(),
   ]).then(([patches, changes, heroes]) => {
     const data = { patches, changes, heroes: heroes as PatchHeroRecord[] };
-    patchDataCache = { at: Date.now(), data };
+    patchDataCache.set(changeLimit, { at: Date.now(), data });
     return data;
-  }).finally(() => { patchDataPending = null; });
-  return patchDataPending;
+  }).finally(() => { patchDataPending.delete(changeLimit); });
+  patchDataPending.set(changeLimit, request);
+  return request;
 }
  
 // Read only the small, admin-approved correction set. The cache is isolate-local;
@@ -232,7 +235,8 @@ async function loadItemNames(): Promise<string[]> {
     }
     return [...set];
   } catch {
-    return itemCatalogCache?.rows.flatMap((r) => [r.name, r.name_th]).filter((n): n is string => typeof n === "string") ?? [];
+    return itemCatalogCache?.rows.flatMap((r) => [r.name, r.name_th])
+      .filter((n): n is string => typeof n === "string" && n.trim().length >= (isLatin(n.trim()) ? 5 : 6)) ?? [];
   }
 }
 
@@ -336,7 +340,7 @@ Deno.serve(withCors(async (req) => {
         log.patchNotesCache = "hit";
       } else {
         try {
-          const { patches, changes, heroes } = await loadPatchData();
+          const { patches, changes, heroes } = await loadPatchData("250");
           patchNotesContext = buildLatestPatchNotesContext(patches, changes, heroes);
           patchNotesCache = { at: Date.now(), context: patchNotesContext };
           log.patchNotesCache = "miss";
@@ -362,7 +366,7 @@ Deno.serve(withCors(async (req) => {
         log.extraKnowledgeCache = "hit";
       } else try {
         const jobs: PromiseLike<any>[] = [];
-        if (wantsHistory) jobs.push(loadPatchData());
+        if (wantsHistory) jobs.push(loadPatchData("1000"));
         if (wantsGuides) jobs.push(proxyRead<{title?:string|null;excerpt?:string|null;content?:string|null;published_at?:string|null;patches?:{code:string}|{code:string}[]|null}>("guides", {
           select: "title,excerpt,content,published_at,patches(code)", status: "eq.published",
           order: "published_at.desc", limit: "3",
