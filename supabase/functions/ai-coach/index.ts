@@ -23,7 +23,8 @@ import {
   type PatchBalanceRecord,
   type PatchHeroRecord,
   type PatchRecord,
-} from "./patchNotesContext.ts";\nimport { buildGuideKnowledgeContext, buildItemKnowledgeContext, buildPatchHistoryContext, isGuideQuestion, isItemCounterQuestion, isPatchHistoryQuestion } from "./knowledgeContext.ts";
+} from "./patchNotesContext.ts";
+import { buildGuideKnowledgeContext, buildItemKnowledgeContext, buildPatchHistoryContext, isGuideQuestion, isItemCounterQuestion, isPatchHistoryQuestion } from "./knowledgeContext.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
