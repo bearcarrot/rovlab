@@ -24,7 +24,7 @@ import {
   type PatchHeroRecord,
   type PatchRecord,
 } from "./patchNotesContext.ts";
-import { buildApprovedFeedbackContext, buildGuideKnowledgeContext, buildItemKnowledgeContext, buildPatchHistoryContext, isGuideQuestion, isItemCounterQuestion, isItemNameMentioned, isPatchHistoryQuestion } from "./knowledgeContext.ts";
+import { buildGuideKnowledgeContext, buildItemKnowledgeContext, buildPatchHistoryContext, isGuideQuestion, isItemCounterQuestion, isPatchHistoryQuestion } from "./knowledgeContext.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -76,10 +76,6 @@ let liveBlockedUntil = 0;
 const PATCH_NOTES_CACHE_TTL_MS = 5 * 60 * 1000;
 let patchNotesCache: { at: number; context: Record<string, unknown> } | null = null;
 let extraKnowledgeCache: { at: number; key: string; context: Record<string, unknown> } | null = null;
-const ITEM_CATALOG_TTL_MS = 5 * 60 * 1000;
-let itemCatalogCache: {at:number;rows:Array<{name?:string|null;name_th?:string|null;stats?:string[]|null;passive?:string|null}>} | null = null;
-let approvedFeedbackCache: {at:number;rows:Array<{question?:string|null;admin_note?:string|null}>} | null = null;
-
 
 // ตั้ง secret GEMINI_THINKING_LEVEL_LITE / GEMINI_THINKING_LEVEL_FLASH (เช่น "low") เพื่อเปิด thinkingConfig; ไม่ตั้ง = ไม่ส่ง (พฤติกรรมเดิม)
 const thinkingFor = (t: Tier) => {
@@ -294,14 +290,8 @@ Deno.serve(withCors(async (req) => {
     const wantsHistory = isPatchHistoryQuestion(prompt);
     const wantsGuides = isGuideQuestion(prompt);
     const wantsItemCounters = isItemCounterQuestion(prompt);
-    if (!itemCatalogCache || Date.now()-itemCatalogCache.at >= ITEM_CATALOG_TTL_MS) {
-      const catalog = await admin.from("items").select("name, name_th, stats, passive").limit(500);
-      if (!catalog.error && catalog.data) itemCatalogCache = {at:Date.now(),rows:catalog.data};
-      else if (!itemCatalogCache) console.warn("ai-coach item catalog unavailable",catalog.error?.message ?? "unknown");
-    }
-    const wantsItems = wantsItemCounters || isItemNameMentioned(prompt,itemCatalogCache?.rows ?? []);
-    const knowledgeKey = [wantsHistory ? `history:${prompt.match(/\d{1,2}\.\d{1,2}/)?.[0] ?? "recent"}` : "", wantsGuides ? "guides" : "", wantsItems ? `items:${prompt.toLocaleLowerCase().trim()}` : ""].filter(Boolean).join("|");
-    if (wantsHistory || wantsGuides || wantsItems) {
+    const knowledgeKey = [wantsHistory ? `history:${prompt.match(/\d{1,2}\.\d{1,2}/)?.[0] ?? "recent"}` : "", wantsGuides ? "guides" : "", wantsItemCounters ? `items:${prompt.toLocaleLowerCase().trim()}` : ""].filter(Boolean).join("|");
+    if (wantsHistory || wantsGuides || wantsItemCounters) {
       if (extraKnowledgeCache && extraKnowledgeCache.key === knowledgeKey && Date.now() - extraKnowledgeCache.at < PATCH_NOTES_CACHE_TTL_MS) {
         extraKnowledge = extraKnowledgeCache.context;
         log.extraKnowledgeCache = "hit";
@@ -313,7 +303,7 @@ Deno.serve(withCors(async (req) => {
           admin.from("heroes").select("id, name, name_th"),
         ]));
         if (wantsGuides) jobs.push(admin.from("guides").select("title, excerpt, content, published_at, patches(code)").eq("status", "published").order("published_at", { ascending: false }).limit(3));
-        if (wantsItems) jobs.push(Promise.resolve({data:itemCatalogCache?.rows ?? [],error:itemCatalogCache ? null : new Error("item_catalog_unavailable")}));
+        if (wantsItemCounters) jobs.push(admin.from("items").select("name, stats, passive").limit(500));
         const results = await Promise.all(jobs);
         let cursor = 0;
         const sections: Record<string, unknown>[] = [];
@@ -327,16 +317,11 @@ Deno.serve(withCors(async (req) => {
           if (guides.error) throw new Error("guide_query_failed");
           sections.push(buildGuideKnowledgeContext(guides.data ?? []));
         }
-        if (wantsItems) {
+        if (wantsItemCounters) {
           const items = results[cursor++];
           if (items.error) throw new Error("item_knowledge_query_failed");
           sections.push(buildItemKnowledgeContext(items.data ?? [], prompt));
         }
-        if (!approvedFeedbackCache || Date.now()-approvedFeedbackCache.at >= ITEM_CATALOG_TTL_MS) {
-          const feedback = await admin.from("coach_feedback").select("question, admin_note").eq("status","fixed").not("admin_note","is",null).order("reviewed_at",{ascending:false}).limit(100);
-          if (!feedback.error && feedback.data) approvedFeedbackCache = {at:Date.now(),rows:feedback.data};
-        }
-        if (approvedFeedbackCache?.rows.length) sections.push(buildApprovedFeedbackContext(approvedFeedbackCache.rows,prompt));
         extraKnowledge = { sections };
         extraKnowledgeCache = { at: Date.now(), key: knowledgeKey, context: extraKnowledge };
         log.extraKnowledgeCache = "miss";

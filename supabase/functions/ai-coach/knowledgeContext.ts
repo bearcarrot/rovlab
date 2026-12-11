@@ -97,12 +97,12 @@ export function buildPatchHistoryContext(patches: PatchRecord[], changes: PatchB
   return {source:"RoV LAB database · patches + hero_balance_changes",status:"available",history,omittedChanges:history.reduce((sum,p)=>sum+Math.max(0,Number(p.totalChanges)-((p.changes as unknown[]).length)),0)};
 }
 export function buildItemKnowledgeContext(
-  rows: Array<{name?:string|null;stats?:string[]|null;passive?:string|null}>,
+  rows: Array<{name?:string|null;name_th?:string|null;stats?:string[]|null;passive?:string|null}>,
   question = "",
 ): Record<string,unknown> {
   const availableRows = rows.filter(r => r.name);
   const normalizedQuestion = normalizeItemKey(question);
-  const exactMatches = availableRows.filter(row => row.name && question.toLocaleLowerCase().includes(row.name.toLocaleLowerCase()));
+  const exactMatches = availableRows.filter(row => [row.name,row.name_th].some(value => value && question.toLocaleLowerCase().includes(value.toLocaleLowerCase())));
   const matchedAliasEntries = Object.entries(ITEM_ALIASES).flatMap(([canonical, aliases]) => {
     const matchedAliases = aliases.filter(alias => {
       const key = normalizeItemKey(alias);
