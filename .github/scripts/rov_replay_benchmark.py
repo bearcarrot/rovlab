@@ -337,7 +337,24 @@ def collapse_same_time_checkpoints(checkpoints, validation):
 
 def run_targeted_kda_rechecks(match, segment, player, hero):
     global targeted_recheck_count
-    normalize_controlled_aliases(match["events"], player, hero)
+    aliases = {str(x).strip().casefold() for x in (player, hero) if x}
+    original_events = list(match["events"])
+    # Discard broad-pass attributions involving the controlled player; targeted windows
+    # become the authoritative source for this player's K/D/A event ledger.
+    background_events = [
+        event for event in original_events
+        if not event.get("controlled_player_involved")
+        and not any(
+            isinstance(event.get(field), str)
+            and event[field].strip().casefold() in aliases
+            for field in ("killer", "victim")
+        )
+        and not any(
+            isinstance(name, str) and name.strip().casefold() in aliases
+            for name in (event.get("assistants") or [])
+        )
+    ]
+    targeted_events = []
     checkpoints = collapse_same_time_checkpoints(
         match["scoreboard_checkpoints"], match["validation"]
     )
@@ -382,7 +399,20 @@ def run_targeted_kda_rechecks(match, segment, player, hero):
                     normalize_local_timestamp(event, start)
                     event["source_pass"] = "targeted_kda_recheck"
             normalize_controlled_aliases(incoming if isinstance(incoming, list) else [], player, hero)
-            merge_events(match["events"], incoming if isinstance(incoming, list) else [])
+            controlled_incoming = [
+                event for event in (incoming if isinstance(incoming, list) else [])
+                if event.get("controlled_player_involved")
+                or any(
+                    isinstance(event.get(field), str)
+                    and event[field].strip().casefold() in aliases
+                    for field in ("killer", "victim")
+                )
+                or any(
+                    isinstance(name, str) and name.strip().casefold() in aliases
+                    for name in (event.get("assistants") or [])
+                )
+            ]
+            merge_events(targeted_events, controlled_incoming)
             for item in (result.get("limitations", []) if isinstance(result, dict) else []):
                 limitations.append(
                     f"{match['match_id']} targeted KDA interval {before.get('video_time')}–{after.get('video_time')}: {item}"
