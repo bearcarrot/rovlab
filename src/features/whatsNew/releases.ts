@@ -15,11 +15,11 @@ export const RELEASES: Release[] = [
     version: "1.7.0",
     date: "2026-12-12",
     items: [
-      { text: "Coach AI ตอบเรื่องฮีโร่ ไอเทม และแพตช์แม่นยำขึ้น พร้อมใช้คำแก้ไขที่ทีมงานตรวจแล้ว" } // i18n-ignore: player-facing release notes are intentionally Thai-only,
-      { text: "Draft Assistant ใช้ฮีโร่โปรดช่วยจัดอันดับคำแนะนำ และแก้ไขฮีโร่หลังดราฟต์เสร็จได้" } // i18n-ignore: player-facing release notes are intentionally Thai-only,
-      { text: "แยกการตั้งค่า First Pick ออกจากช่วงแบน และตรวจ Combo ไม่ให้ซ้ำเลน" } // i18n-ignore: player-facing release notes are intentionally Thai-only,
-      { text: "วิเคราะห์เกมเลือกรูปได้ครั้งละไม่เกิน 3 รูป พร้อมแสดงโควต้าคงเหลือ" } // i18n-ignore: player-facing release notes are intentionally Thai-only,
-      { text: "ผู้ดูแลระบบใช้ Coach AI และวิเคราะห์เกมได้โดยไม่ติดโควต้าส่วนตัว" } // i18n-ignore: player-facing release notes are intentionally Thai-only,
+      { text: "Coach AI ตอบเรื่องฮีโร่ ไอเทม และแพตช์แม่นยำขึ้น พร้อมใช้คำแก้ไขที่ทีมงานตรวจแล้ว" }, // i18n-ignore: player-facing release notes are intentionally Thai-only
+      { text: "Draft Assistant ใช้ฮีโร่โปรดช่วยจัดอันดับคำแนะนำ และแก้ไขฮีโร่หลังดราฟต์เสร็จได้" }, // i18n-ignore: player-facing release notes are intentionally Thai-only
+      { text: "แยกการตั้งค่า First Pick ออกจากช่วงแบน และตรวจ Combo ไม่ให้ซ้ำเลน" }, // i18n-ignore: player-facing release notes are intentionally Thai-only
+      { text: "วิเคราะห์เกมเลือกรูปได้ครั้งละไม่เกิน 3 รูป พร้อมแสดงโควต้าคงเหลือ" }, // i18n-ignore: player-facing release notes are intentionally Thai-only
+      { text: "ผู้ดูแลระบบใช้ Coach AI และวิเคราะห์เกมได้โดยไม่ติดโควต้าส่วนตัว" }, // i18n-ignore: player-facing release notes are intentionally Thai-only
     ], // i18n-ignore: player-facing release notes are intentionally Thai-only
   },
   {
