@@ -190,7 +190,6 @@ const pack: Pack = {  // date pickers
   "แมตช์นี้ถูกบันทึกไว้แล้ว (ข้อมูลตรงกันทุกช่อง) จึงไม่บันทึกซ้ำ": "This match is already saved (every field matches), so it wasn't saved again",
   "เทียบกับแมตช์ที่บันทึกไว้ไม่ได้ว่าซ้ำหรือไม่ เพราะมีข้อมูลที่เทียบไม่ได้ (เช่น ฮีโร่ที่ไม่พบในระบบ) ตรวจและเลือกฮีโร่ให้ครบก่อน": "Couldn't check whether this duplicates a saved match because some data can't be compared (e.g. a hero that wasn't found). Check and pick every hero first.",
   "มีแมตช์ที่เวลาและความยาวเกมเท่ากันอยู่แล้ว แต่ข้อมูลบางช่องไม่ตรงกัน ระบบจะไม่บันทึกทับ ถ้าของเดิมอ่านผิด ให้ลบของเดิมแล้วบันทึกใหม่": "A match with the same time and length already exists, but some fields differ. It won't be overwritten. If the old one was misread, delete it and save again.",
-  "เลือกได้ครั้งละไม่เกิน 3 รูป": "Choose no more than 3 images at a time",
   "โควต้าส่วนตัวไม่จำกัด": "Unlimited personal quota",
   "อ่านไฟล์ไม่ได้": "Couldn't read the file",
   "รูปที่ {index}": "Image {index}",
