@@ -67,12 +67,12 @@ export const RELEASES: Release[] = [
     version: "1.1.0",
     date: "2026-11-21",
     items: [
-      { text: "เลือกดูสถิติฮีโร่ระดับ Pro แยกตามรายการแข่งขันได้ เช่น RPL, AIC และ TPL" }, // i18n-ignore: historical player-facing release notes are intentionally Thai-only,
-      { text: "ตั้งค่าเลนที่ถนัดในโปรไฟล์ได้ตรงกับตำแหน่งในเกม" }, // i18n-ignore: historical player-facing release notes are intentionally Thai-only,
-      { text: "ปรับเมนู Sidebar และ Mobile Drawer พร้อมการตั้งค่าให้เข้าถึงง่ายขึ้น" }, // i18n-ignore: historical player-facing release notes are intentionally Thai-only,
-      { text: "ปรับปรุง Community, Coach AI, Favorites และ Build ให้ใช้งานต่อเนื่องขึ้น" }, // i18n-ignore: historical player-facing release notes are intentionally Thai-only,
-      { text: "ปรับปรุง Match Analytics การจัดทีม และตัวกรองประวัติการเล่น" }, // i18n-ignore: historical player-facing release notes are intentionally Thai-only,
-      { text: "แชร์ภาพ Tier List และใช้งาน Picture-in-Picture ได้" }, // i18n-ignore: historical player-facing release notes are intentionally Thai-only,
+      { text: "ดูสถิติฮีโร่ระดับ Pro จากรายการแข่งขันล่าสุด เช่น RPL, AIC และ TPL" }, // i18n-ignore: historical player-facing release notes are intentionally Thai-only
+      { text: "ตั้งค่าเลนที่ถนัดในโปรไฟล์ได้ตรงกับตำแหน่งในเกม" }, // i18n-ignore: historical player-facing release notes are intentionally Thai-only
+      { text: "ปรับเมนู Sidebar และ Mobile Drawer พร้อมการตั้งค่าให้เข้าถึงง่ายขึ้น" }, // i18n-ignore: historical player-facing release notes are intentionally Thai-only
+      { text: "ปรับปรุง Community, Coach AI, Favorites และ Build ให้ใช้งานต่อเนื่องขึ้น" }, // i18n-ignore: historical player-facing release notes are intentionally Thai-only
+      { text: "ปรับปรุง Match Analytics การจัดทีม และตัวกรองประวัติการเล่น" }, // i18n-ignore: historical player-facing release notes are intentionally Thai-only
+      { text: "แชร์ภาพ Tier List และใช้งาน Picture-in-Picture ได้" }, // i18n-ignore: historical player-facing release notes are intentionally Thai-only
     ], // i18n-ignore: historical player-facing release notes are intentionally Thai-only
   },
 ];
