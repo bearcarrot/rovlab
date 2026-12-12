@@ -9,13 +9,12 @@ on:
         type: string
         default: "https://youtu.be/ts_WdxUAYwk?si=3OgbaCcS6sq-nWjB"
       model:
-        description: "Gemini video-capable model"
+        description: "Gemini 3.5 Flash-Lite (Free tier target: 500 RPD; actual quota depends on project)"
         required: true
         type: choice
         options:
-          - gemini-3.5-flash
-          - gemini-3.5-flash
-        default: gemini-3.5-flash
+          - gemini-3.5-flash-lite
+        default: gemini-3.5-flash-lite
 
 permissions:
   contents: read
