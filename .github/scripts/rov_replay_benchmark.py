@@ -104,7 +104,7 @@ def extract_chunk(start_seconds, duration_seconds, output_path):
         [
             "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
             "-ss", str(start_seconds), "-i", str(VIDEO_PATH), "-t", str(duration_seconds),
-            "-vf", "fps=1,scale=1280:720:force_original_aspect_ratio=decrease:force_divisible_by=2,fps=1",
+            "-vf", "scale=1280:720:force_original_aspect_ratio=decrease:force_divisible_by=2,fps=1",
             "-an", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "28",
             "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(output_path),
         ],
@@ -296,8 +296,9 @@ def main():
 
     segments = []
     for index, raw in enumerate(raw_segments, start=1):
-        start = parse_time(raw.get("video_start")) if isinstance(raw, dict) else None
-        end = parse_time(raw.get("video_end")) if isinstance(raw, dict) else None
+        raw = raw if isinstance(raw, dict) else {}
+        start = parse_time(raw.get("video_start"))
+        end = parse_time(raw.get("video_end"))
         if start is None:
             start = 0
         if end is None:
@@ -397,7 +398,9 @@ def main():
         matches.append(match)
 
     deterministic_issues = []
-    declared_count = overview.get("match_count") if isinstance(overview, dict) else None
+    declared_count = overview.get("match_count")
+    if isinstance(declared_count, str) and declared_count.isdigit():
+        declared_count = int(declared_count)
     if declared_count is not None and (declared_count != len(segments) or declared_count != len(matches)):
         deterministic_issues.append({
             "code": "MATCH_COUNT_MISMATCH",
