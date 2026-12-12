@@ -12,6 +12,11 @@ export type Release = { version: string; date: string; items: ReleaseItem[] };
 
 export const RELEASES: Release[] = [
   {
+    version: "1.7.1",
+    date: "2026-12-12",
+    items: [],
+  },
+  {
     version: "1.7.0",
     date: "2026-12-12",
     items: [
