@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       video_url:
-        description: "Public YouTube URL for the RoV replay"
+        description: "Direct HTTPS URL to an MP4 replay file"
         required: true
         type: string
-        default: "https://youtu.be/ts_WdxUAYwk?si=3OgbaCcS6sq-nWjB"
+        default: "https://online-multiservice.com/rov/test.mp4"
       model:
         description: "Gemini 3.5 Flash-Lite (Free tier target: 500 RPD; actual quota depends on project)"
         required: true
@@ -37,14 +37,14 @@ jobs:
             echo "::error::Missing GEMINI_API_KEY in Settings > Secrets and variables > Actions."
             exit 1
           fi
-          case "$VIDEO_URL" in
-            https://youtu.be/*|https://www.youtube.com/watch\?*|https://youtube.com/watch\?*)
-              ;;
-            *)
-              echo "::error::Provide a public YouTube watch or youtu.be URL."
-              exit 1
-              ;;
-          esac
+          python - <<'PY'
+          import os
+          from urllib.parse import urlparse
+          url = os.environ["VIDEO_URL"]
+          parsed = urlparse(url)
+          if parsed.scheme != "https" or not parsed.netloc or parsed.username or parsed.password:
+              raise SystemExit("Provide a valid public HTTPS direct-file URL.")
+          PY
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -54,8 +54,7 @@ jobs:
       - name: Install video download dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y ffmpeg
-          python -m pip install --disable-pip-version-check --upgrade google-genai yt-dlp
+          python -m pip install --disable-pip-version-check --upgrade google-genai requests
 
       - name: Analyze replay with Gemini
         id: analyze
@@ -67,8 +66,9 @@ jobs:
           python - <<'PY'
           import json
           import os
-          import subprocess
           import time
+          import requests
+          from urllib.parse import urlparse
           from datetime import datetime, timezone
           from pathlib import Path
           from google import genai
@@ -141,17 +141,43 @@ jobs:
           client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
           video_path = Path("replay-input.mp4")
           download_started = time.monotonic()
-          subprocess.run([
-              "yt-dlp", "--no-playlist", "--no-warnings",
-              "--format", "bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/b",
-              "--merge-output-format", "mp4",
-              "--max-filesize", "1800M",
-              "--output", str(video_path), video_url,
-          ], check=True)
+          max_bytes = 1800 * 1024 * 1024
+          parsed_url = urlparse(video_url)
+          if parsed_url.scheme != "https" or not parsed_url.netloc:
+              raise SystemExit("Only public HTTPS direct-file URLs are supported.")
+
+          try:
+              with requests.get(video_url, stream=True, timeout=(20, 120), allow_redirects=True) as download:
+                  download.raise_for_status()
+                  final_url = urlparse(download.url)
+                  if final_url.scheme != "https":
+                      raise SystemExit("The download redirected to a non-HTTPS URL.")
+
+                  content_type = download.headers.get("Content-Type", "").split(";")[0].strip().lower()
+                  if content_type not in ("video/mp4", "application/octet-stream", "binary/octet-stream"):
+                      raise SystemExit(f"URL did not return an MP4/binary file (Content-Type: {content_type or 'missing'}). Check that the URL points directly to the video, not an HTML page.")
+
+                  content_length = download.headers.get("Content-Length")
+                  if content_length and int(content_length) > max_bytes:
+                      raise SystemExit("Video exceeds the 1800 MiB download limit.")
+
+                  bytes_written = 0
+                  with video_path.open("wb") as output:
+                      for chunk in download.iter_content(chunk_size=1024 * 1024):
+                          if not chunk:
+                              continue
+                          bytes_written += len(chunk)
+                          if bytes_written > max_bytes:
+                              raise SystemExit("Video exceeded the 1800 MiB download limit.")
+                          output.write(chunk)
+          except requests.RequestException as exc:
+              raise SystemExit(f"Could not download direct MP4 URL: {exc}") from exc
+
           if not video_path.is_file() or video_path.stat().st_size == 0:
-              raise SystemExit("YouTube download did not produce a video file.")
+              raise SystemExit("Direct URL returned an empty file.")
           download_seconds = round(time.monotonic() - download_started, 2)
           video_size_bytes = video_path.stat().st_size
+          print(f"Downloaded MP4: {video_size_bytes} bytes in {download_seconds}s")
 
           uploaded = client.files.upload(file=str(video_path))
           try:
