@@ -19,7 +19,6 @@ export const RELEASES: Release[] = [
       { text: "Draft Assistant ใช้ฮีโร่โปรดช่วยจัดอันดับคำแนะนำ และแก้ไขฮีโร่หลังดราฟต์เสร็จได้" }, // i18n-ignore: player-facing release notes are intentionally Thai-only
       { text: "แยกการตั้งค่า First Pick ออกจากช่วงแบน และตรวจ Combo ไม่ให้ซ้ำเลน" }, // i18n-ignore: player-facing release notes are intentionally Thai-only
       { text: "วิเคราะห์เกมเลือกรูปได้ครั้งละไม่เกิน 3 รูป พร้อมแสดงโควต้าคงเหลือ" }, // i18n-ignore: player-facing release notes are intentionally Thai-only
-      { text: "ผู้ดูแลระบบใช้ Coach AI และวิเคราะห์เกมได้โดยไม่ติดโควต้าส่วนตัว" }, // i18n-ignore: player-facing release notes are intentionally Thai-only
     ], // i18n-ignore: player-facing release notes are intentionally Thai-only
   },
   {
@@ -63,5 +62,15 @@ export const RELEASES: Release[] = [
       { text: "แก้ปัญหาบันทึกโปรไฟล์ไม่ได้ (ชื่อที่แสดง, แนะนำตัว, ฮีโร่และเลนที่ชอบ)" },
       { text: "ข้อความใน Draft Assistant, วิเคราะห์เกม, Tier List และ Item Build สั้นลง อ่านง่ายขึ้นบนมือถือ" },
     ],
+  },
+  {
+    version: "1.1.0",
+    date: "2026-11-21",
+    items: [
+      { text: "เลือกดูสถิติฮีโร่ระดับ Pro แยกตามรายการแข่งขันได้ เช่น RPL, AIC และ TPL" },
+      { text: "ตั้งค่าเลนที่ถนัดในโปรไฟล์ได้ตรงกับตำแหน่งในเกม" },
+      { text: "ปรับปรุง Community, Coach AI, Favorites และ Build ให้ใช้งานต่อเนื่องขึ้น" },
+      { text: "ปรับปรุง Match Analytics การจัดทีม และตัวกรองประวัติการเล่น" },
+    ], // i18n-ignore: historical player-facing release notes are intentionally Thai-only
   },
 ];
