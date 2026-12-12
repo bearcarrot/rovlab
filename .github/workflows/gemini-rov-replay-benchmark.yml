@@ -52,8 +52,11 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install Gemini SDK
-        run: python -m pip install --disable-pip-version-check --upgrade google-genai
+      - name: Install video download dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --disable-pip-version-check --upgrade google-genai yt-dlp
 
       - name: Analyze replay with Gemini
         id: analyze
@@ -65,8 +68,10 @@ jobs:
           python - <<'PY'
           import json
           import os
+          import subprocess
           import time
           from datetime import datetime, timezone
+          from pathlib import Path
           from google import genai
           from google.genai import types
 
@@ -135,20 +140,51 @@ jobs:
           - Return JSON only. No Markdown fences or prose outside the JSON.
           """
           client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
-          started = time.monotonic()
-          response = client.models.generate_content(
-              model=model,
-              contents=[
-                  types.Part.from_uri(file_uri=video_url, mime_type="video/mp4"),
-                  prompt,
-              ],
-              config=types.GenerateContentConfig(
-                  temperature=0.1,
-                  max_output_tokens=12000,
-                  response_mime_type="application/json",
-              ),
-          )
-          elapsed = round(time.monotonic() - started, 2)
+          video_path = Path("replay-input.mp4")
+          download_started = time.monotonic()
+          subprocess.run([
+              "yt-dlp", "--no-playlist", "--no-warnings",
+              "--format", "bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/b",
+              "--merge-output-format", "mp4",
+              "--max-filesize", "1800M",
+              "--output", str(video_path), video_url,
+          ], check=True)
+          if not video_path.is_file() or video_path.stat().st_size == 0:
+              raise SystemExit("YouTube download did not produce a video file.")
+          download_seconds = round(time.monotonic() - download_started, 2)
+
+          uploaded = client.files.upload(file=str(video_path))
+          try:
+              wait_started = time.monotonic()
+              while getattr(uploaded, "state", None) and str(uploaded.state).upper().split(".")[-1] not in ("ACTIVE", "FILESTATE.ACTIVE"):
+                  state = str(uploaded.state).upper()
+                  if "FAILED" in state:
+                      raise RuntimeError(f"Gemini video processing failed: {state}")
+                  if time.monotonic() - wait_started > 900:
+                      raise TimeoutError("Timed out waiting for Gemini video processing.")
+                  time.sleep(5)
+                  uploaded = client.files.get(name=uploaded.name)
+
+              started = time.monotonic()
+              response = client.models.generate_content(
+                  model=model,
+                  contents=[
+                      types.Part.from_uri(file_uri=uploaded.uri, mime_type=uploaded.mime_type or "video/mp4"),
+                      prompt,
+                  ],
+                  config=types.GenerateContentConfig(
+                      max_output_tokens=12000,
+                      response_mime_type="application/json",
+                      thinking_config=types.ThinkingConfig(thinking_level="LOW"),
+                  ),
+              )
+              elapsed = round(time.monotonic() - started, 2)
+          finally:
+              try:
+                  client.files.delete(name=uploaded.name)
+              except Exception as cleanup_error:
+                  print(f"::warning::Could not delete temporary Gemini file: {cleanup_error}")
+          video_path.unlink(missing_ok=True)
           usage = getattr(response, "usage_metadata", None)
           usage_data = {}
           if usage:
@@ -170,6 +206,8 @@ jobs:
               "created_at": datetime.now(timezone.utc).isoformat(),
               "model": model,
               "video_url": video_url,
+              "download_seconds": download_seconds,
+              "video_size_bytes": video_path.stat().st_size if video_path.exists() else None,
               "elapsed_seconds": elapsed,
               "usage": usage_data,
               "response_json_status": parse_status,
@@ -199,7 +237,9 @@ jobs:
           print("# RoV Replay Benchmark")
           print()
           print(f"- Model: `{d.get('model')}`")
-          print(f"- Elapsed: {d.get('elapsed_seconds')} seconds")
+          print(f"- Download: {d.get('download_seconds')} seconds")
+          print(f"- Video size: {d.get('video_size_bytes')} bytes")
+          print(f"- Gemini processing: {d.get('elapsed_seconds')} seconds")
           print(f"- Usage: `{json.dumps(d.get('usage', {}), ensure_ascii=False)}`")
           print(f"- JSON: {d.get('response_json_status')}")
           r=d.get("response", {})
