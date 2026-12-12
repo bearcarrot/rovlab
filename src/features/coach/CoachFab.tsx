@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Copy, Pencil, RefreshCw, Send, X } from "lucide-react";
-import { askCoach } from "@/services/ai";
+import { askCoach, type CoachQuota } from "@/services/ai";
 import { buildFreeformCoachContext } from "@/features/coach/freeformContext";
 import { ensureCoachContext } from "@/features/coach/core";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -46,6 +46,7 @@ export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = fal
   const updateOpen = onOpenChange ?? setInternalOpen;
   const [messages, setMessages] = useState<Msg[]>([]);
   const [busy, setBusy] = useState(false);
+  const [quota, setQuota] = useState<CoachQuota | null>(null);
   const [question, setQuestion] = useState("");
   const [editingId, setEditingId] = useState<number | null>(null);
   const [editValue, setEditValue] = useState("");
@@ -90,8 +91,10 @@ export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = fal
     const id = ++reqId.current;
     setBusy(true);
     try {
-      const answer = await askCoach(request.prompt, request.context, request.actionId);
+      const result = await askCoach(request.prompt, request.context, request.actionId);
       if (id === reqId.current) {
+        setQuota(result.quota);
+        const answer = result.text;
         const feedback: QuickChat = { id: request.actionId, label: request.prompt, prompt: request.prompt, context: request.context };
         push("coach", answer || t("ยังไม่ได้คำตอบ ลองใหม่อีกครั้ง"), answer ? feedback : undefined, request);
         if (answer) request.onAnswer?.(answer);
@@ -156,8 +159,11 @@ export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = fal
     const feedback: QuickChat = { id: "coach-chat", label: value, prompt: value, context };
     setMessages((current) => current.map((message) => message.id === userMessageId ? { ...message, request } : message));
     try {
-      const text = await askCoach(value, context, "coach-chat");
-      if (id === reqId.current) push("coach", text || t("ยังไม่ได้คำตอบ ลองถามใหม่อีกครั้ง"), text ? feedback : undefined, request);
+      const result = await askCoach(value, context, "coach-chat");
+      if (id === reqId.current) {
+        setQuota(result.quota);
+        push("coach", result.text || t("ยังไม่ได้คำตอบ ลองถามใหม่อีกครั้ง"), result.text ? feedback : undefined, request);
+      }
     } catch (e) {
       if (id === reqId.current) push("error", e instanceof Error ? e.message : t("ถาม Coach AI ไม่สำเร็จ"), undefined, request);
     } finally {
@@ -173,11 +179,12 @@ export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = fal
     setBusy(true);
     try {
       // q.id = action id ให้ server เลือกโมเดล (supabase/functions/ai-coach/router.ts)
-      const text = await askCoach(q.prompt, q.context, q.id);
+      const result = await askCoach(q.prompt, q.context, q.id);
       if (id === reqId.current) {
-        push("coach", text || t("ยังไม่ได้คำตอบ ลองกดถามใหม่อีกครั้ง"), text ? q : undefined, request);
+        setQuota(result.quota);
+        push("coach", result.text || t("ยังไม่ได้คำตอบ ลองกดถามใหม่อีกครั้ง"), result.text ? q : undefined, request);
         // ให้หน้าที่ลงทะเบียนรับคำตอบไปใช้ต่อ (เช่น ใส่ในรูปแชร์ของ Draft)
-        if (text) q.onAnswer?.(text);
+        if (result.text) q.onAnswer?.(result.text);
       }
     } catch (e) {
       if (id === reqId.current) push("error", e instanceof Error ? e.message : t("ถาม Coach AI ไม่สำเร็จ"), undefined, request);
@@ -210,6 +217,14 @@ export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = fal
             <div className="min-w-0 flex-1">
               <Dialog.Title className="font-display text-base font-semibold">Coach AI</Dialog.Title>
               <Dialog.Description className="text-xs text-text-faint">{t("พิมพ์ถามเองหรือเลือกคำถามแนะนำ")}</Dialog.Description>
+              {quota && (
+                <p className="mt-1 text-[11px] text-text-faint">
+                  {quota.unlimited
+                    ? t("โควต้า AI Coach ไม่จำกัด")
+                    : t("เหลือ {remaining}/{limit} ครั้งวันนี้", { remaining: quota.remaining ?? 0, limit: quota.limit })}
+                  {quota.resetsAt && <> · {t("รีเซ็ต {time}", { time: new Date(quota.resetsAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) })}</>}
+                </p>
+              )}
             </div>
             <Dialog.Close
               aria-label={t("ปิด")}
