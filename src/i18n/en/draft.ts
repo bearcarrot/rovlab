@@ -173,6 +173,7 @@ const pack: Pack = {  // Draft Assistant (Task 9)
   "กระดานดราฟต์": "Draft board",
   "กระดานเลือกฮีโร่": "Hero board",
   "แตะช่องเพื่อเลือก · ลากเพื่อสลับ": "Tap a slot to pick · drag to swap",
+  "โหมดแก้ไขดราฟต์ที่เสร็จแล้ว: เลือกฮีโร่ในช่องเพื่อเปลี่ยนได้": "Completed draft edit mode: select a hero slot to replace its pick",
   "โหมดแข่งขัน": "Competitive mode",
   "เลือกฮีโร่ที่จะแบน ({v})": "Pick a hero to ban ({v})",
   "เลือกฮีโร่สำหรับ {v} ช่อง {v2}": "Pick a hero for {v}, slot {v2}",
