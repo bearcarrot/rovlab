@@ -53,6 +53,7 @@ import { BanRow } from "@/features/draft/BanRow";
 import { CompetitivePanel, TeamTurnBar, TurnCountdown, useTurnCountdown } from "@/features/draft/CompetitivePanel";
 import { getCurrentTurn, isTurnAllowed, turnSeconds, turnTarget } from "@/features/draft/competitive";
 import { RankPanel } from "@/features/draft/RankPanel";
+import { FirstPickPanel } from "@/features/draft/FirstPickPanel";
 import { ModeSwitch } from "@/features/draft/ModeSwitch";
 import { RANK_BANS, RANK_BANS_PER_TEAM, getRankTurn, rankAiTurn } from "@/features/draft/rank";
 import { AiOpponentPanel } from "@/features/draft/AiOpponentPanel";
@@ -785,14 +786,14 @@ export function DraftAssistant() {
             }}
             heroName={(slug) => bySlug.get(slug)?.nameTh ?? slug} />
 
+          {(rank || comp.on) && <FirstPickPanel firstPick={comp.first} onChange={(first) => setComp({ ...comp, first })} teamLabel={TEAM_LABEL} />}
+
           <div className="grid items-start gap-3 xl:grid-cols-2">
           {rank ? (
             <>
             <div data-tour="rank-ban-settings">
             <RankPanel
               turn={rankTurn}
-              firstPick={comp.first}
-              onFirstPick={(first) => setComp({ ...comp, first })}
               teamLabel={TEAM_LABEL}
               onNew={() => void onNew()}
               madeBans={ds.game.mine.bans.length + ds.game.enemy.bans.length}
