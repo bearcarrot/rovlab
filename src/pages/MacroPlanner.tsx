@@ -199,7 +199,7 @@ export function MacroPlanner() {
   useEffect(() => {
     let active = true;
     const renderId = ++pngRenderIdRef.current;
-    if (!scenario || !step || heroes.length === 0) {
+    if (!scenario || !step || heroLoading) {
       setPendingPng(null);
       setExporting(false);
       return;
@@ -234,7 +234,7 @@ export function MacroPlanner() {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [scenario, step, heroes, toast]);
+  }, [scenario, step, heroes, heroLoading, toast]);
 
   useEffect(() => {
     if (playing && scenario && playbackFrame(scenario.steps.length, playElapsed, 700, 300).done) {
@@ -488,7 +488,7 @@ export function MacroPlanner() {
     });
     if (outcome === "shared") toast.success(t("แชร์รูปแล้ว"));
     else if (outcome === "downloaded") toast.success(t("ดาวน์โหลดรูปแล้ว"));
-  };;
+  };
 
   // Desktop keyboard shortcuts (features/macro/shortcuts.ts decides which key is a shortcut). The handler is re-assigned on every
   // render, so it always sees the current state; the window listener below is added once.
