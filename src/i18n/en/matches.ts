@@ -193,7 +193,6 @@ const pack: Pack = {  // date pickers
   "เลือกได้ครั้งละไม่เกิน {MAX_SCAN_IMAGES} รูป": "Up to {MAX_SCAN_IMAGES} images at a time",
   "เลือกได้ครั้งละไม่เกิน 3 รูป": "Choose no more than 3 images at a time",
   "โควต้าส่วนตัวไม่จำกัด": "Unlimited personal quota",
-  "รีเซ็ต {time}": "Resets at {time}",
   "อ่านไฟล์ไม่ได้": "Couldn't read the file",
   "รูปที่ {index}": "Image {index}",
   "วิเคราะห์รูปไม่สำเร็จ": "Couldn't analyze the image",
