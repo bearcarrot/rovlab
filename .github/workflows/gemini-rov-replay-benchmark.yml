@@ -54,6 +54,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Validate analyzer Python syntax
+        run: python -m py_compile .github/scripts/rov_replay_benchmark.py
+
       - name: Install video download and processing dependencies
         run: |
           sudo apt-get update
