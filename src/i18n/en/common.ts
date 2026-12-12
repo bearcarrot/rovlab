@@ -2,9 +2,6 @@ import type { Pack } from "../t.ts";
 
 // Strings shared by several lazy routes but not the first render. Loaded together with every route pack.
 const pack: Pack = {
-  "โควต้า AI Coach ไม่จำกัด": "Unlimited Coach AI quota",
-  "เหลือ {remaining}/{limit} ครั้งวันนี้": "{remaining}/{limit} uses left today",
-  "รีเซ็ต {time}": "Resets at {time}",
   "เอาออกจากรายการโปรดไม่สำเร็จ": "Couldn't remove from favorites",
   "เพิ่มในรายการโปรดไม่สำเร็จ": "Couldn't add to favorites",
   "รอตรวจสอบ": "Pending review",
