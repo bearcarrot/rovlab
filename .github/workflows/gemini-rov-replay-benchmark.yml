@@ -254,6 +254,27 @@ jobs:
                   checks = validation.setdefault("kda_arithmetic_checks", [])
                   conflicts = validation.setdefault("conflicts", [])
                   unsupported = validation.setdefault("unsupported_claims", [])
+
+                  if conflicts or unsupported:
+                      issue = {
+                          "code": "UNRESOLVED_EVIDENCE_ISSUES",
+                          "match_id": match_id,
+                          "message": f"{len(conflicts)} conflict(s) and {len(unsupported)} unsupported claim(s) remain."
+                      }
+                      deterministic_issues.append(issue)
+                      validation["overall_evidence_quality"] = "LOW"
+
+                  for event in events if isinstance(match.get("events"), list) else []:
+                      if str(event.get("attribution_status", "")).upper() == "CONFIRMED" and str(event.get("evidence_type", "")).upper() not in ("DIRECT_HUD", "KILL_FEED"):
+                          issue = {
+                              "code": "CONFIRMED_WITHOUT_DIRECT_EVIDENCE",
+                              "match_id": match_id,
+                              "message": f'Event {event.get("event_id", "unknown")} is CONFIRMED but its evidence_type is not direct HUD or kill-feed evidence.'
+                          }
+                          deterministic_issues.append(issue)
+                          unsupported.append(issue["message"])
+                          validation["overall_evidence_quality"] = "LOW"
+
                   checkpoints = match.get("scoreboard_checkpoints")
                   checkpoints = checkpoints if isinstance(checkpoints, list) else []
                   events = match.get("events")
