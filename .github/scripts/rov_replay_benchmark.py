@@ -23,6 +23,7 @@ client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
 usage_total = {}
 generation_seconds = 0.0
 limitations = []
+targeted_recheck_count = 0
 
 
 def add_usage(usage):
@@ -334,6 +335,8 @@ def collapse_same_time_checkpoints(checkpoints, validation):
 
 
 def run_targeted_kda_rechecks(match, segment, player, hero):
+    global targeted_recheck_count
+    normalize_controlled_aliases(match["events"], player, hero)
     checkpoints = collapse_same_time_checkpoints(
         match["scoreboard_checkpoints"], match["validation"]
     )
@@ -364,6 +367,7 @@ def run_targeted_kda_rechecks(match, segment, player, hero):
         clip_path = CHUNK_DIR / f"{match['match_id']}-kda-recheck-{index:03d}.mp4"
         try:
             extract_chunk(start, end - start, clip_path, fps=2)
+            targeted_recheck_count += 1
             result = generate_json(
                 clip_path,
                 targeted_recheck_prompt(
@@ -376,6 +380,7 @@ def run_targeted_kda_rechecks(match, segment, player, hero):
                 if isinstance(event, dict):
                     normalize_local_timestamp(event, start)
                     event["source_pass"] = "targeted_kda_recheck"
+            normalize_controlled_aliases(incoming if isinstance(incoming, list) else [], player, hero)
             merge_events(match["events"], incoming if isinstance(incoming, list) else [])
             for item in (result.get("limitations", []) if isinstance(result, dict) else []):
                 limitations.append(
@@ -717,6 +722,8 @@ def main():
             "strategy": "full-video boundary scan + 120-second event chunks with 12-second overlap",
             "chunk_count": total_chunks,
             "chunk_sampling_fps": 1,
+            "targeted_kda_recheck_count": targeted_recheck_count,
+            "targeted_recheck_fps": 2,
         },
     }
 
@@ -743,6 +750,7 @@ def main():
         "analysis_status": analysis_status,
         "match_count": len(matches),
         "chunk_count": total_chunks,
+        "targeted_kda_recheck_count": targeted_recheck_count,
         "deterministic_validation": response["deterministic_validation"]["status"],
         "validation_issue_count": len(deterministic_issues),
     }, ensure_ascii=False))
