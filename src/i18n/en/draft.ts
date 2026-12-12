@@ -192,7 +192,6 @@ const pack: Pack = {  // Draft Assistant (Task 9)
   "คุณยังไม่มี Combo ที่บันทึกไว้": "You have no saved combos yet",
   "ยังไม่มี Combo ของคุณที่เกี่ยวกับฮีโร่ในทีมตอนนี้": "None of your combos involve the heroes on your team yet",
   "· ประเมินจากสถิติในระบบ": "· estimated from RoV LAB stats",
-  "ฮีโร่ที่คุณชื่นชอบ": "One of your favorite heroes",
   "ข้อมูลสกิล Counter หรือ Combo บางส่วนโหลดไม่ได้ คำแนะนำอาจไม่ครบ": "Some skill, counter or combo data couldn't load, so suggestions may be incomplete",
   "ยังขาดเลน {join} (แนะนำเฉพาะเลนนี้)": "Still missing lane: {join} (showing only that lane)",
   "ทีมของคุณครบ 5 ฮีโร่แล้ว": "Your team has all 5 heroes",
