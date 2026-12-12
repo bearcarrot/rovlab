@@ -1,0 +1,219 @@
+name: Gemini RoV Replay Benchmark
+
+on:
+  workflow_dispatch:
+    inputs:
+      video_url:
+        description: "Public YouTube URL for the RoV replay"
+        required: true
+        type: string
+        default: "https://youtu.be/ts_WdxUAYwk?si=3OgbaCcS6sq-nWjB"
+      model:
+        description: "Gemini video-capable model"
+        required: true
+        type: choice
+        options:
+          - gemini-3.8-flash
+          - gemini-3.7-flash
+        default: gemini-3.8-flash
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rov-replay-benchmark
+  cancel-in-progress: false
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check Gemini API secret and input
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          VIDEO_URL: ${{ inputs.video_url }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::error::Missing GEMINI_API_KEY in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+          case "$VIDEO_URL" in
+            https://youtu.be/*|https://www.youtube.com/watch\?*|https://youtube.com/watch\?*)
+              ;;
+            *)
+              echo "::error::Provide a public YouTube watch or youtu.be URL."
+              exit 1
+              ;;
+          esac
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Gemini SDK
+        run: python -m pip install --disable-pip-version-check --upgrade google-genai
+
+      - name: Analyze replay with Gemini
+        id: analyze
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          VIDEO_URL: ${{ inputs.video_url }}
+          GEMINI_MODEL: ${{ inputs.model }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import time
+          from datetime import datetime, timezone
+          from google import genai
+          from google.genai import types
+
+          video_url = os.environ["VIDEO_URL"]
+          model = os.environ["GEMINI_MODEL"]
+          prompt = r"""
+          You are performing an evidence-first forensic analysis of a recorded Arena of Valor (RoV) / Honor of Kings-style MOBA match replay.
+
+          Analyze the supplied video itself. Do not rely on previous reports, assumed match facts, or external sources. The video may contain edits, transitions, multiple consecutive matches, loading screens, or post-match screens. Detect each match independently and never merge their scoreboards, KDA, players, or events.
+
+          Return a single valid JSON object with this structure:
+          {
+            "analysis_status": "complete | partial | unable",
+            "video_overview": {
+              "visible_duration_estimate": null,
+              "match_count": null,
+              "segments": [
+                {"match_id":"match_1","video_start":"MM:SS","video_end":"MM:SS","segment_confidence":"HIGH|MEDIUM|LOW","boundary_evidence":"..."}
+              ]
+            },
+            "matches": [
+              {
+                "match_id":"match_1",
+                "game_identity": {"mode":null,"map":null,"patch":null,"evidence":null},
+                "players_and_heroes": [
+                  {"team":null,"player_name":null,"hero_name":null,"role_or_lane":null,"confidence":"HIGH|MEDIUM|LOW","evidence_video_time":null,"evidence_description":null}
+                ],
+                "scoreboard_checkpoints": [
+                  {"video_time":"MM:SS","in_game_time":"MM:SS","team_score":null,"controlled_player":null,"controlled_player_kda":{"kills":null,"deaths":null,"assists":null},"evidence":"HUD|SCOREBOARD|POST_MATCH|OTHER","confidence":"HIGH|MEDIUM|LOW","notes":null}
+                ],
+                "events": [
+                  {"event_id":"e1","video_time":"MM:SS","in_game_time":"MM:SS","event_type":"KILL|DEATH|ASSIST|OBJECTIVE|TOWER|OTHER","killer":null,"victim":null,"assistants":[],"team":null,"controlled_player_involved":null,"evidence_type":"DIRECT_HUD|KILL_FEED|DEATH_RECAP|SCOREBOARD_DELTA|AI_INFERENCE|OTHER","evidence_description":null,"confidence":"HIGH|MEDIUM|LOW","attribution_status":"CONFIRMED|PROBABLE|UNKNOWN"}
+                ],
+                "objectives": [
+                  {"video_time":"MM:SS","in_game_time":"MM:SS","objective_type":null,"team":null,"status":"TAKEN|CONTESTED|UNKNOWN","evidence":null,"confidence":"HIGH|MEDIUM|LOW"}
+                ],
+                "timestamp_mapping": [
+                  {"video_time":"MM:SS","in_game_time":"MM:SS","anchor_type":"VISIBLE_GAME_CLOCK|MATCH_START|MATCH_END|OTHER","confidence":"HIGH|MEDIUM|LOW","notes":null}
+                ],
+                "validation": {
+                  "kda_arithmetic_checks": [],
+                  "conflicts": [],
+                  "unsupported_claims": [],
+                  "overall_evidence_quality":"HIGH|MEDIUM|LOW|CORRUPTED"
+                }
+              }
+            ],
+            "limitations": [],
+            "model_self_assessment": {"unreadable_periods":[],"ambiguous_events":[],"claims_not_confirmed":[]}
+          }
+
+          Critical evidence rules:
+          - Every timestamp must be a timestamp within the supplied video. Do not fabricate or interpolate timestamps.
+          - Distinguish video timestamp from in-game clock. Build timestamp mapping only from visible anchors; never assume a fixed offset or linear mapping across edits.
+          - Read HUD/scoreboard values literally. If digits or names are not legible, use null and explain why.
+          - A KDA checkpoint is direct evidence only when the HUD/scoreboard is visibly readable at that moment.
+          - KDA arithmetic deltas can flag a possible event but do not prove killer, victim, or assists.
+          - A death recap listing damage contributors does not by itself establish the final killer.
+          - AI inference alone must never be marked CONFIRMED. CONFIRMED requires explicit direct visual evidence that supports the specific field.
+          - Separate the existence of a game event from whether the controlled player was involved. An ally kill remains a real event even if the controlled player was not involved.
+          - Do not assign an assist unless the game UI or reliable direct evidence supports it.
+          - Record uncertainty and contradictions rather than forcing a complete timeline.
+          - Do not infer a player identity from a hero portrait alone.
+          - Report only events that can be located in the video; do not claim a complete event timeline if the video sampling does not support it.
+          - Keep each match separate, especially when the video transitions between matches.
+          - Return JSON only. No Markdown fences or prose outside the JSON.
+          """
+          client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+          started = time.monotonic()
+          response = client.models.generate_content(
+              model=model,
+              contents=[
+                  types.Part.from_uri(file_uri=video_url, mime_type="video/mp4"),
+                  prompt,
+              ],
+              config=types.GenerateContentConfig(
+                  temperature=0.1,
+                  max_output_tokens=12000,
+                  response_mime_type="application/json",
+              ),
+          )
+          elapsed = round(time.monotonic() - started, 2)
+          usage = getattr(response, "usage_metadata", None)
+          usage_data = {}
+          if usage:
+              for key in ("prompt_token_count", "candidates_token_count", "total_token_count", "thoughts_token_count"):
+                  value = getattr(usage, key, None)
+                  if value is not None:
+                      usage_data[key] = value
+
+          raw_text = response.text or ""
+          try:
+              parsed = json.loads(raw_text)
+              parse_status = "valid_json"
+          except Exception as exc:
+              parsed = {"raw_response": raw_text, "json_parse_error": str(exc)}
+              parse_status = "invalid_json"
+
+          result = {
+              "benchmark": "rov-replay-video-poc",
+              "created_at": datetime.now(timezone.utc).isoformat(),
+              "model": model,
+              "video_url": video_url,
+              "elapsed_seconds": elapsed,
+              "usage": usage_data,
+              "response_json_status": parse_status,
+              "response": parsed,
+          }
+          with open("rov-replay-benchmark-result.json", "w", encoding="utf-8") as f:
+              json.dump(result, f, ensure_ascii=False, indent=2)
+          print(json.dumps({
+              "model": model,
+              "elapsed_seconds": elapsed,
+              "usage": usage_data,
+              "response_json_status": parse_status,
+              "analysis_status": parsed.get("analysis_status") if isinstance(parsed, dict) else None,
+              "match_count": len(parsed.get("matches", [])) if isinstance(parsed, dict) and isinstance(parsed.get("matches"), list) else None,
+          }, ensure_ascii=False))
+          if parse_status != "valid_json":
+              raise SystemExit("Gemini returned invalid JSON; full response is saved as an artifact.")
+          PY
+
+      - name: Publish benchmark summary
+        if: always()
+        run: |
+          if [ -f rov-replay-benchmark-result.json ]; then
+            python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          d=json.load(open("rov-replay-benchmark-result.json", encoding="utf-8"))
+          print("# RoV Replay Benchmark")
+          print()
+          print(f"- Model: `{d.get('model')}`")
+          print(f"- Elapsed: {d.get('elapsed_seconds')} seconds")
+          print(f"- Usage: `{json.dumps(d.get('usage', {}), ensure_ascii=False)}`")
+          print(f"- JSON: {d.get('response_json_status')}")
+          r=d.get("response", {})
+          if isinstance(r, dict):
+              print(f"- Analysis status: {r.get('analysis_status', 'unknown')}")
+              print(f"- Matches detected: {len(r.get('matches', [])) if isinstance(r.get('matches'), list) else 'unknown'}")
+          PY
+          fi
+
+      - name: Upload replay analysis artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rov-replay-benchmark-${{ github.run_number }}
+          path: rov-replay-benchmark-result.json
+          if-no-files-found: warn
+          retention-days: 14
