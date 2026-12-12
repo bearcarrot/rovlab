@@ -553,7 +553,7 @@ export function MacroPlanner() {
           <div className="flex items-center gap-2">
             <Button data-tour="macro-export-json" size="icon" variant="outline" onClick={exportJson} className="rounded-lg border border-border p-2" title={t("Export JSON")} aria-label={t("Export JSON")}><FileDown size={16}/></Button>
             <label data-tour="macro-import-json" className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg border border-border p-2" title={t("Import JSON")} aria-label={t("Import JSON")}><FileUp size={16}/><Input type="file" accept="application/json,.json" className="hidden" onChange={(e) => { void importJson(e.target.files?.[0]); e.currentTarget.value = ""; }}/></label>
-            <Button data-tour="macro-export-png" size="icon" variant="outline" onClick={() => void exportPng()} disabled={exporting || !pendingPng} className="rounded-lg border border-border p-2 disabled:opacity-50" title={t("Export PNG")} aria-label={t("Export PNG")}>{exporting ? <span className="text-xs">{t("กำลังเตรียมรูป...")}</span> : <Download size={16}/>}</Button>
+            <Button data-tour="macro-export-png" size="icon" variant="outline" onClick={() => void exportPng()} disabled={exporting || !pendingPng} className="rounded-lg border border-border p-2 disabled:opacity-50" title={t("Export PNG")} aria-label={t("Export PNG")}>{exporting ? <span className="text-xs">{t("กำลังสร้างรูป...")}</span> : <Download size={16}/>}</Button>
           </div>
           {!persistent && <p className="basis-full text-xs text-warn">{t("โหมดชั่วคราว: รีเฟรชแล้วข้อมูลหาย")}</p>}
         </div>
