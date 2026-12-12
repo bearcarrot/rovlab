@@ -82,10 +82,10 @@ jobs:
           print(f"- Download: {d.get('download_seconds')} seconds")
           print(f"- Video size: {d.get('video_size_bytes')} bytes")
           print(f"- Gemini processing: {d.get('elapsed_seconds')} seconds")
-          print(f"- Chunk count: {r.get('processing', {}).get('chunk_count', 'unknown') if isinstance(r, dict) else 'unknown'}")
           print(f"- Usage: `{json.dumps(d.get('usage', {}), ensure_ascii=False)}`")
           print(f"- JSON: {d.get('response_json_status')}")
           r=d.get("response", {})
+          print(f"- Chunk count: {r.get('processing', {}).get('chunk_count', 'unknown') if isinstance(r, dict) else 'unknown'}")
           if isinstance(r, dict):
               print(f"- Analysis status: {r.get('analysis_status', 'unknown')}")
               print(f"- Matches detected: {len(r.get('matches', [])) if isinstance(r.get('matches'), list) else 'unknown'}")
