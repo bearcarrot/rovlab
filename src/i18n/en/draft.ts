@@ -166,6 +166,7 @@ const pack: Pack = {  // Draft Assistant (Task 9)
   "เทียร์": "Tier",
   "ตั้งค่ารูปแบบดราฟต์": "Draft format settings",
   "รูปแบบดราฟต์": "Draft format",
+  "ตั้งค่า First Pick": "First Pick settings",
   "มี {unknownPickCount} ช่องที่หาข้อมูลฮีโร่ไม่เจอแล้ว (อาจถูกเปลี่ยนชื่อหรือลบ)": "{unknownPickCount} slot(s) point to heroes that no longer exist (renamed or removed)",
   "ล้างช่องเหล่านี้": "Clear these slots",
   "แตะช่อง + ด้านล่างเพื่อเลือกฮีโร่ ระบบจะเริ่มวิเคราะห์ทันที": "Tap a + slot below to pick a hero. Analysis starts right away.",
