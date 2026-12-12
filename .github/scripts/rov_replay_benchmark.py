@@ -99,12 +99,12 @@ def probe_duration(path):
     return float(result.stdout.strip())
 
 
-def extract_chunk(start_seconds, duration_seconds, output_path):
+def extract_chunk(start_seconds, duration_seconds, output_path, fps=1):
     subprocess.run(
         [
             "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
             "-ss", str(start_seconds), "-i", str(VIDEO_PATH), "-t", str(duration_seconds),
-            "-vf", "scale=1280:720:force_original_aspect_ratio=decrease:force_divisible_by=2,fps=1",
+            "-vf", f"scale=1280:720:force_original_aspect_ratio=decrease:force_divisible_by=2,fps={fps}",
             "-an", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "28",
             "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(output_path),
         ],
@@ -243,6 +243,155 @@ Extraction rules:
 - Return valid JSON only, with no Markdown.
 """
 
+
+
+def targeted_recheck_prompt(player, hero, before_kda, after_kda):
+    delta = {
+        metric: (after_kda.get(metric) - before_kda.get(metric))
+        if isinstance(after_kda.get(metric), (int, float)) and isinstance(before_kda.get(metric), (int, float))
+        else None
+        for metric in ("kills", "deaths", "assists")
+    }
+    return f"""
+You are a forensic RoV replay reviewer. This is a SHORT TARGETED CLIP around a scoreboard KDA change.
+Controlled player: {player}. Controlled hero: {hero}.
+Previous readable KDA: {json.dumps(before_kda, ensure_ascii=False)}.
+Next readable KDA: {json.dumps(after_kda, ensure_ascii=False)}.
+Expected KDA delta across this clip (a search clue, NOT permission to invent events): {json.dumps(delta)}.
+
+Inspect every frame carefully, especially kill feed, kill banners, death notifications, and visible combat. Return JSON only:
+{{
+  "events": [
+    {{
+      "video_time":"MM:SS",
+      "in_game_time":"MM:SS or null",
+      "event_type":"KILL|DEATH",
+      "killer":null,
+      "victim":null,
+      "assistants":[],
+      "team":null,
+      "controlled_player_involved":true,
+      "evidence_type":"DIRECT_HUD|KILL_FEED|DEATH_RECAP|SCOREBOARD_DELTA|OTHER",
+      "evidence_description":null,
+      "confidence":"HIGH|MEDIUM|LOW",
+      "attribution_status":"CONFIRMED|PROBABLE|UNKNOWN"
+    }}
+  ],
+  "limitations":[]
+}}
+
+Rules:
+- All timestamps must be relative to THIS CLIP, not the original video.
+- Do not create one event per expected KDA point unless the actual UI evidence shows it.
+- A kill counts only when the controlled player is the killer and the victim is an enemy HERO. Jungle monsters, minions, towers, and objectives are never hero kills.
+- A death counts only when the controlled player's hero is visibly killed or the death UI establishes it. Name the killer only when visible.
+- An assist counts only when the UI explicitly identifies the controlled player as an assistant. Do not infer an assist from proximity or team participation.
+- Do not report the controlled player's own kill as an assist.
+- Do not duplicate a kill because both a banner and kill feed show it.
+- If the KDA delta cannot be attributed from visible evidence, return no fabricated event and explain the gap in limitations.
+- CONFIRMED requires direct UI/kill-feed/death-recap evidence. SCOREBOARD_DELTA alone cannot confirm who killed whom.
+- Return valid JSON only.
+"""
+
+
+def normalize_controlled_aliases(events, player, hero):
+    aliases = {str(x).strip().casefold() for x in (player, hero) if x}
+    for event in events:
+        for field in ("killer", "victim"):
+            value = event.get(field)
+            if isinstance(value, str) and value.strip().casefold() in aliases:
+                event[field] = player
+        assistants = event.get("assistants") or []
+        event["assistants"] = [
+            player if isinstance(name, str) and name.strip().casefold() in aliases else name
+            for name in assistants
+        ]
+
+
+def collapse_same_time_checkpoints(checkpoints, validation):
+    grouped = {}
+    for checkpoint in checkpoints:
+        key = checkpoint.get("video_time")
+        grouped.setdefault(key, []).append(checkpoint)
+    collapsed = []
+    for video_time, group in grouped.items():
+        if len(group) == 1:
+            collapsed.append(group[0])
+            continue
+        kdas = [item.get("controlled_player_kda") or {} for item in group]
+        signatures = {tuple(kda.get(metric) for metric in ("kills", "deaths", "assists")) for kda in kdas}
+        if len(signatures) > 1:
+            validation["conflicts"].append(
+                f"Conflicting KDA readings at the same video timestamp {video_time}: {sorted(map(str, signatures))}"
+            )
+        def score(item):
+            kda = item.get("controlled_player_kda") or {}
+            values = [kda.get(metric) for metric in ("kills", "deaths", "assists")]
+            return (sum(v for v in values if isinstance(v, (int, float))), sum(v is not None for v in values))
+        collapsed.append(max(group, key=score))
+    collapsed.sort(key=lambda item: parse_time(item.get("video_time")) or 0)
+    return collapsed
+
+
+def run_targeted_kda_rechecks(match, segment, player, hero):
+    checkpoints = collapse_same_time_checkpoints(
+        match["scoreboard_checkpoints"], match["validation"]
+    )
+    match["scoreboard_checkpoints"] = checkpoints
+    if len(checkpoints) < 2:
+        return
+    for index in range(1, len(checkpoints)):
+        before = checkpoints[index - 1]
+        after = checkpoints[index]
+        before_time = parse_time(before.get("video_time"))
+        after_time = parse_time(after.get("video_time"))
+        before_kda = before.get("controlled_player_kda") or {}
+        after_kda = after.get("controlled_player_kda") or {}
+        if before_time is None or after_time is None or after_time < before_time:
+            continue
+        delta = []
+        for metric in ("kills", "deaths", "assists"):
+            a, b = before_kda.get(metric), after_kda.get(metric)
+            delta.append((b - a) if isinstance(a, (int, float)) and isinstance(b, (int, float)) else 0)
+        if not any(value > 0 for value in delta):
+            continue
+
+        # Focus only on the interval where the scoreboard changed, with a small visual context buffer.
+        start = max(segment["_start"], before_time - 6)
+        end = min(segment["_end"], after_time + 8)
+        if end <= start:
+            continue
+        clip_path = CHUNK_DIR / f"{match['match_id']}-kda-recheck-{index:03d}.mp4"
+        try:
+            extract_chunk(start, end - start, clip_path, fps=2)
+            result = generate_json(
+                clip_path,
+                targeted_recheck_prompt(
+                    player, hero, before_kda, after_kda
+                ),
+                3500,
+            )
+            incoming = result.get("events", []) if isinstance(result, dict) else []
+            for event in incoming if isinstance(incoming, list) else []:
+                if isinstance(event, dict):
+                    normalize_local_timestamp(event, start)
+                    event["source_pass"] = "targeted_kda_recheck"
+            merge_events(match["events"], incoming if isinstance(incoming, list) else [])
+            for item in (result.get("limitations", []) if isinstance(result, dict) else []):
+                limitations.append(
+                    f"{match['match_id']} targeted KDA interval {before.get('video_time')}–{after.get('video_time')}: {item}"
+                )
+        except Exception as exc:
+            limitations.append(
+                f"{match['match_id']} targeted KDA interval {before.get('video_time')}–{after.get('video_time')} failed: {exc}"
+            )
+            print(f"::warning::Targeted KDA recheck failed: {exc}")
+        finally:
+            clip_path.unlink(missing_ok=True)
+
+    normalize_controlled_aliases(
+        match["events"], player, hero
+    )
 
 def main():
     global generation_seconds
@@ -401,6 +550,26 @@ def main():
                 break
             cursor = clip_end - OVERLAP_SECONDS
 
+        # Revisit every interval where scoreboard KDA changed using a short 2-FPS clip.
+        first_kda_checkpoint = next(
+            (item for item in match["scoreboard_checkpoints"]
+             if isinstance(item.get("controlled_player_kda"), dict)),
+            {},
+        )
+        target_player = (
+            first_kda_checkpoint.get("controlled_player")
+            or overview.get("controlled_player")
+        )
+        target_hero = overview.get("controlled_hero")
+        if target_player:
+            run_targeted_kda_rechecks(match, segment, target_player, target_hero)
+        else:
+            limitations.append(f"{segment['match_id']}: targeted KDA rechecks skipped because controlled-player identity was not established.")
+
+        # Exclude non-hero kills from player KDA and deduplicate controlled-player aliases.
+        normalize_controlled_aliases(
+            match["events"], target_player, target_hero
+        )
         for event_index, event in enumerate(match["events"], start=1):
             event["event_id"] = f"{segment['match_id']}_e{event_index}"
         for collection in ("scoreboard_checkpoints", "events", "objectives", "timestamp_mapping"):
@@ -479,7 +648,13 @@ def main():
         observed = {"kills": 0, "deaths": 0, "assists": 0}
         for event in events:
             event_type = str(event.get("event_type", "")).upper()
-            if event_type == "KILL" and is_controlled_identity(event.get("killer")):
+            victim_name = str(event.get("victim") or "").strip().casefold()
+            non_hero_victims = (
+                "jungle monster", "monster", "minion", "tower", "abyssal dragon",
+                "dark slayer", "infinite slayer", "spirit sentinel", "creep",
+            )
+            is_hero_kill = not any(token in victim_name for token in non_hero_victims)
+            if event_type == "KILL" and is_controlled_identity(event.get("killer")) and is_hero_kill:
                 observed["kills"] += 1
             if event_type in ("KILL", "DEATH") and is_controlled_identity(event.get("victim")):
                 observed["deaths"] += 1
