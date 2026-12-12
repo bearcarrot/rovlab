@@ -4,6 +4,7 @@ import { getMacroHeroes, type MacroHero } from "@/services/heroes";
 import { t } from "@/i18n";
 import { HeroIcon } from "@/components/HeroIcon";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { RoleFilterRow, LaneFilterRow } from "@/features/heroes/HeroFilters";
@@ -33,6 +34,7 @@ const PATH_COLOR_CSS: Record<PathColor, string> = { rift: "rgb(var(--rift))", lo
 const withKey = (label: string, key: string) => `${label} (${key})`;
 
 export function MacroPlanner() {
+  const toast = useToast();
   const [heroes, setHeroes] = useState<MacroHero[]>([]);
   const [heroError, setHeroError] = useState("");
   const [heroLoading, setHeroLoading] = useState(true);
@@ -221,7 +223,7 @@ export function MacroPlanner() {
           setPngFilename(makeFilename(`macro-${scenario.id.slice(0, 8)}-step-${scenario.steps.findIndex((item) => item.id === step.id) + 1}`));
         })
         .catch(() => {
-          if (active && renderId === pngRenderIdRef.current) setNotice(t("สร้าง PNG ไม่สำเร็จ"));
+          if (active && renderId === pngRenderIdRef.current) toast.error(t("สร้าง PNG ไม่สำเร็จ"));
         })
         .finally(() => {
           if (active && renderId === pngRenderIdRef.current) setExporting(false);
@@ -232,7 +234,7 @@ export function MacroPlanner() {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [scenario, step, heroes]);
+  }, [scenario, step, heroes, toast]);
 
   useEffect(() => {
     if (playing && scenario && playbackFrame(scenario.steps.length, playElapsed, 700, 300).done) {
@@ -484,8 +486,8 @@ export function MacroPlanner() {
       // If the browser still rejects the share sheet, download immediately instead of asking for another tap.
       downloadOnBlocked: true,
     });
-    if (outcome === "shared") setNotice(t("แชร์รูปแล้ว"));
-    else if (outcome === "downloaded") setNotice(t("ดาวน์โหลดรูปแล้ว"));
+    if (outcome === "shared") toast.success(t("แชร์รูปแล้ว"));
+    else if (outcome === "downloaded") toast.success(t("ดาวน์โหลดรูปแล้ว"));
   };;
 
   // Desktop keyboard shortcuts (features/macro/shortcuts.ts decides which key is a shortcut). The handler is re-assigned on every
