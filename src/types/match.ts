@@ -32,6 +32,7 @@ export interface ScanResponse {
   scan: ScanResult;
   meSource: MeSource;
   remaining: number;
+  unlimited?: boolean;
   resetsAt: string;
 }
 
@@ -43,6 +44,7 @@ export type ScanBatchItem =
 export interface ScanBatchResponse {
   results: ScanBatchItem[];
   remaining: number;
+  unlimited?: boolean;
   resetsAt: string;
 }
 
