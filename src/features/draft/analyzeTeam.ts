@@ -3,6 +3,7 @@ import type { CounterStrength, DraftRelations } from "@/services/draft";
 import { ROLE_TAGS } from "./heroTags";
 import { buildMetaScorer, metaPickBonus, META_PICK_POINTS } from "./metaPriority";
 import { damageSplit, heroCc, type KitsByHero } from "./skillTags";
+import { favoritePickBonus } from "./favoriteBonus";
 import { t as tr } from "@/i18n";
 
 export interface TeamAnalysis {
@@ -152,7 +153,6 @@ const HEAL_SHIELD_POINTS = 1.5; // ทีมยังไม่มีฮีล/�
 const TIER_POINTS: Record<Tier, number> = { "S+": 2.5, S: 2, A: 1, B: 0.5, C: 0 };
 const MIN_MATCHES = 100; // ต่ำกว่านี้ถือว่า Win Rate ยังไม่น่าเชื่อถือ (ใช้กับคะแนน Win Rate เท่านั้น ไม่ใช้กับ Tier ซึ่งแอดมินจัดเอง)
 const META_REASON_AT = 0.6; // โชว์เหตุผล "เมตาสูง" เมื่อโบนัสถึง 60% ของเพดาน META_PICK_POINTS
-const FAVORITE_PICK_POINTS = 1.25; // small personal-comfort bonus; independent of WR/PR and capped per hero
 const LEVEL_TH: Record<CounterStrength, string> = { best: "ดีที่สุด", good: "ดี", situational: "บางสถานการณ์" };
 const DEFAULT_LIMIT = 5;
 
@@ -400,8 +400,9 @@ export function recommendPicks(
       }
 
       // Favorite is a small, separate comfort signal. It never changes patch WR/PR or meta calculations.
-      if (ctx.favoriteSlugs?.has(h.slug)) {
-        score += FAVORITE_PICK_POINTS;
+      const favoriteBonus = favoritePickBonus(ctx.favoriteSlugs?.has(h.slug) === true);
+      if (favoriteBonus > 0) {
+        score += favoriteBonus;
         reasons.push(tr("ฮีโร่ที่คุณชื่นชอบ"));
       }
 
