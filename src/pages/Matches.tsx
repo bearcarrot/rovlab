@@ -59,7 +59,7 @@ type ReviewItem = {
 type Phase =
   | { kind: "idle" }
   | { kind: "scanning" }
-  | { kind: "review"; items: ReviewItem[]; index: number; remaining: number };
+  | { kind: "review"; items: ReviewItem[]; index: number; remaining: number; unlimited: boolean };
 
 const messageOf = (err: unknown, fallback: string) => (err instanceof Error && err.message ? err.message : fallback);
 
@@ -145,7 +145,7 @@ export function Matches() {
     e.target.value = ""; // allow picking the same files again
     if (files.length === 0) return;
     if (files.length > MAX_SCAN_IMAGES) {
-      toast.error(tr("เลือกได้ครั้งละไม่เกิน {MAX_SCAN_IMAGES} รูป", { MAX_SCAN_IMAGES }));
+      toast.error(tr("เลือกได้ครั้งละไม่เกิน 3 รูป"));
       return;
     }
     setPhase({ kind: "scanning" });
@@ -194,7 +194,7 @@ export function Matches() {
         return;
       }
       setShareItems(true);
-      setPhase({ kind: "review", items, index: 0, remaining: res.remaining });
+      setPhase({ kind: "review", items, index: 0, remaining: res.remaining, unlimited: res.unlimited === true });
     } catch (err) {
       prepared.forEach(() => void trackActivity("match_analysis_attempted", { ok: false }));
       toast.error(messageOf(err, tr("วิเคราะห์รูปไม่สำเร็จ")));
@@ -351,7 +351,7 @@ export function Matches() {
         <CardHeader className="border-b border-border/70 pb-3">
           <CardTitle className="text-base">{phase.kind === "review" ? tr("ตรวจผลที่วิเคราะห์ได้{batch}", { batch }) : tr("เพิ่มแมตช์จากรูป")}</CardTitle>
           {phase.kind === "review" && (
-            <span className="text-xs text-text-faint">{tr("เหลือโควต้าวิเคราะห์วันนี้ {remaining} รูป", { remaining: phase.remaining })}</span>
+            <span className="text-xs text-text-faint">{phase.unlimited ? tr("โควต้าส่วนตัวไม่จำกัด") : tr("เหลือโควต้าวิเคราะห์วันนี้ {remaining} รูป", { remaining: phase.remaining })}</span>
           )}
         </CardHeader>
         <CardContent className="space-y-3">
