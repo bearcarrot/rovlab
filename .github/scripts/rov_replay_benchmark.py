@@ -104,7 +104,7 @@ def extract_chunk(start_seconds, duration_seconds, output_path):
         [
             "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
             "-ss", str(start_seconds), "-i", str(VIDEO_PATH), "-t", str(duration_seconds),
-            "-vf", "fps=1,scale=1280:720:force_original_aspect_ratio=decrease",
+            "-vf", "fps=1,scale=1280:720:force_original_aspect_ratio=decrease:force_divisible_by=2,fps=1",
             "-an", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "28",
             "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(output_path),
         ],
@@ -281,7 +281,9 @@ def main():
     print(f"Downloaded MP4: {video_size_bytes} bytes in {download_seconds}s; duration={fmt_time(duration_seconds)}")
 
     overview = generate_json(VIDEO_PATH, overview_prompt(duration_seconds), 6000)
-    raw_segments = overview.get("segments") if isinstance(overview, dict) else None
+    if not isinstance(overview, dict):
+        raise RuntimeError("Gemini overview response must be a JSON object.")
+    raw_segments = overview.get("segments")
     if not isinstance(raw_segments, list) or not raw_segments:
         raw_segments = [{
             "match_id": "match_1",
@@ -388,6 +390,8 @@ def main():
                 break
             cursor = clip_end - OVERLAP_SECONDS
 
+        for event_index, event in enumerate(match["events"], start=1):
+            event["event_id"] = f"{segment['match_id']}_e{event_index}"
         for collection in ("scoreboard_checkpoints", "events", "objectives", "timestamp_mapping"):
             match[collection].sort(key=lambda item: parse_time(item.get("video_time")) or 0)
         matches.append(match)
@@ -448,14 +452,25 @@ def main():
             a, b = first_kda.get(metric), last_kda.get(metric)
             expected[metric] = b - a if isinstance(a, (int, float)) and isinstance(b, (int, float)) else None
 
+        aliases = {str(player).strip().casefold()}
+        if overview.get("controlled_hero"):
+            aliases.add(str(overview["controlled_hero"]).strip().casefold())
+        for roster_entry in match["players_and_heroes"]:
+            if roster_entry.get("player_name") and str(roster_entry["player_name"]).strip().casefold() == str(player).strip().casefold():
+                if roster_entry.get("hero_name"):
+                    aliases.add(str(roster_entry["hero_name"]).strip().casefold())
+
+        def is_controlled_identity(value):
+            return isinstance(value, str) and value.strip().casefold() in aliases
+
         observed = {"kills": 0, "deaths": 0, "assists": 0}
         for event in events:
             event_type = str(event.get("event_type", "")).upper()
-            if event_type == "KILL" and event.get("killer") == player:
+            if event_type == "KILL" and is_controlled_identity(event.get("killer")):
                 observed["kills"] += 1
-            if event_type in ("KILL", "DEATH") and event.get("victim") == player:
+            if event_type in ("KILL", "DEATH") and is_controlled_identity(event.get("victim")):
                 observed["deaths"] += 1
-            if player in (event.get("assistants") or []):
+            if any(is_controlled_identity(name) for name in (event.get("assistants") or [])):
                 observed["assists"] += 1
 
         gaps = []
