@@ -254,6 +254,8 @@ jobs:
                   checks = validation.setdefault("kda_arithmetic_checks", [])
                   conflicts = validation.setdefault("conflicts", [])
                   unsupported = validation.setdefault("unsupported_claims", [])
+                  events = match.get("events")
+                  events = events if isinstance(events, list) else []
 
                   if conflicts or unsupported:
                       issue = {
@@ -277,8 +279,6 @@ jobs:
 
                   checkpoints = match.get("scoreboard_checkpoints")
                   checkpoints = checkpoints if isinstance(checkpoints, list) else []
-                  events = match.get("events")
-                  events = events if isinstance(events, list) else []
 
                   if len(checkpoints) < 2:
                       issue = {
