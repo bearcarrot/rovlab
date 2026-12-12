@@ -36,7 +36,7 @@ test("Macro Planner export draws the same zone, Eye, Map Pin, and outlined hero 
       if (key === "measureText") return (value: string) => ({ width: value.length * 10 });
       if (key === "setLineDash" || key === "fillRect" || key === "beginPath" || key === "moveTo" || key === "lineTo" ||
           key === "arc" || key === "bezierCurveTo" || key === "stroke" || key === "fill" || key === "closePath" ||
-          key === "arcTo" || key === "fillText" || key === "strokeText" || key === "drawImage" || key === "save" ||
+          key === "arcTo" || key === "clip" || key === "fillText" || key === "strokeText" || key === "drawImage" || key === "save" ||
           key === "restore" || key === "translate" || key === "scale") {
         return (...args: unknown[]) => {
           const name = String(key);
