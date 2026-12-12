@@ -171,6 +171,7 @@ export function DraftAssistant() {
   const setTab = (t: Tab) => navigate(t === "editor" ? "/draft" : `/draft?tab=${t}`);
 
   const [active, setActive] = useState<Active | null>({ team: "mine", kind: "pick", index: 0 });
+  const [completedEditMode, setCompletedEditMode] = useState(false);
   // โหมดจับเวลาการแข่งขัน (ลำดับ Ban/Pick + นับถอยหลัง): เปิด/ปิดได้ ปิด = ใช้งานแบบอิสระเหมือนเดิม; ตาปัจจุบันคำนวณจากแบน/พิคที่มีอยู่ ไม่เก็บซ้ำ
   const [comp, setComp] = usePersistedState<{ on: boolean; first: TeamKey }>("rovlab:draft:competitive", { on: false, first: "mine" });
   const [epoch, setEpoch] = useState(0); // เพิ่มเมื่อเริ่ม/โหลด Draft ใหม่ เพื่อรีเซ็ตนับถอยหลัง
@@ -446,6 +447,7 @@ export function DraftAssistant() {
     toast.error(tr("หมดเวลา: {v} เสียสิทธิ์แบนครั้งนี้", { v: tr(TEAM_LABEL[turn.team]) }));
   });
   const outOfTurn = (team: TeamKey, kind: "ban" | "pick") => {
+    if (kind === "pick" && completedEditMode) return false;
     if (rank) {
       // แรงค์: แบนทีมละ 5 (ฝั่งไหนก่อนก็ได้); Pick ได้เฉพาะทีมที่ถึงตา
       const ok =
@@ -614,6 +616,7 @@ export function DraftAssistant() {
   async function onNew() {
     if (!(await canReplace())) return;
     ds.startNew();
+    setCompletedEditMode(false);
     setEpoch((e) => e + 1);
     setSkips({});
     setActive(firstPick());
@@ -636,6 +639,7 @@ export function DraftAssistant() {
   async function openMyDraft(d: MyDraft) {
     if (!(await canReplace())) return;
     ds.load({ series: d.series, draftId: d.id, title: d.name, description: d.description, visibility: d.visibility });
+    setCompletedEditMode(false);
     setRankOn(false); // Draft ที่บันทึกไว้เปิดเป็นโหมดการแข่งขันเสมอ ไม่ตีความเป็นแรงค์
     setEpoch((e) => e + 1);
     setSkips({});
@@ -647,6 +651,7 @@ export function DraftAssistant() {
 
   function openCopy(c: { series: MyDraft["series"]; name: string; description: string; draftId: string | null }) {
     ds.load({ series: c.series, draftId: c.draftId, title: c.name, description: c.description, visibility: "private" });
+    setCompletedEditMode(false);
     setRankOn(false);
     setEpoch((e) => e + 1);
     setSkips({});
@@ -776,11 +781,13 @@ export function DraftAssistant() {
               ...ds,
               resetGame: () => {
                 ds.resetGame();
+                setCompletedEditMode(false);
                 setSkips({ ...skips, [ds.gameNumber]: { mine: 0, enemy: 0 } });
                 setRankBanSkipped({ ...rankBanSkipped, [ds.gameNumber]: false });
               },
               resetSeries: () => {
                 ds.resetSeries();
+                setCompletedEditMode(false);
                 setSkips({});
               },
             }}
@@ -858,6 +865,7 @@ export function DraftAssistant() {
             <h2 className="font-display text-sm font-semibold">{tr("กระดานเลือกฮีโร่")}</h2>
             <p className="text-xs text-text-faint">{tr("แตะช่องเพื่อเลือก · ลากเพื่อสลับ")}</p>
           </div>
+          {completedEditMode && <p className="rounded-lg border border-accent/30 bg-accent/5 px-3 py-2 text-xs text-text-muted">{tr("โหมดแก้ไขดราฟต์ที่เสร็จแล้ว: เลือกฮีโร่ในช่องเพื่อเปลี่ยนได้")}</p>}
           <div className={`grid gap-5 ${left !== null ? "md:grid-cols-[1fr_auto_1fr]" : "md:grid-cols-2"}`}>
             {(["mine", "enemy"] as const).map((team) => (
               <Fragment key={team}>
@@ -880,7 +888,10 @@ export function DraftAssistant() {
                   teamId={team}
                   team={team === "mine" ? myTeam : enemyTeam}
                   activeIndex={active?.kind === "pick" && active.team === team ? active.index : null}
-                  onSelectSlot={(i) => setActive({ team, kind: "pick", index: i })}
+                  onSelectSlot={(i) => {
+                    if (allPicksFull) setCompletedEditMode(true);
+                    setActive({ team, kind: "pick", index: i });
+                  }}
                   onClearSlot={(i) => clearSlot(team, i)}
                   onMove={(from, to) => moveSlot(team, from, to)}
                 />
