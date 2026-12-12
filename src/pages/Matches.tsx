@@ -7,6 +7,7 @@ import { getItems } from "@/services/items";
 import { peekDraftRelations } from "@/services/draft";
 import { trackActivity } from "@/services/activity";
 import { MAX_SCAN_IMAGES, DuplicateMatchError, deleteMatch, findSameSlot, listMyMatches, listOlderMatches, saveMatch, scanScoreboards } from "@/services/matches";
+import { isScanImageCountAllowed } from "@/features/matches/scanLimit";
 import { fileToScoreboardBase64 } from "@/lib/image";
 import { checkDraft, draftToRow, fingerprint, scanToDraft, type ScanDraft } from "@/features/matches/scan";
 import { checkDuplicate, type DupCheck } from "@/features/matches/duplicate";
@@ -144,7 +145,7 @@ export function Matches() {
     const files = Array.from(e.target.files ?? []);
     e.target.value = ""; // allow picking the same files again
     if (files.length === 0) return;
-    if (files.length > MAX_SCAN_IMAGES) {
+    if (!isScanImageCountAllowed(files.length)) {
       toast.error(tr("เลือกได้ครั้งละไม่เกิน 3 รูป"));
       return;
     }
