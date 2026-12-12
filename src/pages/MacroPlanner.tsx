@@ -65,6 +65,7 @@ export function MacroPlanner() {
   const [stepNameDraft, setStepNameDraft] = useState<{ id: string; text: string } | null>(null);
 
   const svgRef = useRef<SVGSVGElement>(null);
+  const pngRenderIdRef = useRef(0);
   const panRef = useRef<{ pointerId: number; last: Point } | null>(null);
   const touchPointsRef = useRef<Map<number, Point>>(new Map());
   const touchPanRef = useRef<Point | null>(null);
@@ -191,7 +192,47 @@ export function MacroPlanner() {
     return () => { active = false; };
   }, [loadHeroes]);
 
-  useEffect(() => { setPendingPng(null); }, [scenario]);
+  // Prepare the current PNG in the background so the Share API is called directly from the user's tap.
+  // Web Share requires transient user activation; rendering first and sharing afterwards causes a second-tap flow on iOS.
+  useEffect(() => {
+    let active = true;
+    const renderId = ++pngRenderIdRef.current;
+    if (!scenario || !step || heroes.length === 0) {
+      setPendingPng(null);
+      setExporting(false);
+      return;
+    }
+
+    setPendingPng(null);
+    setExporting(true);
+    const timer = window.setTimeout(() => {
+      const data = {
+        scenarioName: scenario.name,
+        step,
+        heroes: step.heroes.map((marker) => {
+          const hero = heroes.find((item) => item.id === marker.heroId);
+          return { marker, hero: { id: marker.heroId, name: hero?.name ?? marker.heroSlug, icon: hero?.icon ?? "" } };
+        }),
+      };
+      void renderImage(macroTemplate, data, { scale: 1.25 })
+        .then((result) => {
+          if (!active || renderId !== pngRenderIdRef.current) return;
+          setPendingPng(result.blob);
+          setPngFilename(makeFilename(`macro-${scenario.id.slice(0, 8)}-step-${scenario.steps.findIndex((item) => item.id === step.id) + 1}`));
+        })
+        .catch(() => {
+          if (active && renderId === pngRenderIdRef.current) setNotice(t("สร้าง PNG ไม่สำเร็จ"));
+        })
+        .finally(() => {
+          if (active && renderId === pngRenderIdRef.current) setExporting(false);
+        });
+    }, 250);
+
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [scenario, step, heroes]);
 
   useEffect(() => {
     if (playing && scenario && playbackFrame(scenario.steps.length, playElapsed, 700, 300).done) {
@@ -436,35 +477,16 @@ export function MacroPlanner() {
     edit(parsed.scenario); setStepId(parsed.scenario.steps[0]?.id ?? "");
   };
   const exportPng = async () => {
-    if (pendingPng) {
-      const outcome = await shareImage(pendingPng, pngFilename, { title: `${scenario?.name ?? "Macro Planner"} · ${step?.name ?? ""}`, text: "RoV LAB Macro Planner" });
-      if (outcome === "shared") { setPendingPng(null); setNotice(t("แชร์รูปแล้ว")); }
-      else if (outcome === "downloaded") { setPendingPng(null); setNotice(t("ดาวน์โหลดรูปแล้ว")); }
-      else if (outcome === "blocked") setNotice(t("แตะเพื่อแชร์อีกครั้ง"));
-      else setNotice(t("ยกเลิกการแชร์"));
-      return;
-    }
-    if (!scenario || !step || exporting) return;
-    setExporting(true);
-    try {
-      const data = {
-        scenarioName: scenario.name,
-        step,
-        heroes: step.heroes.map((marker) => {
-          const hero = heroes.find((item) => item.id === marker.heroId);
-          return { marker, hero: { id: marker.heroId, name: hero?.name ?? marker.heroSlug, icon: hero?.icon ?? "" } };
-        }),
-      };
-      const result = await renderImage(macroTemplate, data, { scale: 1.25 });
-      setPendingPng(result.blob);
-      setPngFilename(makeFilename(`macro-${scenario.id.slice(0, 8)}-step-${stepIndex + 1}`));
-      setNotice(result.missingImages > 0 ? t("รูปพร้อมแล้ว มีรูป {count} รายการโหลดไม่ได้", { count: result.missingImages }) : t("รูปพร้อมแล้ว แตะเพื่อแชร์"));
-    } catch {
-      setNotice(t("สร้าง PNG ไม่สำเร็จ"));
-    } finally {
-      setExporting(false);
-    }
-  };
+    if (!pendingPng || !scenario || !step || exporting) return;
+    const outcome = await shareImage(pendingPng, pngFilename, {
+      title: `${scenario.name || "Macro Planner"} · ${step.name}`,
+      text: "RoV LAB Macro Planner",
+      // If the browser still rejects the share sheet, download immediately instead of asking for another tap.
+      downloadOnBlocked: true,
+    });
+    if (outcome === "shared") setNotice(t("แชร์รูปแล้ว"));
+    else if (outcome === "downloaded") setNotice(t("ดาวน์โหลดรูปแล้ว"));
+  };;
 
   // Desktop keyboard shortcuts (features/macro/shortcuts.ts decides which key is a shortcut). The handler is re-assigned on every
   // render, so it always sees the current state; the window listener below is added once.
@@ -529,7 +551,7 @@ export function MacroPlanner() {
           <div className="flex items-center gap-2">
             <Button data-tour="macro-export-json" size="icon" variant="outline" onClick={exportJson} className="rounded-lg border border-border p-2" title={t("Export JSON")} aria-label={t("Export JSON")}><FileDown size={16}/></Button>
             <label data-tour="macro-import-json" className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg border border-border p-2" title={t("Import JSON")} aria-label={t("Import JSON")}><FileUp size={16}/><Input type="file" accept="application/json,.json" className="hidden" onChange={(e) => { void importJson(e.target.files?.[0]); e.currentTarget.value = ""; }}/></label>
-            <Button data-tour="macro-export-png" size="icon" variant="outline" onClick={() => void exportPng()} disabled={exporting} className="rounded-lg border border-border p-2 disabled:opacity-50" title={pendingPng ? t("แตะเพื่อแชร์") : t("Export PNG")} aria-label={pendingPng ? t("แตะเพื่อแชร์") : t("Export PNG")}>{exporting ? <span className="text-xs">{t("กำลังสร้างรูป...")}</span> : <Download size={16}/>}</Button>
+            <Button data-tour="macro-export-png" size="icon" variant="outline" onClick={() => void exportPng()} disabled={exporting || !pendingPng} className="rounded-lg border border-border p-2 disabled:opacity-50" title={t("Export PNG")} aria-label={t("Export PNG")}>{exporting ? <span className="text-xs">{t("กำลังเตรียมรูป...")}</span> : <Download size={16}/>}</Button>
           </div>
           {!persistent && <p className="basis-full text-xs text-warn">{t("โหมดชั่วคราว: รีเฟรชแล้วข้อมูลหาย")}</p>}
         </div>
