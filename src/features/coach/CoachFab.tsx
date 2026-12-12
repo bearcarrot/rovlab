@@ -11,6 +11,7 @@ import { useCoachChatState, type QuickChat } from "@/features/coach/CoachChatCon
 import { CoachFeedback } from "@/components/CoachFeedback";
 import { useToast } from "@/components/ui/toast";
 import { CoachText } from "@/components/CoachText";
+import { normalizeCoachText } from "@/features/coach/normalizeCoachText";
 import { EllipsisJump } from "@/components/EllipsisJump";
 import { cn } from "@/lib/utils";
 import { Textarea } from "@/components/ui/textarea";
@@ -252,7 +253,7 @@ export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = fal
                     </div>
                   ) : (
                     <>
-                      <p className="max-w-[85%] rounded-2xl rounded-br-md bg-accent px-3 py-2 text-sm font-medium text-accent-fg">{m.text}</p>
+                      <p className="max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-accent px-3 py-2 text-sm font-medium text-accent-fg">{normalizeCoachText(m.text)}</p>
                       {m.request && <button type="button" disabled={busy} onClick={() => { setEditingId(m.id); setEditValue(m.text); }} aria-label={t("แก้ไขข้อความ")} title={t("แก้ไขข้อความ")} className="rounded-md p-1.5 text-text-faint hover:bg-bg-raised hover:text-text disabled:opacity-40"><Pencil className="h-3.5 w-3.5" /></button>}
                     </>
                   )}
