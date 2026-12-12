@@ -23,5 +23,5 @@ test("the Edge Function independently rejects more than three images before Gemi
   const edge = read("supabase/functions/scoreboard-ocr/index.ts");
   assert.match(edge, /const MAX_IMAGES = 3/);
   assert.match(edge, /rawImages\.length > MAX_IMAGES/);
-  assert.ok(edge.indexOf("rawImages.length > MAX_IMAGES") < edge.indexOf("callGemini(images"));
+  assert.ok(edge.indexOf("rawImages.length > MAX_IMAGES") < edge.indexOf("await callGemini(images"));
 });
