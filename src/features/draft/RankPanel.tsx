@@ -7,8 +7,6 @@ import { t as tr } from "@/i18n";
 // Bans are shown in each team's own ban row (5 per team), not here.
 export function RankPanel({
   turn,
-  firstPick,
-  onFirstPick,
   teamLabel,
   onNew,
   madeBans,
@@ -16,8 +14,6 @@ export function RankPanel({
   onBanEnabledChange,
 }: {
   turn: RankTurn | null;
-  firstPick: TeamKey;
-  onFirstPick: (team: TeamKey) => void;
   teamLabel: Record<TeamKey, string>;
   onNew: () => void;
   madeBans: number;
@@ -28,24 +24,6 @@ export function RankPanel({
 
   return (
     <section className="space-y-2 rounded-card border border-border bg-bg-surface p-3" aria-label={tr("โหมดแรงค์")}>
-      <div className="flex flex-wrap items-center gap-1.5 text-xs text-text-faint" role="group" aria-label="First Pick">
-        <span>First Pick:</span>
-        {(["mine", "enemy"] as const).map((t) => (
-          <button
-            key={t}
-            type="button"
-            aria-pressed={firstPick === t}
-            onClick={() => onFirstPick(t)}
-            className={cn(
-              "min-h-8 rounded-md border px-2.5 py-1",
-              firstPick === t ? "border-accent bg-accent/10 text-text" : "border-border text-text-muted hover:text-text"
-            )}
-          >
-            {teamLabel[t]}
-          </button>
-        ))}
-      </div>
-
       <div aria-live="polite" className="text-sm">
         {showBanControl ? (
           <div className="flex flex-wrap items-center gap-2">
