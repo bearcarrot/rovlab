@@ -152,6 +152,7 @@ const HEAL_SHIELD_POINTS = 1.5; // ทีมยังไม่มีฮีล/�
 const TIER_POINTS: Record<Tier, number> = { "S+": 2.5, S: 2, A: 1, B: 0.5, C: 0 };
 const MIN_MATCHES = 100; // ต่ำกว่านี้ถือว่า Win Rate ยังไม่น่าเชื่อถือ (ใช้กับคะแนน Win Rate เท่านั้น ไม่ใช้กับ Tier ซึ่งแอดมินจัดเอง)
 const META_REASON_AT = 0.6; // โชว์เหตุผล "เมตาสูง" เมื่อโบนัสถึง 60% ของเพดาน META_PICK_POINTS
+const FAVORITE_PICK_POINTS = 1.25; // small personal-comfort bonus; independent of WR/PR and capped per hero
 const LEVEL_TH: Record<CounterStrength, string> = { best: "ดีที่สุด", good: "ดี", situational: "บางสถานการณ์" };
 const DEFAULT_LIMIT = 5;
 
@@ -222,6 +223,8 @@ export function recommendPicks(
     kits?: KitsByHero;
     limit?: number;
     opponentPool?: HeroSummary[];
+    /** User-marked comfort heroes; loaded once through the shared favorites store. */
+    favoriteSlugs?: ReadonlySet<string>;
   } = {}
 ): Recommendation[] {
   const enemyTeam = ctx.enemyTeam ?? [];
@@ -394,6 +397,12 @@ export function recommendPicks(
         if (metaBonus >= META_PICK_POINTS * META_REASON_AT) {
           reasons.push(tr("เมตาสูง: ถูกแบน/ถูกเลือกบ่อยในแพตช์นี้ (แบน {banRate}% · เลือก {pickRate}%)", { banRate: stat.banRate.toFixed(1), pickRate: stat.pickRate.toFixed(1) }));
         }
+      }
+
+      // Favorite is a small, separate comfort signal. It never changes patch WR/PR or meta calculations.
+      if (ctx.favoriteSlugs?.has(h.slug)) {
+        score += FAVORITE_PICK_POINTS;
+        reasons.push(tr("ฮีโร่ที่คุณชื่นชอบ"));
       }
 
       const stars = clamp(Math.round(score * 0.75), 1, 5);
