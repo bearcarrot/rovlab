@@ -117,9 +117,10 @@ def extract_chunk(start_seconds, duration_seconds, output_path):
 def normalize_local_timestamp(obj, offset):
     if not isinstance(obj, dict):
         return
-    seconds = parse_time(obj.get("video_time"))
-    if seconds is not None:
-        obj["video_time"] = fmt_time(offset + seconds)
+    for field in ("video_time", "evidence_video_time"):
+        seconds = parse_time(obj.get(field))
+        if seconds is not None:
+            obj[field] = fmt_time(offset + seconds)
 
 
 def confidence_score(value):
@@ -357,7 +358,16 @@ def main():
                 for player in chunk_result.get("players_and_heroes", []):
                     if isinstance(player, dict):
                         normalize_local_timestamp(player, cursor)
-                        add_unique_by_time(match["players_and_heroes"], player, ("player_name", "hero_name"), tolerance=2)
+                        existing = next(
+                            (entry for entry in match["players_and_heroes"]
+                             if entry.get("player_name") == player.get("player_name")
+                             and entry.get("hero_name") == player.get("hero_name")),
+                            None,
+                        )
+                        if existing is None:
+                            match["players_and_heroes"].append(player)
+                        elif confidence_score(player.get("confidence")) > confidence_score(existing.get("confidence")):
+                            existing.update(player)
 
                 for checkpoint in chunk_result.get("scoreboard_checkpoints", []):
                     if isinstance(checkpoint, dict):
