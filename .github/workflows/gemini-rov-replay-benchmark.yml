@@ -136,6 +136,12 @@ jobs:
           - Do not infer a player identity from a hero portrait alone.
           - Report only events that can be located in the video; do not claim a complete event timeline if the video sampling does not support it.
           - Keep each match separate, especially when the video transitions between matches.
+          - Scan the entire video from beginning to end before deciding the match count. Inspect transitions, loading screens, draft screens, victory/defeat screens, and post-match screens. A post-match screen belongs to the preceding match; do not count it as a new match.
+          - Do not assume there is exactly one match or exactly two matches. Set match_count only to the number of distinct gameplay matches supported by visible boundaries. Every detected match must have its own segment and match object.
+          - For the controlled player, compare the earliest and latest readable KDA checkpoints. Reconcile the K/D/A deltas against the event list. If the video does not provide enough evidence to enumerate all events, explicitly say so and set analysis_status to partial.
+          - Never report analysis_status=complete when KDA deltas are not reconciled with attributable events, when match_count disagrees with the number of segments or match objects, or when material conflicts/unsupported claims remain.
+          - overall_evidence_quality must not be HIGH when a KDA/event coverage gap, match-boundary ambiguity, or material contradiction remains.
+          - Use canonical RoV hero names only when the on-screen text or unmistakable portrait supports them. If spelling is uncertain, use null and explain the uncertainty; do not invent near-match names.
           - Return JSON only. No Markdown fences or prose outside the JSON.
           """
           client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
@@ -227,6 +233,120 @@ jobs:
               parsed = {"raw_response": raw_text, "json_parse_error": str(exc)}
               parse_status = "invalid_json"
 
+          # Deterministic quality gate: model confidence cannot override arithmetic or coverage gaps.
+          deterministic_issues = []
+          if isinstance(parsed, dict) and parse_status == "valid_json":
+              matches = parsed.get("matches")
+              segments = (parsed.get("video_overview") or {}).get("segments")
+              declared_count = (parsed.get("video_overview") or {}).get("match_count")
+              matches = matches if isinstance(matches, list) else []
+              segments = segments if isinstance(segments, list) else []
+
+              if declared_count is not None and (declared_count != len(matches) or declared_count != len(segments)):
+                  deterministic_issues.append({
+                      "code": "MATCH_COUNT_MISMATCH",
+                      "message": f"Declared match_count={declared_count}, but found {len(segments)} segments and {len(matches)} match objects."
+                  })
+
+              for match in matches:
+                  match_id = match.get("match_id", "unknown")
+                  validation = match.setdefault("validation", {})
+                  checks = validation.setdefault("kda_arithmetic_checks", [])
+                  conflicts = validation.setdefault("conflicts", [])
+                  unsupported = validation.setdefault("unsupported_claims", [])
+                  checkpoints = match.get("scoreboard_checkpoints")
+                  checkpoints = checkpoints if isinstance(checkpoints, list) else []
+                  events = match.get("events")
+                  events = events if isinstance(events, list) else []
+
+                  if len(checkpoints) < 2:
+                      issue = {
+                          "code": "INSUFFICIENT_KDA_CHECKPOINTS",
+                          "match_id": match_id,
+                          "message": "Fewer than two readable KDA checkpoints; event coverage cannot be reconciled."
+                      }
+                      deterministic_issues.append(issue)
+                      unsupported.append(issue["message"])
+                      validation["overall_evidence_quality"] = "LOW"
+                      continue
+
+                  first = checkpoints[0]
+                  last = checkpoints[-1]
+                  player = last.get("controlled_player") or first.get("controlled_player")
+                  first_kda = first.get("controlled_player_kda") or {}
+                  last_kda = last.get("controlled_player_kda") or {}
+                  if not player or (first.get("controlled_player") and last.get("controlled_player") and first["controlled_player"] != last["controlled_player"]):
+                      issue = {
+                          "code": "CONTROLLED_PLAYER_MISMATCH",
+                          "match_id": match_id,
+                          "message": "Controlled-player identity is missing or changes between KDA checkpoints."
+                      }
+                      deterministic_issues.append(issue)
+                      conflicts.append(issue["message"])
+                      validation["overall_evidence_quality"] = "LOW"
+                      continue
+
+                  metrics = ("kills", "deaths", "assists")
+                  expected = {}
+                  for metric in metrics:
+                      a, b = first_kda.get(metric), last_kda.get(metric)
+                      expected[metric] = (b - a) if isinstance(a, (int, float)) and isinstance(b, (int, float)) else None
+
+                  observed = {"kills": 0, "deaths": 0, "assists": 0}
+                  for event in events:
+                      event_type = str(event.get("event_type", "")).upper()
+                      if event_type == "KILL" and event.get("killer") == player:
+                          observed["kills"] += 1
+                      if event_type in ("KILL", "DEATH") and event.get("victim") == player:
+                          observed["deaths"] += 1
+                      assistants = event.get("assistants") or []
+                      if player in assistants:
+                          observed["assists"] += 1
+
+                  check = {
+                      "controlled_player": player,
+                      "from_video_time": first.get("video_time"),
+                      "to_video_time": last.get("video_time"),
+                      "expected_kda_delta": expected,
+                      "events_accounted_for": observed,
+                      "status": "RECONCILED"
+                  }
+                  gaps = []
+                  for metric in metrics:
+                      if expected[metric] is None:
+                          gaps.append(f"{metric}: checkpoint value missing")
+                      elif expected[metric] != observed[metric]:
+                          gaps.append(f"{metric}: scoreboard delta {expected[metric]} vs event count {observed[metric]}")
+                  if gaps:
+                      check["status"] = "GAP"
+                      check["details"] = gaps
+                      issue = {
+                          "code": "KDA_EVENT_COVERAGE_GAP",
+                          "match_id": match_id,
+                          "message": "Controlled-player KDA does not reconcile with enumerated events: " + "; ".join(gaps)
+                      }
+                      deterministic_issues.append(issue)
+                      unsupported.append(issue["message"])
+                      validation["overall_evidence_quality"] = "LOW"
+                  checks.append(check)
+
+              if deterministic_issues:
+                  parsed["analysis_status"] = "partial"
+                  limitations = parsed.setdefault("limitations", [])
+                  for issue in deterministic_issues:
+                      message = f'{issue["code"]}: {issue["message"]}'
+                      if message not in limitations:
+                          limitations.append(message)
+                  parsed["deterministic_validation"] = {
+                      "status": "BLOCKED",
+                      "issues": deterministic_issues
+                  }
+              else:
+                  parsed["deterministic_validation"] = {
+                      "status": "PASSED",
+                      "issues": []
+                  }
+
           result = {
               "benchmark": "rov-replay-video-poc",
               "created_at": datetime.now(timezone.utc).isoformat(),
@@ -272,6 +392,9 @@ jobs:
           if isinstance(r, dict):
               print(f"- Analysis status: {r.get('analysis_status', 'unknown')}")
               print(f"- Matches detected: {len(r.get('matches', [])) if isinstance(r.get('matches'), list) else 'unknown'}")
+              dv=r.get("deterministic_validation", {})
+              print(f"- Deterministic validation: {dv.get('status', 'NOT_RUN')}")
+              print(f"- Validation issues: {len(dv.get('issues', [])) if isinstance(dv.get('issues'), list) else 'unknown'}")
           PY
           fi
 
