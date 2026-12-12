@@ -557,7 +557,7 @@ export function DraftAssistant() {
   // Collapse the hero grid when both teams have completed all five picks.
   // If Undo or clearing a slot reopens a pick, restore the grid and point to the first empty slot.
   useEffect(() => {
-    if (allPicksFull) {
+    if (allPicksFull && !completedEditMode) {
       setGridOpen(false);
     } else if (wasAllPicksFull.current) {
       setGridOpen(true);
@@ -569,7 +569,7 @@ export function DraftAssistant() {
       }
     }
     wasAllPicksFull.current = allPicksFull;
-  }, [allPicksFull, comp.on, rank, myTeam, enemyTeam]);
+  }, [allPicksFull, completedEditMode, comp.on, rank, myTeam, enemyTeam]);
 
   const winProbability = useMemo(
     () => estimateDraftWinProbability(myTeam, enemyTeam, relations),
@@ -887,7 +887,10 @@ export function DraftAssistant() {
                   team={team === "mine" ? myTeam : enemyTeam}
                   activeIndex={active?.kind === "pick" && active.team === team ? active.index : null}
                   onSelectSlot={(i) => {
-                    if (allPicksFull) setCompletedEditMode(true);
+                    if (allPicksFull) {
+                      setCompletedEditMode(true);
+                      setGridOpen(true);
+                    }
                     setActive({ team, kind: "pick", index: i });
                   }}
                   onClearSlot={(i) => clearSlot(team, i)}
