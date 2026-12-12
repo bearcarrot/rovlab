@@ -12,6 +12,17 @@ export type Release = { version: string; date: string; items: ReleaseItem[] };
 
 export const RELEASES: Release[] = [
   {
+    version: "1.7.0",
+    date: "2026-12-12",
+    items: [
+      { text: "Coach AI ตอบเรื่องฮีโร่ ไอเทม และแพตช์แม่นยำขึ้น พร้อมใช้คำแก้ไขที่ทีมงานตรวจแล้ว" },
+      { text: "Draft Assistant ใช้ฮีโร่โปรดช่วยจัดอันดับคำแนะนำ และแก้ไขฮีโร่หลังดราฟต์เสร็จได้" },
+      { text: "แยกการตั้งค่า First Pick ออกจากช่วงแบน และตรวจ Combo ไม่ให้ซ้ำเลน" },
+      { text: "วิเคราะห์เกมเลือกรูปได้ครั้งละไม่เกิน 3 รูป พร้อมแสดงโควต้าคงเหลือ" },
+      { text: "ผู้ดูแลระบบใช้ Coach AI และวิเคราะห์เกมได้โดยไม่ติดโควต้าส่วนตัว" },
+    ], // i18n-ignore: player-facing release notes are intentionally Thai-only
+  },
+  {
     version: "1.6.0",
     date: "2026-12-08",
     items: [{ text: "เพิ่ม Macro Planner วางตำแหน่งฮีโร่ทั้งสองทีม วาดเส้นทาง และจำลองแผนเป็น Step พร้อมบันทึกในเครื่อง" }], // i18n-ignore: player-facing release notes are intentionally Thai-only
