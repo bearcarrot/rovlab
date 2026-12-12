@@ -7,6 +7,7 @@ const pack: Pack = {  // Combo (Task 11)
   "สร้าง Combo แล้ว": "Combo created",
   "เพิ่ม Combo แนะนำ": "Add recommended combo",
   "ฮีโร่ใน Combo": "Heroes in the combo",
+  "ฮีโร่ใน Combo ต้องสามารถแบ่งเลนได้โดยไม่ซ้ำกัน": "Combo heroes must be able to cover different lanes without overlap",
   "(อย่างน้อย": "(at least",
   "ชื่อ Combo": "Combo name",
   "เช่น ล็อกเป้าแล้วระเบิดดาเมจ": "e.g. Lock down, then burst",
