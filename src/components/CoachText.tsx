@@ -1,4 +1,5 @@
 import { type ReactNode } from "react";
+import { normalizeCoachText } from "@/features/coach/normalizeCoachText";
 
 // แสดงคำตอบของ Coach AI: AI มักตอบเป็น Markdown (**ตัวหนา**, *ตัวเอียง*, 1. รายการ, - bullet, # หัวข้อ)
 // แต่หน้าเว็บแสดงเป็นข้อความธรรมดา จึงเห็นเครื่องหมาย * โผล่ — คอมโพเนนต์นี้แปลงส่วนที่ใช้บ่อยให้แสดงผลถูกต้อง
@@ -40,7 +41,7 @@ function inline(text: string): ReactNode[] {
 }
 
 export function CoachText({ text, className = "" }: { text: string; className?: string }) {
-  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  const lines = normalizeCoachText(text).split("\n");
   return (
     <div className={`space-y-1.5 break-words text-sm leading-relaxed ${className}`}>
       {lines.map((raw, i) => {
