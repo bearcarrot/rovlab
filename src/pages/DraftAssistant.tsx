@@ -58,6 +58,7 @@ import { RANK_BANS, RANK_BANS_PER_TEAM, getRankTurn, rankAiTurn } from "@/featur
 import { AiOpponentPanel } from "@/features/draft/AiOpponentPanel";
 import { useBanSuggestions } from "@/features/draft/useBanSuggestions";
 import { usePersistedState } from "@/hooks/usePersistedState";
+import { useFavorites } from "@/hooks/useFavorites";
 import { SaveDraftDialog, type SaveDraftValues } from "@/features/draft/SaveDraftDialog";
 import { MyDrafts } from "@/features/draft/MyDrafts";
 import { CommunityDrafts } from "@/features/draft/CommunityDrafts";
@@ -152,6 +153,7 @@ export function DraftAssistant() {
   // สถานะดราฟต์ทั้งซีรีส์ (เกม/แบน/พิค) เก็บใน sessionStorage: ไม่หายเมื่อรีเฟรชหรือพาไปล็อกอิน
   const ds = useDraftSession();
   const { user } = useAuth();
+  const { favoriteSlugs } = useFavorites();
   // เทียร์ที่แสดงในกริดเลือก/การ์ดแนะนำ: สถิติ (ค่าเริ่มต้น) หรือ Tier List ของทีมที่ผู้ใช้เลือก (เปลี่ยนเฉพาะป้าย ไม่กระทบคะแนนแนะนำ)
   const tierSource = useDraftTierSource();
   // ข้อมูล Counter / Combo: แนะนำ (ของระบบ) หรือ ของฉัน (ของบัญชีนี้เท่านั้น) — เลือกแยกกัน ไม่แตะดราฟต์หรือ Tier List
@@ -278,9 +280,9 @@ export function DraftAssistant() {
   const rawRecs = useMemo(
     () =>
       minePool.length
-        ? recommendPicks(myTeam, minePool, { enemyTeam, relations, kits, limit: minePool.length })
+        ? recommendPicks(myTeam, minePool, { enemyTeam, relations, kits, favoriteSlugs, limit: minePool.length })
         : [],
-    [myTeam, enemyTeam, minePool, relations, kits]
+    [myTeam, enemyTeam, minePool, relations, kits, favoriteSlugs]
   );
   // ระบบแนะนำรู้เลน: เลนที่ทีมเรามีฮีโร่ครอบแล้วจะไม่แนะนำตัวเลนเดียวกันอีก (เช่น มี Dolia ที่ Roaming แล้ว ไม่แนะนำ Thane ที่ Roaming)
   // ให้แนะนำเฉพาะตัวที่เล่นเลนที่ยังขาดได้ — ใช้กับทุกรายการแนะนำ (ภาพรวม / ชนะทาง / คอมโบ)
