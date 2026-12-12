@@ -53,11 +53,13 @@ import { BanRow } from "@/features/draft/BanRow";
 import { CompetitivePanel, TeamTurnBar, TurnCountdown, useTurnCountdown } from "@/features/draft/CompetitivePanel";
 import { getCurrentTurn, isTurnAllowed, turnSeconds, turnTarget } from "@/features/draft/competitive";
 import { RankPanel } from "@/features/draft/RankPanel";
+import { FirstPickPanel } from "@/features/draft/FirstPickPanel";
 import { ModeSwitch } from "@/features/draft/ModeSwitch";
 import { RANK_BANS, RANK_BANS_PER_TEAM, getRankTurn, rankAiTurn } from "@/features/draft/rank";
 import { AiOpponentPanel } from "@/features/draft/AiOpponentPanel";
 import { useBanSuggestions } from "@/features/draft/useBanSuggestions";
 import { usePersistedState } from "@/hooks/usePersistedState";
+import { useFavorites } from "@/hooks/useFavorites";
 import { SaveDraftDialog, type SaveDraftValues } from "@/features/draft/SaveDraftDialog";
 import { MyDrafts } from "@/features/draft/MyDrafts";
 import { CommunityDrafts } from "@/features/draft/CommunityDrafts";
@@ -152,6 +154,7 @@ export function DraftAssistant() {
   // สถานะดราฟต์ทั้งซีรีส์ (เกม/แบน/พิค) เก็บใน sessionStorage: ไม่หายเมื่อรีเฟรชหรือพาไปล็อกอิน
   const ds = useDraftSession();
   const { user } = useAuth();
+  const { favoriteSlugs } = useFavorites();
   // เทียร์ที่แสดงในกริดเลือก/การ์ดแนะนำ: สถิติ (ค่าเริ่มต้น) หรือ Tier List ของทีมที่ผู้ใช้เลือก (เปลี่ยนเฉพาะป้าย ไม่กระทบคะแนนแนะนำ)
   const tierSource = useDraftTierSource();
   // ข้อมูล Counter / Combo: แนะนำ (ของระบบ) หรือ ของฉัน (ของบัญชีนี้เท่านั้น) — เลือกแยกกัน ไม่แตะดราฟต์หรือ Tier List
@@ -168,6 +171,7 @@ export function DraftAssistant() {
   const setTab = (t: Tab) => navigate(t === "editor" ? "/draft" : `/draft?tab=${t}`);
 
   const [active, setActive] = useState<Active | null>({ team: "mine", kind: "pick", index: 0 });
+  const [completedEditMode, setCompletedEditMode] = useState(false);
   // โหมดจับเวลาการแข่งขัน (ลำดับ Ban/Pick + นับถอยหลัง): เปิด/ปิดได้ ปิด = ใช้งานแบบอิสระเหมือนเดิม; ตาปัจจุบันคำนวณจากแบน/พิคที่มีอยู่ ไม่เก็บซ้ำ
   const [comp, setComp] = usePersistedState<{ on: boolean; first: TeamKey }>("rovlab:draft:competitive", { on: false, first: "mine" });
   const [epoch, setEpoch] = useState(0); // เพิ่มเมื่อเริ่ม/โหลด Draft ใหม่ เพื่อรีเซ็ตนับถอยหลัง
@@ -278,9 +282,9 @@ export function DraftAssistant() {
   const rawRecs = useMemo(
     () =>
       minePool.length
-        ? recommendPicks(myTeam, minePool, { enemyTeam, relations, kits, limit: minePool.length })
+        ? recommendPicks(myTeam, minePool, { enemyTeam, relations, kits, favoriteSlugs, limit: minePool.length })
         : [],
-    [myTeam, enemyTeam, minePool, relations, kits]
+    [myTeam, enemyTeam, minePool, relations, kits, favoriteSlugs]
   );
   // ระบบแนะนำรู้เลน: เลนที่ทีมเรามีฮีโร่ครอบแล้วจะไม่แนะนำตัวเลนเดียวกันอีก (เช่น มี Dolia ที่ Roaming แล้ว ไม่แนะนำ Thane ที่ Roaming)
   // ให้แนะนำเฉพาะตัวที่เล่นเลนที่ยังขาดได้ — ใช้กับทุกรายการแนะนำ (ภาพรวม / ชนะทาง / คอมโบ)
@@ -443,6 +447,7 @@ export function DraftAssistant() {
     toast.error(tr("หมดเวลา: {v} เสียสิทธิ์แบนครั้งนี้", { v: tr(TEAM_LABEL[turn.team]) }));
   });
   const outOfTurn = (team: TeamKey, kind: "ban" | "pick") => {
+    if (kind === "pick" && completedEditMode) return false;
     if (rank) {
       // แรงค์: แบนทีมละ 5 (ฝั่งไหนก่อนก็ได้); Pick ได้เฉพาะทีมที่ถึงตา
       const ok =
@@ -552,7 +557,7 @@ export function DraftAssistant() {
   // Collapse the hero grid when both teams have completed all five picks.
   // If Undo or clearing a slot reopens a pick, restore the grid and point to the first empty slot.
   useEffect(() => {
-    if (allPicksFull) {
+    if (allPicksFull && !completedEditMode) {
       setGridOpen(false);
     } else if (wasAllPicksFull.current) {
       setGridOpen(true);
@@ -564,7 +569,7 @@ export function DraftAssistant() {
       }
     }
     wasAllPicksFull.current = allPicksFull;
-  }, [allPicksFull, comp.on, rank, myTeam, enemyTeam]);
+  }, [allPicksFull, completedEditMode, comp.on, rank, myTeam, enemyTeam]);
 
   const winProbability = useMemo(
     () => estimateDraftWinProbability(myTeam, enemyTeam, relations),
@@ -611,6 +616,7 @@ export function DraftAssistant() {
   async function onNew() {
     if (!(await canReplace())) return;
     ds.startNew();
+    setCompletedEditMode(false);
     setEpoch((e) => e + 1);
     setSkips({});
     setActive(firstPick());
@@ -633,6 +639,7 @@ export function DraftAssistant() {
   async function openMyDraft(d: MyDraft) {
     if (!(await canReplace())) return;
     ds.load({ series: d.series, draftId: d.id, title: d.name, description: d.description, visibility: d.visibility });
+    setCompletedEditMode(false);
     setRankOn(false); // Draft ที่บันทึกไว้เปิดเป็นโหมดการแข่งขันเสมอ ไม่ตีความเป็นแรงค์
     setEpoch((e) => e + 1);
     setSkips({});
@@ -644,6 +651,7 @@ export function DraftAssistant() {
 
   function openCopy(c: { series: MyDraft["series"]; name: string; description: string; draftId: string | null }) {
     ds.load({ series: c.series, draftId: c.draftId, title: c.name, description: c.description, visibility: "private" });
+    setCompletedEditMode(false);
     setRankOn(false);
     setEpoch((e) => e + 1);
     setSkips({});
@@ -773,15 +781,19 @@ export function DraftAssistant() {
               ...ds,
               resetGame: () => {
                 ds.resetGame();
+                setCompletedEditMode(false);
                 setSkips({ ...skips, [ds.gameNumber]: { mine: 0, enemy: 0 } });
                 setRankBanSkipped({ ...rankBanSkipped, [ds.gameNumber]: false });
               },
               resetSeries: () => {
                 ds.resetSeries();
+                setCompletedEditMode(false);
                 setSkips({});
               },
             }}
             heroName={(slug) => bySlug.get(slug)?.nameTh ?? slug} />
+
+          {(rank || comp.on) && <FirstPickPanel firstPick={comp.first} onChange={(first) => setComp({ ...comp, first })} teamLabel={TEAM_LABEL} />}
 
           <div className="grid items-start gap-3 xl:grid-cols-2">
           {rank ? (
@@ -789,8 +801,6 @@ export function DraftAssistant() {
             <div data-tour="rank-ban-settings">
             <RankPanel
               turn={rankTurn}
-              firstPick={comp.first}
-              onFirstPick={(first) => setComp({ ...comp, first })}
               teamLabel={TEAM_LABEL}
               onNew={() => void onNew()}
               madeBans={ds.game.mine.bans.length + ds.game.enemy.bans.length}
@@ -803,8 +813,6 @@ export function DraftAssistant() {
             <CompetitivePanel
               on={comp.on}
               onToggle={(on) => setComp({ ...comp, on })}
-              firstPick={comp.first}
-              onFirstPick={(first) => setComp({ ...comp, first })}
               turn={turn}
               teamLabel={TEAM_LABEL}
               onNew={() => void onNew()}
@@ -855,6 +863,7 @@ export function DraftAssistant() {
             <h2 className="font-display text-sm font-semibold">{tr("กระดานเลือกฮีโร่")}</h2>
             <p className="text-xs text-text-faint">{tr("แตะช่องเพื่อเลือก · ลากเพื่อสลับ")}</p>
           </div>
+          {completedEditMode && <p className="rounded-lg border border-accent/30 bg-accent/5 px-3 py-2 text-xs text-text-muted">{tr("โหมดแก้ไขดราฟต์ที่เสร็จแล้ว: เลือกฮีโร่ในช่องเพื่อเปลี่ยนได้")}</p>}
           <div className={`grid gap-5 ${left !== null ? "md:grid-cols-[1fr_auto_1fr]" : "md:grid-cols-2"}`}>
             {(["mine", "enemy"] as const).map((team) => (
               <Fragment key={team}>
@@ -877,7 +886,13 @@ export function DraftAssistant() {
                   teamId={team}
                   team={team === "mine" ? myTeam : enemyTeam}
                   activeIndex={active?.kind === "pick" && active.team === team ? active.index : null}
-                  onSelectSlot={(i) => setActive({ team, kind: "pick", index: i })}
+                  onSelectSlot={(i) => {
+                    if (allPicksFull) {
+                      setCompletedEditMode(true);
+                      setGridOpen(true);
+                    }
+                    setActive({ team, kind: "pick", index: i });
+                  }}
                   onClearSlot={(i) => clearSlot(team, i)}
                   onMove={(from, to) => moveSlot(team, from, to)}
                 />

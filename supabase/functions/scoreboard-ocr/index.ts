@@ -391,8 +391,8 @@ Deno.serve(withCors(async (req) => {
 
   if (legacy) {
     const r = results[0];
-    if (r.ok) return json({ scan: r.scan, meSource: r.meSource, remaining, resetsAt });
+    if (r.ok) return json({ scan: r.scan, meSource: r.meSource, remaining, unlimited: q.user_unlimited === true, resetsAt });
     return json({ error: r.error, code: r.code }, 422);
   }
-  return json({ results, remaining, resetsAt });
+  return json({ results, remaining, unlimited: q.user_unlimited === true, resetsAt });
 }, ["POST"]));

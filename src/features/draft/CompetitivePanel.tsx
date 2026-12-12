@@ -89,16 +89,12 @@ export function TeamTurnBar({ active, left, total, side }: { active: boolean; le
 export function CompetitivePanel({
   on,
   onToggle,
-  firstPick,
-  onFirstPick,
   turn,
   teamLabel,
   onNew,
 }: {
   on: boolean;
   onToggle: (on: boolean) => void;
-  firstPick: TeamKey;
-  onFirstPick: (team: TeamKey) => void;
   turn: CurrentTurn | null;
   teamLabel: Record<TeamKey, string>;
   onNew: () => void;
@@ -107,25 +103,6 @@ export function CompetitivePanel({
     <div className="space-y-2 rounded-card border border-border bg-bg-surface p-3">
       <div className="flex flex-wrap items-center gap-3">
         <Switch checked={on} onChange={onToggle} label={tr("จับเวลาการแข่งขัน")} />
-        {on && (
-          <div className="flex items-center gap-1.5 text-xs text-text-faint" role="group" aria-label="First Pick">
-            <span>First Pick:</span>
-            {(["mine", "enemy"] as const).map((t) => (
-              <button
-                key={t}
-                type="button"
-                aria-pressed={firstPick === t}
-                onClick={() => onFirstPick(t)}
-                className={cn(
-                  "rounded-md border px-2 py-1",
-                  firstPick === t ? "border-accent bg-accent/10 text-text" : "border-border text-text-muted hover:text-text"
-                )}
-              >
-                {teamLabel[t]}
-              </button>
-            ))}
-          </div>
-        )}
       </div>
 
       {on && !turn && (

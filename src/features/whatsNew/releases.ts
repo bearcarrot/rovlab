@@ -12,6 +12,16 @@ export type Release = { version: string; date: string; items: ReleaseItem[] };
 
 export const RELEASES: Release[] = [
   {
+    version: "1.7.0",
+    date: "2026-12-12",
+    items: [
+      { text: "Coach AI ตอบเรื่องฮีโร่ ไอเทม และแพตช์แม่นยำขึ้น พร้อมใช้คำแก้ไขที่ทีมงานตรวจแล้ว" }, // i18n-ignore: player-facing release notes are intentionally Thai-only
+      { text: "Draft Assistant ใช้ฮีโร่โปรดช่วยจัดอันดับคำแนะนำ และแก้ไขฮีโร่หลังดราฟต์เสร็จได้" }, // i18n-ignore: player-facing release notes are intentionally Thai-only
+      { text: "แยกการตั้งค่า First Pick ออกจากช่วงแบน และตรวจ Combo ไม่ให้ซ้ำเลน" }, // i18n-ignore: player-facing release notes are intentionally Thai-only
+      { text: "วิเคราะห์เกมเลือกรูปได้ครั้งละไม่เกิน 3 รูป พร้อมแสดงโควต้าคงเหลือ" }, // i18n-ignore: player-facing release notes are intentionally Thai-only
+    ], // i18n-ignore: player-facing release notes are intentionally Thai-only
+  },
+  {
     version: "1.6.0",
     date: "2026-12-08",
     items: [{ text: "เพิ่ม Macro Planner วางตำแหน่งฮีโร่ทั้งสองทีม วาดเส้นทาง และจำลองแผนเป็น Step พร้อมบันทึกในเครื่อง" }], // i18n-ignore: player-facing release notes are intentionally Thai-only
@@ -52,5 +62,17 @@ export const RELEASES: Release[] = [
       { text: "แก้ปัญหาบันทึกโปรไฟล์ไม่ได้ (ชื่อที่แสดง, แนะนำตัว, ฮีโร่และเลนที่ชอบ)" },
       { text: "ข้อความใน Draft Assistant, วิเคราะห์เกม, Tier List และ Item Build สั้นลง อ่านง่ายขึ้นบนมือถือ" },
     ],
+  },
+  {
+    version: "1.1.0",
+    date: "2026-11-21",
+    items: [
+      { text: "ดูสถิติฮีโร่ระดับ Pro จากรายการแข่งขันล่าสุด เช่น RPL, AIC และ TPL" }, // i18n-ignore: historical player-facing release notes are intentionally Thai-only
+      { text: "ตั้งค่าเลนที่ถนัดในโปรไฟล์ได้ตรงกับตำแหน่งในเกม" }, // i18n-ignore: historical player-facing release notes are intentionally Thai-only
+      { text: "ปรับเมนู Sidebar และ Mobile Drawer พร้อมการตั้งค่าให้เข้าถึงง่ายขึ้น" }, // i18n-ignore: historical player-facing release notes are intentionally Thai-only
+      { text: "ปรับปรุง Community, Coach AI, Favorites และ Build ให้ใช้งานต่อเนื่องขึ้น" }, // i18n-ignore: historical player-facing release notes are intentionally Thai-only
+      { text: "ปรับปรุง Match Analytics การจัดทีม และตัวกรองประวัติการเล่น" }, // i18n-ignore: historical player-facing release notes are intentionally Thai-only
+      { text: "แชร์ภาพ Tier List และใช้งาน Picture-in-Picture ได้" }, // i18n-ignore: historical player-facing release notes are intentionally Thai-only
+    ], // i18n-ignore: historical player-facing release notes are intentionally Thai-only
   },
 ];

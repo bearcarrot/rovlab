@@ -38,6 +38,8 @@ const proxyRead = <T>(table: string, query: Record<string, string>) => {
   return loadProxyRows<T>(PROXY_URL, table, params.toString());
 };
 
+type QuotaInfo = { remaining: number | null; limit: number; unlimited: boolean; resetsAt: string | null };
+
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
@@ -269,12 +271,20 @@ Deno.serve(withCors(async (req) => {
   const T0 = performance.now();
   // deno-lint-ignore no-explicit-any
   const log: Record<string, any> = { evt: "ai-coach", id: crypto.randomUUID(), calls: [] };
-  const done = (res: Response, outcome: string) => {
+  // Request-local quota state: isolates may handle concurrent requests, so never store this at module scope.
+  let quotaInfo: QuotaInfo | null = null;
+  const done = async (res: Response, outcome: string) => {
     log.outcome = outcome;
     log.status = res.status;
     log.geminiCalls = log.calls.length;
     log.totalMs = ms(T0);
     console.log(JSON.stringify(log));
+    if (quotaInfo && res.headers.get("Content-Type")?.includes("application/json")) {
+      const body = await res.clone().json().catch(() => null);
+      if (body !== null && typeof body === "object" && !Array.isArray(body)) {
+        return json({ ...(body as Record<string, unknown>), quota: quotaInfo }, res.status);
+      }
+    }
     return res;
   };
 
@@ -315,8 +325,8 @@ Deno.serve(withCors(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
     t = performance.now();
-    // The quota RPC checks trusted admin_users roles and skips counting for admin/super_admin.
-    const { data: allowed, error: quotaErr } = await admin.rpc("consume_ai_quota", {
+    // The same atomic RPC consumes quota and returns the remaining count; no second DB read is needed.
+    const { data: quota, error: quotaErr } = await admin.rpc("consume_ai_quota", {
       p_user: user.id,
       p_limit: DAILY_LIMIT,
     });
@@ -325,7 +335,13 @@ Deno.serve(withCors(async (req) => {
       console.error("ai-coach quota error", quotaErr.message);
       return done(json({ error: "ระบบขัดข้องชั่วคราว ลองใหม่อีกครั้ง", code: "quota_check_failed" }, 500), "quota_check_failed");
     }
-    if (!allowed) {
+    quotaInfo = {
+      remaining: typeof quota?.remaining === "number" ? quota.remaining : null,
+      limit: DAILY_LIMIT,
+      unlimited: quota?.unlimited === true,
+      resetsAt: typeof quota?.resets_at === "string" ? quota.resets_at : null,
+    };
+    if (quota?.allowed !== true) {
       return done(
         json({ error: `ใช้ AI Coach ครบ ${DAILY_LIMIT} ครั้งต่อวันแล้ว ลองใหม่พรุ่งนี้`, code: "user_quota" }, 429),
         "user_quota",

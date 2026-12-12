@@ -4,6 +4,7 @@ import { createMatchListCache } from "@/lib/matchListCache";
 import type { draftToRow } from "@/features/matches/scan";
 import type { MatchRecord, ScanBatchResponse, StoredPlayer } from "@/types/match";
 import { t } from "@/i18n";
+import { MAX_SCAN_IMAGES, isScanImageCountAllowed } from "@/features/matches/scanLimit";
 
 // Scoreboard OCR (Edge Function `scoreboard-ocr`) and the user's own saved matches (public.match_results, RLS: own rows).
 // Errors thrown here carry a Thai message that is safe to show in a toast; the raw database error goes to the console.
@@ -11,13 +12,14 @@ import { t } from "@/i18n";
 export type MatchInsert = ReturnType<typeof draftToRow>;
 
 /** Same limit as the Edge Function. One request = one Gemini call, whatever the number of images. */
-export const MAX_SCAN_IMAGES = 3;
+export { MAX_SCAN_IMAGES };
 
 /**
  * Sends 1-3 client-resized JPEGs (base64) in ONE request. The daily per-user quota counts images, the system quota counts
  * requests. Nothing is saved. Entries come back in the same order as `images` (`index` is 1-based).
  */
 export async function scanScoreboards(images: string[]): Promise<ScanBatchResponse> {
+  if (!isScanImageCountAllowed(images.length)) throw new Error(t("เลือกได้ครั้งละไม่เกิน 3 รูป"));
   const { data, error } = await supabase.functions.invoke("scoreboard-ocr", { body: { images } });
   if (error) throw new Error(await functionErrorMessage(error, t("วิเคราะห์รูปไม่สำเร็จ ลองใหม่อีกครั้ง")));
   return data as ScanBatchResponse;

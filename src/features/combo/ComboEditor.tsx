@@ -8,6 +8,8 @@ import { useToast } from "@/components/ui/toast";
 import { heroMatchesQuery } from "@/lib/heroSearch";
 import { cn } from "@/lib/utils";
 import { comboError, MAX_HEROES, MIN_HEROES, saveCombo, type Combo } from "@/services/combos";
+import { heroLanes } from "@/lib/heroPositions";
+import { canAssignDistinctLanes } from "./laneCompatibility";
 import type { HeroSummary } from "@/types/hero";
 import { SearchField } from "@/components/ui/search-field";
 import { t } from "@/i18n";
@@ -43,6 +45,10 @@ export function ComboEditor({
   const [error, setError] = useState<string | null>(null);
 
   const byId = useMemo(() => new Map(heroes.map((h) => [h.id, h])), [heroes]);
+  const laneCompatible = useMemo(
+    () => canAssignDistinctLanes(ids.map((id) => { const hero = byId.get(id); return hero ? heroLanes(hero) : []; })),
+    [ids, byId],
+  );
   const list = useMemo(() => heroes.filter((h) => filters.match(h) && heroMatchesQuery(h, query)), [heroes, filters.match, query]);
 
   function toggle(id: string) {
@@ -58,6 +64,7 @@ export function ComboEditor({
   async function submit() {
     if (ids.length < MIN_HEROES) return setError(t("เลือกฮีโร่อย่างน้อย {MIN_HEROES} ตัว", { MIN_HEROES }));
     if (name.trim() === "") return setError(t("ใส่ชื่อ Combo ก่อน"));
+    if (!laneCompatible) return setError(t("ฮีโร่ใน Combo ต้องสามารถแบ่งเลนได้โดยไม่ซ้ำกัน"));
     setSaving(true);
     setError(null);
     try {
@@ -107,6 +114,7 @@ export function ComboEditor({
               );
             })}
           </div>
+          {!laneCompatible && <p role="alert" className="text-xs text-loss">{t("ฮีโร่ใน Combo ต้องสามารถแบ่งเลนได้โดยไม่ซ้ำกัน")}</p>}
         </div>
 
         <div className="space-y-2">

@@ -3,6 +3,7 @@ import type { CounterStrength, DraftRelations } from "@/services/draft";
 import { ROLE_TAGS } from "./heroTags";
 import { buildMetaScorer, metaPickBonus, META_PICK_POINTS } from "./metaPriority";
 import { damageSplit, heroCc, type KitsByHero } from "./skillTags";
+import { favoritePickBonus } from "./favoriteBonus";
 import { t as tr } from "@/i18n";
 
 export interface TeamAnalysis {
@@ -222,6 +223,8 @@ export function recommendPicks(
     kits?: KitsByHero;
     limit?: number;
     opponentPool?: HeroSummary[];
+    /** User-marked comfort heroes; loaded once through the shared favorites store. */
+    favoriteSlugs?: ReadonlySet<string>;
   } = {}
 ): Recommendation[] {
   const enemyTeam = ctx.enemyTeam ?? [];
@@ -394,6 +397,13 @@ export function recommendPicks(
         if (metaBonus >= META_PICK_POINTS * META_REASON_AT) {
           reasons.push(tr("เมตาสูง: ถูกแบน/ถูกเลือกบ่อยในแพตช์นี้ (แบน {banRate}% · เลือก {pickRate}%)", { banRate: stat.banRate.toFixed(1), pickRate: stat.pickRate.toFixed(1) }));
         }
+      }
+
+      // Favorite is a small, separate comfort signal. It never changes patch WR/PR or meta calculations.
+      const favoriteBonus = favoritePickBonus(ctx.favoriteSlugs?.has(h.slug) === true);
+      if (favoriteBonus > 0) {
+        score += favoriteBonus;
+        reasons.push(tr("ฮีโร่ที่คุณชื่นชอบ"));
       }
 
       const stars = clamp(Math.round(score * 0.75), 1, 5);
