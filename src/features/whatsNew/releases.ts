@@ -12,6 +12,11 @@ export type Release = { version: string; date: string; items: ReleaseItem[] };
 
 export const RELEASES: Release[] = [
   {
+    version: "1.7.1",
+    date: "2026-12-12",
+    items: [{ text: "ปรับภาพแชร์ Macro Planner ให้ตรงกับแผนบนหน้าเว็บ และแชร์หรือดาวน์โหลดได้ในครั้งเดียว" }],
+  },
+  {
     version: "1.7.0",
     date: "2026-12-12",
     items: [
