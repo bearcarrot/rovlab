@@ -1,6 +1,12 @@
 name: Gemini RoV Replay Benchmark
 
 on:
+  push:
+    branches:
+      - "1.7.3"
+    paths:
+      - ".github/scripts/rov_replay_benchmark.py"
+      - ".github/workflows/gemini-rov-replay-benchmark.yml"
   workflow_dispatch:
     inputs:
       video_url:
@@ -26,7 +32,7 @@ concurrency:
 jobs:
   analyze:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -34,7 +40,7 @@ jobs:
       - name: Check Gemini API secret and input
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          VIDEO_URL: ${{ inputs.video_url }}
+          VIDEO_URL: ${{ inputs.video_url || 'https://online-multiservice.com/rov/test.mp4' }}
         run: |
           if [ -z "$GEMINI_API_KEY" ]; then
             echo "::error::Missing GEMINI_API_KEY in Settings > Secrets and variables > Actions."
@@ -67,8 +73,8 @@ jobs:
         id: analyze
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          VIDEO_URL: ${{ inputs.video_url }}
-          GEMINI_MODEL: ${{ inputs.model }}
+          VIDEO_URL: ${{ inputs.video_url || 'https://online-multiservice.com/rov/test.mp4' }}
+          GEMINI_MODEL: ${{ inputs.model || 'gemini-3.5-flash-lite' }}
         run: |
           python .github/scripts/rov_replay_benchmark.py
 
@@ -89,6 +95,7 @@ jobs:
           print(f"- JSON: {d.get('response_json_status')}")
           r=d.get("response", {})
           print(f"- Chunk count: {r.get('processing', {}).get('chunk_count', 'unknown') if isinstance(r, dict) else 'unknown'}")
+          print(f"- Targeted KDA rechecks: {r.get('processing', {}).get('targeted_kda_recheck_count', 'unknown') if isinstance(r, dict) else 'unknown'}")
           if isinstance(r, dict):
               print(f"- Analysis status: {r.get('analysis_status', 'unknown')}")
               print(f"- Matches detected: {len(r.get('matches', [])) if isinstance(r.get('matches'), list) else 'unknown'}")
