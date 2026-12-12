@@ -39,18 +39,12 @@ const proxyRead = <T>(table: string, query: Record<string, string>) => {
 };
 
 type QuotaInfo = { remaining: number | null; limit: number; unlimited: boolean; resetsAt: string | null };
-let quotaInfo: QuotaInfo | null = null;
 
-const json = (body: unknown, status = 200) => {
-  const payload =
-    quotaInfo && body !== null && typeof body === "object" && !Array.isArray(body)
-      ? { ...(body as Record<string, unknown>), quota: quotaInfo }
-      : body;
-  return new Response(JSON.stringify(payload), {
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
     status,
     headers: { ...CORS, "Content-Type": "application/json" },
   });
-};
 
 
 // เพดานขนาด context (ตัวอักษรของ JSON) ฝั่ง client เผื่อไว้ที่ 7200 (ดู coachContext.ts)
@@ -277,12 +271,20 @@ Deno.serve(withCors(async (req) => {
   const T0 = performance.now();
   // deno-lint-ignore no-explicit-any
   const log: Record<string, any> = { evt: "ai-coach", id: crypto.randomUUID(), calls: [] };
-  const done = (res: Response, outcome: string) => {
+  // Request-local quota state: isolates may handle concurrent requests, so never store this at module scope.
+  let quotaInfo: QuotaInfo | null = null;
+  const done = async (res: Response, outcome: string) => {
     log.outcome = outcome;
     log.status = res.status;
     log.geminiCalls = log.calls.length;
     log.totalMs = ms(T0);
     console.log(JSON.stringify(log));
+    if (quotaInfo && res.headers.get("Content-Type")?.includes("application/json")) {
+      const body = await res.clone().json().catch(() => null);
+      if (body !== null && typeof body === "object" && !Array.isArray(body)) {
+        return json({ ...(body as Record<string, unknown>), quota: quotaInfo }, res.status);
+      }
+    }
     return res;
   };
 
