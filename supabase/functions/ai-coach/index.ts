@@ -38,11 +38,19 @@ const proxyRead = <T>(table: string, query: Record<string, string>) => {
   return loadProxyRows<T>(PROXY_URL, table, params.toString());
 };
 
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), {
+type QuotaInfo = { remaining: number | null; limit: number; unlimited: boolean; resetsAt: string | null };
+let quotaInfo: QuotaInfo | null = null;
+
+const json = (body: unknown, status = 200) => {
+  const payload =
+    quotaInfo && body !== null && typeof body === "object" && !Array.isArray(body)
+      ? { ...(body as Record<string, unknown>), quota: quotaInfo }
+      : body;
+  return new Response(JSON.stringify(payload), {
     status,
     headers: { ...CORS, "Content-Type": "application/json" },
   });
+};
 
 
 // เพดานขนาด context (ตัวอักษรของ JSON) ฝั่ง client เผื่อไว้ที่ 7200 (ดู coachContext.ts)
@@ -315,8 +323,8 @@ Deno.serve(withCors(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
     t = performance.now();
-    // The quota RPC checks trusted admin_users roles and skips counting for admin/super_admin.
-    const { data: allowed, error: quotaErr } = await admin.rpc("consume_ai_quota", {
+    // The same atomic RPC consumes quota and returns the remaining count; no second DB read is needed.
+    const { data: quota, error: quotaErr } = await admin.rpc("consume_ai_quota", {
       p_user: user.id,
       p_limit: DAILY_LIMIT,
     });
@@ -325,7 +333,13 @@ Deno.serve(withCors(async (req) => {
       console.error("ai-coach quota error", quotaErr.message);
       return done(json({ error: "ระบบขัดข้องชั่วคราว ลองใหม่อีกครั้ง", code: "quota_check_failed" }, 500), "quota_check_failed");
     }
-    if (!allowed) {
+    quotaInfo = {
+      remaining: typeof quota?.remaining === "number" ? quota.remaining : null,
+      limit: DAILY_LIMIT,
+      unlimited: quota?.unlimited === true,
+      resetsAt: typeof quota?.resets_at === "string" ? quota.resets_at : null,
+    };
+    if (quota?.allowed !== true) {
       return done(
         json({ error: `ใช้ AI Coach ครบ ${DAILY_LIMIT} ครั้งต่อวันแล้ว ลองใหม่พรุ่งนี้`, code: "user_quota" }, 429),
         "user_quota",
