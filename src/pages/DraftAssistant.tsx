@@ -813,8 +813,6 @@ export function DraftAssistant() {
             <CompetitivePanel
               on={comp.on}
               onToggle={(on) => setComp({ ...comp, on })}
-              firstPick={comp.first}
-              onFirstPick={(first) => setComp({ ...comp, first })}
               turn={turn}
               teamLabel={TEAM_LABEL}
               onNew={() => void onNew()}
