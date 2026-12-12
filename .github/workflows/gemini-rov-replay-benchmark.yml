@@ -152,6 +152,7 @@ jobs:
           if not video_path.is_file() or video_path.stat().st_size == 0:
               raise SystemExit("YouTube download did not produce a video file.")
           download_seconds = round(time.monotonic() - download_started, 2)
+          video_size_bytes = video_path.stat().st_size
 
           uploaded = client.files.upload(file=str(video_path))
           try:
@@ -207,7 +208,7 @@ jobs:
               "model": model,
               "video_url": video_url,
               "download_seconds": download_seconds,
-              "video_size_bytes": video_path.stat().st_size if video_path.exists() else None,
+              "video_size_bytes": video_size_bytes,
               "elapsed_seconds": elapsed,
               "usage": usage_data,
               "response_json_status": parse_status,
