@@ -425,9 +425,11 @@ def run_targeted_kda_rechecks(match, segment, player, hero):
         finally:
             clip_path.unlink(missing_ok=True)
 
-    normalize_controlled_aliases(
-        match["events"], player, hero
-    )
+    # Replace broad-pass controlled-player attributions with the targeted KDA-window ledger.
+    # Keep unrelated match events from the overview/chunk pass.
+    match["events"] = background_events
+    merge_events(match["events"], targeted_events)
+    normalize_controlled_aliases(match["events"], player, hero)
 
 def main():
     global generation_seconds
