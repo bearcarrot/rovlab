@@ -1,0 +1,556 @@
+import json
+import math
+import os
+import re
+import subprocess
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import urlparse
+
+import requests
+from google import genai
+from google.genai import types
+
+VIDEO_URL = os.environ["VIDEO_URL"]
+MODEL = os.environ["GEMINI_MODEL"]
+VIDEO_PATH = Path("replay-input.mp4")
+CHUNK_DIR = Path("replay-chunks")
+MAX_BYTES = 1800 * 1024 * 1024
+CHUNK_SECONDS = 120
+OVERLAP_SECONDS = 12
+client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+usage_total = {}
+generation_seconds = 0.0
+limitations = []
+
+
+def add_usage(usage):
+    if not usage:
+        return
+    for key in ("prompt_token_count", "candidates_token_count", "total_token_count", "thoughts_token_count"):
+        value = getattr(usage, key, None)
+        if value is not None:
+            usage_total[key] = usage_total.get(key, 0) + value
+
+
+def generate_json(path, prompt, max_output_tokens):
+    global generation_seconds
+    uploaded = client.files.upload(file=str(path))
+    try:
+        wait_started = time.monotonic()
+        while getattr(uploaded, "state", None) and str(uploaded.state).upper().split(".")[-1] not in ("ACTIVE", "FILESTATE.ACTIVE"):
+            state = str(uploaded.state).upper()
+            if "FAILED" in state:
+                raise RuntimeError(f"Gemini file processing failed: {state}")
+            if time.monotonic() - wait_started > 900:
+                raise TimeoutError("Timed out waiting for Gemini video processing.")
+            time.sleep(5)
+            uploaded = client.files.get(name=uploaded.name)
+
+        started = time.monotonic()
+        response = client.models.generate_content(
+            model=MODEL,
+            contents=[
+                types.Part.from_uri(file_uri=uploaded.uri, mime_type=uploaded.mime_type or "video/mp4"),
+                prompt,
+            ],
+            config=types.GenerateContentConfig(
+                max_output_tokens=max_output_tokens,
+                response_mime_type="application/json",
+                thinking_config=types.ThinkingConfig(thinking_level="LOW"),
+            ),
+        )
+        generation_seconds += time.monotonic() - started
+        add_usage(getattr(response, "usage_metadata", None))
+        raw = response.text or ""
+        try:
+            return json.loads(raw)
+        except Exception as exc:
+            raise ValueError(f"Gemini returned invalid JSON: {exc}; response prefix={raw[:500]!r}") from exc
+    finally:
+        try:
+            client.files.delete(name=uploaded.name)
+        except Exception as cleanup_error:
+            print(f"::warning::Could not delete temporary Gemini file: {cleanup_error}")
+
+
+def parse_time(value):
+    if not isinstance(value, str):
+        return None
+    match = re.fullmatch(r"\s*(\d{1,2}):(\d{2})(?::(\d{2}))?\s*", value)
+    if not match:
+        return None
+    if match.group(3) is not None:
+        return int(match.group(1)) * 3600 + int(match.group(2)) * 60 + int(match.group(3))
+    return int(match.group(1)) * 60 + int(match.group(2))
+
+
+def fmt_time(seconds):
+    seconds = max(0, int(round(seconds)))
+    return f"{seconds // 60:02d}:{seconds % 60:02d}"
+
+
+def probe_duration(path):
+    result = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", str(path)],
+        check=True, capture_output=True, text=True,
+    )
+    return float(result.stdout.strip())
+
+
+def extract_chunk(start_seconds, duration_seconds, output_path):
+    subprocess.run(
+        [
+            "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+            "-ss", str(start_seconds), "-i", str(VIDEO_PATH), "-t", str(duration_seconds),
+            "-vf", "fps=1,scale=1280:720:force_original_aspect_ratio=decrease",
+            "-an", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "28",
+            "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(output_path),
+        ],
+        check=True, capture_output=True, text=True,
+    )
+    if not output_path.is_file() or output_path.stat().st_size == 0:
+        raise RuntimeError(f"ffmpeg produced an empty chunk: {output_path}")
+
+
+def normalize_local_timestamp(obj, offset):
+    if not isinstance(obj, dict):
+        return
+    seconds = parse_time(obj.get("video_time"))
+    if seconds is not None:
+        obj["video_time"] = fmt_time(offset + seconds)
+
+
+def confidence_score(value):
+    return {"HIGH": 3, "MEDIUM": 2, "LOW": 1}.get(str(value).upper(), 0)
+
+
+def add_unique_by_time(target, item, key_fields, tolerance=3):
+    seconds = parse_time(item.get("video_time"))
+    for index, existing in enumerate(target):
+        old_seconds = parse_time(existing.get("video_time"))
+        if seconds is not None and old_seconds is not None and abs(seconds - old_seconds) <= tolerance:
+            if all(existing.get(key) == item.get(key) for key in key_fields):
+                if confidence_score(item.get("confidence")) > confidence_score(existing.get("confidence")):
+                    target[index] = item
+                return
+    target.append(item)
+
+
+def merge_events(target, incoming):
+    for event in incoming:
+        if not isinstance(event, dict):
+            continue
+        signature_fields = ("event_type", "killer", "victim")
+        seconds = parse_time(event.get("video_time"))
+        duplicate = False
+        for existing in target:
+            old_seconds = parse_time(existing.get("video_time"))
+            if seconds is None or old_seconds is None or abs(seconds - old_seconds) > 4:
+                continue
+            if all(existing.get(key) == event.get(key) for key in signature_fields):
+                old_assistants = set(existing.get("assistants") or [])
+                new_assistants = set(event.get("assistants") or [])
+                existing["assistants"] = sorted(old_assistants | new_assistants)
+                if confidence_score(event.get("confidence")) > confidence_score(existing.get("confidence")):
+                    for key, value in event.items():
+                        if value is not None:
+                            existing[key] = value
+                duplicate = True
+                break
+        if not duplicate:
+            target.append(event)
+
+
+def overview_prompt(duration_seconds):
+    return r"""
+You are the match-boundary scanner for a recorded Arena of Valor (RoV) replay.
+Inspect the entire supplied video from beginning to end. Detect every distinct gameplay match.
+A draft/loading screen may begin a match; a victory/defeat and post-match scoreboard belong to the preceding match and are NOT a new match.
+Do not assume one match or two matches. Split only when visible evidence supports a distinct new match.
+Identify the controlled player's in-game name and hero only if directly readable from UI evidence.
+Return JSON only in exactly this shape:
+{
+  "visible_duration_estimate": "MM:SS",
+  "match_count": 1,
+  "segments": [
+    {
+      "match_id": "match_1",
+      "video_start": "MM:SS",
+      "video_end": "MM:SS",
+      "segment_confidence": "HIGH|MEDIUM|LOW",
+      "boundary_evidence": "brief visible evidence"
+    }
+  ],
+  "controlled_player": "exact player name or null",
+  "controlled_hero": "canonical hero name or null",
+  "limitations": []
+}
+Video duration from ffprobe is """ + fmt_time(duration_seconds) + r""".
+Use timestamps relative to the original supplied video. Include draft/loading and post-match screens in the segment when they clearly belong to that match.
+If no match boundary can be established, return one low-confidence segment spanning the visible gameplay and explain the limitation.
+"""
+
+
+def chunk_prompt(match_id, offset, duration, player_candidate, hero_candidate):
+    return f"""
+You are performing a detailed evidence-first event extraction for one Arena of Valor (RoV) match.
+This clip is a window from a longer original video. The clip begins at original-video timestamp {fmt_time(offset)} and lasts about {fmt_time(duration)}.
+IMPORTANT: Return every video_time as CLIP-RELATIVE MM:SS. The Python pipeline will add the clip offset.
+Target match: {match_id}. Candidate controlled player from the full-video scan: {player_candidate or "unknown"}.
+Candidate controlled hero: {hero_candidate or "unknown"}.
+Do not assume the candidate is correct; verify it from visible HUD/scoreboard evidence. If not verifiable, use null and explain.
+
+Return JSON only:
+{{
+  "game_identity": {{"mode":null,"map":null,"patch":null,"evidence":null}},
+  "players_and_heroes": [
+    {{"team":null,"player_name":null,"hero_name":null,"role_or_lane":null,"confidence":"HIGH|MEDIUM|LOW","evidence_video_time":"MM:SS","evidence_description":null}}
+  ],
+  "scoreboard_checkpoints": [
+    {{"video_time":"MM:SS","in_game_time":"MM:SS or null","team_score":null,"controlled_player":null,"controlled_player_kda":{{"kills":null,"deaths":null,"assists":null}},"evidence":"HUD|SCOREBOARD|POST_MATCH|OTHER","confidence":"HIGH|MEDIUM|LOW","notes":null}}
+  ],
+  "events": [
+    {{"event_id":"local_1","video_time":"MM:SS","in_game_time":"MM:SS or null","event_type":"KILL|DEATH|OTHER","killer":null,"victim":null,"assistants":[],"team":null,"controlled_player_involved":null,"evidence_type":"DIRECT_HUD|KILL_FEED|DEATH_RECAP|AI_INFERENCE|OTHER","evidence_description":null,"confidence":"HIGH|MEDIUM|LOW","attribution_status":"CONFIRMED|PROBABLE|UNKNOWN"}}
+  ],
+  "objectives": [
+    {{"video_time":"MM:SS","in_game_time":"MM:SS or null","objective_type":null,"team":null,"status":"TAKEN|CONTESTED|UNKNOWN","evidence":null,"confidence":"HIGH|MEDIUM|LOW"}}
+  ],
+  "timestamp_mapping": [
+    {{"video_time":"MM:SS","in_game_time":"MM:SS","anchor_type":"VISIBLE_GAME_CLOCK|MATCH_START|MATCH_END|OTHER","confidence":"HIGH|MEDIUM|LOW","notes":null}}
+  ],
+  "limitations": [],
+  "model_self_assessment": {{"unreadable_periods":[],"ambiguous_events":[],"claims_not_confirmed":[]}}
+}}
+
+Extraction rules:
+- Inspect the entire clip, not just its beginning and ending. Pay special attention to kill-feed changes, death notifications, respawn/death UI, scoreboard K/D/A, and objective announcements.
+- Enumerate each distinct visible kill involving the controlled player. For each kill, identify killer, victim, and assistants only when supported by UI evidence.
+- Record a controlled-player death as a KILL event where victim is the controlled player, or DEATH if the UI only establishes the death without showing the killer. Do not infer the killer from damage contributors alone.
+- Record a controlled-player assist in the assistants array of the corresponding KILL event only when the game UI supports it. Do not create extra assist events.
+- Also include other clearly visible kill-feed events if they are readable, but prioritize complete controlled-player K/D/A coverage.
+- A scoreboard checkpoint is valid only when the controlled player's KDA is visibly readable. Never estimate or interpolate KDA.
+- KDA deltas are a cross-check, not proof of individual event attribution. Never invent events merely to make the arithmetic match.
+- AI inference alone must never be CONFIRMED. CONFIRMED requires direct HUD or kill-feed evidence supporting the specific attribution.
+- Do not confuse player name with hero name. Do not infer a player name from a hero portrait.
+- Use canonical RoV hero names only when text or unmistakable portrait supports them; otherwise null.
+- Avoid duplicate events within the clip. The adjacent clips overlap; repeated events will be deduplicated by the pipeline.
+- Include visible objectives only when the UI or map state provides direct evidence.
+- Keep timestamps clip-relative MM:SS, and do not fabricate timestamps.
+- If no event is readable, return an empty events array and explain why in limitations; do not claim complete coverage.
+- Return valid JSON only, with no Markdown.
+"""
+
+
+def main():
+    global generation_seconds
+    parsed_url = urlparse(VIDEO_URL)
+    if parsed_url.scheme != "https" or not parsed_url.netloc or parsed_url.username or parsed_url.password:
+        raise SystemExit("Only public HTTPS direct-file URLs are supported.")
+
+    download_started = time.monotonic()
+    try:
+        with requests.get(VIDEO_URL, stream=True, timeout=(20, 120), allow_redirects=True) as download:
+            download.raise_for_status()
+            if urlparse(download.url).scheme != "https":
+                raise SystemExit("The download redirected to a non-HTTPS URL.")
+            content_type = download.headers.get("Content-Type", "").split(";")[0].strip().lower()
+            if content_type not in ("video/mp4", "application/octet-stream", "binary/octet-stream"):
+                raise SystemExit(f"URL did not return an MP4/binary file (Content-Type: {content_type or 'missing'}).")
+            content_length = download.headers.get("Content-Length")
+            if content_length and int(content_length) > MAX_BYTES:
+                raise SystemExit("Video exceeds the 1800 MiB download limit.")
+            written = 0
+            with VIDEO_PATH.open("wb") as output:
+                for block in download.iter_content(chunk_size=1024 * 1024):
+                    if not block:
+                        continue
+                    written += len(block)
+                    if written > MAX_BYTES:
+                        raise SystemExit("Video exceeded the 1800 MiB download limit.")
+                    output.write(block)
+    except requests.RequestException as exc:
+        raise SystemExit(f"Could not download direct MP4 URL: {exc}") from exc
+
+    if not VIDEO_PATH.is_file() or VIDEO_PATH.stat().st_size == 0:
+        raise SystemExit("Direct URL returned an empty file.")
+    download_seconds = round(time.monotonic() - download_started, 2)
+    video_size_bytes = VIDEO_PATH.stat().st_size
+    duration_seconds = probe_duration(VIDEO_PATH)
+    print(f"Downloaded MP4: {video_size_bytes} bytes in {download_seconds}s; duration={fmt_time(duration_seconds)}")
+
+    overview = generate_json(VIDEO_PATH, overview_prompt(duration_seconds), 6000)
+    raw_segments = overview.get("segments") if isinstance(overview, dict) else None
+    if not isinstance(raw_segments, list) or not raw_segments:
+        raw_segments = [{
+            "match_id": "match_1",
+            "video_start": "00:00",
+            "video_end": fmt_time(duration_seconds),
+            "segment_confidence": "LOW",
+            "boundary_evidence": "Fallback segment because the overview pass did not return usable match boundaries.",
+        }]
+        limitations.append("MATCH_BOUNDARY_FALLBACK: overview pass did not return usable segments.")
+
+    segments = []
+    for index, raw in enumerate(raw_segments, start=1):
+        start = parse_time(raw.get("video_start")) if isinstance(raw, dict) else None
+        end = parse_time(raw.get("video_end")) if isinstance(raw, dict) else None
+        if start is None:
+            start = 0
+        if end is None:
+            end = int(duration_seconds)
+        start = max(0, min(start, int(duration_seconds)))
+        end = max(start + 1, min(end, int(math.ceil(duration_seconds))))
+        segments.append({
+            "match_id": raw.get("match_id") or f"match_{index}",
+            "video_start": fmt_time(start),
+            "video_end": fmt_time(end),
+            "segment_confidence": raw.get("segment_confidence", "LOW"),
+            "boundary_evidence": raw.get("boundary_evidence"),
+            "_start": start,
+            "_end": end,
+        })
+
+    CHUNK_DIR.mkdir(exist_ok=True)
+    matches = []
+    total_chunks = 0
+    for segment in segments:
+        match = {
+            "match_id": segment["match_id"],
+            "game_identity": {"mode": None, "map": None, "patch": None, "evidence": None},
+            "players_and_heroes": [],
+            "scoreboard_checkpoints": [],
+            "events": [],
+            "objectives": [],
+            "timestamp_mapping": [],
+            "validation": {
+                "kda_arithmetic_checks": [],
+                "conflicts": [],
+                "unsupported_claims": [],
+                "overall_evidence_quality": "MEDIUM",
+            },
+        }
+        cursor = segment["_start"]
+        chunk_index = 0
+        while cursor < segment["_end"]:
+            chunk_index += 1
+            total_chunks += 1
+            clip_end = min(segment["_end"], cursor + CHUNK_SECONDS)
+            clip_duration = clip_end - cursor
+            clip_path = CHUNK_DIR / f"{segment['match_id']}-{chunk_index:03d}.mp4"
+            try:
+                extract_chunk(cursor, clip_duration, clip_path)
+                prompt = chunk_prompt(
+                    segment["match_id"], cursor, clip_duration,
+                    overview.get("controlled_player"), overview.get("controlled_hero"),
+                )
+                chunk_result = generate_json(clip_path, prompt, 7000)
+                if isinstance(chunk_result.get("game_identity"), dict):
+                    for key, value in chunk_result["game_identity"].items():
+                        if value is not None and (match["game_identity"].get(key) is None):
+                            match["game_identity"][key] = value
+
+                for player in chunk_result.get("players_and_heroes", []):
+                    if isinstance(player, dict):
+                        normalize_local_timestamp(player, cursor)
+                        add_unique_by_time(match["players_and_heroes"], player, ("player_name", "hero_name"), tolerance=2)
+
+                for checkpoint in chunk_result.get("scoreboard_checkpoints", []):
+                    if isinstance(checkpoint, dict):
+                        normalize_local_timestamp(checkpoint, cursor)
+                        add_unique_by_time(match["scoreboard_checkpoints"], checkpoint, ("controlled_player", "controlled_player_kda"), tolerance=3)
+
+                incoming_events = chunk_result.get("events", [])
+                for event in incoming_events if isinstance(incoming_events, list) else []:
+                    normalize_local_timestamp(event, cursor)
+                merge_events(match["events"], incoming_events if isinstance(incoming_events, list) else [])
+
+                for objective in chunk_result.get("objectives", []):
+                    if isinstance(objective, dict):
+                        normalize_local_timestamp(objective, cursor)
+                        add_unique_by_time(match["objectives"], objective, ("objective_type", "team", "status"), tolerance=4)
+
+                for anchor in chunk_result.get("timestamp_mapping", []):
+                    if isinstance(anchor, dict):
+                        normalize_local_timestamp(anchor, cursor)
+                        add_unique_by_time(match["timestamp_mapping"], anchor, ("in_game_time", "anchor_type"), tolerance=2)
+
+                for item in chunk_result.get("limitations", []):
+                    limitations.append(f"{segment['match_id']} chunk {chunk_index}: {item}")
+            except Exception as exc:
+                limitations.append(f"{segment['match_id']} chunk {chunk_index} failed: {exc}")
+                print(f"::warning::Chunk {segment['match_id']}#{chunk_index} failed: {exc}")
+            finally:
+                clip_path.unlink(missing_ok=True)
+
+            if clip_end >= segment["_end"]:
+                break
+            cursor = clip_end - OVERLAP_SECONDS
+
+        for collection in ("scoreboard_checkpoints", "events", "objectives", "timestamp_mapping"):
+            match[collection].sort(key=lambda item: parse_time(item.get("video_time")) or 0)
+        matches.append(match)
+
+    deterministic_issues = []
+    declared_count = overview.get("match_count") if isinstance(overview, dict) else None
+    if declared_count is not None and (declared_count != len(segments) or declared_count != len(matches)):
+        deterministic_issues.append({
+            "code": "MATCH_COUNT_MISMATCH",
+            "message": f"Overview declared {declared_count} matches, but {len(segments)} segments and {len(matches)} match objects were produced.",
+        })
+
+    for match in matches:
+        match_id = match["match_id"]
+        validation = match["validation"]
+        checkpoints = match["scoreboard_checkpoints"]
+        events = match["events"]
+
+        for event in events:
+            if str(event.get("attribution_status", "")).upper() == "CONFIRMED" and str(event.get("evidence_type", "")).upper() not in ("DIRECT_HUD", "KILL_FEED"):
+                issue = {
+                    "code": "CONFIRMED_WITHOUT_DIRECT_EVIDENCE",
+                    "match_id": match_id,
+                    "message": f"Event {event.get('event_id', 'unknown')} is CONFIRMED without direct HUD or kill-feed evidence.",
+                }
+                deterministic_issues.append(issue)
+                validation["unsupported_claims"].append(issue["message"])
+                validation["overall_evidence_quality"] = "LOW"
+
+        if len(checkpoints) < 2:
+            issue = {
+                "code": "INSUFFICIENT_KDA_CHECKPOINTS",
+                "match_id": match_id,
+                "message": f"Only {len(checkpoints)} readable controlled-player KDA checkpoint(s) were extracted.",
+            }
+            deterministic_issues.append(issue)
+            validation["unsupported_claims"].append(issue["message"])
+            validation["overall_evidence_quality"] = "LOW"
+            continue
+
+        first, last = checkpoints[0], checkpoints[-1]
+        player = last.get("controlled_player") or first.get("controlled_player")
+        if not player or (first.get("controlled_player") and last.get("controlled_player") and first["controlled_player"] != last["controlled_player"]):
+            issue = {
+                "code": "CONTROLLED_PLAYER_MISMATCH",
+                "match_id": match_id,
+                "message": "Controlled-player identity is missing or changes between KDA checkpoints.",
+            }
+            deterministic_issues.append(issue)
+            validation["conflicts"].append(issue["message"])
+            validation["overall_evidence_quality"] = "LOW"
+            continue
+
+        first_kda = first.get("controlled_player_kda") or {}
+        last_kda = last.get("controlled_player_kda") or {}
+        expected = {}
+        for metric in ("kills", "deaths", "assists"):
+            a, b = first_kda.get(metric), last_kda.get(metric)
+            expected[metric] = b - a if isinstance(a, (int, float)) and isinstance(b, (int, float)) else None
+
+        observed = {"kills": 0, "deaths": 0, "assists": 0}
+        for event in events:
+            event_type = str(event.get("event_type", "")).upper()
+            if event_type == "KILL" and event.get("killer") == player:
+                observed["kills"] += 1
+            if event_type in ("KILL", "DEATH") and event.get("victim") == player:
+                observed["deaths"] += 1
+            if player in (event.get("assistants") or []):
+                observed["assists"] += 1
+
+        gaps = []
+        for metric in ("kills", "deaths", "assists"):
+            if expected[metric] is None:
+                gaps.append(f"{metric}: checkpoint value missing")
+            elif expected[metric] < 0:
+                gaps.append(f"{metric}: negative KDA delta {expected[metric]}")
+            elif expected[metric] != observed[metric]:
+                gaps.append(f"{metric}: scoreboard delta {expected[metric]} vs event count {observed[metric]}")
+
+        check = {
+            "controlled_player": player,
+            "from_video_time": first.get("video_time"),
+            "to_video_time": last.get("video_time"),
+            "expected_kda_delta": expected,
+            "events_accounted_for": observed,
+            "status": "GAP" if gaps else "RECONCILED",
+        }
+        if gaps:
+            check["details"] = gaps
+            issue = {
+                "code": "KDA_EVENT_COVERAGE_GAP",
+                "match_id": match_id,
+                "message": "Controlled-player KDA does not reconcile with enumerated events: " + "; ".join(gaps),
+            }
+            deterministic_issues.append(issue)
+            validation["unsupported_claims"].append(issue["message"])
+            validation["overall_evidence_quality"] = "LOW"
+        validation["kda_arithmetic_checks"].append(check)
+
+        if limitations:
+            validation["overall_evidence_quality"] = "LOW"
+
+    analysis_status = "complete" if not deterministic_issues and not limitations else "partial"
+    response = {
+        "analysis_status": analysis_status,
+        "video_overview": {
+            "visible_duration_estimate": fmt_time(duration_seconds),
+            "match_count": len(segments),
+            "segments": [
+                {key: segment[key] for key in ("match_id", "video_start", "video_end", "segment_confidence", "boundary_evidence")}
+                for segment in segments
+            ],
+        },
+        "controlled_player_candidate": overview.get("controlled_player"),
+        "controlled_hero_candidate": overview.get("controlled_hero"),
+        "matches": matches,
+        "limitations": limitations,
+        "model_self_assessment": {"unreadable_periods": [], "ambiguous_events": [], "claims_not_confirmed": []},
+        "deterministic_validation": {
+            "status": "BLOCKED" if deterministic_issues else "PASSED",
+            "issues": deterministic_issues,
+        },
+        "processing": {
+            "strategy": "full-video boundary scan + 120-second event chunks with 12-second overlap",
+            "chunk_count": total_chunks,
+            "chunk_sampling_fps": 1,
+        },
+    }
+
+    result = {
+        "benchmark": "rov-replay-video-poc",
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "model": MODEL,
+        "video_url": VIDEO_URL,
+        "download_seconds": download_seconds,
+        "video_size_bytes": video_size_bytes,
+        "elapsed_seconds": round(generation_seconds, 2),
+        "usage": usage_total,
+        "response_json_status": "valid_json",
+        "response": response,
+    }
+    with open("rov-replay-benchmark-result.json", "w", encoding="utf-8") as output:
+        json.dump(result, output, ensure_ascii=False, indent=2)
+
+    print(json.dumps({
+        "model": MODEL,
+        "elapsed_seconds": round(generation_seconds, 2),
+        "usage": usage_total,
+        "response_json_status": "valid_json",
+        "analysis_status": analysis_status,
+        "match_count": len(matches),
+        "chunk_count": total_chunks,
+        "deterministic_validation": response["deterministic_validation"]["status"],
+        "validation_issue_count": len(deterministic_issues),
+    }, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    finally:
+        VIDEO_PATH.unlink(missing_ok=True)
+        for chunk in CHUNK_DIR.glob("*.mp4") if CHUNK_DIR.exists() else []:
+            chunk.unlink(missing_ok=True)
+        if CHUNK_DIR.exists():
+            CHUNK_DIR.rmdir()
