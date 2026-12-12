@@ -266,7 +266,7 @@ jobs:
                       deterministic_issues.append(issue)
                       validation["overall_evidence_quality"] = "LOW"
 
-                  for event in events if isinstance(match.get("events"), list) else []:
+                  for event in events:
                       if str(event.get("attribution_status", "")).upper() == "CONFIRMED" and str(event.get("evidence_type", "")).upper() not in ("DIRECT_HUD", "KILL_FEED"):
                           issue = {
                               "code": "CONFIRMED_WITHOUT_DIRECT_EVIDENCE",
