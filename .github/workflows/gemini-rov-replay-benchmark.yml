@@ -13,9 +13,9 @@ on:
         required: true
         type: choice
         options:
-          - gemini-3.8-flash
-          - gemini-3.7-flash
-        default: gemini-3.8-flash
+          - gemini-3.5-flash
+          - gemini-3.5-flash
+        default: gemini-3.5-flash
 
 permissions:
   contents: read
