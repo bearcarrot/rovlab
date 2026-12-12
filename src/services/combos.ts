@@ -201,7 +201,7 @@ export async function reactToCombo(comboId: string, userId: string, value: React
   if (error) throw error;
 }
 
-const KNOWN = new Set(["PROFANITY_BLOCKED", "ACCOUNT_SUSPENDED", "INVALID_HEROES", "COMBO_LIMIT", "FORBIDDEN", "DUPLICATE_COMBO"]);
+const KNOWN = new Set(["PROFANITY_BLOCKED", "ACCOUNT_SUSPENDED", "INVALID_HEROES", "INVALID_LANES", "COMBO_LIMIT", "FORBIDDEN", "DUPLICATE_COMBO"]);
 
 export function comboError(e: unknown, fallback = t("บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง")): string {
   const err = e as { message?: string; details?: string; code?: string } | null;
