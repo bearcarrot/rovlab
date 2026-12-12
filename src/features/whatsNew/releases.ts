@@ -69,8 +69,10 @@ export const RELEASES: Release[] = [
     items: [
       { text: "เลือกดูสถิติฮีโร่ระดับ Pro แยกตามรายการแข่งขันได้ เช่น RPL, AIC และ TPL" },
       { text: "ตั้งค่าเลนที่ถนัดในโปรไฟล์ได้ตรงกับตำแหน่งในเกม" },
+      { text: "ปรับเมนู Sidebar และ Mobile Drawer พร้อมการตั้งค่าให้เข้าถึงง่ายขึ้น" },
       { text: "ปรับปรุง Community, Coach AI, Favorites และ Build ให้ใช้งานต่อเนื่องขึ้น" },
       { text: "ปรับปรุง Match Analytics การจัดทีม และตัวกรองประวัติการเล่น" },
+      { text: "แชร์ภาพ Tier List และใช้งาน Picture-in-Picture ได้" },
     ], // i18n-ignore: historical player-facing release notes are intentionally Thai-only
   },
 ];
