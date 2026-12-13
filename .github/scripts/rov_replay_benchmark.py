@@ -1077,7 +1077,8 @@ def main():
         )
         identity_aliases = controlled_identity_aliases(canonical_player, overview.get("controlled_hero"), match["players_and_heroes"])
         sequence_issues = validate_checkpoint_sequence(checkpoints, canonical_player, match_id, identity_aliases)
-        event_reconciliation = reconcile_event_ledger(checkpoints, events, identity_aliases, match_id)
+        identity_alias_checkpoints = [item for item in checkpoints if str(item.get("controlled_player") or "").strip().casefold() in identity_aliases]
+        event_reconciliation = reconcile_event_ledger(identity_alias_checkpoints, events, identity_aliases, match_id)
         validation["event_reconciliation"] = event_reconciliation
         for issue in sequence_issues:
             deterministic_issues.append(issue)
@@ -1132,7 +1133,7 @@ def main():
             validation["overall_evidence_quality"] = "LOW"
             continue
         first, last = identity_checkpoints[0], identity_checkpoints[-1]
-        if not player or (first.get("controlled_player") and last.get("controlled_player") and first["controlled_player"] != last["controlled_player"]):
+        if not player or not first.get("controlled_player") or not last.get("controlled_player"):
             issue = {
                 "code": "CONTROLLED_PLAYER_MISMATCH",
                 "match_id": match_id,
