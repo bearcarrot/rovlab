@@ -67,7 +67,10 @@ jobs:
           python-version: "3.12"
 
       - name: Validate analyzer Python syntax
-        run: python -m py_compile .github/scripts/rov_replay_benchmark.py
+        run: python -m py_compile .github/scripts/rov_replay_benchmark.py .github/scripts/test_rov_replay_benchmark.py
+
+      - name: Test replay analyzer logic
+        run: python -m unittest discover -s .github/scripts -p 'test_*.py' -v
 
       - name: Install video download and processing dependencies
         run: |
