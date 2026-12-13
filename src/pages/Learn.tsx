@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { BookOpen, Clock } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
-import { getGuides, getGuideCategories, getCommunityGuidesPage } from "@/services/guides";
+import { getOfficialGuides, getGuideCategories, getCommunityGuidesPage } from "@/services/guides";
 import { useAsync } from "@/hooks/useAsync";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/layout/EmptyState";
 import { Badge } from "@/components/ui/badge";
 import { CreatorIdentity } from "@/components/CreatorIdentity";
 import { CommunityContentMenu } from "@/features/community/CommunityContentMenu";
+import { LoadMoreButton } from "@/features/community/LoadMoreButton";
 import { useCommunityList } from "@/features/community/useCommunityList";
 import { useDebounced } from "@/features/community/useDebounced";
 import { SearchField } from "@/components/ui/search-field";
@@ -21,6 +22,8 @@ import { t } from "@/i18n";
 import type { GuideSummary } from "@/types/guide";
 
 const DIFFICULTY_LABEL: Record<string, string> = { easy: "ง่าย", medium: "ปานกลาง", hard: "ยาก" };
+// ลำดับคู่มือ: sort_id ที่แอดมินตั้ง (เล็ก = ก่อน) → ระดับความยากจากง่ายไปยาก (ไม่ระบุไปท้าย) → ใหม่สุดก่อน
+// ค่าเริ่มต้นของ sort_id เป็น 0 ทุกเล่ม จึงเรียงตามระดับความยากจนกว่าแอดมินจะตั้งลำดับเอง
 const DIFFICULTY_ORDER: Record<string, number> = { easy: 0, medium: 1, hard: 2 };
 const difficultyRank = (d: string | null) => (d ? (DIFFICULTY_ORDER[d] ?? 3) : 3);
 
@@ -28,7 +31,8 @@ export function Learn() {
   const { user } = useAuth();
   const toast = useToast();
   const [searchParams] = useSearchParams();
-  const guidesQ = useAsync(() => getGuides(), []);
+  // Official tab only: Community guides are paged separately below, so they are not fetched here.
+  const guidesQ = useAsync(() => getOfficialGuides(), []);
   const categoriesQ = useAsync(() => getGuideCategories(), []);
   const [category, setCategory] = useState<string | null>(null);
   const [tab, setTab] = useState<"official" | "community" | "mine">(() => searchParams.get("tab") === "community" ? "community" : "official");
@@ -89,11 +93,9 @@ export function Learn() {
           {community.status === "ready" && community.items.length > 0 && (
             <>
               <p className="text-xs text-text-faint">{t("{length} รายการ", { length: community.items.length })}</p>
-              <GuideGrid guides={community.items} />
+              <GuideGrid guides={community.items} onModerated={(id) => community.setItems((current) => current.filter((guide) => guide.id !== id))} />
               {community.hasMore && (
-                <button type="button" disabled={community.loadingMore} onClick={() => community.loadMore().catch(() => toast.error(t("โหลดเพิ่มไม่สำเร็จ")))} className="w-full rounded-lg border border-border py-2 text-sm text-text-muted hover:text-text disabled:opacity-60">
-                  {community.loadingMore ? t("กำลังโหลด…") : t("โหลดเพิ่ม")}
-                </button>
+                <LoadMoreButton loading={community.loadingMore} onClick={() => community.loadMore().catch(() => toast.error(t("โหลดเพิ่มไม่สำเร็จ")))} />
               )}
             </>
           )}
@@ -104,7 +106,7 @@ export function Learn() {
   );
 }
 
-function GuideGrid({ guides }: { guides: GuideSummary[] }) {
+function GuideGrid({ guides, onModerated }: { guides: GuideSummary[]; onModerated?: (id: string) => void }) {
   return (
     <div className="grid gap-3 md:grid-cols-2">
       {guides.map((g) => (
@@ -114,7 +116,7 @@ function GuideGrid({ guides }: { guides: GuideSummary[] }) {
               <span className={g.source === "community" ? "text-accent" : ""}>{g.source === "community" ? "Community" : "Official"}</span>
               {g.patchCode && <><span>·</span><span>Patch {g.patchCode}</span></>}
             </div>
-            {g.source === "community" && <CommunityContentMenu kind="guide" contentId={g.id} />}
+            {g.source === "community" && <CommunityContentMenu kind="guide" contentId={g.id} onModerated={onModerated ? () => onModerated(g.id) : undefined} />}
           </div>
           <div className="flex items-start justify-between gap-2">
             <Link to={`/learn/${g.slug}`} className="font-display text-sm font-semibold leading-snug transition-colors group-hover:text-accent">{g.title}</Link>

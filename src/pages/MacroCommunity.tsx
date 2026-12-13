@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Download, Eye } from "lucide-react";
 import { Link } from "react-router-dom";
 import { SearchField } from "@/components/ui/search-field";
@@ -7,6 +7,7 @@ import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { CreatorIdentity } from "@/components/CreatorIdentity";
 import { CommunityContentMenu } from "@/features/community/CommunityContentMenu";
+import { LoadMoreButton } from "@/features/community/LoadMoreButton";
 import { Modal } from "@/features/community/Modal";
 import { useCommunityList } from "@/features/community/useCommunityList";
 import { useDebounced } from "@/features/community/useDebounced";
@@ -32,6 +33,8 @@ export function MacroCommunity({
   const [viewId, setViewId] = useState<string | null>(null);
   const [loadingId, setLoadingId] = useState<string | null>(null);
   const [authors, setAuthors] = useState<Record<string, PublicAuthor>>({});
+  const requestedAuthors = useRef(new Set<string>());
+  const mounted = useRef(true);
   const toast = useToast();
   const list = useCommunityList(
     (offset, limit) => listCommunityMacros({ q, offset, limit }),
@@ -39,18 +42,20 @@ export function MacroCommunity({
   );
 
   useEffect(() => {
-    let active = true;
-    const ids = [...new Set(list.items.map((item) => item.ownerId))];
-    if (ids.length === 0) {
-      setAuthors({});
-      return () => { active = false; };
-    }
-    void getPublicAuthors(ids).then((rows) => {
-      if (active) setAuthors(Object.fromEntries(rows.map((author) => [author.id, author])));
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+
+  // Look up creators once per owner: "Load more" only asks for owners not seen yet.
+  useEffect(() => {
+    const missing = [...new Set(list.items.map((item) => item.ownerId))].filter((id) => !requestedAuthors.current.has(id));
+    if (missing.length === 0) return;
+    missing.forEach((id) => requestedAuthors.current.add(id));
+    void getPublicAuthors(missing).then((rows) => {
+      if (mounted.current) setAuthors((current) => ({ ...current, ...Object.fromEntries(rows.map((author) => [author.id, author])) }));
     }).catch(() => {
-      if (active) setAuthors({});
+      missing.forEach((id) => requestedAuthors.current.delete(id));
     });
-    return () => { active = false; };
   }, [list.items]);
 
   async function loadPreset(item: CommunityMacroSummary | CommunityMacro) {
@@ -129,14 +134,7 @@ export function MacroCommunity({
         </ul>
       )}
       {list.status === "ready" && list.hasMore && (
-        <button
-          type="button"
-          disabled={list.loadingMore}
-          onClick={() => list.loadMore().catch(() => toast.error(t("โหลดเพิ่มไม่สำเร็จ")))}
-          className="w-full rounded-lg border border-border py-2 text-sm text-text-muted hover:text-text disabled:opacity-60"
-        >
-          {list.loadingMore ? t("กำลังโหลด…") : t("โหลดเพิ่ม")}
-        </button>
+        <LoadMoreButton loading={list.loadingMore} onClick={() => list.loadMore().catch(() => toast.error(t("โหลดเพิ่มไม่สำเร็จ")))} />
       )}
       {!embedded && <Link to="/macro" className="inline-flex min-h-11 items-center text-sm text-text-muted hover:text-text">← {t("กลับไป Macro Planner")}</Link>}
       {viewId && (
@@ -157,9 +155,12 @@ function MacroViewModal({ id, onClose, onLoad }: { id: string; onClose: () => vo
   const [item, setItem] = useState<CommunityMacro | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
+    setError("");
     void getCommunityMacro(id).then((value) => {
       if (active) setItem(value);
     }).catch((reason) => {
@@ -168,12 +169,12 @@ function MacroViewModal({ id, onClose, onLoad }: { id: string; onClose: () => vo
       if (active) setLoading(false);
     });
     return () => { active = false; };
-  }, [id]);
+  }, [id, attempt]);
 
   return (
     <Modal title={item?.title ?? t("ดู Macro")} onClose={onClose} wide>
       {loading && <Skeleton className="h-40" />}
-      {!loading && error && <ErrorState message={error} onRetry={() => { setLoading(true); setError(""); void getCommunityMacro(id).then(setItem).catch((reason) => setError(reason.message)).finally(() => setLoading(false)); }} />}
+      {!loading && error && <ErrorState message={error} onRetry={() => setAttempt((n) => n + 1)} />}
       {item && (
         <div className="space-y-4">
           <div>

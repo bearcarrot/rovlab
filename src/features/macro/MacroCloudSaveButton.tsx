@@ -3,7 +3,7 @@ import { Bookmark, Loader2 } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useToast } from "@/components/ui/toast";
 import { confirmDialog } from "@/features/community/confirm";
-import { getMyMacroBySourceId, syncMyMacro } from "@/services/myMacros";
+import { getMyMacroBySourceId, getRememberedMyMacroVersion, syncMyMacro } from "@/services/myMacros";
 import type { Scenario } from "./scenario";
 import { t } from "@/i18n";
 
@@ -20,12 +20,21 @@ export function MacroCloudSaveButton({ scenario }: { scenario: Scenario }) {
     if (busy) return;
     setBusy(true);
     try {
+      // One lookup, then one version-guarded write (syncMyMacro does not look up again).
       const existing = await getMyMacroBySourceId(user.id, scenario.id);
       if (existing) {
+        const remembered = getRememberedMyMacroVersion(user.id, scenario.id);
+        // This device last saw an older Cloud version: it was changed from another device since.
+        const stale = remembered !== null && remembered !== existing.version;
         const confirmed = await confirmDialog({
           title: t("อัปเดต Macro บน Cloud?"),
-          message: t("จะเขียนทับข้อมูล Cloud เวอร์ชันล่าสุดของ Scenario นี้ โดยไม่เปลี่ยนสถานะ Private หรือ Public"),
+          message: stale
+            ? t("Cloud มีเวอร์ชันใหม่กว่า (v{version}) จากอีกอุปกรณ์ การบันทึกจะเขียนทับเวอร์ชันนั้น", { version: existing.version })
+            : existing.visibility === "public" && !existing.hidden
+              ? t("Macro นี้เผยแพร่ใน Community อยู่ การบันทึกจะอัปเดตสำเนาสาธารณะทันที")
+              : t("จะเขียนทับข้อมูล Cloud เวอร์ชันล่าสุดของ Scenario นี้ โดยไม่เปลี่ยนสถานะ Private หรือ Public"),
           confirmLabel: t("อัปเดต Cloud"),
+          danger: stale,
         });
         if (!confirmed) return;
       }

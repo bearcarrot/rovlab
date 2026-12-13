@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Copy, Globe, Lock, Pencil, RefreshCw, Trash2 } from "lucide-react";
+import { Copy, EyeOff, Globe, Lock, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { ErrorState } from "@/components/layout/ErrorState";
@@ -10,24 +10,125 @@ import { confirmDialog } from "@/features/community/confirm";
 import { Switch } from "@/features/community/Switch";
 import { timeAgo } from "@/features/community/format";
 import { useToast } from "@/components/ui/toast";
-import { getMyMacro, listMyMacros, syncMyMacro, type MyMacroSummary } from "@/services/myMacros";
+import { getMyMacro, listMyMacros, rememberMyMacroVersion, syncMyMacro, type MyMacroSummary } from "@/services/myMacros";
 import { deleteCommunityMacro, publishCommunityMacro, setCommunityMacroVisibility } from "@/services/communityMacros";
 import { exportScenarioJson, parseScenarioJson } from "@/features/macro/scenarioJson";
-import type { ScenarioStore } from "@/features/macro/store";
+import type { ScenarioStore, ScenarioSummary } from "@/features/macro/store";
 import type { Scenario } from "@/features/macro/scenario";
 import { t } from "@/i18n";
 
 const actionButton = "inline-flex min-h-9 items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs hover:bg-bg-raised disabled:opacity-50";
+const uid = () => crypto.randomUUID().replace(/-/g, "");
 
-export function MacroMyMacros({
-  store,
-  currentScenario,
-  onLoad,
-}: {
+interface MyMacrosProps {
   store: ScenarioStore;
   currentScenario: Scenario;
   onLoad: (scenario: Scenario, copied?: boolean) => Promise<void>;
-}) {
+}
+
+/** Scenarios saved on this device (works for guests too) followed by the signed-in user's Cloud macros. */
+export function MacroMyMacros(props: MyMacrosProps) {
+  return (
+    <div className="space-y-6">
+      <LocalScenarios {...props} />
+      <section className="space-y-2">
+        <h2 className="text-sm font-semibold">{t("บน Cloud")}</h2>
+        <CloudMacros {...props} />
+      </section>
+    </div>
+  );
+}
+
+function LocalScenarios({ store, currentScenario, onLoad }: MyMacrosProps) {
+  const toast = useToast();
+  const [list, setList] = useState<ScenarioSummary[] | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  const refresh = useCallback(async () => {
+    try { setList(await store.list()); } catch { setList([]); }
+  }, [store]);
+  useEffect(() => { void refresh(); }, [refresh]);
+
+  async function act(id: string, action: () => Promise<void>) {
+    if (busyId) return;
+    setBusyId(id);
+    try {
+      await action();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t("ทำรายการไม่สำเร็จ"));
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  const open = (id: string) => act(id, async () => {
+    const scenario = await store.get(id);
+    if (!scenario) throw new Error(t("ไม่พบ Macro นี้"));
+    await onLoad(scenario);
+  });
+
+  const copy = (id: string) => act(id, async () => {
+    const scenario = await store.get(id);
+    if (!scenario) throw new Error(t("ไม่พบ Macro นี้"));
+    const parsed = parseScenarioJson(exportScenarioJson(scenario), uid, Date.now());
+    if (!parsed.ok) throw new Error(t("คัดลอก Macro ไม่สำเร็จ"));
+    await onLoad({ ...parsed.scenario, name: t("{name} (สำเนา)", { name: scenario.name }) }, true);
+  });
+
+  async function remove(item: ScenarioSummary) {
+    if (busyId) return;
+    const confirmed = await confirmDialog({
+      title: t("ลบ “{v}”?", { v: item.name }),
+      message: t("ลบสำเนาในเครื่องนี้เท่านั้น ข้อมูลบน Cloud (ถ้ามี) จะไม่ถูกลบ"),
+      confirmLabel: t("ลบ"),
+      danger: true,
+    });
+    if (!confirmed) return;
+    await act(item.id, async () => {
+      await store.remove(item.id);
+      await refresh();
+      toast.success(t("ลบแล้ว"));
+    });
+  }
+
+  if (!list || list.length === 0) return null;
+  const disabled = busyId !== null;
+  return (
+    <section className="space-y-2">
+      <h2 className="text-sm font-semibold">{t("ในเครื่องนี้")}</h2>
+      <ul className="space-y-1.5">
+        {list.map((item) => {
+          const active = item.id === currentScenario.id;
+          return (
+            <li key={item.id} className="flex items-center justify-between gap-2 rounded-card border border-border bg-bg-surface p-2.5">
+              <div className="min-w-0">
+                <p className="truncate text-sm font-medium">{item.name}</p>
+                {active && <p className="text-xs text-accent">{t("กำลังใช้งาน")}</p>}
+              </div>
+              <div className="flex shrink-0 gap-1.5">
+                {!active && (
+                  <button type="button" disabled={disabled} className={actionButton} onClick={() => void open(item.id)}>
+                    <Pencil className="h-3.5 w-3.5" />{t("แก้ไข")}
+                  </button>
+                )}
+                <button type="button" disabled={disabled} className={actionButton} onClick={() => void copy(item.id)}>
+                  <Copy className="h-3.5 w-3.5" />{t("คัดลอก")}
+                </button>
+                {!active && (
+                  <button type="button" disabled={disabled} className={actionButton + " text-loss"} onClick={() => void remove(item)}>
+                    <Trash2 className="h-3.5 w-3.5" />{t("ลบ")}
+                  </button>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+function CloudMacros({ store, currentScenario, onLoad }: MyMacrosProps) {
   const { user, loading: authLoading } = useAuth();
   const userId = user?.id;
   const toast = useToast();
@@ -84,6 +185,8 @@ export function MacroMyMacros({
         if (!confirmed) return;
       }
       await onLoad(cloud.scenario);
+      // This device now holds Cloud version N; a later Save can tell if another device moved past it.
+      rememberMyMacroVersion(userId, cloud.scenario.id, cloud.version);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("โหลด Macro จาก Cloud ไม่สำเร็จ"));
     } finally {
@@ -96,7 +199,7 @@ export function MacroMyMacros({
     setBusyId(item.id);
     try {
       const cloud = await getMyMacro(userId, item.id);
-      const parsed = parseScenarioJson(exportScenarioJson(cloud.scenario), () => crypto.randomUUID().replace(/-/g, ""), Date.now());
+      const parsed = parseScenarioJson(exportScenarioJson(cloud.scenario), uid, Date.now());
       if (!parsed.ok) throw new Error(t("คัดลอก Macro ไม่สำเร็จ"));
       const copy = { ...parsed.scenario, name: t("{name} (สำเนา)", { name: cloud.title }) };
       await onLoad(copy, true);
@@ -199,8 +302,11 @@ export function MacroMyMacros({
             <div className="min-w-0">
               <p className="truncate font-medium">{item.title}</p>
               <p className="text-xs text-text-faint">
-                {t("{count} Steps", { count: item.stepCount })} · v{item.version} · {isPublic ? "Public" : "Private"} · {t("· แก้ไขล่าสุด {timeAgo}", { timeAgo: timeAgo(item.updatedAt) })}
+                {t("{count} Steps", { count: item.stepCount })} · v{item.version} {t("· แก้ไขล่าสุด {timeAgo}", { timeAgo: timeAgo(item.updatedAt) })}
               </p>
+              {item.hidden && isPublic && (
+                <p className="mt-1 flex items-center gap-1 text-xs text-warn"><EyeOff className="h-3.5 w-3.5" />{t("ถูกซ่อนโดยแอดมิน (ไม่แสดงใน Community)")}</p>
+              )}
               {item.description && <p className="mt-1 line-clamp-2 text-xs text-text-muted">{item.description}</p>}
             </div>
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
@@ -222,7 +328,7 @@ export function MacroMyMacros({
                 <button type="button" disabled={disabled} className={actionButton} onClick={() => void copyMacro(item)}>
                   <Copy className="h-3.5 w-3.5" />{t("คัดลอก")}
                 </button>
-                {isPublic && (
+                {isPublic && !item.hidden && (
                   <button type="button" disabled={disabled} className={actionButton} onClick={() => void updateMacro(item)}>
                     <RefreshCw className="h-3.5 w-3.5" />{t("อัปเดต")}
                   </button>
