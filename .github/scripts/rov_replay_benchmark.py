@@ -703,14 +703,6 @@ def collapse_same_time_checkpoints(checkpoints, validation):
                 next_values = tuple(min(values[i] for values in next_candidates) for i in range(3))
                 break
 
-        death_values = [values[1] for _, values in readings]
-        if death_values and max(death_values) - min(death_values) > 1:
-            validation["conflicts"].append(
-                f"Same-second death readings at {video_time} differ by more than one; targeted visual recheck required."
-            )
-            collapsed.append(max(group, key=lambda item: confidence_score(item.get("confidence"))))
-            continue
-
         compatible = []
         for item, values in readings:
             if previous_values is not None and not dominates(values, previous_values):
@@ -718,6 +710,14 @@ def collapse_same_time_checkpoints(checkpoints, validation):
             if next_values is not None and not dominates(next_values, values):
                 continue
             compatible.append((item, values))
+
+        death_values = [values[1] for _, values in readings]
+        if death_values and max(death_values) - min(death_values) > 1 and len(compatible) != 1:
+            validation["conflicts"].append(
+                f"Same-second death readings at {video_time} differ by more than one; targeted visual recheck required."
+            )
+            collapsed.append(max(group, key=lambda item: confidence_score(item.get("confidence"))))
+            continue
 
         pool = compatible if compatible else readings
         dominators = [
