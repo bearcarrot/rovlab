@@ -34,6 +34,7 @@ import { confirmDialog } from "@/features/community/confirm";
 import { useDebounced } from "@/features/community/useDebounced";
 import { timeAgo } from "@/features/community/format";
 import { AdminCombos } from "@/pages/AdminCombos";
+import { uuidToShortId } from "@/features/share/shareId";
 
 // แท็บที่ใช้ตารางรายการร่วมกัน (ซ่อน/ลบ) — Combo มีหน้าจอของตัวเอง (AdminCombos) จึงแยกเป็นชนิดของชิปด้านนอกอย่างเดียว
 type Tab = ModerationKind | "build" | "macro" | "guide";
@@ -79,7 +80,7 @@ const KIND_DETAIL: Record<string, string> = { single: "เกมเดียว"
 async function loadRows(tab: Tab, search: string, sort: ModerationSort): Promise<{ rows: Row[]; capped: boolean }> {
   if (tab === "macro") {
     const list = await listAdminCommunityMacros(search);
-    return { rows: list.map((m) => ({ id: m.id, title: m.title, author: m.author, sub: [`${m.stepCount} Steps`, `v${m.version}`, `เผยแพร่ ${timeAgo(m.publishedAt)}`].join(" · "), hidden: m.hidden, href: `/macro/${m.id}` })), capped: list.length >= MODERATION_LIMIT };
+    return { rows: list.map((m) => ({ id: m.id, title: m.title, author: m.author, sub: [`${m.stepCount} Steps`, `v${m.version}`, `เผยแพร่ ${timeAgo(m.publishedAt)}`].join(" · "), hidden: m.hidden, href: `/macro/${uuidToShortId(m.id)}` })), capped: list.length >= MODERATION_LIMIT };
   }
   if (tab === "guide") {
     const list = await listAdminCommunityGuides(search);
