@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Download, Eraser, Eye, FilePlus2, HelpCircle, Minus, Pause, Play, Plus, Redo2, Search, Trash2, Undo2, X, Copy, RotateCcw, PencilLine, MapPin, CircleDashed, Move, MoveDiagonal } from "lucide-react";
 import { getMacroHeroes, type MacroHero } from "@/services/heroes";
 import { t } from "@/i18n";
@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { RoleFilterRow, LaneFilterRow } from "@/features/heroes/HeroFilters";
+import { RoleFilterRow, LaneFilterRow, Chip } from "@/features/heroes/HeroFilters";
 import { DraftOnboarding, useDraftOnboarding, type Step as OnboardingStep } from "@/features/draft/DraftOnboarding";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { ErrorState } from "@/components/layout/ErrorState";
@@ -38,6 +38,7 @@ const withKey = (label: string, key: string) => `${label} (${key})`;
 
 export function MacroPlanner() {
   const toast = useToast();
+  const navigate = useNavigate();
   const [heroes, setHeroes] = useState<MacroHero[]>([]);
   const [heroError, setHeroError] = useState("");
   const [heroLoading, setHeroLoading] = useState(true);
@@ -516,11 +517,16 @@ export function MacroPlanner() {
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
-      <header className="space-y-3">
+      <header className="space-y-3 border-b border-border/70 pb-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1"><h1 className="font-display text-xl font-semibold sm:text-2xl">{t("Macro Planner")}</h1><p className="max-w-2xl text-sm leading-relaxed text-text-muted">{t("วางแผนการเล่นบนแผนที่")}</p></div>
-          <div className="flex shrink-0 items-center gap-2"><Link to="/macro/community" className="inline-flex min-h-10 items-center rounded-lg border border-border bg-bg-surface px-3 py-2 text-sm text-text-muted hover:text-text">{t("Community")}</Link>{!onboarding.open && <Button size="sm" variant="outline" onClick={onboarding.show} className="min-h-10 shrink-0 gap-1.5 rounded-lg border border-border px-3 py-2 text-sm text-text-muted hover:text-text"><HelpCircle size={16}/>{t("วิธีใช้งาน")}</Button>}</div>
+          {!onboarding.open && <Button size="sm" variant="outline" onClick={onboarding.show} className="min-h-10 shrink-0 gap-1.5 rounded-lg border border-border px-3 py-2 text-sm text-text-muted hover:text-text"><HelpCircle size={16}/>{t("วิธีใช้งาน")}</Button>}
         </div>
+      </header>
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label={t("โหมด Macro Planner")}>
+        <Chip active onClick={() => {}} label={t("วางแผน")} />
+        <Chip active={false} onClick={() => navigate("/macro/community")} label="Community" />
+      </div>
         <div className="flex flex-wrap items-center gap-2 rounded-card border border-border bg-bg-surface p-3 sm:p-4">
           <div className="flex min-w-0 flex-1 basis-full items-center gap-2 sm:basis-auto">
             <Select value={scenario.id} onChange={(e) => void loadScenario(e.target.value)} className="min-w-0 flex-1 text-sm" aria-label={t("เลือก Scenario")}>
