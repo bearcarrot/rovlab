@@ -25,7 +25,7 @@ DOWNLOAD_ATTEMPTS = 5
 MAX_TARGETED_RECHECKS = int(os.environ.get("MAX_TARGETED_RECHECKS") or 12)
 NON_HERO_VICTIM_TOKENS = (
     "jungle monster", "monster", "minion", "tower", "abyssal dragon",
-    "dark slayer", "infinite slayer", "spirit sentinel", "creep",
+    "dark slayer", "infinite slayer", "god slayer", "spirit sentinel", "creep",
 )
 client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
 usage_total = {}
