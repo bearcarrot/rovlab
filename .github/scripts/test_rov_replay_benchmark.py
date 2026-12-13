@@ -20,6 +20,8 @@ FUNCTIONS = {
     "is_hero_victim",
     "collapse_same_time_checkpoints",
     "reconcile_event_ledger",
+    "final_scoreboard_prompt",
+    "has_confirmed_post_match_checkpoint",
 }
 NODES = [
     node for node in TREE.body
@@ -250,6 +252,21 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
         self.assertEqual([issue["code"] for issue in issues], ["KDA_CHECKPOINT_OCR_OUTLIER", "KDA_CHECKPOINT_OCR_OUTLIER"])
         self.assertEqual(checkpoints[1]["validation_status"], "REJECTED_OCR_OUTLIER")
         self.assertEqual(checkpoints[2]["validation_status"], "REJECTED_OCR_OUTLIER")
+    def test_final_scoreboard_prompt_requires_post_match_evidence(self):
+        prompt = NAMESPACE["final_scoreboard_prompt"]("PRO_ymjn52", "Volkath")
+        self.assertIn("final post-match result screen", prompt)
+        self.assertIn("POST_MATCH only when the match has ended", prompt)
+        self.assertIn("Kills, Deaths, Assists", prompt)
+
+    def test_missing_post_match_checkpoint_is_not_accepted(self):
+        checkpoints = [{"controlled_player": "PRO", "evidence": "SCOREBOARD",
+                        "controlled_player_kda": {"kills": 9, "deaths": 6, "assists": 6}}]
+        self.assertFalse(NAMESPACE["has_confirmed_post_match_checkpoint"](checkpoints, {"pro"}))
+
+    def test_verified_post_match_checkpoint_is_accepted(self):
+        checkpoints = [{"controlled_player": "PRO", "evidence": "POST_MATCH",
+                        "controlled_player_kda": {"kills": 10, "deaths": 6, "assists": 9}}]
+        self.assertTrue(NAMESPACE["has_confirmed_post_match_checkpoint"](checkpoints, {"pro"}))
 
 if __name__ == "__main__":
     unittest.main()
