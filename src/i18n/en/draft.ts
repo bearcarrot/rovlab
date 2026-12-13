@@ -76,7 +76,6 @@ const pack: Pack = {  // Draft Assistant (Task 9)
   "Draft ที่กำลังทำอยู่จะยังอยู่ในหน้านี้ ไม่หายเมื่อเข้าสู่ระบบ": "Your current draft stays on this page when you log in",
   "ยังไม่มี Draft ที่บันทึกไว้": "No saved drafts yet",
   "สร้าง Draft แล้วกด “บันทึก” เพื่อเก็บไว้ที่นี่": "Make a draft and tap “Save” to keep it here",
-  "ลบ “{v}”?": "Delete “{v}”?",
   "Draft นี้จะถูกเอาออกจาก Community ด้วย และกู้คืนไม่ได้": "This draft will also be removed from Community, and it can't be undone",
   "โหมดแรงค์": "Ranked mode",
   "เปิดช่วงแบน": "Ban phase on",
