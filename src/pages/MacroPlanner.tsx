@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Download, Eraser, Eye, FileDown, FilePlus2, FileUp, HelpCircle, Minus, Pause, Play, Plus, Redo2, Search, Trash2, Undo2, X, Copy, RotateCcw, PencilLine, MapPin, CircleDashed, Move, MoveDiagonal } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Download, Eraser, Eye, FilePlus2, HelpCircle, Minus, Pause, Play, Plus, Redo2, Search, Trash2, Undo2, X, Copy, RotateCcw, PencilLine, MapPin, CircleDashed, Move, MoveDiagonal } from "lucide-react";
 import { getMacroHeroes, type MacroHero } from "@/services/heroes";
 import { t } from "@/i18n";
 import { HeroIcon } from "@/components/HeroIcon";
@@ -20,7 +20,7 @@ import { pinchFactor, touchCenter, touchDistance } from "@/features/macro/pinch"
 import { shortcutFor } from "@/features/macro/shortcuts";
 import { arrowBarbs, finishStroke, pathLength } from "@/features/macro/path";
 import { addMark, addPath, addStep, canPlaceHero, commit, createHistory, createScenario, deleteStep, duplicateStep, interpolateHeroes, moveHero, moveMark, placeHero, removeHero, removeMark, removePath, replaceHero, resizeMark, reorderStep, renameScenario, renameStep, undo, redo, playbackFrame, touch, canUndo, canRedo, NAME_MAX, PATH_COLORS, type History, type PathColor, type Scenario, type Team } from "@/features/macro/scenario";
-import { exportScenarioJson, parseScenarioJson } from "@/features/macro/scenarioJson";
+
 import { openScenarioStore, type ScenarioStore, type ScenarioSummary } from "@/features/macro/store";
 import { makeFilename, renderImage, shareImage } from "@/lib/share-image";
 import { macroTemplate } from "@/lib/share-image/templates/macro";
@@ -87,10 +87,8 @@ export function MacroPlanner() {
     { target: "macro-map", fallback: "macro-heroes", title: "วางและเลื่อนแผนที่", body: () => <p>{t("แตะเพื่อวางฮีโร่ แล้วลากฮีโร่เพื่อย้ายตำแหน่ง ใช้นิ้วเดียวเลื่อนหน้าเว็บได้ตามปกติ บนคอมพิวเตอร์เลือกเครื่องมือ Hand แล้วลาก หรือกดเมาส์กลางค้างไว้เพื่อลากเลื่อนแผนที่")}</p> },
     { target: "macro-tools", fallback: "macro-map", title: "วาดแผนการเล่น", body: () => <p>{t("ลากฮีโร่บนแผนที่เพื่อย้ายตำแหน่งได้ทันที ส่วนหมุดและโซนใช้เครื่องมือ Move")}</p> },
     { target: "macro-steps", fallback: "macro-map", title: "แบ่งแผนเป็น Step", body: () => <p>{t("เพิ่ม Step เพื่อแสดงลำดับเหตุการณ์ เช่น เริ่มเกม แย่ง Objective และเข้าทีมไฟต์ จากนั้นกดเล่นเพื่อจำลองการเคลื่อนที่")}</p> },
-    { title: "บันทึกและแชร์", body: () => <p>{t("ระบบบันทึก Scenario ในเครื่องอัตโนมัติ ใช้ Export PNG เพื่อแชร์ภาพ หรือ Export/Import JSON เพื่อสำรองและย้าย Scenario")}</p> },
-    { target: "macro-export-json", fallback: "macro-map", title: "Export JSON", body: () => <p>{t("ดาวน์โหลดไฟล์ JSON เพื่อสำรอง Scenario ทั้งหมดใน Step และนำกลับมาใช้ภายหลังได้")}</p> },
-    { target: "macro-import-json", fallback: "macro-map", title: "Import JSON", body: () => <p>{t("นำไฟล์ JSON ที่เคย Export ไว้กลับมาใช้ เพื่อกู้คืนหรือย้าย Scenario เข้ามาในเครื่องนี้")}</p> },
-    { target: "macro-export-png", fallback: "macro-map", title: "ดาวน์โหลดภาพ", body: () => <p>{t("สร้างภาพ PNG ของ Step ปัจจุบัน เพื่อบันทึกหรือแชร์แผนการเล่น")}</p> },
+    { title: "บันทึกและแชร์", body: () => <p>{t("ระบบบันทึก Scenario ในเครื่องอัตโนมัติ ใช้แชร์ลิงก์เพื่อส่งต่อแผนทั้งหมด หรือแชร์ PNG เพื่อบันทึกภาพ Step ปัจจุบัน")}</p> },
+    { target: "macro-export-png", fallback: "macro-map", title: "แชร์รูป", body: () => <p>{t("สร้างภาพ PNG ของ Step ปัจจุบัน เพื่อบันทึกหรือแชร์แผนการเล่น")}</p> },
   ];
 
   const scenario = history?.present ?? null;
@@ -468,18 +466,6 @@ export function MacroPlanner() {
   const undoEdit = () => setHistory((h) => { if (!h) return h; const next = undo(h); return next === h ? h : { ...next, present: touch(next.present, Date.now()) }; });
   const redoEdit = () => setHistory((h) => { if (!h) return h; const next = redo(h); return next === h ? h : { ...next, present: touch(next.present, Date.now()) }; });
 
-  const download = (blob: Blob, name: string) => {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a"); a.href = url; a.download = name; a.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
-  const exportJson = () => { if (scenario) download(new Blob([exportScenarioJson(scenario)], { type: "application/json" }), `${scenario.name || "macro"}.json`); };
-  const importJson = async (file?: File) => {
-    if (!file) return;
-    const parsed = parseScenarioJson(await file.text(), uid, Date.now());
-    if (!parsed.ok) { setNotice(t("ไฟล์ Scenario ไม่ถูกต้อง")); return; }
-    edit(parsed.scenario); setStepId(parsed.scenario.steps[0]?.id ?? "");
-  };
   const exportPng = async () => {
     if (!pendingPng || !scenario || !step || exporting) return;
     const outcome = await shareImage(pendingPng, pngFilename, {
@@ -532,7 +518,7 @@ export function MacroPlanner() {
       <header className="space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1"><h1 className="font-display text-xl font-semibold sm:text-2xl">{t("Macro Planner")}</h1><p className="max-w-2xl text-sm leading-relaxed text-text-muted">{t("วางแผนการเล่นบนแผนที่")}</p></div>
-          <div className="flex shrink-0 items-center gap-2"><Link to="/macro/community" className="inline-flex min-h-10 items-center rounded-lg border border-border bg-bg-surface px-3 py-2 text-sm text-text-muted hover:text-text">{t("Community")}</Link><MacroShareButton scenario={scenario} />{!onboarding.open && <Button size="sm" variant="outline" onClick={onboarding.show} className="min-h-10 shrink-0 gap-1.5 rounded-lg border border-border px-3 py-2 text-sm text-text-muted hover:text-text"><HelpCircle size={16}/>{t("วิธีใช้งาน")}</Button>}</div>
+          <div className="flex shrink-0 items-center gap-2"><Link to="/macro/community" className="inline-flex min-h-10 items-center rounded-lg border border-border bg-bg-surface px-3 py-2 text-sm text-text-muted hover:text-text">{t("Community")}</Link>{!onboarding.open && <Button size="sm" variant="outline" onClick={onboarding.show} className="min-h-10 shrink-0 gap-1.5 rounded-lg border border-border px-3 py-2 text-sm text-text-muted hover:text-text"><HelpCircle size={16}/>{t("วิธีใช้งาน")}</Button>}</div>
         </div>
         <div className="flex flex-wrap items-center gap-2 rounded-card border border-border bg-bg-surface p-3 sm:p-4">
           <div className="flex min-w-0 flex-1 basis-full items-center gap-2 sm:basis-auto">
@@ -553,9 +539,8 @@ export function MacroPlanner() {
           </div>
           <span className="h-8 w-px bg-border" aria-hidden="true"/>
           <div className="flex items-center gap-2">
-            <Button data-tour="macro-export-json" size="icon" variant="outline" onClick={exportJson} className="rounded-lg border border-border p-2" title={t("Export JSON")} aria-label={t("Export JSON")}><FileDown size={16}/></Button>
-            <label data-tour="macro-import-json" className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg border border-border p-2" title={t("Import JSON")} aria-label={t("Import JSON")}><FileUp size={16}/><Input type="file" accept="application/json,.json" className="hidden" onChange={(e) => { void importJson(e.target.files?.[0]); e.currentTarget.value = ""; }}/></label>
-            <Button data-tour="macro-export-png" size="icon" variant="outline" onClick={() => void exportPng()} disabled={exporting || !pendingPng} className="rounded-lg border border-border p-2 disabled:opacity-50" title={t("Export PNG")} aria-label={t("Export PNG")}>{exporting ? <span className="text-xs">{t("กำลังสร้างรูป...")}</span> : <Download size={16}/>}</Button>
+            <Button data-tour="macro-export-png" size="icon" variant="outline" onClick={() => void exportPng()} disabled={exporting || !pendingPng} className="rounded-lg border border-border p-2 disabled:opacity-50" title={t("แชร์รูป")} aria-label={t("แชร์รูป")}>{exporting ? <span className="text-xs">{t("กำลังสร้างรูป...")}</span> : <Download size={16}/>}</Button>
+            <MacroShareButton scenario={scenario} />
           </div>
           {!persistent && <p className="basis-full text-xs text-warn">{t("โหมดชั่วคราว: รีเฟรชแล้วข้อมูลหาย")}</p>}
         </div>
