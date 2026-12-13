@@ -59,7 +59,22 @@ def build_video_part(uploaded, fps=None):
 
 def generate_json(path, prompt, max_output_tokens, fps=None):
     global generation_seconds, last_prompt_tokens
-    uploaded = client.files.upload(file=str(path))
+
+    def retry_transient(operation, label):
+        for attempt in range(3):
+            try:
+                return operation()
+            except Exception as exc:
+                status = str(getattr(exc, "status_code", "") or getattr(exc, "code", "")).upper()
+                message = str(exc).upper()
+                transient = any(code in status or code in message for code in ("429", "500", "502", "503", "504", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "INTERNAL"))
+                if not transient or attempt == 2:
+                    raise
+                delay = 5 * (attempt + 1)
+                print(f"::warning::{label} transient Gemini error; retry {attempt + 1}/2 in {delay}s: {str(exc)[:200]}")
+                time.sleep(delay)
+
+    uploaded = retry_transient(lambda: client.files.upload(file=str(path)), "Gemini file upload")
     try:
         wait_started = time.monotonic()
         while getattr(uploaded, "state", None) and str(uploaded.state).upper().split(".")[-1] not in ("ACTIVE", "FILESTATE.ACTIVE"):
@@ -69,7 +84,7 @@ def generate_json(path, prompt, max_output_tokens, fps=None):
             if time.monotonic() - wait_started > 900:
                 raise TimeoutError("Timed out waiting for Gemini video processing.")
             time.sleep(5)
-            uploaded = client.files.get(name=uploaded.name)
+            uploaded = retry_transient(lambda: client.files.get(name=uploaded.name), "Gemini file status poll")
 
         config = types.GenerateContentConfig(
             max_output_tokens=max_output_tokens,
@@ -84,20 +99,19 @@ def generate_json(path, prompt, max_output_tokens, fps=None):
 
         started = time.monotonic()
         try:
-            response = call(build_video_part(uploaded, fps))
+            response = retry_transient(lambda: call(build_video_part(uploaded, fps)), "Gemini generation")
             if fps:
                 fps_stats["accepted"] += 1
         except Exception as exc:
             if not fps:
                 raise
-            # The explicit fps hint was rejected: retry once at default sampling and say so.
             fps_stats["fallback"] += 1
             if fps_stats["fallback"] == 1:
                 limitations.append(
                     f"Explicit {fps} FPS video sampling was rejected by the API; targeted rechecks fell back to default sampling: {str(exc)[:200]}"
                 )
             print(f"::warning::fps={fps} video metadata rejected, retrying at default sampling: {str(exc)[:200]}")
-            response = call(build_video_part(uploaded, None))
+            response = retry_transient(lambda: call(build_video_part(uploaded, None)), "Gemini generation fallback")
         generation_seconds += time.monotonic() - started
         usage = getattr(response, "usage_metadata", None)
         add_usage(usage)
@@ -112,7 +126,6 @@ def generate_json(path, prompt, max_output_tokens, fps=None):
             client.files.delete(name=uploaded.name)
         except Exception as cleanup_error:
             print(f"::warning::Could not delete temporary Gemini file: {cleanup_error}")
-
 
 def parse_time(value):
     if not isinstance(value, str):
@@ -842,6 +855,89 @@ def run_targeted_kda_rechecks(match, segment, player, hero):
     normalize_controlled_aliases(match["events"], player, hero, match["players_and_heroes"])
 
 
+
+def final_scoreboard_prompt(player, hero):
+    return f"""
+You are a final-scoreboard verification specialist for an Arena of Valor replay.
+Inspect this clip for the POST-MATCH victory/defeat summary scoreboard shown after the match has ended.
+Controlled player identity: {player}. Controlled hero: {hero}.
+Return JSON only:
+{{
+  "scoreboard_checkpoint": {{
+    "video_time": "MM:SS or null",
+    "controlled_player": null,
+    "controlled_hero": null,
+    "controlled_player_kda": {{"kills": null, "deaths": null, "assists": null}},
+    "evidence": "POST_MATCH|SCOREBOARD|OTHER",
+    "confidence": "HIGH|MEDIUM|LOW",
+    "notes": null
+  }},
+  "limitations": []
+}}
+
+Rules:
+- Find the final post-match result screen, not an earlier in-game scoreboard.
+- Read only the row matching the controlled player's name AND Volkath hero portrait/row.
+- Do not substitute a teammate, opponent, team score, or hero name for the player identity.
+- Read the three KDA columns in order: Kills, Deaths, Assists. Do not transpose Deaths and Assists.
+- Use evidence POST_MATCH only when the match has ended and the post-match summary is visibly shown.
+- If the final screen or correct player row is not visible, return null values and explain why.
+- Never infer final KDA from the last in-game checkpoint or team score.
+- Timestamp must be relative to this clip. Return valid JSON only.
+"""
+
+
+def has_confirmed_post_match_checkpoint(checkpoints, identity_aliases):
+    for checkpoint in checkpoints:
+        player = str(checkpoint.get("controlled_player") or "").strip().casefold()
+        kda = checkpoint.get("controlled_player_kda") or {}
+        if (player in identity_aliases
+                and str(checkpoint.get("evidence") or "").upper() == "POST_MATCH"
+                and all(type(kda.get(metric)) is int and kda[metric] >= 0 for metric in ("kills", "deaths", "assists"))):
+            return True
+    return False
+
+
+def ensure_final_scoreboard_checkpoint(match, segment, player, hero):
+    existing = collapse_same_time_checkpoints(match["scoreboard_checkpoints"], match["validation"])
+    match["scoreboard_checkpoints"] = existing
+    aliases = controlled_identity_aliases(player, hero, match["players_and_heroes"])
+    if has_confirmed_post_match_checkpoint(existing, aliases):
+        match["validation"]["final_scoreboard_recheck"] = {"status": "FOUND_IN_CHUNK"}
+        return
+
+    # The match outro is usually in the final ~100 seconds; inspect it independently at 2 FPS.
+    end = segment["_end"]
+    start = max(segment["_start"], end - 100)
+    clip_path = CHUNK_DIR / f"{match['match_id']}-final-scoreboard-recheck.mp4"
+    try:
+        extract_chunk(start, end - start, clip_path, fps=2)
+        result = generate_json(clip_path, final_scoreboard_prompt(player, hero), 2500, fps=2)
+        recheck_stats["prompt_tokens"] += last_prompt_tokens
+        recheck_stats["video_seconds"] += end - start
+        checkpoint = result.get("scoreboard_checkpoint") if isinstance(result, dict) else None
+        if isinstance(checkpoint, dict):
+            normalize_local_timestamp(checkpoint, start)
+            reported_name = str(checkpoint.get("controlled_player") or "").strip().casefold()
+            reported_hero = str(checkpoint.get("controlled_hero") or "").strip().casefold()
+            kda = checkpoint.get("controlled_player_kda") or {}
+            valid_kda = all(type(kda.get(metric)) is int and kda[metric] >= 0 for metric in ("kills", "deaths", "assists"))
+            valid_identity = reported_name in aliases and (not reported_hero or reported_hero == str(hero or "").strip().casefold())
+            valid_evidence = str(checkpoint.get("evidence") or "").upper() == "POST_MATCH"
+            if valid_kda and valid_identity and valid_evidence and parse_time(checkpoint.get("video_time")) is not None:
+                match["scoreboard_checkpoints"].append(checkpoint)
+                match["validation"]["final_scoreboard_recheck"] = {
+                    "status": "CONFIRMED", "video_time": checkpoint.get("video_time"), "kda": dict(kda),
+                }
+                return
+        match["validation"]["final_scoreboard_recheck"] = {"status": "NOT_CONFIRMED"}
+        limitations.append(f"{match['match_id']}: independent final post-match scoreboard recheck did not confirm the controlled player's KDA.")
+    except Exception as exc:
+        match["validation"]["final_scoreboard_recheck"] = {"status": "FAILED", "error": str(exc)[:300]}
+        limitations.append(f"{match['match_id']}: final post-match scoreboard recheck failed: {exc}")
+    finally:
+        clip_path.unlink(missing_ok=True)
+
 def download_video():
     """Download VIDEO_URL to VIDEO_PATH, resuming with an HTTP Range request when the connection drops."""
     VIDEO_PATH.unlink(missing_ok=True)
@@ -1049,6 +1145,8 @@ def main():
         target_hero = overview.get("controlled_hero")
         if target_player:
             run_targeted_kda_rechecks(match, segment, target_player, target_hero)
+            # Verify the final post-match KDA independently; chunk failures must not silently drop it.
+            ensure_final_scoreboard_checkpoint(match, segment, target_player, target_hero)
             # Deduplicate controlled-player aliases (also covers matches with < 2 checkpoints).
             normalize_controlled_aliases(match["events"], target_player, target_hero, match["players_and_heroes"])
         else:
@@ -1144,6 +1242,15 @@ def main():
             validation["overall_evidence_quality"] = "LOW"
             continue
         first, last = identity_checkpoints[0], identity_checkpoints[-1]
+        if not has_confirmed_post_match_checkpoint(identity_checkpoints, identity_aliases):
+            issue = {
+                "code": "MISSING_POST_MATCH_KDA",
+                "match_id": match_id,
+                "message": "No directly verified POST_MATCH KDA checkpoint exists for the controlled player.",
+            }
+            deterministic_issues.append(issue)
+            validation["unsupported_claims"].append(issue["message"])
+            validation["overall_evidence_quality"] = "LOW"
         if not player or not first.get("controlled_player") or not last.get("controlled_player"):
             issue = {
                 "code": "CONTROLLED_PLAYER_MISMATCH",
