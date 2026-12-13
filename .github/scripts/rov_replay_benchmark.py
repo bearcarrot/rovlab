@@ -20,11 +20,21 @@ CHUNK_DIR = Path("replay-chunks")
 MAX_BYTES = 1800 * 1024 * 1024
 CHUNK_SECONDS = 120
 OVERLAP_SECONDS = 12
+RECHECK_FPS = 2
+MAX_TARGETED_RECHECKS = int(os.environ.get("MAX_TARGETED_RECHECKS") or 12)
+NON_HERO_VICTIM_TOKENS = (
+    "jungle monster", "monster", "minion", "tower", "abyssal dragon",
+    "dark slayer", "infinite slayer", "spirit sentinel", "creep",
+)
 client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
 usage_total = {}
 generation_seconds = 0.0
 limitations = []
 targeted_recheck_count = 0
+targeted_recheck_failures = 0
+fps_stats = {"accepted": 0, "fallback": 0}
+recheck_stats = {"prompt_tokens": 0, "video_seconds": 0.0}
+last_prompt_tokens = 0
 
 
 def add_usage(usage):
@@ -36,8 +46,18 @@ def add_usage(usage):
             usage_total[key] = usage_total.get(key, 0) + value
 
 
-def generate_json(path, prompt, max_output_tokens):
-    global generation_seconds
+def build_video_part(uploaded, fps=None):
+    mime_type = uploaded.mime_type or "video/mp4"
+    if fps:
+        return types.Part(
+            file_data=types.FileData(file_uri=uploaded.uri, mime_type=mime_type),
+            video_metadata=types.VideoMetadata(fps=fps),
+        )
+    return types.Part.from_uri(file_uri=uploaded.uri, mime_type=mime_type)
+
+
+def generate_json(path, prompt, max_output_tokens, fps=None):
+    global generation_seconds, last_prompt_tokens
     uploaded = client.files.upload(file=str(path))
     try:
         wait_started = time.monotonic()
@@ -50,21 +70,37 @@ def generate_json(path, prompt, max_output_tokens):
             time.sleep(5)
             uploaded = client.files.get(name=uploaded.name)
 
-        started = time.monotonic()
-        response = client.models.generate_content(
-            model=MODEL,
-            contents=[
-                types.Part.from_uri(file_uri=uploaded.uri, mime_type=uploaded.mime_type or "video/mp4"),
-                prompt,
-            ],
-            config=types.GenerateContentConfig(
-                max_output_tokens=max_output_tokens,
-                response_mime_type="application/json",
-                thinking_config=types.ThinkingConfig(thinking_level="LOW"),
-            ),
+        config = types.GenerateContentConfig(
+            max_output_tokens=max_output_tokens,
+            response_mime_type="application/json",
+            thinking_config=types.ThinkingConfig(thinking_level="LOW"),
         )
+
+        def call(video_part):
+            return client.models.generate_content(
+                model=MODEL, contents=[video_part, prompt], config=config,
+            )
+
+        started = time.monotonic()
+        try:
+            response = call(build_video_part(uploaded, fps))
+            if fps:
+                fps_stats["accepted"] += 1
+        except Exception as exc:
+            if not fps:
+                raise
+            # The explicit fps hint was rejected: retry once at default sampling and say so.
+            fps_stats["fallback"] += 1
+            if fps_stats["fallback"] == 1:
+                limitations.append(
+                    f"Explicit {fps} FPS video sampling was rejected by the API; targeted rechecks fell back to default sampling: {str(exc)[:200]}"
+                )
+            print(f"::warning::fps={fps} video metadata rejected, retrying at default sampling: {str(exc)[:200]}")
+            response = call(build_video_part(uploaded, None))
         generation_seconds += time.monotonic() - started
-        add_usage(getattr(response, "usage_metadata", None))
+        usage = getattr(response, "usage_metadata", None)
+        add_usage(usage)
+        last_prompt_tokens = getattr(usage, "prompt_token_count", 0) or 0
         raw = response.text or ""
         try:
             return json.loads(raw)
@@ -229,6 +265,7 @@ Return JSON only:
 
 Extraction rules:
 - Inspect the entire clip, not just its beginning and ending. Pay special attention to kill-feed changes, death notifications, respawn/death UI, scoreboard K/D/A, and objective announcements.
+- Ignore stream overlays (channel logos, chat tickers, bottom text bars, subtitles). They are not game UI and are never kill-feed or scoreboard evidence.
 - Enumerate each distinct visible kill involving the controlled player. For each kill, identify killer, victim, and assistants only when supported by UI evidence.
 - Record a controlled-player death as a KILL event where victim is the controlled player, or DEATH if the UI only establishes the death without showing the killer. Do not infer the killer from damage contributors alone.
 - Record a controlled-player assist in the assistants array of the corresponding KILL event only when the game UI supports it. Do not create extra assist events.
@@ -244,7 +281,6 @@ Extraction rules:
 - If no event is readable, return an empty events array and explain why in limitations; do not claim complete coverage.
 - Return valid JSON only, with no Markdown.
 """
-
 
 
 def targeted_recheck_prompt(player, hero, before_kda, after_kda):
@@ -284,6 +320,7 @@ Inspect every frame carefully, especially kill feed, kill banners, death notific
 
 Rules:
 - All timestamps must be relative to THIS CLIP, not the original video.
+- Ignore stream overlays (channel logos, chat tickers, bottom text bars, subtitles). They are not game UI and are never kill-feed evidence.
 - Do not create one event per expected KDA point unless the actual UI evidence shows it.
 - A kill counts only when the controlled player is the killer and the victim is an enemy HERO. Jungle monsters, minions, towers, and objectives are never hero kills.
 - A death counts only when the controlled player's hero is visibly killed or the death UI establishes it. Name the killer only when visible.
@@ -310,6 +347,36 @@ def normalize_controlled_aliases(events, player, hero):
         ]
 
 
+def is_controlled_event(event, aliases):
+    if event.get("controlled_player_involved"):
+        return True
+    for field in ("killer", "victim"):
+        value = event.get(field)
+        if isinstance(value, str) and value.strip().casefold() in aliases:
+            return True
+    return any(
+        isinstance(name, str) and name.strip().casefold() in aliases
+        for name in (event.get("assistants") or [])
+    )
+
+
+def is_hero_victim(name):
+    text = str(name or "").strip().casefold()
+    return bool(text) and not any(token in text for token in NON_HERO_VICTIM_TOKENS)
+
+
+def is_non_hero_kill(event, aliases):
+    killer = event.get("killer")
+    victim = str(event.get("victim") or "").strip()
+    return (
+        str(event.get("event_type", "")).upper() == "KILL"
+        and isinstance(killer, str)
+        and killer.strip().casefold() in aliases
+        and bool(victim)
+        and not is_hero_victim(victim)
+    )
+
+
 def collapse_same_time_checkpoints(checkpoints, validation):
     grouped = {}
     for checkpoint in checkpoints:
@@ -326,35 +393,31 @@ def collapse_same_time_checkpoints(checkpoints, validation):
             validation["conflicts"].append(
                 f"Conflicting KDA readings at the same video timestamp {video_time}: {sorted(map(str, signatures))}"
             )
-        def score(item):
+
+        def reading_quality(item):
+            # Prefer the most confident, most complete reading. Never prefer a reading
+            # just because its K/D/A numbers are larger.
             kda = item.get("controlled_player_kda") or {}
             values = [kda.get(metric) for metric in ("kills", "deaths", "assists")]
-            return (sum(v for v in values if isinstance(v, (int, float))), sum(v is not None for v in values))
-        collapsed.append(max(group, key=score))
+            return (confidence_score(item.get("confidence")), sum(v is not None for v in values))
+
+        collapsed.append(max(group, key=reading_quality))
     collapsed.sort(key=lambda item: parse_time(item.get("video_time")) or 0)
     return collapsed
 
 
 def run_targeted_kda_rechecks(match, segment, player, hero):
-    global targeted_recheck_count
+    global targeted_recheck_count, targeted_recheck_failures
     aliases = {str(x).strip().casefold() for x in (player, hero) if x}
     original_events = list(match["events"])
-    # Discard broad-pass attributions involving the controlled player; targeted windows
-    # become the authoritative source for this player's K/D/A event ledger.
-    background_events = [
-        event for event in original_events
-        if not event.get("controlled_player_involved")
-        and not any(
-            isinstance(event.get(field), str)
-            and event[field].strip().casefold() in aliases
-            for field in ("killer", "victim")
-        )
-        and not any(
-            isinstance(name, str) and name.strip().casefold() in aliases
-            for name in (event.get("assistants") or [])
-        )
-    ]
+    # Controlled-player events from the broad pass are replaced by the targeted-window ledger,
+    # except where a targeted window could not run (see fallback below).
+    background_events = [event for event in original_events if not is_controlled_event(event, aliases)]
+    controlled_original = [event for event in original_events if is_controlled_event(event, aliases)]
     targeted_events = []
+    failed_intervals = []
+    attempted = 0
+    skipped = 0
     checkpoints = collapse_same_time_checkpoints(
         match["scoreboard_checkpoints"], match["validation"]
     )
@@ -381,10 +444,16 @@ def run_targeted_kda_rechecks(match, segment, player, hero):
         start = max(segment["_start"], before_time - 6)
         end = min(segment["_end"], after_time + 8)
         if end <= start:
+            failed_intervals.append((before_time, after_time))
             continue
+        if attempted >= MAX_TARGETED_RECHECKS:
+            skipped += 1
+            failed_intervals.append((before_time, after_time))
+            continue
+        attempted += 1
         clip_path = CHUNK_DIR / f"{match['match_id']}-kda-recheck-{index:03d}.mp4"
         try:
-            extract_chunk(start, end - start, clip_path, fps=2)
+            extract_chunk(start, end - start, clip_path, fps=RECHECK_FPS)
             targeted_recheck_count += 1
             result = generate_json(
                 clip_path,
@@ -392,25 +461,21 @@ def run_targeted_kda_rechecks(match, segment, player, hero):
                     player, hero, before_kda, after_kda
                 ),
                 3500,
+                fps=RECHECK_FPS,
             )
+            recheck_stats["prompt_tokens"] += last_prompt_tokens
+            recheck_stats["video_seconds"] += end - start
             incoming = result.get("events", []) if isinstance(result, dict) else []
-            for event in incoming if isinstance(incoming, list) else []:
+            incoming = incoming if isinstance(incoming, list) else []
+            for event in incoming:
                 if isinstance(event, dict):
                     normalize_local_timestamp(event, start)
                     event["source_pass"] = "targeted_kda_recheck"
-            normalize_controlled_aliases(incoming if isinstance(incoming, list) else [], player, hero)
+            incoming = [event for event in incoming if isinstance(event, dict)]
+            normalize_controlled_aliases(incoming, player, hero)
             controlled_incoming = [
-                event for event in (incoming if isinstance(incoming, list) else [])
-                if event.get("controlled_player_involved")
-                or any(
-                    isinstance(event.get(field), str)
-                    and event[field].strip().casefold() in aliases
-                    for field in ("killer", "victim")
-                )
-                or any(
-                    isinstance(name, str) and name.strip().casefold() in aliases
-                    for name in (event.get("assistants") or [])
-                )
+                event for event in incoming
+                if is_controlled_event(event, aliases) and not is_non_hero_kill(event, aliases)
             ]
             merge_events(targeted_events, controlled_incoming)
             for item in (result.get("limitations", []) if isinstance(result, dict) else []):
@@ -418,6 +483,8 @@ def run_targeted_kda_rechecks(match, segment, player, hero):
                     f"{match['match_id']} targeted KDA interval {before.get('video_time')}–{after.get('video_time')}: {item}"
                 )
         except Exception as exc:
+            targeted_recheck_failures += 1
+            failed_intervals.append((before_time, after_time))
             limitations.append(
                 f"{match['match_id']} targeted KDA interval {before.get('video_time')}–{after.get('video_time')} failed: {exc}"
             )
@@ -425,11 +492,38 @@ def run_targeted_kda_rechecks(match, segment, player, hero):
         finally:
             clip_path.unlink(missing_ok=True)
 
-    # Replace broad-pass controlled-player attributions with the targeted KDA-window ledger.
-    # Keep unrelated match events from the overview/chunk pass.
+    if skipped:
+        limitations.append(
+            f"{match['match_id']}: targeted KDA recheck cap ({MAX_TARGETED_RECHECKS}) reached; "
+            f"{skipped} interval(s) kept broad-pass events only."
+        )
+
+    # Keep broad-pass controlled-player events only where no targeted window covers them:
+    #  - inside an interval whose targeted recheck failed or was skipped, or
+    #  - outside the first-to-last checkpoint span (flagged so KDA reconciliation ignores them).
+    checkpoint_times = [parse_time(item.get("video_time")) for item in checkpoints]
+    checkpoint_times = [value for value in checkpoint_times if value is not None]
+    span = (min(checkpoint_times), max(checkpoint_times)) if checkpoint_times else None
+    fallback_events = []
+    for event in controlled_original:
+        if is_non_hero_kill(event, aliases):
+            continue
+        seconds = parse_time(event.get("video_time"))
+        if seconds is None:
+            continue
+        if span and (seconds < span[0] or seconds > span[1]):
+            event["outside_kda_span"] = True
+        elif not any(low <= seconds <= high for low, high in failed_intervals):
+            continue
+        event.setdefault("source_pass", "broad_chunk")
+        fallback_events.append(event)
+    normalize_controlled_aliases(fallback_events, player, hero)
+
     match["events"] = background_events
     merge_events(match["events"], targeted_events)
+    merge_events(match["events"], fallback_events)
     normalize_controlled_aliases(match["events"], player, hero)
+
 
 def main():
     global generation_seconds
@@ -601,13 +695,10 @@ def main():
         target_hero = overview.get("controlled_hero")
         if target_player:
             run_targeted_kda_rechecks(match, segment, target_player, target_hero)
+            # Deduplicate controlled-player aliases (also covers matches with < 2 checkpoints).
+            normalize_controlled_aliases(match["events"], target_player, target_hero)
         else:
             limitations.append(f"{segment['match_id']}: targeted KDA rechecks skipped because controlled-player identity was not established.")
-
-        # Exclude non-hero kills from player KDA and deduplicate controlled-player aliases.
-        normalize_controlled_aliases(
-            match["events"], target_player, target_hero
-        )
         for event_index, event in enumerate(match["events"], start=1):
             event["event_id"] = f"{segment['match_id']}_e{event_index}"
         for collection in ("scoreboard_checkpoints", "events", "objectives", "timestamp_mapping"):
@@ -629,6 +720,15 @@ def main():
         validation = match["validation"]
         checkpoints = match["scoreboard_checkpoints"]
         events = match["events"]
+
+        # Conflicting same-timestamp KDA readings are evidence problems, not just notes.
+        for conflict in list(validation["conflicts"]):
+            deterministic_issues.append({
+                "code": "KDA_CHECKPOINT_CONFLICT",
+                "match_id": match_id,
+                "message": conflict,
+            })
+            validation["overall_evidence_quality"] = "LOW"
 
         for event in events:
             if str(event.get("attribution_status", "")).upper() == "CONFIRMED" and str(event.get("evidence_type", "")).upper() not in ("DIRECT_HUD", "KILL_FEED"):
@@ -685,14 +785,11 @@ def main():
 
         observed = {"kills": 0, "deaths": 0, "assists": 0}
         for event in events:
+            if event.get("outside_kda_span"):
+                # Outside the first-to-last checkpoint span the scoreboard delta cannot validate it.
+                continue
             event_type = str(event.get("event_type", "")).upper()
-            victim_name = str(event.get("victim") or "").strip().casefold()
-            non_hero_victims = (
-                "jungle monster", "monster", "minion", "tower", "abyssal dragon",
-                "dark slayer", "infinite slayer", "spirit sentinel", "creep",
-            )
-            is_hero_kill = not any(token in victim_name for token in non_hero_victims)
-            if event_type == "KILL" and is_controlled_identity(event.get("killer")) and is_hero_kill:
+            if event_type == "KILL" and is_controlled_identity(event.get("killer")) and is_hero_victim(event.get("victim")):
                 observed["kills"] += 1
             if event_type in ("KILL", "DEATH") and is_controlled_identity(event.get("victim")):
                 observed["deaths"] += 1
@@ -732,6 +829,7 @@ def main():
             validation["overall_evidence_quality"] = "LOW"
 
     analysis_status = "complete" if not deterministic_issues and not limitations else "partial"
+    recheck_seconds = recheck_stats["video_seconds"]
     response = {
         "analysis_status": analysis_status,
         "video_overview": {
@@ -756,7 +854,12 @@ def main():
             "chunk_count": total_chunks,
             "chunk_sampling_fps": 1,
             "targeted_kda_recheck_count": targeted_recheck_count,
-            "targeted_recheck_fps": 2,
+            "targeted_kda_recheck_failures": targeted_recheck_failures,
+            "targeted_recheck_fps": RECHECK_FPS,
+            "targeted_recheck_max_per_match": MAX_TARGETED_RECHECKS,
+            "fps_metadata": dict(fps_stats),
+            # About 260 tokens per clip second means 1 FPS sampling; about 520 means 2 FPS.
+            "recheck_prompt_tokens_per_clip_second": round(recheck_stats["prompt_tokens"] / recheck_seconds, 1) if recheck_seconds else None,
         },
     }
 
@@ -784,6 +887,7 @@ def main():
         "match_count": len(matches),
         "chunk_count": total_chunks,
         "targeted_kda_recheck_count": targeted_recheck_count,
+        "targeted_kda_recheck_failures": targeted_recheck_failures,
         "deterministic_validation": response["deterministic_validation"]["status"],
         "validation_issue_count": len(deterministic_issues),
     }, ensure_ascii=False))
