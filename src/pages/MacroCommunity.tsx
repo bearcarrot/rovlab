@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Download, Eye } from "lucide-react";
 import { SearchField } from "@/components/ui/search-field";
 import { Skeleton } from "@/components/layout/Skeleton";
@@ -7,13 +7,12 @@ import { EmptyState } from "@/components/layout/EmptyState";
 import { CreatorIdentity } from "@/components/CreatorIdentity";
 import { CommunityContentMenu } from "@/features/community/CommunityContentMenu";
 import { Modal } from "@/features/community/Modal";
-import { useCommunityList, COMMUNITY_PAGE_SIZE } from "@/features/community/useCommunityList";
+import { useCommunityList } from "@/features/community/useCommunityList";
 import { useDebounced } from "@/features/community/useDebounced";
 import { useToast } from "@/components/ui/toast";
 import { listCommunityMacros, getCommunityMacro, type CommunityMacro, type CommunityMacroSummary } from "@/services/communityMacros";
 import { exportScenarioJson, parseScenarioJson } from "@/features/macro/scenarioJson";
 import type { Scenario } from "@/features/macro/scenario";
-import { uuidToShortId } from "@/features/share/shareId";
 import { t } from "@/i18n";
 
 const uid = () => crypto.randomUUID().replace(/-/g, "");
@@ -140,7 +139,7 @@ function MacroViewModal({ id, onClose, onLoad }: { id: string; onClose: () => vo
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
-  useState(() => {
+  useEffect(() => {
     let active = true;
     void getCommunityMacro(id).then((value) => {
       if (active) setItem(value);
