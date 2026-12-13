@@ -47,12 +47,12 @@ export function MacroCloudSaveButton({ scenario }: { scenario: Scenario }) {
       type="button"
       onClick={() => void saveToCloud()}
       disabled={busy}
-      className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border bg-bg-surface px-3 text-sm font-medium text-text hover:bg-bg-raised disabled:cursor-not-allowed disabled:opacity-60"
-      title={t("บันทึก Macro ขึ้น Cloud")}
-      aria-label={t("บันทึก Macro ขึ้น Cloud")}
+      className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-sm font-semibold text-accent-fg hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60"
+      title={t("บันทึก")}
+      aria-label={t("บันทึก")}
     >
       {busy ? <Loader2 size={16} className="animate-spin" /> : <Bookmark size={16} />}
-      <span>{t("บันทึก Cloud")}</span>
+      <span>{t("บันทึก")}</span>
     </button>
   );
 }
