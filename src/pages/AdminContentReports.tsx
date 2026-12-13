@@ -9,6 +9,7 @@ import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { listContentReports, updateContentReport, type ContentReportStatus } from "@/services/contentReports";
 import { ADMIN_COUNTS_CHANGED } from "@/features/auth/adminMenuCounts";
+import { uuidToShortId } from "@/features/share/shareId";
 
 const KIND = { draft: "Draft", tier_list: "Tier List", combo: "Combo", build: "Item Build", macro: "Macro" } as const;
 
@@ -36,7 +37,7 @@ const NEXT_LABEL: Record<"reviewed" | "actioned" | "dismissed", string> = {
 
 // Combo ไม่มีหน้ารายละเอียดแยก จึงเปิดแท็บ Community ของหน้า Combo (route คือ /combo ไม่ใช่ /combos)
 function contentHref(kind: keyof typeof KIND, id: string): string {
-  if (kind === "macro") return `/macro/${id}`;
+  if (kind === "macro") return `/macro/${uuidToShortId(id)}`;
   if (kind === "draft") return `/draft/${id}`;
   if (kind === "tier_list") return `/tier-list/${id}`;
   if (kind === "build") return `/build/view/${id}`;
