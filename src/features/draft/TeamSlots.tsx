@@ -140,7 +140,7 @@ export function TeamSlots({
               data-slot-team={teamId}
               data-slot-index={i}
               className={cn(
-                "relative aspect-square overflow-hidden rounded-lg border text-center transition-opacity",
+                "relative aspect-[3/4] overflow-hidden rounded-lg border text-center transition-opacity",
                 activeIndex === i ? "border-accent bg-accent/10 ring-1 ring-accent" : "border-border bg-bg-surface",
                 !hero && "border-dashed",
                 dragging && !isSource && "border-dashed border-accent/70",
