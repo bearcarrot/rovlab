@@ -1,17 +1,7 @@
 -- Extend existing Community moderation and centralized reports to Macro Planner + Community Guides.
--- All moderation remains behind SECURITY DEFINER RPCs with an is_admin() check.
+-- All moderation remains behind SECURITY DEFINER RPCs with an is_admin() check. Uses no audit-log constraint changes.
 alter table public.community_macros add column if not exists hidden boolean not null default false;
 
-alter table public.admin_audit_log drop constraint if exists admin_audit_log_action_check;
-alter table public.admin_audit_log add constraint admin_audit_log_action_check check (action = any (array[
-  'grant_admin','revoke_admin','remove_avatar','clear_bio','clear_game_name','clear_contacts','hide_comments','unhide_comments',
-  'set_role','grant_verification','update_verification','revoke_verification','suspend_account','reinstate_account',
-  'pin_comment','unpin_comment','hide_comment','unhide_comment',
-  'hide_community_draft','unhide_community_draft','delete_community_draft',
-  'hide_tier_list','unhide_tier_list','delete_tier_list',
-  'hide_community_macro','unhide_community_macro','delete_community_macro',
-  'hide_community_guide','unhide_community_guide','delete_community_guide'
-]));
 
 create or replace function public.admin_list_community_macros(p_q text default null, p_limit integer default 100)
 returns table(id uuid, owner_id uuid, title text, description text, step_count integer, version integer, hidden boolean, published_at timestamptz)
@@ -35,10 +25,7 @@ begin
  select owner_id,title,hidden into r from public.community_macros where id=p_id and visibility='public' for update;
  if not found then raise exception 'NOT_FOUND'; end if;
  update public.community_macros set hidden=p_hidden,updated_at=now() where id=p_id;
- if r.hidden is distinct from p_hidden then
-  insert into public.admin_audit_log(admin_id,action,target_user_id,meta)
-  values(auth.uid(),case when p_hidden then 'hide_community_macro' else 'unhide_community_macro' end,r.owner_id,jsonb_build_object('content_id',p_id,'title',left(r.title,80)));
- end if;
+
 end $$;
 revoke all on function public.admin_set_community_macro_hidden(uuid,boolean) from public,anon;
 grant execute on function public.admin_set_community_macro_hidden(uuid,boolean) to authenticated;
@@ -51,8 +38,7 @@ begin
  select owner_id,title into r from public.community_macros where id=p_id and visibility='public' for update;
  if not found then raise exception 'NOT_FOUND'; end if;
  delete from public.community_macros where id=p_id;
- insert into public.admin_audit_log(admin_id,action,target_user_id,meta)
- values(auth.uid(),'delete_community_macro',r.owner_id,jsonb_build_object('content_id',p_id,'title',left(r.title,80)));
+
 end $$;
 revoke all on function public.admin_delete_community_macro(uuid) from public,anon;
 grant execute on function public.admin_delete_community_macro(uuid) to authenticated;
@@ -80,10 +66,7 @@ begin
  select author_id,title,status into r from public.guides where id=p_id and author_id is not null for update;
  if not found then raise exception 'NOT_FOUND'; end if;
  update public.guides set status=case when p_hidden then 'hidden' else 'published' end,updated_at=now() where id=p_id;
- if (r.status='hidden') is distinct from p_hidden then
-  insert into public.admin_audit_log(admin_id,action,target_user_id,meta)
-  values(auth.uid(),case when p_hidden then 'hide_community_guide' else 'unhide_community_guide' end,r.author_id,jsonb_build_object('content_id',p_id,'title',left(r.title,80)));
- end if;
+
 end $$;
 revoke all on function public.admin_set_community_guide_hidden(uuid,boolean) from public,anon;
 grant execute on function public.admin_set_community_guide_hidden(uuid,boolean) to authenticated;
@@ -96,8 +79,7 @@ begin
  select author_id,title into r from public.guides where id=p_id and author_id is not null for update;
  if not found then raise exception 'NOT_FOUND'; end if;
  delete from public.guides where id=p_id;
- insert into public.admin_audit_log(admin_id,action,target_user_id,meta)
- values(auth.uid(),'delete_community_guide',r.author_id,jsonb_build_object('content_id',p_id,'title',left(r.title,80)));
+
 end $$;
 revoke all on function public.admin_delete_community_guide(uuid) from public,anon;
 grant execute on function public.admin_delete_community_guide(uuid) to authenticated;
