@@ -38,7 +38,7 @@ const NEXT_LABEL: Record<"reviewed" | "actioned" | "dismissed", string> = {
 // Combo ไม่มีหน้ารายละเอียดแยก จึงเปิดแท็บ Community ของหน้า Combo (route คือ /combo ไม่ใช่ /combos)
 function contentHref(kind: keyof typeof KIND, id: string): string {
   if (kind === "macro") return `/macro/${uuidToShortId(id)}`;
-  if (kind === "guide") return "/learn";
+  if (kind === "guide") return "/learn?tab=community";
   if (kind === "draft") return `/draft/${id}`;
   if (kind === "tier_list") return `/tier-list/${id}`;
   if (kind === "build") return `/build/view/${id}`;
