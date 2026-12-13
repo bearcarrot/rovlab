@@ -2,6 +2,7 @@ import { GUIDES, GUIDE_DETAILS, GUIDE_CATEGORIES } from "@/data/guides.mock";
 import type { GuideCategory, GuideDetail, GuideSummary } from "@/types/guide";
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
 import { cached, CACHE_TTL_MS } from "@/lib/ttlCache";
+import { escapeLike } from "@/lib/escapeLike";
 import { getPublicAuthors } from "@/services/publicAuthors";
 import { t } from "@/i18n";
 
@@ -138,6 +139,27 @@ export function getGuides(): Promise<GuideSummary[]> {
   return cached("guides:summary:v1", CACHE_TTL_MS, loadGuides).then((list) => list.slice());
 }
 
+// Official (staff-written) guides only: no community rows and no author lookup. Community guides are paged separately.
+async function loadOfficialGuides(): Promise<GuideSummary[]> {
+  const { data, error } = await supabase
+    .from("guides")
+    .select(GUIDE_SUMMARY_COLS)
+    .eq("status", "published")
+    .is("author_id", null)
+    .order("sort_id", { ascending: true })
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (!error) return ((data ?? []) as unknown as DbGuideRow[]).map(toSummary);
+  // Before the community-guides migration there is no author_id column and every guide is official.
+  if (!isMissingCommunityGuideSchema(error)) throw new Error(error.message);
+  return loadGuides();
+}
+
+export function getOfficialGuides(): Promise<GuideSummary[]> {
+  if (!isSupabaseConfigured) return delay(GUIDES);
+  return cached("guides:official:v1", CACHE_TTL_MS, loadOfficialGuides).then((list) => list.slice());
+}
+
 async function loadGuideCategories(): Promise<GuideCategory[]> {
   const { data, error } = await supabase
     .from("guide_categories")
@@ -241,12 +263,16 @@ export async function getCommunityGuidesPage(args: {
   limit: number;
 }): Promise<GuideSummary[]> {
   if (!isSupabaseConfigured) return [];
-  let query = supabase.from("guides").select(GUIDE_SUMMARY_COLS)
+  // Filtering on an embedded relation only filters parent rows when the embed is !inner.
+  const cols = args.categorySlug
+    ? GUIDE_SUMMARY_COLS.replace("guide_categories(slug)", "guide_categories!inner(slug)")
+    : GUIDE_SUMMARY_COLS;
+  let query = supabase.from("guides").select(cols)
     .eq("status", "published").not("author_id", "is", null)
     .order("published_at", { ascending: false })
     .range(args.offset, args.offset + args.limit - 1);
   const term = args.q.trim();
-  if (term) query = query.ilike("title", `%${term}%`);
+  if (term) query = query.ilike("title", `%${escapeLike(term)}%`);
   if (args.categorySlug) query = query.eq("guide_categories.slug", args.categorySlug);
   const { data, error } = await query;
   if (error) throw new Error(error.message);
