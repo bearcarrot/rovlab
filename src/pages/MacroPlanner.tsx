@@ -22,7 +22,8 @@ import { arrowBarbs, finishStroke, pathLength } from "@/features/macro/path";
 import { addMark, addPath, addStep, canPlaceHero, commit, createHistory, createScenario, deleteStep, duplicateStep, interpolateHeroes, moveHero, moveMark, placeHero, removeHero, removeMark, removePath, replaceHero, resizeMark, reorderStep, renameScenario, renameStep, undo, redo, playbackFrame, touch, canUndo, canRedo, NAME_MAX, PATH_COLORS, type History, type PathColor, type Scenario, type Team } from "@/features/macro/scenario";
 
 import { openScenarioStore, type ScenarioStore, type ScenarioSummary } from "@/features/macro/store";
-import { makeFilename, renderImage, shareImage } from "@/lib/share-image";
+import { downloadBlob, makeFilename, renderImage, shareImage } from "@/lib/share-image";
+import { ShareImageButtons } from "@/features/share/ShareImageButtons";
 import { macroTemplate } from "@/lib/share-image/templates/macro";
 import { heroLanes, heroRoles } from "@/lib/heroPositions";
 import { MacroShareButton } from "@/features/macro/MacroShareButton";
@@ -52,6 +53,7 @@ export function MacroPlanner() {
   const [pendingPng, setPendingPng] = useState<Blob | null>(null);
   const [pngFilename, setPngFilename] = useState("");
   const [exporting, setExporting] = useState(false);
+  const [sharingPng, setSharingPng] = useState(false);
   const [view, setView] = useState<View>(DEFAULT_VIEW);
   const mapAspect = MAP_ASPECT_FALLBACK;
   const [selectedHero, setSelectedHero] = useState<string | null>(null);
@@ -469,15 +471,26 @@ export function MacroPlanner() {
   const redoEdit = () => setHistory((h) => { if (!h) return h; const next = redo(h); return next === h ? h : { ...next, present: touch(next.present, Date.now()) }; });
 
   const exportPng = async () => {
-    if (!pendingPng || !scenario || !step || exporting) return;
-    const outcome = await shareImage(pendingPng, pngFilename, {
-      title: `${scenario.name || "Macro Planner"} · ${step.name}`,
-      text: "RoV LAB Macro Planner",
-      // If the browser still rejects the share sheet, download immediately instead of asking for another tap.
-      downloadOnBlocked: true,
-    });
-    if (outcome === "shared") toast.success(t("แชร์รูปแล้ว"));
-    else if (outcome === "downloaded") toast.success(t("ดาวน์โหลดรูปแล้ว"));
+    if (!pendingPng || !scenario || !step || exporting || sharingPng) return;
+    setSharingPng(true);
+    try {
+      const outcome = await shareImage(pendingPng, pngFilename, {
+        title: `${scenario.name || "Macro Planner"} · ${step.name}`,
+        text: "RoV LAB Macro Planner",
+        // If the browser still rejects the share sheet, download immediately instead of asking for another tap.
+        downloadOnBlocked: true,
+      });
+      if (outcome === "shared") toast.success(t("เปิดเมนูแชร์แล้ว"));
+      else if (outcome === "downloaded") toast.success(t("ดาวน์โหลดรูปแล้ว"));
+    } finally {
+      setSharingPng(false);
+    }
+  };
+
+  const downloadPng = () => {
+    if (!pendingPng || exporting || sharingPng) return;
+    downloadBlob(pendingPng, pngFilename);
+    toast.success(t("ดาวน์โหลดรูปแล้ว"));
   };
 
   // Desktop keyboard shortcuts (features/macro/shortcuts.ts decides which key is a shortcut). The handler is re-assigned on every
@@ -546,9 +559,15 @@ export function MacroPlanner() {
             <Button size="icon" variant="outline" onClick={redoEdit} disabled={!canRedo(history!)} className="rounded-lg border border-border p-2 disabled:opacity-40" aria-label={t("ทำซ้ำ")}><Redo2 size={16}/></Button>
           </div>
           <span className="h-8 w-px bg-border" aria-hidden="true"/>
-          <div className="flex items-center gap-2">
-            <Button data-tour="macro-export-png" size="icon" variant="outline" onClick={() => void exportPng()} disabled={exporting || !pendingPng} className="rounded-lg border border-border p-2 disabled:opacity-50" title={t("แชร์รูป")} aria-label={t("แชร์รูป")}>{exporting ? <span className="text-xs">{t("กำลังสร้างรูป...")}</span> : <Download size={16}/>}</Button>
-            <MacroShareButton scenario={scenario} />
+          <div className="w-full sm:w-auto" data-tour="macro-export-png">
+            <ShareImageButtons
+              busy={exporting || sharingPng}
+              pending={false}
+              disabled={!pendingPng}
+              onShare={() => void exportPng()}
+              onDownload={downloadPng}
+              extra={<MacroShareButton scenario={scenario} />}
+            />
           </div>
           {!persistent && <p className="basis-full text-xs text-warn">{t("โหมดชั่วคราว: รีเฟรชแล้วข้อมูลหาย")}</p>}
         </div>
