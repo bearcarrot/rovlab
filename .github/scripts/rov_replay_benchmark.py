@@ -21,6 +21,7 @@ MAX_BYTES = 1800 * 1024 * 1024
 CHUNK_SECONDS = 120
 OVERLAP_SECONDS = 12
 RECHECK_FPS = 2
+DOWNLOAD_ATTEMPTS = 5
 MAX_TARGETED_RECHECKS = int(os.environ.get("MAX_TARGETED_RECHECKS") or 12)
 NON_HERO_VICTIM_TOKENS = (
     "jungle monster", "monster", "minion", "tower", "abyssal dragon",
@@ -525,6 +526,64 @@ def run_targeted_kda_rechecks(match, segment, player, hero):
     normalize_controlled_aliases(match["events"], player, hero)
 
 
+def download_video():
+    """Download VIDEO_URL to VIDEO_PATH, resuming with an HTTP Range request when the connection drops."""
+    VIDEO_PATH.unlink(missing_ok=True)
+    written = 0
+    last_error = None
+    for attempt in range(1, DOWNLOAD_ATTEMPTS + 1):
+        headers = {"Accept-Encoding": "identity"}
+        if written:
+            headers["Range"] = f"bytes={written}-"
+        try:
+            with requests.get(VIDEO_URL, stream=True, timeout=(20, 120), allow_redirects=True, headers=headers) as download:
+                if written and download.status_code == 416:
+                    # Resume point rejected: start over from byte 0 on the next attempt.
+                    written = 0
+                    VIDEO_PATH.unlink(missing_ok=True)
+                    raise requests.RequestException("HTTP 416 on resume; restarting download from the beginning")
+                download.raise_for_status()
+                if urlparse(download.url).scheme != "https":
+                    raise SystemExit("The download redirected to a non-HTTPS URL.")
+                content_type = download.headers.get("Content-Type", "").split(";")[0].strip().lower()
+                if content_type not in ("video/mp4", "application/octet-stream", "binary/octet-stream"):
+                    raise SystemExit(f"URL did not return an MP4/binary file (Content-Type: {content_type or 'missing'}).")
+
+                total = None
+                if download.status_code == 206:
+                    content_range = re.match(r"bytes (\d+)-\d+/(\d+|\*)", download.headers.get("Content-Range", ""))
+                    if not content_range or int(content_range.group(1)) != written:
+                        raise requests.RequestException("Server returned an unexpected Content-Range on resume")
+                    if content_range.group(2).isdigit():
+                        total = int(content_range.group(2))
+                else:
+                    # A fresh 200 response (first attempt, or the server ignored Range): restart from byte 0.
+                    written = 0
+                    content_length = download.headers.get("Content-Length", "")
+                    if content_length.isdigit():
+                        total = int(content_length)
+                if total is not None and total > MAX_BYTES:
+                    raise SystemExit("Video exceeds the 1800 MiB download limit.")
+
+                with VIDEO_PATH.open("ab" if download.status_code == 206 else "wb") as output:
+                    for block in download.iter_content(chunk_size=1024 * 1024):
+                        if not block:
+                            continue
+                        written += len(block)
+                        if written > MAX_BYTES:
+                            raise SystemExit("Video exceeded the 1800 MiB download limit.")
+                        output.write(block)
+                if total is not None and written != total:
+                    raise requests.RequestException(f"Short read: got {written} of {total} bytes")
+                return
+        except requests.RequestException as exc:
+            last_error = exc
+            print(f"::warning::Download attempt {attempt}/{DOWNLOAD_ATTEMPTS} failed at {written} bytes: {exc}")
+            if attempt < DOWNLOAD_ATTEMPTS:
+                time.sleep(min(30, 5 * attempt))
+    raise SystemExit(f"Could not download direct MP4 URL after {DOWNLOAD_ATTEMPTS} attempts: {last_error}")
+
+
 def main():
     global generation_seconds
     parsed_url = urlparse(VIDEO_URL)
@@ -532,28 +591,7 @@ def main():
         raise SystemExit("Only public HTTPS direct-file URLs are supported.")
 
     download_started = time.monotonic()
-    try:
-        with requests.get(VIDEO_URL, stream=True, timeout=(20, 120), allow_redirects=True) as download:
-            download.raise_for_status()
-            if urlparse(download.url).scheme != "https":
-                raise SystemExit("The download redirected to a non-HTTPS URL.")
-            content_type = download.headers.get("Content-Type", "").split(";")[0].strip().lower()
-            if content_type not in ("video/mp4", "application/octet-stream", "binary/octet-stream"):
-                raise SystemExit(f"URL did not return an MP4/binary file (Content-Type: {content_type or 'missing'}).")
-            content_length = download.headers.get("Content-Length")
-            if content_length and int(content_length) > MAX_BYTES:
-                raise SystemExit("Video exceeds the 1800 MiB download limit.")
-            written = 0
-            with VIDEO_PATH.open("wb") as output:
-                for block in download.iter_content(chunk_size=1024 * 1024):
-                    if not block:
-                        continue
-                    written += len(block)
-                    if written > MAX_BYTES:
-                        raise SystemExit("Video exceeded the 1800 MiB download limit.")
-                    output.write(block)
-    except requests.RequestException as exc:
-        raise SystemExit(f"Could not download direct MP4 URL: {exc}") from exc
+    download_video()
 
     if not VIDEO_PATH.is_file() or VIDEO_PATH.stat().st_size == 0:
         raise SystemExit("Direct URL returned an empty file.")
