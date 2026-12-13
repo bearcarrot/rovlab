@@ -105,7 +105,7 @@ export function MacroCommunity({
               <p className="text-xs text-text-faint">
                 {t("{count} Steps", { count: item.stepCount })} · v{item.version} · {t("· เผยแพร่ {timeAgo}", { timeAgo: timeAgo(item.publishedAt) })}
               </p>
-              {(() => { const author = authors[item.ownerId]; return <CreatorIdentity userId={item.ownerId} handle={author?.handle} name={author?.displayName} avatarUrl={author?.avatarUrl} verifiedCategory={author?.verifiedCategory} verifiedRank={author?.verifiedRank} rankCode={author?.rankCode} isSupporter={author?.isSupporter ?? false} compact />; })()}
+              <CreatorIdentity userId={item.ownerId} handle={authors[item.ownerId]?.handle} name={authors[item.ownerId]?.displayName} avatarUrl={authors[item.ownerId]?.avatarUrl} verifiedCategory={authors[item.ownerId]?.verifiedCategory} verifiedRank={authors[item.ownerId]?.verifiedRank} rankCode={authors[item.ownerId]?.rankCode} isSupporter={authors[item.ownerId]?.isSupporter ?? false} compact />
               {item.description && <p className="mt-1 line-clamp-2 text-xs text-text-muted">{item.description}</p>}
               <div className="mt-3 flex flex-wrap items-center justify-end gap-1.5">
                 <button
