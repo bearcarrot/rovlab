@@ -1,0 +1,97 @@
+import ast
+import re
+import unittest
+from pathlib import Path
+
+
+SOURCE = Path(__file__).with_name("rov_replay_benchmark.py")
+TREE = ast.parse(SOURCE.read_text(encoding="utf-8"))
+FUNCTIONS = {
+    "parse_time",
+    "fmt_time",
+    "confidence_score",
+    "normalize_local_timestamp",
+    "merge_events",
+    "controlled_identity_aliases",
+    "normalize_controlled_aliases",
+    "validate_checkpoint_sequence",
+}
+NODES = [
+    node for node in TREE.body
+    if isinstance(node, ast.FunctionDef) and node.name in FUNCTIONS
+]
+NAMESPACE = {"re": re}
+exec(compile(ast.Module(body=NODES, type_ignores=[]), str(SOURCE), "exec"), NAMESPACE)
+
+
+class ReplayAnalyzerLogicTests(unittest.TestCase):
+    def test_parse_fractional_mm_ss_timestamp(self):
+        self.assertEqual(NAMESPACE["parse_time"]("00:32.500"), 32.5)
+
+    def test_parse_fractional_hh_mm_ss_timestamp(self):
+        self.assertEqual(NAMESPACE["parse_time"]("01:02:03.250"), 3723.25)
+
+    def test_normalize_fractional_clip_timestamp_to_original_video(self):
+        event = {"video_time": "00:32.500"}
+        NAMESPACE["normalize_local_timestamp"](event, 240)
+        self.assertEqual(event["video_time"], "04:32")
+
+    def test_merge_events_deduplicates_fractional_timestamps(self):
+        events = [{
+            "event_type": "KILL",
+            "killer": "Mc",
+            "victim": "Yue",
+            "assistants": [],
+            "video_time": "04:32",
+            "confidence": "MEDIUM",
+        }]
+        NAMESPACE["merge_events"](events, [{
+            "event_type": "KILL",
+            "killer": "Mc",
+            "victim": "Yue",
+            "assistants": [],
+            "video_time": "04:32.500",
+            "confidence": "HIGH",
+        }])
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0]["confidence"], "HIGH")
+
+    def test_duplicate_hero_names_are_not_player_aliases(self):
+        roster = [
+            {"player_name": "Mc", "hero_name": "Volkath", "team": "blue"},
+            {"player_name": "Enemy", "hero_name": "Volkath", "team": "red"},
+        ]
+        aliases = NAMESPACE["controlled_identity_aliases"]("Mc", "Volkath", roster)
+        self.assertEqual(aliases, {"mc"})
+        event = {"killer": "Volkath", "victim": "Yue", "assistants": []}
+        NAMESPACE["normalize_controlled_aliases"]([event], "Mc", "Volkath", roster)
+        self.assertEqual(event["killer"], "Volkath")
+
+    def test_unique_hero_can_be_used_as_a_safe_alias(self):
+        roster = [{"player_name": "Mc", "hero_name": "Volkath", "team": "blue"}]
+        aliases = NAMESPACE["controlled_identity_aliases"]("Mc", "Volkath", roster)
+        self.assertEqual(aliases, {"mc", "volkath"})
+
+    def test_checkpoint_identity_drift_is_reported(self):
+        checkpoints = [
+            {"video_time": "01:00", "controlled_player": "Mc",
+             "controlled_player_kda": {"kills": 1, "deaths": 0, "assists": 0}},
+            {"video_time": "02:00", "controlled_player": "Other",
+             "controlled_player_kda": {"kills": 2, "deaths": 0, "assists": 1}},
+        ]
+        issues = NAMESPACE["validate_checkpoint_sequence"](checkpoints, "Mc", "match_1")
+        self.assertIn("CONTROLLED_PLAYER_IDENTITY_DRIFT", [issue["code"] for issue in issues])
+
+    def test_kda_counter_regression_is_reported(self):
+        checkpoints = [
+            {"video_time": "01:00", "controlled_player": "Mc",
+             "controlled_player_kda": {"kills": 1, "deaths": 2, "assists": 3}},
+            {"video_time": "02:00", "controlled_player": "Mc",
+             "controlled_player_kda": {"kills": 2, "deaths": 0, "assists": 4}},
+        ]
+        issues = NAMESPACE["validate_checkpoint_sequence"](checkpoints, "Mc", "match_1")
+        self.assertIn("KDA_COUNTER_REGRESSION", [issue["code"] for issue in issues])
+
+
+if __name__ == "__main__":
+    unittest.main()
