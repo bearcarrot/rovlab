@@ -64,6 +64,8 @@ const pack: Pack = {  // guide validation (services)
   "ยังไม่มีคู่มือในหมวดนี้": "No guides in this category yet",
   "ลองเลือกหมวดอื่น": "Try another category",
   "คู่มือจากชุมชน": "Community guides",
+  "ค้นหาคู่มือจากชุมชน": "Search community guides",
+  "โหลดเพิ่มไม่สำเร็จ": "Could not load more guides.",
   "ฉบับร่าง": "Draft",
   "ถูกซ่อนโดยทีมงาน": "Hidden by the team",
   "ลบคู่มือนี้?": "Delete this guide?",
