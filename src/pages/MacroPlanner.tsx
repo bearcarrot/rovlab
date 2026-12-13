@@ -27,7 +27,9 @@ import { ShareImageButtons } from "@/features/share/ShareImageButtons";
 import { macroTemplate } from "@/lib/share-image/templates/macro";
 import { heroLanes, heroRoles } from "@/lib/heroPositions";
 import { MacroShareButton } from "@/features/macro/MacroShareButton";
+import { MacroCloudSaveButton } from "@/features/macro/MacroCloudSaveButton";
 import { MacroCommunity } from "@/pages/MacroCommunity";
+import { MacroMyMacros } from "@/pages/MacroMyMacros";
 import type { HeroLane, HeroRole } from "@/types/hero";
 
 const uid = () => crypto.randomUUID().replace(/-/g, "");
@@ -39,7 +41,7 @@ const withKey = (label: string, key: string) => `${label} (${key})`;
 
 export function MacroPlanner() {
   const toast = useToast();
-  const [tab, setTab] = useState<"planner" | "community">("planner");
+  const [tab, setTab] = useState<"planner" | "community" | "mine">("planner");
   const [heroes, setHeroes] = useState<MacroHero[]>([]);
   const [heroError, setHeroError] = useState("");
   const [heroLoading, setHeroLoading] = useState(true);
@@ -452,6 +454,18 @@ export function MacroPlanner() {
     const next = await store.get(id);
     if (next) { setHistory(createHistory(next)); setStepId(next.steps[0]?.id ?? ""); setPlayElapsed(0); setPlaying(false); }
   };
+  const loadCloudScenario = async (next: Scenario) => {
+    if (!store) return;
+    await persistCurrent();
+    await store.put(next);
+    setSavedScenarios(await store.list());
+    setHistory(createHistory(next));
+    setStepId(next.steps[0]?.id ?? "");
+    setPlayElapsed(0);
+    setPlaying(false);
+    setTab("planner");
+    toast.success(t("โหลด Macro จาก Cloud แล้ว"));
+  };
   const deleteScenario = async () => {
     if (!store || !scenario) return;
     const confirmed = await confirmDialog({ title: t("ลบ Scenario นี้?"), danger: true });
@@ -538,6 +552,7 @@ export function MacroPlanner() {
       </header>
       <div className="flex flex-wrap gap-2" role="tablist" aria-label={t("โหมด Macro Planner")}>
         <Chip active={tab === "planner"} onClick={() => setTab("planner")} label={t("วางแผน")} />
+        <Chip active={tab === "mine"} onClick={() => setTab("mine")} label={t("Macro ของฉัน")} />
         <Chip active={tab === "community"} onClick={() => setTab("community")} label="Community" />
       </div>
       {tab === "planner" && <>
@@ -566,7 +581,7 @@ export function MacroPlanner() {
               disabled={!pendingPng}
               onShare={() => void exportPng()}
               onDownload={downloadPng}
-              extra={<MacroShareButton scenario={scenario} />}
+              extra={<><MacroShareButton scenario={scenario} /><MacroCloudSaveButton scenario={scenario} /></>}
             />
           </div>
           {!persistent && <p className="basis-full text-xs text-warn">{t("โหมดชั่วคราว: รีเฟรชแล้วข้อมูลหาย")}</p>}
@@ -670,6 +685,8 @@ export function MacroPlanner() {
       </div>
       </>}
       {tab === "community" && <MacroCommunity embedded />}
+      {tab === "mine" && store && <MacroMyMacros store={store} onLoad={loadCloudScenario} />}
+      {tab === "mine" && !store && <Skeleton className="h-48" />}
       {tab === "planner" && editingHeroMarkerId && (() => {
         const marker = step.heroes.find((item) => item.id === editingHeroMarkerId);
         if (!marker) return null;
