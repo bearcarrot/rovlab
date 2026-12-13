@@ -277,6 +277,9 @@ Extraction rules:
 - Enumerate each distinct visible kill involving the controlled player. For each kill, identify killer, victim, and assistants only when supported by UI evidence.
 - Record a controlled-player death as a KILL event where victim is the controlled player, or DEATH if the UI only establishes the death without showing the killer. Do not infer the killer from damage contributors alone.
 - Record a controlled-player assist in the assistants array of the corresponding KILL event only when the game UI supports it. Do not create extra assist events.
+- Read kill-feed layout by role, not merely by portrait presence: the primary attacker/killer is the main attacker portrait/name in the killer position, the victim is the main opposing portrait/name, and smaller/secondary participant portraits are assistants when the UI groups them as such.
+- If the controlled hero portrait appears only in an assistant position, record the controlled player in assistants; NEVER label the controlled player as killer for that row.
+- A portrait appearing anywhere in a kill-feed row is not sufficient to identify the killer. If the attacker position is unclear, leave killer null and attribution UNKNOWN.
 - Also include other clearly visible kill-feed events if they are readable, but prioritize complete controlled-player K/D/A coverage.
 - A scoreboard checkpoint is valid only when the controlled player's KDA is visibly readable. Never estimate or interpolate KDA.
 - KDA deltas are a cross-check, not proof of individual event attribution. Never invent events merely to make the arithmetic match.
@@ -335,6 +338,9 @@ Rules:
 - A death counts only when the controlled player's hero is visibly killed or the death UI establishes it. Name the killer only when visible.
 - The controlled player's exact player name must remain fixed. A hero name is not a substitute for the player name, and a different roster name must never be merged into this player's KDA.
 - An assist counts only when the game UI visibly identifies the controlled player as an assistant. Inspect the kill-feed participant portraits/icons as well as readable text: the controlled player's hero portrait may identify an assistant even when the player name is not printed. Match that portrait to the supplied controlled hero and roster; do not guess from color, proximity, damage, or team participation.
+- Distinguish kill-feed positions: the primary attacker portrait/name in the killer slot is the killer; the opposing primary portrait/name is the victim; smaller or secondary portraits grouped as participants are assistants.
+- The controlled hero portrait appearing anywhere in a kill-feed row does NOT prove a kill by the controlled player. If it appears in an assistant slot, add it to assistants and keep the actual killer. Never promote an assistant portrait to killer.
+- If attacker-vs-assistant position cannot be read confidently, do not attribute the kill to the controlled player; return killer null or UNKNOWN instead.
 - For every visible team kill inside this interval, inspect the complete kill-feed row and enumerate all readable assistant portraits/names. Put the controlled player in the corresponding KILL event's assistants array only when their portrait/name is visibly present. Do not create a separate ASSIST event.
 - If several kills occur during one team fight, inspect each feed row independently; do not reuse the same assistant list across kills unless each row visibly supports it.
 - Do not report the controlled player's own kill as an assist.
@@ -495,33 +501,75 @@ def is_non_hero_kill(event, aliases):
 
 
 def collapse_same_time_checkpoints(checkpoints, validation):
+    """Collapse duplicate rounded-second readings without hiding real conflicts.
+
+    Video timestamps are rounded to whole seconds. If two readings in the same second
+    are component-wise monotonic, they may be sequential frames around a KDA update.
+    Keep the later cumulative reading and record the transition instead of a false conflict.
+    """
     grouped = {}
     for checkpoint in checkpoints:
         key = checkpoint.get("video_time")
         grouped.setdefault(key, []).append(checkpoint)
+
     collapsed = []
+    validation.setdefault("same_second_transitions", [])
     for video_time, group in grouped.items():
         if len(group) == 1:
             collapsed.append(group[0])
             continue
+
         kdas = [item.get("controlled_player_kda") or {} for item in group]
-        signatures = {tuple(kda.get(metric) for metric in ("kills", "deaths", "assists")) for kda in kdas}
-        if len(signatures) > 1:
-            validation["conflicts"].append(
-                f"Conflicting KDA readings at the same video timestamp {video_time}: {sorted(map(str, signatures))}"
-            )
+        signatures = {
+            tuple(kda.get(metric) for metric in ("kills", "deaths", "assists"))
+            for kda in kdas
+        }
+        if len(signatures) == 1:
+            collapsed.append(max(group, key=lambda item: (
+                confidence_score(item.get("confidence")),
+                sum(value is not None for value in (item.get("controlled_player_kda") or {}).values()),
+            )))
+            continue
+
+        complete = [
+            (item, tuple((item.get("controlled_player_kda") or {}).get(metric)
+                         for metric in ("kills", "deaths", "assists")))
+            for item in group
+        ]
+        complete = [
+            (item, values) for item, values in complete
+            if all(type(value) is int and value >= 0 for value in values)
+        ]
+        dominators = []
+        for candidate, values in complete:
+            if all(all(value >= other for value, other in zip(values, other_values))
+                   for _, other_values in complete):
+                dominators.append((candidate, values))
+
+        if len(dominators) == 1 and len(complete) == len(group):
+            selected, selected_values = dominators[0]
+            validation["same_second_transitions"].append({
+                "video_time": video_time,
+                "readings": [list(values) for _, values in complete],
+                "selected_cumulative_reading": list(selected_values),
+                "reason": "Readings are component-wise monotonic within a rounded video second.",
+            })
+            collapsed.append(selected)
+            continue
+
+        validation["conflicts"].append(
+            f"Conflicting KDA readings at the same video timestamp {video_time}: {sorted(map(str, signatures))}"
+        )
 
         def reading_quality(item):
-            # Prefer the most confident, most complete reading. Never prefer a reading
-            # just because its K/D/A numbers are larger.
             kda = item.get("controlled_player_kda") or {}
             values = [kda.get(metric) for metric in ("kills", "deaths", "assists")]
-            return (confidence_score(item.get("confidence")), sum(v is not None for v in values))
+            return (confidence_score(item.get("confidence")), sum(value is not None for value in values))
 
         collapsed.append(max(group, key=reading_quality))
+
     collapsed.sort(key=lambda item: parse_time(item.get("video_time")) or 0)
     return collapsed
-
 
 def run_targeted_kda_rechecks(match, segment, player, hero):
     global targeted_recheck_count, targeted_recheck_failures
