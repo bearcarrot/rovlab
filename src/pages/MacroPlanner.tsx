@@ -437,7 +437,7 @@ export function MacroPlanner() {
     const next = createScenario(uid(), "Macro Scenario", uid(), Date.now());
     setHistory(createHistory(next)); setStepId(next.steps[0]?.id ?? ""); setPlayElapsed(0); setPlaying(false);
   };
-  const loadCloudScenario = async (next: Scenario) => {
+  const loadCloudScenario = async (next: Scenario, copied = false) => {
     if (!store) return;
     await persistCurrent();
     await store.put(next);
@@ -446,7 +446,7 @@ export function MacroPlanner() {
     setPlayElapsed(0);
     setPlaying(false);
     setTab("planner");
-    toast.success(t("โหลด Macro จาก Cloud แล้ว"));
+    toast.success(copied ? t("คัดลอก Macro แล้ว") : t("โหลด Macro จาก Cloud แล้ว"));
   };
   const addNewStep = () => {
     if (!scenario) return;
