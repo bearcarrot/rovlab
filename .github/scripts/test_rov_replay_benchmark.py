@@ -19,6 +19,7 @@ FUNCTIONS = {
     "targeted_recheck_prompt",
     "is_hero_victim",
     "collapse_same_time_checkpoints",
+    "reconcile_event_ledger",
 }
 NODES = [
     node for node in TREE.body
@@ -185,6 +186,43 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
         )
         self.assertIn("NEVER label the controlled player as killer", prompt)
         self.assertIn("primary attacker portrait/name in the killer slot", prompt)
+    def test_same_team_ocr_roster_variants_resolve_to_one_controlled_identity(self):
+        roster = [
+            {"team": "Team 1 (Left)", "player_name": "PRO", "hero_name": "Volkath",
+             "evidence_description": "Scoreboard shows player PRO playing Volkath."},
+            {"team": "Blue", "player_name": "PRO [PRO]yn52", "hero_name": "Volkath",
+             "evidence_description": "Scoreboard shows player name PRO [PRO]yn52 and hero Volkath on Blue team."},
+            {"team": "Red", "player_name": "Enemy", "hero_name": "Yue"},
+        ]
+        aliases = NAMESPACE["controlled_identity_aliases"]("PRO", "Volkath", roster)
+        self.assertIn("pro [pro]yn52", aliases)
+        self.assertIn("volkath", aliases)
+
+    def test_scoreboard_zero_kill_delta_demotes_conflicting_kill_claim(self):
+        checkpoints = [
+            {"video_time": "02:14", "controlled_player_kda": {"kills": 0, "deaths": 0, "assists": 0}},
+            {"video_time": "02:46", "controlled_player_kda": {"kills": 0, "deaths": 0, "assists": 1}},
+        ]
+        events = [{"event_id": "e1", "video_time": "02:30", "event_type": "KILL",
+                   "killer": "PRO", "victim": "Liliana", "assistants": [],
+                   "evidence_type": "KILL_FEED", "attribution_status": "CONFIRMED"}]
+        result = NAMESPACE["reconcile_event_ledger"](checkpoints, events, {"pro"}, "match_1")
+        self.assertEqual(events[0]["attribution_status"], "PROBABLE")
+        self.assertEqual(result["confirmed_events_accounted_for"]["kills"], 0)
+        self.assertEqual(result["unattributed_kda_delta"]["assists"], 1)
+
+    def test_scoreboard_only_confirmation_is_demoted(self):
+        checkpoints = [
+            {"video_time": "01:00", "controlled_player_kda": {"kills": 0, "deaths": 0, "assists": 0}},
+            {"video_time": "02:00", "controlled_player_kda": {"kills": 0, "deaths": 1, "assists": 0}},
+        ]
+        events = [{"event_id": "e2", "video_time": "01:30", "event_type": "DEATH",
+                   "killer": None, "victim": "PRO", "assistants": [],
+                   "evidence_type": "SCOREBOARD_DELTA", "attribution_status": "CONFIRMED"}]
+        result = NAMESPACE["reconcile_event_ledger"](checkpoints, events, {"pro"}, "match_1")
+        self.assertEqual(events[0]["attribution_status"], "UNKNOWN")
+        self.assertEqual(result["confirmed_events_accounted_for"]["deaths"], 0)
+        self.assertEqual(result["unattributed_kda_delta"]["deaths"], 1)
 
 if __name__ == "__main__":
     unittest.main()
