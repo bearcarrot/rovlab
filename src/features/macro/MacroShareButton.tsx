@@ -71,7 +71,7 @@ export function MacroShareButton({ scenario }: { scenario: Scenario }) {
   return (
     <>
       <button type="button" onClick={() => void openShare()} className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-bg-surface px-3 py-2 text-sm text-text-muted hover:text-text">
-        <Share2 size={16} />{t("เผยแพร่ / แชร์")}
+        <Share2 size={16} />{t("แชร์ลิงก์")}
       </button>
       {open && <Modal title={t("เผยแพร่ Macro Scenario")} onClose={busy ? () => {} : () => setOpen(false)}>
         <div className="space-y-3">
