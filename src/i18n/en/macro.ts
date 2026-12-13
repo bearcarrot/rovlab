@@ -82,7 +82,6 @@ const pack: Pack = {
   "โหลด Macro นี้มาแก้ไขใน Planner ก่อน แล้วจึงอัปเดตเวอร์ชันได้": "Load this macro into Planner and edit it before updating.",
   "อัปเดตเป็นเวอร์ชันล่าสุดแล้ว": "Updated to the latest version.",
   "อัปเดต Macro ไม่สำเร็จ": "Couldn't update macro.",
-  "คัดลอก Macro ไม่สำเร็จ": "Couldn't copy macro.",
   "คัดลอก Macro แล้ว": "Macro copied.",
   "ทำรายการไม่สำเร็จ": "Couldn't complete the action.",
 
