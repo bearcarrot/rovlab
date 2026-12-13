@@ -667,6 +667,17 @@ def collapse_same_time_checkpoints(checkpoints, validation):
         if len(group) == 1:
             collapsed.append(group[0])
             continue
+        verified = [(item, values_of(item)) for item in group if item.get("recheck_verified")]
+        if len(verified) == 1 and verified[0][1] is not None:
+            selected, selected_values = verified[0]
+            validation["same_second_transitions"].append({
+                "video_time": video_time,
+                "readings": [list(values) for item, values in [(entry, values_of(entry)) for entry in group] if values is not None],
+                "selected_cumulative_reading": list(selected_values),
+                "reason": "Selected by a dedicated 2 FPS scoreboard conflict recheck.",
+            })
+            collapsed.append(selected)
+            continue
         readings = [(item, values_of(item)) for item in group]
         if any(values is None for _, values in readings):
             validation["conflicts"].append(f"Incomplete KDA readings at the same video timestamp {video_time}.")
@@ -691,6 +702,14 @@ def collapse_same_time_checkpoints(checkpoints, validation):
                 # Use the most conservative next reading as the upper cumulative bound.
                 next_values = tuple(min(values[i] for values in next_candidates) for i in range(3))
                 break
+
+        death_values = [values[1] for _, values in readings]
+        if death_values and max(death_values) - min(death_values) > 1:
+            validation["conflicts"].append(
+                f"Same-second death readings at {video_time} differ by more than one; targeted visual recheck required."
+            )
+            collapsed.append(max(group, key=lambda item: confidence_score(item.get("confidence"))))
+            continue
 
         compatible = []
         for item, values in readings:
@@ -736,6 +755,88 @@ def collapse_same_time_checkpoints(checkpoints, validation):
     collapsed.sort(key=lambda item: parse_time(item.get("video_time")) or 0)
     return collapsed
 
+
+def checkpoint_conflict_prompt(player, hero, target_time):
+    return f"""
+You are a forensic scoreboard reader for an Arena of Valor replay.
+Recheck the scoreboard at original-video timestamp {target_time}.
+Controlled player: {player}. Controlled hero: {hero}.
+Read the exact controlled player's row using BOTH player name and Volkath portrait/hero.
+Return JSON only:
+{{
+  "scoreboard_checkpoint": {{
+    "video_time": "MM:SS or null",
+    "controlled_player": null,
+    "controlled_hero": null,
+    "controlled_player_kda": {{"kills": null, "deaths": null, "assists": null}},
+    "evidence": "SCOREBOARD|POST_MATCH|OTHER",
+    "confidence": "HIGH|MEDIUM|LOW",
+    "notes": null
+  }},
+  "limitations": []
+}}
+Rules:
+- The target timestamp is the center of this short clip. Inspect the scoreboard frame itself, not prior/next values.
+- Read Kills, Deaths, Assists in their actual column order.
+- Do not interpolate, apply monotonic assumptions, or choose the larger value automatically.
+- If the player's row, hero portrait, or any KDA digit is unclear, return null for that field.
+- Return evidence SCOREBOARD only if the in-game scoreboard is visibly open.
+- Timestamps must be relative to this clip. Return valid JSON only.
+"""
+
+
+def run_checkpoint_conflict_rechecks(match, segment, player, hero):
+    checkpoints = match["scoreboard_checkpoints"]
+    grouped = {}
+    for checkpoint in checkpoints:
+        grouped.setdefault(checkpoint.get("video_time"), []).append(checkpoint)
+    conflicts = []
+    for video_time, group in grouped.items():
+        signatures = {
+            tuple((item.get("controlled_player_kda") or {}).get(metric) for metric in ("kills", "deaths", "assists"))
+            for item in group
+        }
+        if len(signatures) > 1:
+            conflicts.append(video_time)
+    results = []
+    aliases = controlled_identity_aliases(player, hero, match["players_and_heroes"])
+    for target_time in conflicts[:3]:
+        target_seconds = parse_time(target_time)
+        if target_seconds is None:
+            continue
+        start = max(segment["_start"], target_seconds - 5)
+        end = min(segment["_end"], target_seconds + 5)
+        clip_path = CHUNK_DIR / f"{match['match_id']}-checkpoint-recheck-{fmt_time(target_seconds).replace(':', '-')}.mp4"
+        try:
+            extract_chunk(start, end - start, clip_path, fps=2)
+            result = generate_json(clip_path, checkpoint_conflict_prompt(player, hero, target_time), 1800, fps=2)
+            recheck_stats["prompt_tokens"] += last_prompt_tokens
+            recheck_stats["video_seconds"] += end - start
+            checkpoint = result.get("scoreboard_checkpoint") if isinstance(result, dict) else None
+            if isinstance(checkpoint, dict):
+                normalize_local_timestamp(checkpoint, start)
+                name = str(checkpoint.get("controlled_player") or "").strip().casefold()
+                reported_hero = str(checkpoint.get("controlled_hero") or "").strip().casefold()
+                kda = checkpoint.get("controlled_player_kda") or {}
+                valid_kda = all(type(kda.get(metric)) is int and kda[metric] >= 0 for metric in ("kills", "deaths", "assists"))
+                valid_identity = name in aliases and reported_hero == str(hero or "").strip().casefold()
+                valid_evidence = str(checkpoint.get("evidence") or "").upper() in ("SCOREBOARD", "POST_MATCH")
+                actual_time = parse_time(checkpoint.get("video_time"))
+                valid_time = actual_time is not None and abs(actual_time - target_seconds) <= 5
+                if valid_kda and valid_identity and valid_evidence and valid_time:
+                    checkpoint["recheck_verified"] = True
+                    checkpoint["recheck_target_time"] = target_time
+                    checkpoints.append(checkpoint)
+                    results.append({"target_time": target_time, "status": "CONFIRMED", "kda": dict(kda)})
+                    continue
+            results.append({"target_time": target_time, "status": "NOT_CONFIRMED"})
+        except Exception as exc:
+            results.append({"target_time": target_time, "status": "FAILED", "error": str(exc)[:200]})
+            limitations.append(f"{match['match_id']}: checkpoint recheck at {target_time} failed: {exc}")
+        finally:
+            clip_path.unlink(missing_ok=True)
+    match["validation"]["checkpoint_rechecks"] = results
+
 def run_targeted_kda_rechecks(match, segment, player, hero):
     global targeted_recheck_count, targeted_recheck_failures
     aliases = controlled_identity_aliases(player, hero, match["players_and_heroes"])
@@ -748,6 +849,7 @@ def run_targeted_kda_rechecks(match, segment, player, hero):
     failed_intervals = []
     attempted = 0
     skipped = 0
+    run_checkpoint_conflict_rechecks(match, segment, player, hero)
     checkpoints = collapse_same_time_checkpoints(
         match["scoreboard_checkpoints"], match["validation"]
     )
