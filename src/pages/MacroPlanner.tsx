@@ -536,8 +536,8 @@ export function MacroPlanner() {
               className="min-w-0 flex-1 basis-full rounded-lg border border-border bg-bg px-3 py-2 text-base font-medium sm:basis-auto sm:text-sm"
             />
             <MacroCloudSaveButton scenario={scenario} />
-            <Button size="icon" variant="outline" onClick={() => void createNewScenario()} className="rounded-lg border border-border" title={t("สร้างใหม่")} aria-label={t("สร้างใหม่")}>
-              <FilePlus2 size={16}/>
+            <Button size="sm" variant="outline" onClick={() => void createNewScenario()} className="min-h-10 gap-1.5 rounded-lg border border-border px-3" title={t("สร้างใหม่")} aria-label={t("สร้างใหม่")}>
+              <FilePlus2 size={16}/>{t("สร้างใหม่")}
             </Button>
             <span className="hidden h-8 w-px bg-border sm:block" aria-hidden="true"/>
             <div className="flex items-center gap-2">
@@ -659,7 +659,7 @@ export function MacroPlanner() {
         </section>
       </div>
       </>}
-      {tab === "community" && <MacroCommunity embedded />}
+      {tab === "community" && <MacroCommunity embedded onLoad={(next) => loadCloudScenario(next, true)} />}
       {tab === "mine" && store && <MacroMyMacros store={store} currentScenario={scenario} onLoad={loadCloudScenario} />}
       {tab === "mine" && !store && <Skeleton className="h-48" />}
       {tab === "planner" && editingHeroMarkerId && (() => {
