@@ -16,7 +16,7 @@ export async function publishCommunityMacro(input:{userId:string;scenario:Scenar
  const {data:existing,error:lookupError}=await supabase.from("community_macros").select("id,version").eq("owner_id",input.userId).eq("source_scenario_id",input.scenario.id).maybeSingle(); check(lookupError);
  const now=new Date().toISOString(); const row={owner_id:input.userId,source_scenario_id:input.scenario.id,title,description,data:input.scenario,step_count:input.scenario.steps.length,visibility:"public",version:(existing?.version??0)+1,published_at:now,updated_at:now};
  if(existing?.id){const {error}=await supabase.from("community_macros").update(row).eq("id",existing.id);check(error);return existing.id as string;}
- const {data,error}=await supabase.from("community_macros").insert(row).select("id").single();check(error);return data.id;
+ const {data,error}=await supabase.from("community_macros").insert(row).select("id").single();check(error);if(!data) throw new Error(t("เผยแพร่ Scenario ไม่สำเร็จ"));return data.id;
 }
 export async function getCommunityMacro(id:string):Promise<CommunityMacro>{
  const uuid=shortIdToUuid(id);if(!uuid) throw new Error(t("ไม่พบ Scenario นี้ หรือเจ้าของนำออกจาก Community แล้ว"));
