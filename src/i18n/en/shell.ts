@@ -4,6 +4,11 @@ const plural = (n: unknown, one: string, many: string) => (Number(n) === 1 ? one
 
 const pack: Pack = {
   "เลือกได้ครั้งละไม่เกิน 3 รูป": "Select no more than 3 images at a time",
+  "คู่มือจากชุมชน": "Community guides",
+  "ลบคู่มือไม่สำเร็จ": "Couldn't delete the guide",
+  "โหลดรายการ Macro ไม่สำเร็จ": "Could not load Community Macros.",
+  "ลบ Macro ไม่สำเร็จ": "Could not delete the Macro.",
+  "โหลดรายการคู่มือไม่สำเร็จ": "Could not load Community Guides.",
   "โควต้า AI Coach ไม่จำกัด": "Unlimited Coach AI quota",
   "เหลือ {remaining}/{limit} ครั้งวันนี้": "{remaining}/{limit} uses left today",
   "รีเซ็ต {time}": "Resets at {time}",
