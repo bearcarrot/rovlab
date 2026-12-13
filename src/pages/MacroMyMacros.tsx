@@ -152,7 +152,7 @@ export function MacroMyMacros({
   async function removeMacro(item: MyMacroSummary) {
     if (!userId || busyId) return;
     const confirmed = await confirmDialog({
-      title: t("ลบ “{v}”? ", { v: item.title }),
+      title: t("ลบ “{v}”?", { v: item.title }),
       message: item.visibility === "public"
         ? t("Macro นี้จะถูกนำออกจาก Community ด้วย และกู้คืนไม่ได้")
         : t("ลบ Macro จาก Cloud แล้วกู้คืนไม่ได้"),
