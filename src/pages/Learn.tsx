@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/layout/EmptyState";
 import { Badge } from "@/components/ui/badge";
 import { CreatorIdentity } from "@/components/CreatorIdentity";
 import { Chip } from "@/features/heroes/HeroFilters";
+import { cn } from "@/lib/utils";
 import { MyGuides } from "@/pages/MyGuides";
 import { t } from "@/i18n";
 
