@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { BookOpen, Clock } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { getGuides, getGuideCategories, getCommunityGuidesPage } from "@/services/guides";
@@ -27,10 +27,11 @@ const difficultyRank = (d: string | null) => (d ? (DIFFICULTY_ORDER[d] ?? 3) : 3
 export function Learn() {
   const { user } = useAuth();
   const toast = useToast();
+  const [searchParams] = useSearchParams();
   const guidesQ = useAsync(() => getGuides(), []);
   const categoriesQ = useAsync(() => getGuideCategories(), []);
   const [category, setCategory] = useState<string | null>(null);
-  const [tab, setTab] = useState<"official" | "community" | "mine">("official");
+  const [tab, setTab] = useState<"official" | "community" | "mine">(() => searchParams.get("tab") === "community" ? "community" : "official");
   const [showMine, setShowMine] = useState(false);
   const [communityQuery, setCommunityQuery] = useState("");
   const debouncedQuery = useDebounced(communityQuery, 300);
