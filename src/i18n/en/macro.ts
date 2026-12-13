@@ -65,7 +65,6 @@ const pack: Pack = {
   "บันทึกและแชร์": "Save and share",
   "เผยแพร่ / แชร์": "Publish / Share",
   "นำ Scenario ออกจาก Community แล้ว": "Scenario removed from the Community.",
-  "เปลี่ยนสถานะไม่สำเร็จ": "Couldn't change the visibility.",
   "ลบ Scenario จาก Community?": "Delete this scenario from the Community?",
   "ลิงก์แชร์นี้จะใช้งานไม่ได้ และไม่สามารถกู้คืนรายการที่เผยแพร่ได้": "This share link will stop working, and the published entry cannot be restored.",
   "ลบ Scenario จาก Community แล้ว": "Scenario deleted from the Community.",
