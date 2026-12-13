@@ -101,7 +101,7 @@ export function CommunityContentMenu({
             onSubmitted={() => setMenuOpen(false)}
           />
         </DropdownMenuItem>
-        {isAdmin && (
+        {isAdmin && kind !== "macro" && (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem disabled={busy} onSelect={() => void hideContent()} className="text-text-muted">
