@@ -660,7 +660,7 @@ export function MacroPlanner() {
       </div>
       </>}
       {tab === "community" && <MacroCommunity embedded />}
-      {tab === "mine" && store && <MacroMyMacros store={store} onLoad={loadCloudScenario} />}
+      {tab === "mine" && store && <MacroMyMacros store={store} currentScenario={scenario} onLoad={loadCloudScenario} />}
       {tab === "mine" && !store && <Skeleton className="h-48" />}
       {tab === "planner" && editingHeroMarkerId && (() => {
         const marker = step.heroes.find((item) => item.id === editingHeroMarkerId);
