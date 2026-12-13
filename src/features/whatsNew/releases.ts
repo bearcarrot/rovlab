@@ -14,7 +14,7 @@ export const RELEASES: Release[] = [
   {
     version: "1.7.4",
     date: "2026-12-13",
-    items: [{ text: "เผยแพร่แผน Macro Planner เป็นลิงก์ แชร์ให้เพื่อนเปิดดูและนำเข้าไปแก้ไขต่อได้" }],
+    items: [{ text: "เผยแพร่แผน Macro Planner เป็นลิงก์ แชร์ให้เพื่อนเปิดดูและนำเข้าไปแก้ไขต่อได้" }], // i18n-ignore: player-facing release notes are intentionally Thai-only
   },
   {
     version: "1.7.2",
