@@ -28,6 +28,7 @@ function check(error: { message?: string } | null): void {
   if (error) throw new Error(error.message || t("เกิดข้อผิดพลาด"));
 }
 const makeId = () => crypto.randomUUID().replace(/-/g, "");
+const missingHiddenColumn = (error: { code?: string; message?: string } | null) => !!error && (error.code === "42703" || /hidden.*does not exist|column .*hidden/i.test(error.message ?? ""));
 
 function toScenario(data: unknown): Scenario {
   const value = sanitizeScenario(data, makeId, Date.now(), true);
@@ -94,7 +95,18 @@ export async function listCommunityMacros(args: {
     .range(args.offset, args.offset + args.limit - 1);
   const term = args.q.trim();
   if (term) query = query.ilike("title", `%${term}%`);
-  const { data, error } = await query;
+  let { data, error } = await query;
+  // Older Preview databases may not have the additive moderation column until its migration is applied.
+  if (missingHiddenColumn(error)) {
+    let fallback = supabase.from("community_macros")
+      .select("id, owner_id, title, description, version, step_count, published_at")
+      .eq("visibility", "public").order("published_at", { ascending: false })
+      .range(args.offset, args.offset + args.limit - 1);
+    if (term) fallback = fallback.ilike("title", `%${term}%`);
+    const result = await fallback;
+    data = result.data;
+    error = result.error;
+  }
   check(error);
   return (data ?? []).map((row) => ({
     id: row.id,
@@ -129,13 +141,20 @@ export async function deleteCommunityMacro(userId: string, scenarioId: string): 
 export async function getCommunityMacro(id: string): Promise<CommunityMacro> {
   const uuid = shortIdToUuid(id);
   if (!uuid) throw new Error(t("ไม่พบ Scenario นี้ หรือเจ้าของนำออกจาก Community แล้ว"));
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from("community_macros")
     .select("id, owner_id, title, description, version, step_count, published_at, data")
     .eq("id", uuid)
     .eq("visibility", "public")
     .eq("hidden", false)
     .maybeSingle();
+  if (missingHiddenColumn(error)) {
+    const fallback = await supabase.from("community_macros")
+      .select("id, owner_id, title, description, version, step_count, published_at, data")
+      .eq("id", uuid).eq("visibility", "public").maybeSingle();
+    data = fallback.data;
+    error = fallback.error;
+  }
   check(error);
   if (!data) throw new Error(t("ไม่พบ Scenario นี้ หรือเจ้าของนำออกจาก Community แล้ว"));
   return {
