@@ -89,6 +89,7 @@ export async function listCommunityMacros(args: {
     .from("community_macros")
     .select("id, owner_id, title, description, version, step_count, published_at")
     .eq("visibility", "public")
+    .eq("hidden", false)
     .order("published_at", { ascending: false })
     .range(args.offset, args.offset + args.limit - 1);
   const term = args.q.trim();
@@ -133,6 +134,7 @@ export async function getCommunityMacro(id: string): Promise<CommunityMacro> {
     .select("id, owner_id, title, description, version, step_count, published_at, data")
     .eq("id", uuid)
     .eq("visibility", "public")
+    .eq("hidden", false)
     .maybeSingle();
   check(error);
   if (!data) throw new Error(t("ไม่พบ Scenario นี้ หรือเจ้าของนำออกจาก Community แล้ว"));
