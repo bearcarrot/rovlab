@@ -125,8 +125,11 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
         ]
         issues = NAMESPACE["validate_checkpoint_sequence"](checkpoints, "Mc", "match_1")
         regressions = [issue for issue in issues if issue["code"] == "KDA_COUNTER_REGRESSION"]
-        self.assertEqual(len(regressions), 1)
-        self.assertIn("assists decreased from 2 to 1", regressions[0]["message"])
+        outliers = [issue for issue in issues if issue["code"] == "KDA_CHECKPOINT_OCR_OUTLIER"]
+        self.assertEqual(len(regressions), 0)
+        self.assertEqual(len(outliers), 1)
+        self.assertIn("08:18", outliers[0]["message"])
+        self.assertEqual(checkpoints[1]["validation_status"], "REJECTED_OCR_OUTLIER")
 
     def test_invalid_negative_and_boolean_kda_are_rejected(self):
         checkpoints = [
