@@ -21,9 +21,11 @@ const actionButton = "inline-flex min-h-9 items-center gap-1 rounded-lg border b
 
 export function MacroMyMacros({
   store,
+  currentScenario,
   onLoad,
 }: {
   store: ScenarioStore;
+  currentScenario: Scenario;
   onLoad: (scenario: Scenario, copied?: boolean) => Promise<void>;
 }) {
   const { user, loading: authLoading } = useAuth();
@@ -134,7 +136,7 @@ export function MacroMyMacros({
     if (!userId || busyId) return;
     setBusyId(item.id);
     try {
-      const local = await store.get(item.sourceScenarioId);
+      const local = currentScenario.id === item.sourceScenarioId ? currentScenario : await store.get(item.sourceScenarioId);
       if (!local) {
         toast.info(t("โหลด Macro นี้มาแก้ไขใน Planner ก่อน แล้วจึงอัปเดตเวอร์ชันได้"));
         return;
