@@ -432,7 +432,7 @@ def is_controlled_event(event, aliases):
 
 
 def validate_checkpoint_sequence(checkpoints, expected_player, match_id, identity_aliases=None):
-    """Validate cumulative KDA without allowing a bad OCR checkpoint to reset the baseline."""
+    """Validate cumulative KDA and distinguish recoverable OCR outliers from true regressions."""
     issues = []
     expected_key = str(expected_player or "").strip().casefold()
     expected_aliases = {str(value).strip().casefold() for value in (identity_aliases or {expected_key}) if value}
@@ -440,194 +440,67 @@ def validate_checkpoint_sequence(checkpoints, expected_player, match_id, identit
     previous_kda = None
     previous_time = None
 
-    for checkpoint in checkpoints:
+    for index, checkpoint in enumerate(checkpoints):
         reported_player = str(checkpoint.get("controlled_player") or "").strip()
         reported_key = reported_player.casefold()
         video_time = checkpoint.get("video_time")
         current_time = parse_time(video_time)
 
         if current_time is None:
-            issues.append({
-                "code": "INVALID_CHECKPOINT_TIMESTAMP",
-                "match_id": match_id,
-                "message": f"KDA checkpoint has an invalid video timestamp: {video_time!r}.",
-            })
+            issues.append({"code": "INVALID_CHECKPOINT_TIMESTAMP", "match_id": match_id,
+                           "message": f"KDA checkpoint has an invalid video timestamp: {video_time!r}."})
             continue
         if previous_time is not None and current_time < previous_time:
-            issues.append({
-                "code": "CHECKPOINT_TIMESTAMP_ORDER",
-                "match_id": match_id,
-                "message": f"KDA checkpoint timestamp {video_time} is earlier than the preceding checkpoint.",
-            })
+            issues.append({"code": "CHECKPOINT_TIMESTAMP_ORDER", "match_id": match_id,
+                           "message": f"KDA checkpoint timestamp {video_time} is earlier than the preceding checkpoint."})
             continue
 
         if expected_key and reported_key and reported_key not in expected_aliases:
             identity = (reported_key, video_time)
             if identity not in reported_identities:
-                issues.append({
-                    "code": "CONTROLLED_PLAYER_IDENTITY_DRIFT",
-                    "match_id": match_id,
-                    "message": (
-                        f"Expected controlled player {expected_player!r}, but checkpoint "
-                        f"at {video_time} identifies {reported_player!r}."
-                    ),
-                })
+                issues.append({"code": "CONTROLLED_PLAYER_IDENTITY_DRIFT", "match_id": match_id,
+                               "message": f"Expected controlled player {expected_player!r}, but checkpoint at {video_time} identifies {reported_player!r}."})
                 reported_identities.add(identity)
             continue
         if expected_key and not reported_key:
             kda = checkpoint.get("controlled_player_kda") or {}
             if all(type(kda.get(metric)) is int for metric in ("kills", "deaths", "assists")):
-                issues.append({
-                    "code": "CONTROLLED_PLAYER_IDENTITY_MISSING",
-                    "match_id": match_id,
-                    "message": f"KDA checkpoint at {video_time} has no controlled-player identity.",
-                })
+                issues.append({"code": "CONTROLLED_PLAYER_IDENTITY_MISSING", "match_id": match_id,
+                               "message": f"KDA checkpoint at {video_time} has no controlled-player identity."})
             continue
 
         kda = checkpoint.get("controlled_player_kda") or {}
         if not all(type(kda.get(metric)) is int and kda[metric] >= 0 for metric in ("kills", "deaths", "assists")):
-            issues.append({
-                "code": "INVALID_KDA_CHECKPOINT",
-                "match_id": match_id,
-                "message": f"KDA checkpoint at {video_time} contains missing, non-integer, or negative counters.",
-            })
+            issues.append({"code": "INVALID_KDA_CHECKPOINT", "match_id": match_id,
+                           "message": f"KDA checkpoint at {video_time} contains missing, non-integer, or negative counters."})
             continue
-
         current = {metric: kda[metric] for metric in ("kills", "deaths", "assists")}
         if previous_kda is not None:
-            regressions = [
-                f"{metric} decreased from {previous_kda[metric]} to {current[metric]}"
-                for metric in ("kills", "deaths", "assists")
-                if current[metric] < previous_kda[metric]
-            ]
+            regressions = [metric for metric in ("kills", "deaths", "assists") if current[metric] < previous_kda[metric]]
             if regressions:
-                issues.append({
-                    "code": "KDA_COUNTER_REGRESSION",
-                    "match_id": match_id,
-                    "message": f"KDA counter regression at {video_time}: " + "; ".join(regressions),
-                })
-                # Do not let an OCR regression become the new baseline. Later checkpoints
-                # must recover to at least the last trusted cumulative values.
+                recovered_later = False
+                for future in checkpoints[index + 1:]:
+                    future_name = str(future.get("controlled_player") or "").strip().casefold()
+                    future_kda = future.get("controlled_player_kda") or {}
+                    if expected_key and future_name not in expected_aliases:
+                        continue
+                    if not all(type(future_kda.get(metric)) is int and future_kda[metric] >= 0 for metric in ("kills", "deaths", "assists")):
+                        continue
+                    if all(future_kda[metric] >= previous_kda[metric] for metric in ("kills", "deaths", "assists")):
+                        recovered_later = True
+                        break
+                if recovered_later:
+                    checkpoint["validation_status"] = "REJECTED_OCR_OUTLIER"
+                    checkpoint["validation_note"] = "KDA reading regressed but a later checkpoint recovered above the last trusted cumulative value."
+                    issues.append({"code": "KDA_CHECKPOINT_OCR_OUTLIER", "match_id": match_id,
+                                   "message": f"Checkpoint at {video_time} is an OCR outlier; later readings recover above the trusted KDA {previous_kda}."})
+                    continue
+                issues.append({"code": "KDA_COUNTER_REGRESSION", "match_id": match_id,
+                               "message": f"KDA counter regression at {video_time}: " + "; ".join(f"{metric} decreased from {previous_kda[metric]} to {current[metric]}" for metric in regressions)})
                 continue
-
         previous_kda = current
         previous_time = current_time
-
     return issues
-
-
-def reconcile_event_ledger(checkpoints, events, aliases, match_id):
-    """Keep confirmed event claims within cumulative scoreboard deltas.
-
-    Scoreboard under-attribution is reported as an incomplete ledger, never filled by
-    invented events. When confirmed event claims exceed a checkpoint delta, demote the
-    conflicting claims rather than allowing them to override the scoreboard.
-    """
-    direct_evidence = {"DIRECT_HUD", "KILL_FEED", "DEATH_RECAP"}
-    demoted = []
-    intervals = []
-    unattributed = {"kills": 0, "deaths": 0, "assists": 0}
-
-    def is_player(value):
-        return isinstance(value, str) and value.strip().casefold() in aliases
-
-    for event in events:
-        if (str(event.get("attribution_status", "")).upper() == "CONFIRMED"
-                and str(event.get("evidence_type", "")).upper() not in direct_evidence):
-            event["attribution_status"] = "UNKNOWN"
-            event["reconciliation_note"] = "Demoted: evidence type does not directly support event attribution."
-            demoted.append({"event_id": event.get("event_id"), "video_time": event.get("video_time"),
-                            "reason": "CONFIRMED_WITHOUT_DIRECT_EVIDENCE"})
-
-    ordered = sorted(
-        [item for item in checkpoints if parse_time(item.get("video_time")) is not None],
-        key=lambda item: parse_time(item.get("video_time")),
-    )
-    for before, after in zip(ordered, ordered[1:]):
-        start = parse_time(before.get("video_time"))
-        end = parse_time(after.get("video_time"))
-        before_kda = before.get("controlled_player_kda") or {}
-        after_kda = after.get("controlled_player_kda") or {}
-        expected = {}
-        for metric in ("kills", "deaths", "assists"):
-            left, right = before_kda.get(metric), after_kda.get(metric)
-            expected[metric] = right - left if type(left) is int and type(right) is int else None
-        window_events = [
-            event for event in events
-            if not event.get("outside_kda_span")
-            and parse_time(event.get("video_time")) is not None
-            and start < parse_time(event.get("video_time")) <= end
-        ]
-        candidates = {"kills": [], "deaths": [], "assists": []}
-        for event in window_events:
-            if str(event.get("attribution_status", "")).upper() != "CONFIRMED":
-                continue
-            if str(event.get("evidence_type", "")).upper() not in direct_evidence:
-                continue
-            event_type = str(event.get("event_type", "")).upper()
-            if event_type == "KILL" and is_player(event.get("killer")) and is_hero_victim(event.get("victim")):
-                candidates["kills"].append(event)
-            if event_type in ("KILL", "DEATH") and is_player(event.get("victim")):
-                candidates["deaths"].append(event)
-            if any(is_player(name) for name in (event.get("assistants") or [])):
-                candidates["assists"].append(event)
-
-        interval = {"from_video_time": before.get("video_time"), "to_video_time": after.get("video_time"),
-                    "expected_kda_delta": expected, "demoted_claims": []}
-        for metric in ("kills", "deaths", "assists"):
-            limit = expected[metric]
-            if limit is None or limit < 0:
-                continue
-            claims = candidates[metric]
-            if len(claims) > limit:
-                for event in claims:
-                    event["attribution_status"] = "PROBABLE"
-                    event["reconciliation_note"] = (
-                        f"Demoted: {len(claims)} confirmed {metric} claim(s) exceed scoreboard delta {limit} "
-                        f"for {before.get('video_time')}–{after.get('video_time')}."
-                    )
-                    item = {"event_id": event.get("event_id"), "video_time": event.get("video_time"),
-                            "metric": metric, "reason": "EVENT_COUNT_EXCEEDS_SCOREBOARD_DELTA"}
-                    demoted.append(item)
-                    interval["demoted_claims"].append(item)
-        intervals.append(interval)
-
-    first_kda = (ordered[0].get("controlled_player_kda") or {}) if ordered else {}
-    last_kda = (ordered[-1].get("controlled_player_kda") or {}) if ordered else {}
-    expected_total = {
-        metric: (last_kda.get(metric) - first_kda.get(metric))
-        if type(last_kda.get(metric)) is int and type(first_kda.get(metric)) is int else None
-        for metric in ("kills", "deaths", "assists")
-    }
-    observed = {"kills": 0, "deaths": 0, "assists": 0}
-    span_start = parse_time(ordered[0].get("video_time")) if ordered else None
-    span_end = parse_time(ordered[-1].get("video_time")) if ordered else None
-    for event in events:
-        if str(event.get("attribution_status", "")).upper() != "CONFIRMED":
-            continue
-        if str(event.get("evidence_type", "")).upper() not in direct_evidence:
-            continue
-        seconds = parse_time(event.get("video_time"))
-        if seconds is None or span_start is None or span_end is None or not (span_start <= seconds <= span_end):
-            continue
-        event_type = str(event.get("event_type", "")).upper()
-        if event_type == "KILL" and is_player(event.get("killer")) and is_hero_victim(event.get("victim")):
-            observed["kills"] += 1
-        if event_type in ("KILL", "DEATH") and is_player(event.get("victim")):
-            observed["deaths"] += 1
-        if any(is_player(name) for name in (event.get("assistants") or [])):
-            observed["assists"] += 1
-    for metric in observed:
-        if expected_total[metric] is not None and expected_total[metric] > observed[metric]:
-            unattributed[metric] = expected_total[metric] - observed[metric]
-    return {
-        "status": "PARTIAL" if any(unattributed.values()) or demoted else "RECONCILED",
-        "expected_kda_delta": expected_total,
-        "confirmed_events_accounted_for": observed,
-        "unattributed_kda_delta": unattributed,
-        "intervals": intervals,
-        "demoted_claims": demoted,
-    }
 
 def is_hero_victim(name):
     text = str(name or "").strip().casefold()
@@ -647,56 +520,79 @@ def is_non_hero_kill(event, aliases):
 
 
 def collapse_same_time_checkpoints(checkpoints, validation):
-    """Collapse duplicate rounded-second readings without hiding real conflicts.
-
-    Video timestamps are rounded to whole seconds. If two readings in the same second
-    are component-wise monotonic, they may be sequential frames around a KDA update.
-    Keep the later cumulative reading and record the transition instead of a false conflict.
-    """
+    """Resolve rounded-second duplicates using adjacent cumulative KDA evidence."""
     grouped = {}
     for checkpoint in checkpoints:
-        key = checkpoint.get("video_time")
-        grouped.setdefault(key, []).append(checkpoint)
-
+        grouped.setdefault(checkpoint.get("video_time"), []).append(checkpoint)
+    groups = sorted(grouped.items(), key=lambda item: parse_time(item[0]) or 0)
     collapsed = []
     validation.setdefault("same_second_transitions", [])
-    for video_time, group in grouped.items():
+
+    def values_of(item):
+        kda = item.get("controlled_player_kda") or {}
+        values = tuple(kda.get(metric) for metric in ("kills", "deaths", "assists"))
+        return values if all(type(value) is int and value >= 0 for value in values) else None
+
+    def dominates(left, right):
+        return all(a >= b for a, b in zip(left, right))
+
+    for group_index, (video_time, group) in enumerate(groups):
         if len(group) == 1:
             collapsed.append(group[0])
             continue
-
-        kdas = [item.get("controlled_player_kda") or {} for item in group]
-        signatures = {
-            tuple(kda.get(metric) for metric in ("kills", "deaths", "assists"))
-            for kda in kdas
-        }
-        if len(signatures) == 1:
-            collapsed.append(max(group, key=lambda item: (
-                confidence_score(item.get("confidence")),
-                sum(value is not None for value in (item.get("controlled_player_kda") or {}).values()),
-            )))
+        readings = [(item, values_of(item)) for item in group]
+        if any(values is None for _, values in readings):
+            validation["conflicts"].append(f"Incomplete KDA readings at the same video timestamp {video_time}.")
+            collapsed.append(max(group, key=lambda item: confidence_score(item.get("confidence"))))
+            continue
+        unique_values = {values for _, values in readings}
+        if len(unique_values) == 1:
+            collapsed.append(max(group, key=lambda item: confidence_score(item.get("confidence"))))
             continue
 
-        complete = [
-            (item, tuple((item.get("controlled_player_kda") or {}).get(metric)
-                         for metric in ("kills", "deaths", "assists")))
-            for item in group
-        ]
-        complete = [
-            (item, values) for item, values in complete
-            if all(type(value) is int and value >= 0 for value in values)
-        ]
-        dominators = []
-        for candidate, values in complete:
-            if all(all(value >= other for value, other in zip(values, other_values))
-                   for _, other_values in complete):
-                dominators.append((candidate, values))
+        previous_values = None
+        for previous in reversed(collapsed):
+            candidate = values_of(previous)
+            if candidate is not None:
+                previous_values = candidate
+                break
+        next_values = None
+        for _, next_group in groups[group_index + 1:]:
+            next_candidates = [values_of(item) for item in next_group]
+            next_candidates = [values for values in next_candidates if values is not None]
+            if next_candidates:
+                # Use the most conservative next reading as the upper cumulative bound.
+                next_values = tuple(min(values[i] for values in next_candidates) for i in range(3))
+                break
 
-        if len(dominators) == 1 and len(complete) == len(group):
+        compatible = []
+        for item, values in readings:
+            if previous_values is not None and not dominates(values, previous_values):
+                continue
+            if next_values is not None and not dominates(next_values, values):
+                continue
+            compatible.append((item, values))
+
+        pool = compatible if compatible else readings
+        dominators = [
+            (item, values) for item, values in pool
+            if all(dominates(values, other_values) for _, other_values in pool)
+        ]
+        if len(dominators) == 1 and compatible:
             selected, selected_values = dominators[0]
             validation["same_second_transitions"].append({
                 "video_time": video_time,
-                "readings": [list(values) for _, values in complete],
+                "readings": [list(values) for _, values in readings],
+                "selected_cumulative_reading": list(selected_values),
+                "reason": "Selected the cumulative reading compatible with adjacent checkpoints.",
+            })
+            collapsed.append(selected)
+            continue
+
+        if len(dominators) == 1 and not previous_values and not next_values:
+            selected, selected_values = dominators[0]
+            validation["same_second_transitions"].append({
+                "video_time": video_time, "readings": [list(values) for _, values in readings],
                 "selected_cumulative_reading": list(selected_values),
                 "reason": "Readings are component-wise monotonic within a rounded video second.",
             })
@@ -704,16 +600,12 @@ def collapse_same_time_checkpoints(checkpoints, validation):
             continue
 
         validation["conflicts"].append(
-            f"Conflicting KDA readings at the same video timestamp {video_time}: {sorted(map(str, signatures))}"
+            f"Conflicting KDA readings at the same video timestamp {video_time}: {sorted(map(str, unique_values))}"
         )
-
-        def reading_quality(item):
-            kda = item.get("controlled_player_kda") or {}
-            values = [kda.get(metric) for metric in ("kills", "deaths", "assists")]
-            return (confidence_score(item.get("confidence")), sum(value is not None for value in values))
-
-        collapsed.append(max(group, key=reading_quality))
-
+        collapsed.append(max(group, key=lambda item: (
+            confidence_score(item.get("confidence")),
+            sum(value is not None for value in (item.get("controlled_player_kda") or {}).values()),
+        )))
     collapsed.sort(key=lambda item: parse_time(item.get("video_time")) or 0)
     return collapsed
 
@@ -1077,13 +969,17 @@ def main():
         )
         identity_aliases = controlled_identity_aliases(canonical_player, overview.get("controlled_hero"), match["players_and_heroes"])
         sequence_issues = validate_checkpoint_sequence(checkpoints, canonical_player, match_id, identity_aliases)
-        identity_alias_checkpoints = [item for item in checkpoints if str(item.get("controlled_player") or "").strip().casefold() in identity_aliases]
+        identity_alias_checkpoints = [item for item in checkpoints if str(item.get("controlled_player") or "").strip().casefold() in identity_aliases and item.get("validation_status") != "REJECTED_OCR_OUTLIER"]
         event_reconciliation = reconcile_event_ledger(identity_alias_checkpoints, events, identity_aliases, match_id)
         validation["event_reconciliation"] = event_reconciliation
         for issue in sequence_issues:
-            deterministic_issues.append(issue)
             validation["unsupported_claims"].append(issue["message"])
-            validation["overall_evidence_quality"] = "LOW"
+            if issue["code"] == "KDA_CHECKPOINT_OCR_OUTLIER":
+                limitations.append(f"{match_id}: {issue['message']}")
+                validation["overall_evidence_quality"] = "MEDIUM"
+            else:
+                deterministic_issues.append(issue)
+                validation["overall_evidence_quality"] = "LOW"
 
         # Conflicting same-timestamp KDA readings are evidence problems, not just notes.
         for conflict in list(validation["conflicts"]):
@@ -1121,6 +1017,7 @@ def main():
             item for item in checkpoints
             if player
             and str(item.get("controlled_player") or "").strip().casefold() in identity_aliases
+            and item.get("validation_status") != "REJECTED_OCR_OUTLIER"
         ]
         if len(identity_checkpoints) < 2:
             issue = {
