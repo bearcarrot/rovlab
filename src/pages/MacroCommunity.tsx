@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Download, Eye } from "lucide-react";
+import { Link } from "react-router-dom";
 import { SearchField } from "@/components/ui/search-field";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
@@ -10,6 +11,7 @@ import { Modal } from "@/features/community/Modal";
 import { useCommunityList } from "@/features/community/useCommunityList";
 import { useDebounced } from "@/features/community/useDebounced";
 import { useToast } from "@/components/ui/toast";
+import { timeAgo } from "@/features/community/format";
 import { listCommunityMacros, getCommunityMacro, type CommunityMacro, type CommunityMacroSummary } from "@/services/communityMacros";
 import { exportScenarioJson, parseScenarioJson } from "@/features/macro/scenarioJson";
 import type { Scenario } from "@/features/macro/scenario";
@@ -84,7 +86,7 @@ export function MacroCommunity({
                 />
               </div>
               <p className="text-xs text-text-faint">
-                {t("{count} Steps", { count: item.stepCount })} · v{item.version} · {t("· เผยแพร่ {timeAgo}", { timeAgo: new Date(item.publishedAt).toLocaleDateString("th-TH") })}
+                {t("{count} Steps", { count: item.stepCount })} · v{item.version} · {t("· เผยแพร่ {timeAgo}", { timeAgo: timeAgo(item.publishedAt) })}
               </p>
               <CreatorIdentity userId={item.ownerId} compact />
               {item.description && <p className="mt-1 line-clamp-2 text-xs text-text-muted">{item.description}</p>}
@@ -119,7 +121,7 @@ export function MacroCommunity({
           {list.loadingMore ? t("กำลังโหลด…") : t("โหลดเพิ่ม")}
         </button>
       )}
-      {!embedded && <a href="/macro" className="inline-flex min-h-11 items-center text-sm text-text-muted hover:text-text">← {t("กลับไป Macro Planner")}</a>}
+      {!embedded && <Link to="/macro" className="inline-flex min-h-11 items-center text-sm text-text-muted hover:text-text">← {t("กลับไป Macro Planner")}</Link>}
       {viewId && (
         <MacroViewModal
           id={viewId}
@@ -149,7 +151,7 @@ function MacroViewModal({ id, onClose, onLoad }: { id: string; onClose: () => vo
       if (active) setLoading(false);
     });
     return () => { active = false; };
-  });
+  }, [id]);
 
   return (
     <Modal title={item?.title ?? t("ดู Macro")} onClose={onClose} wide>
