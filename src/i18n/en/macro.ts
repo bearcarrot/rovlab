@@ -83,7 +83,6 @@ const pack: Pack = {
   "บันทึก Macro ขึ้น Cloud ไม่สำเร็จ": "Couldn't save macro to Cloud.",
   "Scenario มีขนาดเกิน 256 KB กรุณาลดจำนวนรายละเอียดก่อนบันทึก Cloud": "This scenario exceeds 256 KB. Reduce its details before saving to Cloud.",
   "จำนวน Step ไม่ถูกต้อง": "Invalid number of steps.",
-  "ข้อมูล Cloud เปลี่ยนแปลงแล้ว กรุณาโหลดรายการใหม่ก่อนบันทึก": "The Cloud data changed. Refresh the list before saving.",
   "มีการบันทึก Macro จากอุปกรณ์อื่นแล้ว กรุณาโหลด Cloud ก่อนแก้ไขต่อ": "This macro was saved from another device. Load the Cloud copy before continuing.",
   "Macro นี้ถูกบันทึกจากอีกอุปกรณ์แล้ว กรุณาโหลดรายการใหม่": "This macro was saved from another device. Refresh the list.",
   "โหลด Macro จาก Cloud แล้ว": "Macro loaded from Cloud.",
