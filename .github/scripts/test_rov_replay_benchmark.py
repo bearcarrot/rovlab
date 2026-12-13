@@ -184,7 +184,7 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
             {"kills": 9, "deaths": 6, "assists": 6},
             {"kills": 10, "deaths": 6, "assists": 9},
         )
-        self.assertIn("NEVER label the controlled player as killer", prompt)
+        self.assertIn("Never promote an assistant portrait to killer", prompt)
         self.assertIn("primary attacker portrait/name in the killer slot", prompt)
     def test_same_team_ocr_roster_variants_resolve_to_one_controlled_identity(self):
         roster = [
