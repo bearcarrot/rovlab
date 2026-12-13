@@ -18,6 +18,7 @@ FUNCTIONS = {
     "validate_checkpoint_sequence",
     "targeted_recheck_prompt",
     "is_hero_victim",
+    "collapse_same_time_checkpoints",
 }
 NODES = [
     node for node in TREE.body
@@ -155,6 +156,35 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
         self.assertIn('thinking_config=types.ThinkingConfig(thinking_level="MINIMAL")', source)
         self.assertIn('"thinking_level": "MINIMAL"', source)
 
+    def test_same_second_monotonic_kda_transition_is_not_false_conflict(self):
+        checkpoints = [
+            {"video_time": "05:27", "controlled_player_kda": {"kills": 3, "deaths": 0, "assists": 1}, "confidence": "HIGH"},
+            {"video_time": "05:27", "controlled_player_kda": {"kills": 3, "deaths": 1, "assists": 1}, "confidence": "HIGH"},
+        ]
+        validation = {"conflicts": []}
+        collapsed = NAMESPACE["collapse_same_time_checkpoints"](checkpoints, validation)
+        self.assertEqual(len(collapsed), 1)
+        self.assertEqual(collapsed[0]["controlled_player_kda"], {"kills": 3, "deaths": 1, "assists": 1})
+        self.assertEqual(validation["conflicts"], [])
+        self.assertEqual(len(validation["same_second_transitions"]), 1)
+
+    def test_same_second_incomparable_kda_readings_remain_conflict(self):
+        checkpoints = [
+            {"video_time": "05:27", "controlled_player_kda": {"kills": 3, "deaths": 0, "assists": 1}, "confidence": "HIGH"},
+            {"video_time": "05:27", "controlled_player_kda": {"kills": 2, "deaths": 1, "assists": 1}, "confidence": "HIGH"},
+        ]
+        validation = {"conflicts": []}
+        NAMESPACE["collapse_same_time_checkpoints"](checkpoints, validation)
+        self.assertEqual(len(validation["conflicts"]), 1)
+
+    def test_targeted_prompt_distinguishes_killer_and_assistant_positions(self):
+        prompt = NAMESPACE["targeted_recheck_prompt"](
+            "MC | PRO_ymn52", "Volkath",
+            {"kills": 9, "deaths": 6, "assists": 6},
+            {"kills": 10, "deaths": 6, "assists": 9},
+        )
+        self.assertIn("NEVER label the controlled player as killer", prompt)
+        self.assertIn("primary attacker portrait/name in the killer slot", prompt)
 
 if __name__ == "__main__":
     unittest.main()
