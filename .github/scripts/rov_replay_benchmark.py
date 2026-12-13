@@ -362,16 +362,47 @@ def controlled_identity_aliases(player, hero, roster=None):
         if isinstance(entry, dict)
         and str(entry.get("hero_name") or "").strip().casefold() == hero_key
     ]
-    # A hero name is a safe player alias only when the roster proves that hero
-    # is unique in this match and belongs to the controlled player.
-    if (
-        len(matching_heroes) == 1
-        and str(matching_heroes[0].get("player_name") or "").strip().casefold()
-        == str(player or "").strip().casefold()
-    ):
-        aliases.add(hero_key)
-    return aliases
 
+    def team_key(value):
+        text = str(value or "").strip().casefold()
+        if "blue" in text or "team 1" in text or "left" in text:
+            return "blue"
+        if "red" in text or "team 2" in text or "right" in text:
+            return "red"
+        return text
+
+    canonical_entries = [
+        entry for entry in matching_heroes
+        if str(entry.get("player_name") or "").strip().casefold()
+        == str(player or "").strip().casefold()
+    ]
+    canonical_teams = {team_key(entry.get("team")) for entry in canonical_entries if entry.get("team")}
+    if len(canonical_teams) == 1:
+        controlled_team = next(iter(canonical_teams))
+        same_slot_entries = [
+            entry for entry in matching_heroes
+            if team_key(entry.get("team")) == controlled_team
+        ]
+        hero_teams = {team_key(entry.get("team")) for entry in matching_heroes if entry.get("team")}
+        # RoV cannot have the same hero twice on one team. Multiple OCR spellings
+        # of that hero on the controlled team therefore describe one roster slot.
+        for entry in same_slot_entries:
+            name = str(entry.get("player_name") or "").strip()
+            if name:
+                aliases.add(name.casefold())
+            description = str(entry.get("evidence_description") or "")
+            observed_name = re.search(
+                r"\bplayer(?:\s+name)?\s+(.+?)(?=\s+(?:playing|using|and hero|with hero)\b|[.;]|$)",
+                description,
+                flags=re.IGNORECASE,
+            )
+            if observed_name and observed_name.group(1).strip():
+                aliases.add(observed_name.group(1).strip().casefold())
+        # A hero-only event label is safe only if this hero occurs on one team in the roster.
+        if len(hero_teams) == 1:
+            aliases.add(hero_key)
+
+    return aliases
 
 def normalize_controlled_aliases(events, player, hero, roster=None):
     aliases = controlled_identity_aliases(player, hero, roster)
@@ -400,10 +431,11 @@ def is_controlled_event(event, aliases):
     )
 
 
-def validate_checkpoint_sequence(checkpoints, expected_player, match_id):
+def validate_checkpoint_sequence(checkpoints, expected_player, match_id, identity_aliases=None):
     """Validate cumulative KDA without allowing a bad OCR checkpoint to reset the baseline."""
     issues = []
     expected_key = str(expected_player or "").strip().casefold()
+    expected_aliases = {str(value).strip().casefold() for value in (identity_aliases or {expected_key}) if value}
     reported_identities = set()
     previous_kda = None
     previous_time = None
@@ -429,7 +461,7 @@ def validate_checkpoint_sequence(checkpoints, expected_player, match_id):
             })
             continue
 
-        if expected_key and reported_key and reported_key != expected_key:
+        if expected_key and reported_key and reported_key not in expected_aliases:
             identity = (reported_key, video_time)
             if identity not in reported_identities:
                 issues.append({
@@ -482,6 +514,120 @@ def validate_checkpoint_sequence(checkpoints, expected_player, match_id):
         previous_time = current_time
 
     return issues
+
+
+def reconcile_event_ledger(checkpoints, events, aliases, match_id):
+    """Keep confirmed event claims within cumulative scoreboard deltas.
+
+    Scoreboard under-attribution is reported as an incomplete ledger, never filled by
+    invented events. When confirmed event claims exceed a checkpoint delta, demote the
+    conflicting claims rather than allowing them to override the scoreboard.
+    """
+    direct_evidence = {"DIRECT_HUD", "KILL_FEED", "DEATH_RECAP"}
+    demoted = []
+    intervals = []
+    unattributed = {"kills": 0, "deaths": 0, "assists": 0}
+
+    def is_player(value):
+        return isinstance(value, str) and value.strip().casefold() in aliases
+
+    for event in events:
+        if (str(event.get("attribution_status", "")).upper() == "CONFIRMED"
+                and str(event.get("evidence_type", "")).upper() not in direct_evidence):
+            event["attribution_status"] = "UNKNOWN"
+            event["reconciliation_note"] = "Demoted: evidence type does not directly support event attribution."
+            demoted.append({"event_id": event.get("event_id"), "video_time": event.get("video_time"),
+                            "reason": "CONFIRMED_WITHOUT_DIRECT_EVIDENCE"})
+
+    ordered = sorted(
+        [item for item in checkpoints if parse_time(item.get("video_time")) is not None],
+        key=lambda item: parse_time(item.get("video_time")),
+    )
+    for before, after in zip(ordered, ordered[1:]):
+        start = parse_time(before.get("video_time"))
+        end = parse_time(after.get("video_time"))
+        before_kda = before.get("controlled_player_kda") or {}
+        after_kda = after.get("controlled_player_kda") or {}
+        expected = {}
+        for metric in ("kills", "deaths", "assists"):
+            left, right = before_kda.get(metric), after_kda.get(metric)
+            expected[metric] = right - left if type(left) is int and type(right) is int else None
+        window_events = [
+            event for event in events
+            if not event.get("outside_kda_span")
+            and parse_time(event.get("video_time")) is not None
+            and start < parse_time(event.get("video_time")) <= end
+        ]
+        candidates = {"kills": [], "deaths": [], "assists": []}
+        for event in window_events:
+            if str(event.get("attribution_status", "")).upper() != "CONFIRMED":
+                continue
+            if str(event.get("evidence_type", "")).upper() not in direct_evidence:
+                continue
+            event_type = str(event.get("event_type", "")).upper()
+            if event_type == "KILL" and is_player(event.get("killer")) and is_hero_victim(event.get("victim")):
+                candidates["kills"].append(event)
+            if event_type in ("KILL", "DEATH") and is_player(event.get("victim")):
+                candidates["deaths"].append(event)
+            if any(is_player(name) for name in (event.get("assistants") or [])):
+                candidates["assists"].append(event)
+
+        interval = {"from_video_time": before.get("video_time"), "to_video_time": after.get("video_time"),
+                    "expected_kda_delta": expected, "demoted_claims": []}
+        for metric in ("kills", "deaths", "assists"):
+            limit = expected[metric]
+            if limit is None or limit < 0:
+                continue
+            claims = candidates[metric]
+            if len(claims) > limit:
+                for event in claims:
+                    event["attribution_status"] = "PROBABLE"
+                    event["reconciliation_note"] = (
+                        f"Demoted: {len(claims)} confirmed {metric} claim(s) exceed scoreboard delta {limit} "
+                        f"for {before.get('video_time')}–{after.get('video_time')}."
+                    )
+                    item = {"event_id": event.get("event_id"), "video_time": event.get("video_time"),
+                            "metric": metric, "reason": "EVENT_COUNT_EXCEEDS_SCOREBOARD_DELTA"}
+                    demoted.append(item)
+                    interval["demoted_claims"].append(item)
+        intervals.append(interval)
+
+    first_kda = (ordered[0].get("controlled_player_kda") or {}) if ordered else {}
+    last_kda = (ordered[-1].get("controlled_player_kda") or {}) if ordered else {}
+    expected_total = {
+        metric: (last_kda.get(metric) - first_kda.get(metric))
+        if type(last_kda.get(metric)) is int and type(first_kda.get(metric)) is int else None
+        for metric in ("kills", "deaths", "assists")
+    }
+    observed = {"kills": 0, "deaths": 0, "assists": 0}
+    span_start = parse_time(ordered[0].get("video_time")) if ordered else None
+    span_end = parse_time(ordered[-1].get("video_time")) if ordered else None
+    for event in events:
+        if str(event.get("attribution_status", "")).upper() != "CONFIRMED":
+            continue
+        if str(event.get("evidence_type", "")).upper() not in direct_evidence:
+            continue
+        seconds = parse_time(event.get("video_time"))
+        if seconds is None or span_start is None or span_end is None or not (span_start <= seconds <= span_end):
+            continue
+        event_type = str(event.get("event_type", "")).upper()
+        if event_type == "KILL" and is_player(event.get("killer")) and is_hero_victim(event.get("victim")):
+            observed["kills"] += 1
+        if event_type in ("KILL", "DEATH") and is_player(event.get("victim")):
+            observed["deaths"] += 1
+        if any(is_player(name) for name in (event.get("assistants") or [])):
+            observed["assists"] += 1
+    for metric in observed:
+        if expected_total[metric] is not None and expected_total[metric] > observed[metric]:
+            unattributed[metric] = expected_total[metric] - observed[metric]
+    return {
+        "status": "PARTIAL" if any(unattributed.values()) or demoted else "RECONCILED",
+        "expected_kda_delta": expected_total,
+        "confirmed_events_accounted_for": observed,
+        "unattributed_kda_delta": unattributed,
+        "intervals": intervals,
+        "demoted_claims": demoted,
+    }
 
 def is_hero_victim(name):
     text = str(name or "").strip().casefold()
@@ -929,7 +1075,10 @@ def main():
             (item.get("controlled_player") for item in checkpoints if item.get("controlled_player")),
             None,
         )
-        sequence_issues = validate_checkpoint_sequence(checkpoints, canonical_player, match_id)
+        identity_aliases = controlled_identity_aliases(canonical_player, overview.get("controlled_hero"), match["players_and_heroes"])
+        sequence_issues = validate_checkpoint_sequence(checkpoints, canonical_player, match_id, identity_aliases)
+        event_reconciliation = reconcile_event_ledger(checkpoints, events, identity_aliases, match_id)
+        validation["event_reconciliation"] = event_reconciliation
         for issue in sequence_issues:
             deterministic_issues.append(issue)
             validation["unsupported_claims"].append(issue["message"])
@@ -970,7 +1119,7 @@ def main():
         identity_checkpoints = [
             item for item in checkpoints
             if player
-            and str(item.get("controlled_player") or "").strip().casefold() == str(player).strip().casefold()
+            and str(item.get("controlled_player") or "").strip().casefold() in identity_aliases
         ]
         if len(identity_checkpoints) < 2:
             issue = {
@@ -1001,57 +1150,46 @@ def main():
             a, b = first_kda.get(metric), last_kda.get(metric)
             expected[metric] = b - a if isinstance(a, (int, float)) and isinstance(b, (int, float)) else None
 
-        aliases = controlled_identity_aliases(
-            player, overview.get("controlled_hero"), match["players_and_heroes"]
-        )
+        aliases = identity_aliases
 
         def is_controlled_identity(value):
             return isinstance(value, str) and value.strip().casefold() in aliases
 
-        observed = {"kills": 0, "deaths": 0, "assists": 0}
-        for event in events:
-            if event.get("outside_kda_span"):
-                continue
-            event_seconds = parse_time(event.get("video_time"))
-            span_start = parse_time(first.get("video_time"))
-            span_end = parse_time(last.get("video_time"))
-            if event_seconds is None or span_start is None or span_end is None or not (span_start <= event_seconds <= span_end):
-                continue
-            event_type = str(event.get("event_type", "")).upper()
-            if event_type == "KILL" and is_controlled_identity(event.get("killer")) and is_hero_victim(event.get("victim")):
-                observed["kills"] += 1
-            if event_type in ("KILL", "DEATH") and is_controlled_identity(event.get("victim")):
-                observed["deaths"] += 1
-            if any(is_controlled_identity(name) for name in (event.get("assistants") or [])):
-                observed["assists"] += 1
-
-        gaps = []
-        for metric in ("kills", "deaths", "assists"):
-            if expected[metric] is None:
-                gaps.append(f"{metric}: checkpoint value missing")
-            elif expected[metric] < 0:
-                gaps.append(f"{metric}: negative KDA delta {expected[metric]}")
-            elif expected[metric] != observed[metric]:
-                gaps.append(f"{metric}: scoreboard delta {expected[metric]} vs event count {observed[metric]}")
-
+        observed = event_reconciliation["confirmed_events_accounted_for"]
+        unattributed = event_reconciliation["unattributed_kda_delta"]
+        hard_gaps = [
+            f"{metric}: checkpoint value missing or negative"
+            for metric in ("kills", "deaths", "assists")
+            if expected[metric] is None or expected[metric] < 0
+        ]
         check = {
             "controlled_player": player,
             "from_video_time": first.get("video_time"),
             "to_video_time": last.get("video_time"),
             "expected_kda_delta": expected,
             "events_accounted_for": observed,
-            "status": "GAP" if gaps else "RECONCILED",
+            "unattributed_kda_delta": unattributed,
+            "status": "PARTIAL" if event_reconciliation["status"] == "PARTIAL" else "RECONCILED",
         }
-        if gaps:
-            check["details"] = gaps
+        if hard_gaps:
+            check["details"] = hard_gaps
             issue = {
-                "code": "KDA_EVENT_COVERAGE_GAP",
+                "code": "INVALID_KDA_DELTA",
                 "match_id": match_id,
-                "message": "Controlled-player KDA does not reconcile with enumerated events: " + "; ".join(gaps),
+                "message": "KDA checkpoint endpoints are missing or decrease: " + "; ".join(hard_gaps),
             }
             deterministic_issues.append(issue)
             validation["unsupported_claims"].append(issue["message"])
             validation["overall_evidence_quality"] = "LOW"
+        if event_reconciliation["status"] == "PARTIAL":
+            missing = ", ".join(f"{key}: {value}" for key, value in unattributed.items() if value)
+            note = (
+                f"{match_id}: scoreboard KDA is supported, but event attribution remains partial "
+                f"(unattributed deltas: {missing or 'conflicting claims demoted'})."
+            )
+            if note not in limitations:
+                limitations.append(note)
+            validation["overall_evidence_quality"] = "MEDIUM"
         validation["kda_arithmetic_checks"].append(check)
 
         if limitations:
