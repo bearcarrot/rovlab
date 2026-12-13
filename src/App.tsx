@@ -43,6 +43,7 @@ const ResetPassword = lazyNamed(() => import("@/pages/ResetPassword"), "ResetPas
 const Stats = lazyNamed(() => import("@/pages/Stats"), "Stats", "stats");
 const MacroPlanner = lazyNamed(() => import("@/pages/MacroPlanner"), "MacroPlanner", "macro");
 const MacroSharedView = lazyNamed(() => import("@/pages/MacroSharedView"), "MacroSharedView", "macro");
+const MacroCommunity = lazyNamed(() => import("@/pages/MacroCommunity"), "MacroCommunity", "macro");
 const Learn = lazyNamed(() => import("@/pages/Learn"), "Learn", "learn");
 const GuideDetail = lazyNamed(() => import("@/pages/GuideDetail"), "GuideDetail", "learn");
 const GuideEditor = lazyNamed(() => import("@/pages/GuideEditor"), "GuideEditor", "learn");
@@ -105,6 +106,7 @@ export default function App() {
         <Route path="counter-pick" element={<CounterPick />} />
         <Route path="combo" element={<Combos />} />
         <Route path="matchup" element={<Matchup />} />
+        <Route path="macro/community" element={<MacroCommunity />} />
         <Route path="macro/:shareId" element={<MacroSharedView />} />
         <Route path="macro" element={<MacroPlanner />} />
         {/* ลิงก์แชร์ Community Draft: /draft/<id> */}

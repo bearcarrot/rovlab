@@ -13,7 +13,7 @@ const EXPECTED: Record<string, string | undefined> = {
   DraftAssistant: "draft", Matchup: "matchup", ItemBuild: "build", BuildDetail: "build", BuildEditor: "build",
   GameData: "gamedata", GameDataDetail: "gamedata", PatchNotes: "gamedata", Matches: "matches",
   Profile: "profile", PlayerProfile: "profile", UserByHandle: "profile", Favorites: "profile",
-  Login: "auth", Register: "auth", ForgotPassword: "auth", ResetPassword: "auth", Stats: "stats", MacroPlanner: "macro", MacroSharedView: "macro",
+  Login: "auth", Register: "auth", ForgotPassword: "auth", ResetPassword: "auth", Stats: "stats", MacroPlanner: "macro", MacroSharedView: "macro", MacroCommunity: "macro",
   Learn: "learn", GuideDetail: "learn", GuideEditor: "learn", MyGuides: "learn", Feed: "feed", Notifications: "feed",
   PrivacyPolicy: "legal", TermsOfUse: "legal", Disclaimer: "legal", DataSources: "legal", CommunityGuidelines: "legal",
   Contact: "misc", DiscordLink: "misc", Settings: "misc", NotFound: "misc", AdminHub: undefined,

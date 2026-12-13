@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Download, Eraser, Eye, FileDown, FilePlus2, FileUp, HelpCircle, Minus, Pause, Play, Plus, Redo2, Search, Trash2, Undo2, X, Copy, RotateCcw, PencilLine, MapPin, CircleDashed, Move, MoveDiagonal } from "lucide-react";
 import { getMacroHeroes, type MacroHero } from "@/services/heroes";
 import { t } from "@/i18n";
@@ -531,7 +532,7 @@ export function MacroPlanner() {
       <header className="space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1"><h1 className="font-display text-xl font-semibold sm:text-2xl">{t("Macro Planner")}</h1><p className="max-w-2xl text-sm leading-relaxed text-text-muted">{t("วางแผนการเล่นบนแผนที่")}</p></div>
-          <div className="flex shrink-0 items-center gap-2"><MacroShareButton scenario={scenario} />{!onboarding.open && <Button size="sm" variant="outline" onClick={onboarding.show} className="min-h-10 shrink-0 gap-1.5 rounded-lg border border-border px-3 py-2 text-sm text-text-muted hover:text-text"><HelpCircle size={16}/>{t("วิธีใช้งาน")}</Button>}</div>
+          <div className="flex shrink-0 items-center gap-2"><Link to="/macro/community" className="inline-flex min-h-10 items-center rounded-lg border border-border bg-bg-surface px-3 py-2 text-sm text-text-muted hover:text-text">{t("Community")}</Link><MacroShareButton scenario={scenario} />{!onboarding.open && <Button size="sm" variant="outline" onClick={onboarding.show} className="min-h-10 shrink-0 gap-1.5 rounded-lg border border-border px-3 py-2 text-sm text-text-muted hover:text-text"><HelpCircle size={16}/>{t("วิธีใช้งาน")}</Button>}</div>
         </div>
         <div className="flex flex-wrap items-center gap-2 rounded-card border border-border bg-bg-surface p-3 sm:p-4">
           <div className="flex min-w-0 flex-1 basis-full items-center gap-2 sm:basis-auto">

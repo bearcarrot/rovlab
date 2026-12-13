@@ -18,6 +18,13 @@ export async function publishCommunityMacro(input:{userId:string;scenario:Scenar
  if(existing?.id){const {error}=await supabase.from("community_macros").update(row).eq("id",existing.id);check(error);return existing.id as string;}
  const {data,error}=await supabase.from("community_macros").insert(row).select("id").single();check(error);if(!data) throw new Error(t("เผยแพร่ Scenario ไม่สำเร็จ"));return data.id;
 }
+export interface CommunityMacroSummary { id:string; ownerId:string; title:string; description:string; version:number; stepCount:number; publishedAt:string; }
+export async function listCommunityMacros(args:{q:string;offset:number;limit:number}):Promise<CommunityMacroSummary[]>{
+ let query=supabase.from("community_macros").select("id,owner_id,title,description,version,step_count,published_at").eq("visibility","public").order("published_at",{ascending:false}).range(args.offset,args.offset+args.limit-1);
+ const term=args.q.trim(); if(term) query=query.ilike("title",`%${term.replace(/[%_\\\\]/g,"\\\\export async function getCommunityMacro(id:string):Promise<CommunityMacro>{")}%`);
+ const {data,error}=await query;check(error);
+ return (data??[]).map(row=>({id:row.id,ownerId:row.owner_id,title:row.title,description:row.description??"",version:row.version,stepCount:row.step_count,publishedAt:row.published_at}));
+}
 export async function getCommunityMacro(id:string):Promise<CommunityMacro>{
  const uuid=shortIdToUuid(id);if(!uuid) throw new Error(t("ไม่พบ Scenario นี้ หรือเจ้าของนำออกจาก Community แล้ว"));
  const {data,error}=await supabase.from("community_macros").select("id,owner_id,title,description,version,step_count,published_at,data").eq("id",uuid).eq("visibility","public").maybeSingle();check(error);
