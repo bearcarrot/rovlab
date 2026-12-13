@@ -12,6 +12,7 @@ import { useCommunityList } from "@/features/community/useCommunityList";
 import { useDebounced } from "@/features/community/useDebounced";
 import { useToast } from "@/components/ui/toast";
 import { timeAgo } from "@/features/community/format";
+import { getPublicAuthors, type PublicAuthor } from "@/services/publicAuthors";
 import { listCommunityMacros, getCommunityMacro, type CommunityMacro, type CommunityMacroSummary } from "@/services/communityMacros";
 import { exportScenarioJson, parseScenarioJson } from "@/features/macro/scenarioJson";
 import type { Scenario } from "@/features/macro/scenario";
@@ -30,11 +31,27 @@ export function MacroCommunity({
   const q = useDebounced(query, 300);
   const [viewId, setViewId] = useState<string | null>(null);
   const [loadingId, setLoadingId] = useState<string | null>(null);
+  const [authors, setAuthors] = useState<Record<string, PublicAuthor>>({});
   const toast = useToast();
   const list = useCommunityList(
     (offset, limit) => listCommunityMacros({ q, offset, limit }),
     [q],
   );
+
+  useEffect(() => {
+    let active = true;
+    const ids = [...new Set(list.items.map((item) => item.ownerId))];
+    if (ids.length === 0) {
+      setAuthors({});
+      return () => { active = false; };
+    }
+    void getPublicAuthors(ids).then((rows) => {
+      if (active) setAuthors(Object.fromEntries(rows.map((author) => [author.id, author])));
+    }).catch(() => {
+      if (active) setAuthors({});
+    });
+    return () => { active = false; };
+  }, [list.items]);
 
   async function loadPreset(item: CommunityMacroSummary | CommunityMacro) {
     if (loadingId) return;
@@ -88,7 +105,7 @@ export function MacroCommunity({
               <p className="text-xs text-text-faint">
                 {t("{count} Steps", { count: item.stepCount })} · v{item.version} · {t("· เผยแพร่ {timeAgo}", { timeAgo: timeAgo(item.publishedAt) })}
               </p>
-              <CreatorIdentity userId={item.ownerId} compact />
+              {(() => { const author = authors[item.ownerId]; return <CreatorIdentity userId={item.ownerId} handle={author?.handle} name={author?.displayName} avatarUrl={author?.avatarUrl} verifiedCategory={author?.verifiedCategory} verifiedRank={author?.verifiedRank} rankCode={author?.rankCode} isSupporter={author?.isSupporter ?? false} compact />; })()}
               {item.description && <p className="mt-1 line-clamp-2 text-xs text-text-muted">{item.description}</p>}
               <div className="mt-3 flex flex-wrap items-center justify-end gap-1.5">
                 <button
