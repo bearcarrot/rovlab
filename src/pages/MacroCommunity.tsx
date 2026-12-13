@@ -1,33 +1,184 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useState } from "react";
+import { Download, Eye } from "lucide-react";
 import { SearchField } from "@/components/ui/search-field";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
-import { Button } from "@/components/ui/button";
-import { listCommunityMacros, type CommunityMacroSummary } from "@/services/communityMacros";
-import { uuidToShortId } from "@/features/share/shareId";
+import { CreatorIdentity } from "@/components/CreatorIdentity";
+import { CommunityContentMenu } from "@/features/community/CommunityContentMenu";
+import { Modal } from "@/features/community/Modal";
+import { useCommunityList, COMMUNITY_PAGE_SIZE } from "@/features/community/useCommunityList";
 import { useDebounced } from "@/features/community/useDebounced";
+import { useToast } from "@/components/ui/toast";
+import { listCommunityMacros, getCommunityMacro, type CommunityMacro, type CommunityMacroSummary } from "@/services/communityMacros";
+import { exportScenarioJson, parseScenarioJson } from "@/features/macro/scenarioJson";
+import type { Scenario } from "@/features/macro/scenario";
+import { uuidToShortId } from "@/features/share/shareId";
 import { t } from "@/i18n";
 
-const PAGE_SIZE=12;
-export function MacroCommunity({ embedded = false }: { embedded?: boolean }){
- const [query,setQuery]=useState(""); const q=useDebounced(query,300);
- const [items,setItems]=useState<CommunityMacroSummary[]>([]); const [offset,setOffset]=useState(0);
- const [hasMore,setHasMore]=useState(false); const [loading,setLoading]=useState(true);
- const [moreLoading,setMoreLoading]=useState(false); const [error,setError]=useState("");
- useEffect(()=>{let active=true;setLoading(true);setError("");setOffset(0);void listCommunityMacros({q,offset:0,limit:PAGE_SIZE}).then(rows=>{if(!active)return;setItems(rows);setHasMore(rows.length===PAGE_SIZE);}).catch(e=>{if(active)setError(e instanceof Error?e.message:t("โหลด Community Macro ไม่สำเร็จ"));}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[q]);
- async function loadMore(){if(moreLoading||!hasMore)return;setMoreLoading(true);try{const next=offset+PAGE_SIZE;const rows=await listCommunityMacros({q,offset:next,limit:PAGE_SIZE});setItems(current=>[...current,...rows]);setOffset(next);setHasMore(rows.length===PAGE_SIZE);}catch(e){setError(e instanceof Error?e.message:t("โหลด Community Macro ไม่สำเร็จ"));}finally{setMoreLoading(false);}}
- return <main className="mx-auto w-full max-w-5xl space-y-4 pb-4">
-  {!embedded&&<div className="space-y-1"><h1 className="font-display text-xl font-semibold sm:text-2xl">{t("Community Macro Planner")}</h1><p className="text-sm text-text-muted">{t("เปิดดูแผนจากผู้เล่นคนอื่น แล้วนำเข้าเป็นสำเนาเพื่อแก้ไขต่อ")}</p></div>}
-  <SearchField value={query} onChange={setQuery} placeholder={t("ค้นหา Scenario")} ariaLabel={t("ค้นหา Scenario")} />
-  {loading&&<div className="space-y-2">{[0,1,2].map(i=><Skeleton key={i} className="h-24"/>)}</div>}
-  {!loading&&error&&<ErrorState message={error} onRetry={()=>{setQuery(value=>value+" ");}} />}
-  {!loading&&!error&&items.length===0&&<EmptyState title={t("ยังไม่มี Scenario ใน Community")} description={t("ลองค้นหาด้วยชื่ออื่น หรือเผยแพร่แผนของคุณ")} />}
-  {!loading&&items.length>0&&<div className="space-y-2">{items.map(item=><article key={item.id} className="rounded-card border border-border bg-bg-surface p-3">
-   <div className="flex items-start justify-between gap-2"><div className="min-w-0"><h2 className="truncate text-sm font-medium">{item.title}</h2><p className="mt-1 text-xs text-text-faint">{t("{count} Steps",{count:item.stepCount})} · v{item.version}</p>{item.description&&<p className="mt-2 line-clamp-2 text-xs text-text-muted">{item.description}</p>}</div><Link to={`/macro/${uuidToShortId(item.id)}`} className="inline-flex min-h-11 shrink-0 items-center rounded-lg border border-border px-3 text-sm text-text hover:bg-bg-raised">{t("เปิดดู")}</Link></div>
-  </article>)}</div>}
-  {!loading&&hasMore&&<Button variant="outline" className="min-h-11 w-full" disabled={moreLoading} onClick={()=>void loadMore()}>{moreLoading?t("กำลังโหลด…"):t("โหลด Scenario เพิ่ม")}</Button>}
-  {!embedded&&<Link to="/macro" className="inline-flex min-h-11 items-center text-sm text-text-muted hover:text-text">← {t("กลับไป Macro Planner")}</Link>}
- </main>;
+const uid = () => crypto.randomUUID().replace(/-/g, "");
+
+export function MacroCommunity({
+  embedded = false,
+  onLoad,
+}: {
+  embedded?: boolean;
+  onLoad: (scenario: Scenario) => Promise<void>;
+}) {
+  const [query, setQuery] = useState("");
+  const q = useDebounced(query, 300);
+  const [viewId, setViewId] = useState<string | null>(null);
+  const [loadingId, setLoadingId] = useState<string | null>(null);
+  const toast = useToast();
+  const list = useCommunityList(
+    (offset, limit) => listCommunityMacros({ q, offset, limit }),
+    [q],
+  );
+
+  async function loadPreset(item: CommunityMacroSummary) {
+    if (loadingId) return;
+    setLoadingId(item.id);
+    try {
+      const full = await getCommunityMacro(item.id);
+      const parsed = parseScenarioJson(exportScenarioJson(full.scenario), uid, Date.now());
+      if (!parsed.ok) throw new Error(t("ข้อมูล Scenario ไม่ถูกต้อง"));
+      const copy = { ...parsed.scenario, name: full.title };
+      await onLoad(copy);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t("โหลด Macro ไม่สำเร็จ"));
+    } finally {
+      setLoadingId(null);
+    }
+  }
+
+  return (
+    <main className="mx-auto w-full max-w-5xl space-y-4 pb-4">
+      {!embedded && (
+        <div className="space-y-1">
+          <h1 className="font-display text-xl font-semibold sm:text-2xl">{t("Community Macro Planner")}</h1>
+          <p className="text-sm text-text-muted">{t("เปิดดูแผนจากผู้เล่นคนอื่น แล้วนำเข้าเป็นสำเนาเพื่อแก้ไขต่อ")}</p>
+        </div>
+      )}
+      <SearchField
+        value={query}
+        onChange={setQuery}
+        placeholder={t("ค้นหา Scenario")}
+        ariaLabel={t("ค้นหา Scenario")}
+      />
+      {list.status === "loading" && (
+        <div className="space-y-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-28" />)}</div>
+      )}
+      {list.status === "error" && <ErrorState message={t("โหลด Community Macro ไม่สำเร็จ")} onRetry={list.retry} />}
+      {list.status === "ready" && list.items.length === 0 && (
+        <EmptyState title={t("ยังไม่มี Scenario ใน Community")} description={t("ลองค้นหาด้วยชื่ออื่น หรือเผยแพร่แผนของคุณ")} />
+      )}
+      {list.status === "ready" && list.items.length > 0 && (
+        <ul className="space-y-2">
+          {list.items.map((item) => (
+            <li key={item.id} className="rounded-card border border-border bg-bg-surface p-3">
+              <div className="flex items-start justify-between gap-2">
+                <p className="min-w-0 truncate font-medium">{item.title}</p>
+                <CommunityContentMenu
+                  kind="macro"
+                  contentId={item.id}
+                  onModerated={() => list.setItems((current) => current.filter((entry) => entry.id !== item.id))}
+                />
+              </div>
+              <p className="text-xs text-text-faint">
+                {t("{count} Steps", { count: item.stepCount })} · v{item.version} · {t("· เผยแพร่ {timeAgo}", { timeAgo: new Date(item.publishedAt).toLocaleDateString("th-TH") })}
+              </p>
+              <CreatorIdentity userId={item.ownerId} compact />
+              {item.description && <p className="mt-1 line-clamp-2 text-xs text-text-muted">{item.description}</p>}
+              <div className="mt-3 flex flex-wrap items-center justify-end gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setViewId(item.id)}
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-bg-raised"
+                >
+                  <Eye className="h-3.5 w-3.5" />{t("ดู Macro")}
+                </button>
+                <button
+                  type="button"
+                  disabled={loadingId !== null}
+                  onClick={() => void loadPreset(item)}
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-accent-fg hover:brightness-105 disabled:opacity-50"
+                >
+                  <Download className="h-3.5 w-3.5" />Load Preset
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {list.status === "ready" && list.hasMore && (
+        <button
+          type="button"
+          disabled={list.loadingMore}
+          onClick={() => list.loadMore().catch(() => toast.error(t("โหลดเพิ่มไม่สำเร็จ")))}
+          className="w-full rounded-lg border border-border py-2 text-sm text-text-muted hover:text-text disabled:opacity-60"
+        >
+          {list.loadingMore ? t("กำลังโหลด…") : t("โหลดเพิ่ม")}
+        </button>
+      )}
+      {!embedded && <a href="/macro" className="inline-flex min-h-11 items-center text-sm text-text-muted hover:text-text">← {t("กลับไป Macro Planner")}</a>}
+      {viewId && (
+        <MacroViewModal
+          id={viewId}
+          onClose={() => setViewId(null)}
+          onLoad={(item) => {
+            setViewId(null);
+            void loadPreset({ id: item.id, ownerId: item.ownerId, title: item.title, description: item.description, version: item.version, stepCount: item.stepCount, publishedAt: item.publishedAt });
+          }}
+        />
+      )}
+    </main>
+  );
+}
+
+function MacroViewModal({ id, onClose, onLoad }: { id: string; onClose: () => void; onLoad: (item: CommunityMacro) => void }) {
+  const [item, setItem] = useState<CommunityMacro | null>(null);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  useState(() => {
+    let active = true;
+    void getCommunityMacro(id).then((value) => {
+      if (active) setItem(value);
+    }).catch((reason) => {
+      if (active) setError(reason instanceof Error ? reason.message : t("โหลด Macro ไม่สำเร็จ"));
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
+  });
+
+  return (
+    <Modal title={item?.title ?? t("ดู Macro")} onClose={onClose} wide>
+      {loading && <Skeleton className="h-40" />}
+      {!loading && error && <ErrorState message={error} onRetry={() => { setLoading(true); setError(""); void getCommunityMacro(id).then(setItem).catch((reason) => setError(reason.message)).finally(() => setLoading(false)); }} />}
+      {item && (
+        <div className="space-y-4">
+          <div>
+            <p className="text-xs text-text-faint">{t("Community Macro Planner")} · v{item.version} · {t("{count} Steps", { count: item.stepCount })}</p>
+            {item.description && <p className="mt-2 text-sm text-text-muted">{item.description}</p>}
+          </div>
+          <div className="space-y-2">
+            {item.scenario.steps.map((step, index) => (
+              <section key={step.id} className="space-y-1 rounded-lg border border-border bg-bg p-3">
+                <h3 className="text-sm font-medium">{index + 1}. {step.name}</h3>
+                <p className="text-xs text-text-muted">
+                  {t("{heroes} ฮีโร่ · {paths} เส้นทาง · {marks} หมุด/โซน", { heroes: step.heroes.length, paths: step.paths.length, marks: step.marks.length })}
+                </p>
+              </section>
+            ))}
+          </div>
+          <div className="flex justify-end">
+            <button type="button" onClick={() => onLoad(item)} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg">
+              <Download className="h-4 w-4" />Load Preset
+            </button>
+          </div>
+        </div>
+      )}
+    </Modal>
+  );
 }
