@@ -106,6 +106,25 @@ export async function listCommunityMacros(args: {
   }));
 }
 
+export async function getOwnedCommunityMacro(userId: string, scenarioId: string): Promise<{ id: string; visibility: "public" | "private" } | null> {
+  const { data, error } = await supabase.from("community_macros").select("id, visibility")
+    .eq("owner_id", userId).eq("source_scenario_id", scenarioId).maybeSingle();
+  check(error);
+  return data ? { id: data.id, visibility: data.visibility } : null;
+}
+
+export async function setCommunityMacroVisibility(userId: string, scenarioId: string, visibility: "public" | "private"): Promise<void> {
+  const { error } = await supabase.from("community_macros").update({ visibility, updated_at: new Date().toISOString() })
+    .eq("owner_id", userId).eq("source_scenario_id", scenarioId);
+  check(error);
+}
+
+export async function deleteCommunityMacro(userId: string, scenarioId: string): Promise<void> {
+  const { error } = await supabase.from("community_macros").delete()
+    .eq("owner_id", userId).eq("source_scenario_id", scenarioId);
+  check(error);
+}
+
 export async function getCommunityMacro(id: string): Promise<CommunityMacro> {
   const uuid = shortIdToUuid(id);
   if (!uuid) throw new Error(t("ไม่พบ Scenario นี้ หรือเจ้าของนำออกจาก Community แล้ว"));
