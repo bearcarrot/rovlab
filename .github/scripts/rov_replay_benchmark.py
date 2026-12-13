@@ -334,11 +334,14 @@ Rules:
 - A kill counts only when the controlled player is the killer and the victim is an enemy HERO. Jungle monsters, minions, towers, and objectives are never hero kills.
 - A death counts only when the controlled player's hero is visibly killed or the death UI establishes it. Name the killer only when visible.
 - The controlled player's exact player name must remain fixed. A hero name is not a substitute for the player name, and a different roster name must never be merged into this player's KDA.
-- An assist counts only when the UI explicitly identifies the controlled player as an assistant. Do not infer an assist from proximity or team participation.
+- An assist counts only when the game UI visibly identifies the controlled player as an assistant. Inspect the kill-feed participant portraits/icons as well as readable text: the controlled player's hero portrait may identify an assistant even when the player name is not printed. Match that portrait to the supplied controlled hero and roster; do not guess from color, proximity, damage, or team participation.
+- For every visible team kill inside this interval, inspect the complete kill-feed row and enumerate all readable assistant portraits/names. Put the controlled player in the corresponding KILL event's assistants array only when their portrait/name is visibly present. Do not create a separate ASSIST event.
+- If several kills occur during one team fight, inspect each feed row independently; do not reuse the same assistant list across kills unless each row visibly supports it.
 - Do not report the controlled player's own kill as an assist.
 - Do not duplicate a kill because both a banner and kill feed show it.
-- If the KDA delta cannot be attributed from visible evidence, return no fabricated event and explain the gap in limitations.
-- CONFIRMED requires direct UI/kill-feed/death-recap evidence. SCOREBOARD_DELTA alone cannot confirm who killed whom.
+- Use the before/after KDA delta only to focus inspection and cross-check counts. If a KDA increment cannot be attributed from visible evidence, return no fabricated event and explain exactly which increment remains unattributed in limitations.
+- CONFIRMED requires direct UI/kill-feed/death-recap evidence. SCOREBOARD_DELTA alone cannot confirm who killed whom or who assisted.
+- A death recap may confirm that the controlled player died, but damage contributors are not automatically the credited killer or assistants.
 - Return valid JSON only.
 """
 
