@@ -7,12 +7,6 @@ on:
     paths:
       - ".github/scripts/rov_replay_benchmark.py"
       - ".github/workflows/gemini-rov-replay-benchmark.yml"
-  pull_request:
-    branches:
-      - main
-    paths:
-      - ".github/scripts/rov_replay_benchmark.py"
-      - ".github/workflows/gemini-rov-replay-benchmark.yml"
   workflow_dispatch:
     inputs:
       video_url:
