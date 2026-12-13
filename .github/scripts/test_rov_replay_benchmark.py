@@ -112,5 +112,43 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
         self.assertIn("KDA_COUNTER_REGRESSION", [issue["code"] for issue in issues])
 
 
+    def test_regression_does_not_reset_trusted_kda_baseline(self):
+        checkpoints = [
+            {"video_time": "07:10", "controlled_player": "Mc",
+             "controlled_player_kda": {"kills": 3, "deaths": 2, "assists": 2}},
+            {"video_time": "08:18", "controlled_player": "Mc",
+             "controlled_player_kda": {"kills": 4, "deaths": 2, "assists": 1}},
+            {"video_time": "09:00", "controlled_player": "Mc",
+             "controlled_player_kda": {"kills": 4, "deaths": 2, "assists": 2}},
+        ]
+        issues = NAMESPACE["validate_checkpoint_sequence"](checkpoints, "Mc", "match_1")
+        regressions = [issue for issue in issues if issue["code"] == "KDA_COUNTER_REGRESSION"]
+        self.assertEqual(len(regressions), 1)
+        self.assertIn("assists decreased from 2 to 1", regressions[0]["message"])
+
+    def test_invalid_negative_and_boolean_kda_are_rejected(self):
+        checkpoints = [
+            {"video_time": "01:00", "controlled_player": "Mc",
+             "controlled_player_kda": {"kills": -1, "deaths": 0, "assists": 0}},
+            {"video_time": "02:00", "controlled_player": "Mc",
+             "controlled_player_kda": {"kills": True, "deaths": 0, "assists": 0}},
+        ]
+        issues = NAMESPACE["validate_checkpoint_sequence"](checkpoints, "Mc", "match_1")
+        self.assertEqual(
+            [issue["code"] for issue in issues],
+            ["INVALID_KDA_CHECKPOINT", "INVALID_KDA_CHECKPOINT"],
+        )
+
+    def test_out_of_order_checkpoint_timestamp_is_rejected(self):
+        checkpoints = [
+            {"video_time": "02:00", "controlled_player": "Mc",
+             "controlled_player_kda": {"kills": 1, "deaths": 0, "assists": 0}},
+            {"video_time": "01:00", "controlled_player": "Mc",
+             "controlled_player_kda": {"kills": 1, "deaths": 0, "assists": 0}},
+        ]
+        issues = NAMESPACE["validate_checkpoint_sequence"](checkpoints, "Mc", "match_1")
+        self.assertIn("CHECKPOINT_TIMESTAMP_ORDER", [issue["code"] for issue in issues])
+
+
 if __name__ == "__main__":
     unittest.main()
