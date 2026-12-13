@@ -395,14 +395,34 @@ def is_controlled_event(event, aliases):
 
 
 def validate_checkpoint_sequence(checkpoints, expected_player, match_id):
+    """Validate cumulative KDA without allowing a bad OCR checkpoint to reset the baseline."""
     issues = []
     expected_key = str(expected_player or "").strip().casefold()
     reported_identities = set()
     previous_kda = None
+    previous_time = None
+
     for checkpoint in checkpoints:
         reported_player = str(checkpoint.get("controlled_player") or "").strip()
         reported_key = reported_player.casefold()
         video_time = checkpoint.get("video_time")
+        current_time = parse_time(video_time)
+
+        if current_time is None:
+            issues.append({
+                "code": "INVALID_CHECKPOINT_TIMESTAMP",
+                "match_id": match_id,
+                "message": f"KDA checkpoint has an invalid video timestamp: {video_time!r}.",
+            })
+            continue
+        if previous_time is not None and current_time < previous_time:
+            issues.append({
+                "code": "CHECKPOINT_TIMESTAMP_ORDER",
+                "match_id": match_id,
+                "message": f"KDA checkpoint timestamp {video_time} is earlier than the preceding checkpoint.",
+            })
+            continue
+
         if expected_key and reported_key and reported_key != expected_key:
             identity = (reported_key, video_time)
             if identity not in reported_identities:
@@ -418,16 +438,23 @@ def validate_checkpoint_sequence(checkpoints, expected_player, match_id):
             continue
         if expected_key and not reported_key:
             kda = checkpoint.get("controlled_player_kda") or {}
-            if all(isinstance(kda.get(metric), (int, float)) for metric in ("kills", "deaths", "assists")):
+            if all(type(kda.get(metric)) is int for metric in ("kills", "deaths", "assists")):
                 issues.append({
                     "code": "CONTROLLED_PLAYER_IDENTITY_MISSING",
                     "match_id": match_id,
                     "message": f"KDA checkpoint at {video_time} has no controlled-player identity.",
                 })
             continue
+
         kda = checkpoint.get("controlled_player_kda") or {}
-        if not all(isinstance(kda.get(metric), (int, float)) for metric in ("kills", "deaths", "assists")):
+        if not all(type(kda.get(metric)) is int and kda[metric] >= 0 for metric in ("kills", "deaths", "assists")):
+            issues.append({
+                "code": "INVALID_KDA_CHECKPOINT",
+                "match_id": match_id,
+                "message": f"KDA checkpoint at {video_time} contains missing, non-integer, or negative counters.",
+            })
             continue
+
         current = {metric: kda[metric] for metric in ("kills", "deaths", "assists")}
         if previous_kda is not None:
             regressions = [
@@ -441,9 +468,14 @@ def validate_checkpoint_sequence(checkpoints, expected_player, match_id):
                     "match_id": match_id,
                     "message": f"KDA counter regression at {video_time}: " + "; ".join(regressions),
                 })
-        previous_kda = current
-    return issues
+                # Do not let an OCR regression become the new baseline. Later checkpoints
+                # must recover to at least the last trusted cumulative values.
+                continue
 
+        previous_kda = current
+        previous_time = current_time
+
+    return issues
 
 def is_hero_victim(name):
     text = str(name or "").strip().casefold()
