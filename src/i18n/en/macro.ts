@@ -8,9 +8,6 @@ const pack: Pack = {
   "ปรับขนาดโซน": "Resize zone",
   "เลือกโซนเพื่อปรับขนาด": "Select a zone to resize",
   "ขนาดโซน": "Zone size",
-  "ดาวน์โหลดภาพ": "Download image",
-  "ดาวน์โหลดไฟล์ JSON เพื่อสำรอง Scenario ทั้งหมดใน Step และนำกลับมาใช้ภายหลังได้": "Download a JSON file to back up the scenario and all its steps for later use.",
-  "นำไฟล์ JSON ที่เคย Export ไว้กลับมาใช้ เพื่อกู้คืนหรือย้าย Scenario เข้ามาในเครื่องนี้": "Import a previously exported JSON file to restore or transfer a scenario to this device.",
   "สร้างภาพ PNG ของ Step ปัจจุบัน เพื่อบันทึกหรือแชร์แผนการเล่น": "Create a PNG image of the current step to save or share your strategy.",
   "ลองเปลี่ยนคำค้นหาหรือตัวกรอง": "Try another search or filter",
   "วางแผนการเล่นบนแผนที่": "Plan your strategy on the map",
@@ -43,7 +40,6 @@ const pack: Pack = {
   "ลบ Scenario นี้?": "Delete this scenario?",
   "เลือก Scenario": "Choose scenario",
   "ทำสำเนา": "Duplicate",
-  "ไฟล์ Scenario ไม่ถูกต้อง": "Invalid scenario file",
   "สร้าง PNG ไม่สำเร็จ": "Couldn't create PNG",
   "ซูมออก": "Zoom out",
   "ซูมเข้า": "Zoom in",
@@ -63,7 +59,10 @@ const pack: Pack = {
   "แบ่งแผนเป็น Step": "Break the plan into steps",
   "เพิ่ม Step เพื่อแสดงลำดับเหตุการณ์ เช่น เริ่มเกม แย่ง Objective และเข้าทีมไฟต์ จากนั้นกดเล่นเพื่อจำลองการเคลื่อนที่": "Add steps to show events in order, such as the opening, objective contests, and team fights. Press play to preview movement.",
   "บันทึกและแชร์": "Save and share",
-  "แชร์ลิงก์": "Share link",
+  "ระบบบันทึก Scenario ในเครื่องอัตโนมัติ ใช้แชร์ลิงก์เพื่อส่งต่อแผนทั้งหมด หรือแชร์ PNG เพื่อบันทึกภาพ Step ปัจจุบัน": "Scenarios save automatically on this device. Share a link to send the full plan, or share a PNG of the current step.",
+  "แชร์รูป": "Share image",
+  "โหมด Macro Planner": "Macro Planner modes",
+  "วางแผน": "Plan",
   "นำ Scenario ออกจาก Community แล้ว": "Scenario removed from the Community.",
   "ลบ Scenario จาก Community?": "Delete this scenario from the Community?",
   "ลิงก์แชร์นี้จะใช้งานไม่ได้ และไม่สามารถกู้คืนรายการที่เผยแพร่ได้": "This share link will stop working, and the published entry cannot be restored.",
@@ -95,7 +94,6 @@ const pack: Pack = {
   "นำเข้าเป็นสำเนาแล้ว": "Imported as a copy",
   "นำเข้า Scenario ไม่สำเร็จ": "Couldn't import the scenario",
   "กลับไป Macro Planner": "Back to Macro Planner",
-  "ระบบบันทึก Scenario ในเครื่องอัตโนมัติ ใช้ Export PNG เพื่อแชร์ภาพ หรือ Export/Import JSON เพื่อสำรองและย้าย Scenario": "Scenarios save automatically on this device. Export a PNG to share an image, or export/import JSON to back up and transfer a scenario.",
 };
 
 export default pack;
