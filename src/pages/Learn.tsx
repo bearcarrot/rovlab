@@ -26,6 +26,7 @@ export function Learn() {
   const categoriesQ = useAsync(() => getGuideCategories(), []);
   const [category, setCategory] = useState<string | null>(null);
   const [tab, setTab] = useState<"official" | "community" | "mine">("official");
+  const [showMine, setShowMine] = useState(false);
   const source = tab === "community" ? "community" : "official";
 
   const categories = categoriesQ.status === "success" ? categoriesQ.data : [];
@@ -49,7 +50,7 @@ export function Learn() {
 
       <div className="flex flex-wrap gap-2" role="tablist" aria-label={t("คู่มือ")}>
         <Chip active={tab === "official"} onClick={() => setTab("official")} label={t("คู่มือแนะนำ")} />
-        {user && <Chip active={tab === "mine"} onClick={() => setTab("mine")} label={t("คู่มือของฉัน")} />}
+        {user && <Chip active={tab === "mine"} onClick={() => { setShowMine(true); setTab("mine"); }} label={t("คู่มือของฉัน")} />}
         <Chip active={tab === "community"} onClick={() => setTab("community")} label="Community" />
       </div>
 
@@ -119,7 +120,7 @@ export function Learn() {
         </div>
         </div>
       )}
-      {tab === "mine" && <MyGuides embedded />}
+      {showMine && <div className={tab === "mine" ? "" : "hidden"}><MyGuides embedded /></div>}
     </div>
   );
 }
