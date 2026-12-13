@@ -17,6 +17,7 @@ FUNCTIONS = {
     "normalize_controlled_aliases",
     "validate_checkpoint_sequence",
     "targeted_recheck_prompt",
+    "is_hero_victim",
 }
 NODES = [
     node for node in TREE.body
@@ -73,6 +74,11 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
         roster = [{"player_name": "Mc", "hero_name": "Volkath", "team": "blue"}]
         aliases = NAMESPACE["controlled_identity_aliases"]("Mc", "Volkath", roster)
         self.assertEqual(aliases, {"mc", "volkath"})
+
+    def test_objectives_are_not_counted_as_hero_kills(self):
+        self.assertFalse(NAMESPACE["is_hero_victim"]("God Slayer"))
+        self.assertFalse(NAMESPACE["is_hero_victim"]("Abyssal Dragon"))
+        self.assertTrue(NAMESPACE["is_hero_victim"]("Yue"))
 
     def test_targeted_recheck_prompt_checks_assist_portraits(self):
         prompt = NAMESPACE["targeted_recheck_prompt"](
