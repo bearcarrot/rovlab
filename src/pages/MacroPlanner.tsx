@@ -258,7 +258,7 @@ export function MacroPlanner() {
     if (!store || !scenario || dragRef.current) return;
     let active = true;
     const id = window.setTimeout(() => {
-      void store.put(scenario).then(async () => { if (active) { setSavedScenarios(await store.list()); } }).catch(() => { if (active) setNotice(t("บันทึกในเครื่องไม่สำเร็จ")); });
+      void store.put(scenario).catch(() => { if (active) setNotice(t("บันทึกในเครื่องไม่สำเร็จ")); });
     }, 350);
     return () => { active = false; window.clearTimeout(id); };
   }, [store, scenario]);
