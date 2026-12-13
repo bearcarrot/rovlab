@@ -1,0 +1,25 @@
+import { supabase } from "@/lib/supabase";
+import { sanitizeScenario } from "@/features/macro/scenarioJson";
+import type { Scenario } from "@/features/macro/scenario";
+import { shortIdToUuid } from "@/features/share/shareId";
+import { t } from "@/i18n";
+
+export interface CommunityMacro { id:string; ownerId:string; title:string; description:string; version:number; stepCount:number; publishedAt:string; scenario:Scenario; }
+function check(error:{message?:string}|null):void { if(error) throw new Error(error.message || t("เกิดข้อผิดพลาด")); }
+const makeId=()=>crypto.randomUUID().replace(/-/g,"");
+function toScenario(data:unknown):Scenario { const value=sanitizeScenario(data,makeId,Date.now(),true); if(!value) throw new Error(t("ข้อมูล Scenario ไม่ถูกต้อง")); return value; }
+
+export async function publishCommunityMacro(input:{userId:string;scenario:Scenario;title:string;description:string}):Promise<string>{
+ const title=input.title.trim().slice(0,60); const description=input.description.trim().slice(0,300);
+ if(!title) throw new Error(t("กรุณาระบุชื่อ Scenario"));
+ const {data:existing,error:lookupError}=await supabase.from("community_macros").select("id,version").eq("owner_id",input.userId).eq("source_scenario_id",input.scenario.id).maybeSingle(); check(lookupError);
+ const now=new Date().toISOString(); const row={owner_id:input.userId,source_scenario_id:input.scenario.id,title,description,data:input.scenario,step_count:input.scenario.steps.length,visibility:"public",version:(existing?.version??0)+1,published_at:now,updated_at:now};
+ if(existing?.id){const {error}=await supabase.from("community_macros").update(row).eq("id",existing.id);check(error);return existing.id as string;}
+ const {data,error}=await supabase.from("community_macros").insert(row).select("id").single();check(error);return data.id;
+}
+export async function getCommunityMacro(id:string):Promise<CommunityMacro>{
+ const uuid=shortIdToUuid(id);if(!uuid) throw new Error(t("ไม่พบ Scenario นี้ หรือเจ้าของนำออกจาก Community แล้ว"));
+ const {data,error}=await supabase.from("community_macros").select("id,owner_id,title,description,version,step_count,published_at,data").eq("id",uuid).eq("visibility","public").maybeSingle();check(error);
+ if(!data) throw new Error(t("ไม่พบ Scenario นี้ หรือเจ้าของนำออกจาก Community แล้ว"));
+ return {id:data.id,ownerId:data.owner_id,title:data.title,description:data.description??"",version:data.version,stepCount:data.step_count,publishedAt:data.published_at,scenario:toScenario(data.data)};
+}
