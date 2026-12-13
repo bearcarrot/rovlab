@@ -74,7 +74,7 @@ def generate_json(path, prompt, max_output_tokens, fps=None):
         config = types.GenerateContentConfig(
             max_output_tokens=max_output_tokens,
             response_mime_type="application/json",
-            thinking_config=types.ThinkingConfig(thinking_level="LOW"),
+            thinking_config=types.ThinkingConfig(thinking_level="MINIMAL"),
         )
 
         def call(video_part):
@@ -1032,6 +1032,7 @@ def main():
         },
         "processing": {
             "strategy": "full-video boundary scan + 120-second event chunks with 12-second overlap",
+            "thinking_level": "MINIMAL",
             "chunk_count": total_chunks,
             "chunk_sampling_fps": 1,
             "targeted_kda_recheck_count": targeted_recheck_count,
@@ -1048,6 +1049,7 @@ def main():
         "benchmark": "rov-replay-video-poc",
         "created_at": datetime.now(timezone.utc).isoformat(),
         "model": MODEL,
+        "thinking_level": "MINIMAL",
         "video_url": VIDEO_URL,
         "download_seconds": download_seconds,
         "video_size_bytes": video_size_bytes,
@@ -1061,6 +1063,7 @@ def main():
 
     print(json.dumps({
         "model": MODEL,
+        "thinking_level": "MINIMAL",
         "elapsed_seconds": round(generation_seconds, 2),
         "usage": usage_total,
         "response_json_status": "valid_json",
