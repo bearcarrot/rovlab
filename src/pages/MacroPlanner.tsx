@@ -520,7 +520,7 @@ export function MacroPlanner() {
       <header className="space-y-3 border-b border-border/70 pb-4">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 space-y-1"><h1 className="font-display text-xl font-semibold sm:text-2xl">{t("Macro Planner")}</h1><p className="max-w-2xl text-sm leading-relaxed text-text-muted">{t("วางแผนการเล่นบนแผนที่")}</p></div>
-          {!onboarding.open && <Button size="sm" variant="outline" onClick={onboarding.show} className="min-h-10 shrink-0 gap-1.5 rounded-lg border border-border px-3 py-2 text-sm text-text-muted hover:text-text"><HelpCircle size={16}/>{t("วิธีใช้งาน")}</Button>}
+          {tab === "planner" && !onboarding.open && <Button size="sm" variant="outline" onClick={onboarding.show} className="min-h-10 shrink-0 gap-1.5 rounded-lg border border-border px-3 py-2 text-sm text-text-muted hover:text-text"><HelpCircle size={16}/>{t("วิธีใช้งาน")}</Button>}
         </div>
       </header>
       <div className="flex flex-wrap gap-2" role="tablist" aria-label={t("โหมด Macro Planner")}>
