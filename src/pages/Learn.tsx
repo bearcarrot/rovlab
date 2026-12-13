@@ -9,7 +9,8 @@ import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { Badge } from "@/components/ui/badge";
 import { CreatorIdentity } from "@/components/CreatorIdentity";
-import { cn } from "@/lib/utils";
+import { Chip } from "@/features/heroes/HeroFilters";
+import { MyGuides } from "@/pages/MyGuides";
 import { t } from "@/i18n";
 
 const DIFFICULTY_LABEL: Record<string, string> = { easy: "ง่าย", medium: "ปานกลาง", hard: "ยาก" };
@@ -23,7 +24,8 @@ export function Learn() {
   const guidesQ = useAsync(() => getGuides(), []);
   const categoriesQ = useAsync(() => getGuideCategories(), []);
   const [category, setCategory] = useState<string | null>(null);
-  const [source, setSource] = useState<"official" | "community">("official");
+  const [tab, setTab] = useState<"official" | "community" | "mine">("official");
+  const source = tab === "community" ? "community" : "official";
 
   const categories = categoriesQ.status === "success" ? categoriesQ.data : [];
   const filtered = useMemo(() => {
@@ -44,36 +46,13 @@ export function Learn() {
         <p className="mt-1 text-sm text-text-muted">{t("เรียนรู้ Macro, Micro, การเล่นแต่ละเลน, Objective และการดราฟต์")}</p>
       </div>
 
-      <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-        <button
-          type="button"
-          onClick={() => setSource("official")}
-          className={cn(
-            "shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium",
-            source === "official" ? "border-accent bg-accent text-accent-fg" : "border-border bg-bg-surface text-text-muted"
-          )}
-        >
-          {t("คู่มือแนะนำ")}</button>
-        {user && (
-          <Link
-            to="/learn/my"
-            className="inline-flex shrink-0 items-center rounded-full border border-border bg-bg-surface px-3 py-1.5 text-xs font-medium text-text-muted transition hover:border-accent/50 hover:text-text"
-          >
-            {t("คู่มือของฉัน")}</Link>
-        )}
-        <button
-          type="button"
-          onClick={() => setSource("community")}
-          className={cn(
-            "shrink-0 rounded-full border px-3 py-1.5 text-xs font-medium",
-            source === "community" ? "border-accent bg-accent text-accent-fg" : "border-border bg-bg-surface text-text-muted"
-          )}
-        >
-          Community
-        </button>
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label={t("คู่มือ")}>
+        <Chip active={tab === "official"} onClick={() => setTab("official")} label={t("คู่มือแนะนำ")} />
+        {user && <Chip active={tab === "mine"} onClick={() => setTab("mine")} label={t("คู่มือของฉัน")} />}
+        <Chip active={tab === "community"} onClick={() => setTab("community")} label="Community" />
       </div>
 
-      {categoriesQ.status === "success" && (
+      {tab !== "mine" && categoriesQ.status === "success" && (
         <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
           <button
             onClick={() => setCategory(null)}
@@ -98,16 +77,16 @@ export function Learn() {
         </div>
       )}
 
-      {guidesQ.status === "loading" && (
+      {tab !== "mine" && guidesQ.status === "loading" && (
         <div className="grid gap-3 md:grid-cols-2">
           {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24" />)}
         </div>
       )}
-      {guidesQ.status === "error" && <ErrorState message={guidesQ.message} onRetry={guidesQ.refetch} />}
-      {guidesQ.status === "success" && filtered.length === 0 && (
+      {tab !== "mine" && guidesQ.status === "error" && <ErrorState message={guidesQ.message} onRetry={guidesQ.refetch} />}
+      {tab !== "mine" && guidesQ.status === "success" && filtered.length === 0 && (
         <EmptyState icon={BookOpen} title={t("ยังไม่มีคู่มือในหมวดนี้")} description={t("ลองเลือกหมวดอื่น")} />
       )}
-      {guidesQ.status === "success" && filtered.length > 0 && (
+      {tab !== "mine" && guidesQ.status === "success" && filtered.length > 0 && (
         <div className="space-y-3">
         <div className="mb-1 flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold">{source === "official" ? t("คู่มือแนะนำ") : t("คู่มือจากชุมชน")}</h2>
@@ -139,6 +118,7 @@ export function Learn() {
         </div>
         </div>
       )}
+      {tab === "mine" && <MyGuides embedded />}
     </div>
   );
 }
