@@ -24,7 +24,7 @@ export function MacroMyMacros({
   onLoad,
 }: {
   store: ScenarioStore;
-  onLoad: (scenario: Scenario) => Promise<void>;
+  onLoad: (scenario: Scenario, copied?: boolean) => Promise<void>;
 }) {
   const { user, loading: authLoading } = useAuth();
   const userId = user?.id;
@@ -82,7 +82,6 @@ export function MacroMyMacros({
         if (!confirmed) return;
       }
       await onLoad(cloud.scenario);
-      toast.success(t("โหลด Macro จาก Cloud แล้ว"));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("โหลด Macro จาก Cloud ไม่สำเร็จ"));
     } finally {
@@ -98,8 +97,7 @@ export function MacroMyMacros({
       const parsed = parseScenarioJson(exportScenarioJson(cloud.scenario), () => crypto.randomUUID().replace(/-/g, ""), Date.now());
       if (!parsed.ok) throw new Error(t("คัดลอก Macro ไม่สำเร็จ"));
       const copy = { ...parsed.scenario, name: t("{name} (สำเนา)", { name: cloud.title }) };
-      await onLoad(copy);
-      toast.success(t("คัดลอก Macro แล้ว"));
+      await onLoad(copy, true);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("คัดลอก Macro ไม่สำเร็จ"));
     } finally {
