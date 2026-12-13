@@ -11,7 +11,7 @@ import { listContentReports, updateContentReport, type ContentReportStatus } fro
 import { ADMIN_COUNTS_CHANGED } from "@/features/auth/adminMenuCounts";
 import { uuidToShortId } from "@/features/share/shareId";
 
-const KIND = { draft: "Draft", tier_list: "Tier List", combo: "Combo", build: "Item Build", macro: "Macro" } as const;
+const KIND = { draft: "Draft", tier_list: "Tier List", combo: "Combo", build: "Item Build", macro: "Macro", guide: "คู่มือ" } as const;
 
 const REASON = {
   spam: "สแปม / โฆษณา",
@@ -38,6 +38,7 @@ const NEXT_LABEL: Record<"reviewed" | "actioned" | "dismissed", string> = {
 // Combo ไม่มีหน้ารายละเอียดแยก จึงเปิดแท็บ Community ของหน้า Combo (route คือ /combo ไม่ใช่ /combos)
 function contentHref(kind: keyof typeof KIND, id: string): string {
   if (kind === "macro") return `/macro/${uuidToShortId(id)}`;
+  if (kind === "guide") return "/learn";
   if (kind === "draft") return `/draft/${id}`;
   if (kind === "tier_list") return `/tier-list/${id}`;
   if (kind === "build") return `/build/view/${id}`;
@@ -64,7 +65,7 @@ export function AdminContentReports() {
     <section className="mx-auto w-full max-w-5xl space-y-4">
       <header>
         <h1 className="font-display text-2xl font-semibold tracking-tight">รายงาน Community</h1>
-        <p className="mt-1 text-xs text-text-faint">ตรวจสอบรายงาน Draft, Tier List, Combo, Item Build และ Macro</p>
+        <p className="mt-1 text-xs text-text-faint">ตรวจสอบรายงาน Draft, Tier List, Combo, Item Build, Macro และคู่มือ</p>
       </header>
 
       <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar" role="group" aria-label="กรองสถานะ">
