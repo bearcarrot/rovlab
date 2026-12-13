@@ -3,6 +3,8 @@ import type { Pack } from "../t.ts";
 const plural = (n: unknown, one: string, many: string) => (Number(n) === 1 ? one : many.replace("{n}", String(n)));
 
 const pack: Pack = {
+  "Community Macro Planner": "Community Macro Planner",
+  "{count} Steps": "{count} steps",
   "เลือกได้ครั้งละไม่เกิน 3 รูป": "Select no more than 3 images at a time",
   "โควต้า AI Coach ไม่จำกัด": "Unlimited Coach AI quota",
   "เหลือ {remaining}/{limit} ครั้งวันนี้": "{remaining}/{limit} uses left today",
