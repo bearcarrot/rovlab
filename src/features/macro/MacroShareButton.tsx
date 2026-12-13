@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Share2, Loader2 } from "lucide-react";
+import { Link2, Loader2 } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useToast } from "@/components/ui/toast";
 import { Input } from "@/components/ui/input";
