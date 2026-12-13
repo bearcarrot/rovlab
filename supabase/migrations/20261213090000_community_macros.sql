@@ -12,7 +12,8 @@ create table if not exists public.community_macros (
   description text not null default '' check (char_length(description) <= 300),
   data jsonb not null check (
     case
-      when jsonb_typeof(data) <> 'object' or jsonb_typeof(data->'steps') <> 'array' then false
+      when jsonb_typeof(data) is distinct from 'object'
+        or jsonb_typeof(data->'steps') is distinct from 'array' then false
       else jsonb_array_length(data->'steps') between 1 and 30 and pg_column_size(data) <= 262144
     end
   ),
