@@ -25,7 +25,6 @@ const pack: Pack = {  // Draft Assistant (Task 9)
   "ไม่พบ Draft ที่ตรงกับคำค้น": "No drafts match your search",
   "ยังไม่มี Community Draft": "No community drafts yet",
   "ลองสร้าง Draft ของคุณเองแล้วแชร์ให้ชุมชน": "Make your own draft and share it with the community",
-  "· เผยแพร่ {timeAgo}": "· published {timeAgo}",
   "ดู Draft": "View draft",
   "Draft นี้ยังไม่มีฮีโร่": "This draft has no heroes yet",
   "ทีมผู้สร้าง": "Creator's team",
