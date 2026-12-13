@@ -70,8 +70,12 @@ export function MacroShareButton({ scenario }: { scenario: Scenario }) {
 
   return (
     <>
-      <button type="button" onClick={() => void openShare()} className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-bg-surface px-3 py-2 text-sm text-text-muted hover:text-text">
-        <Share2 size={16} />{t("แชร์ลิงก์")}
+      <button
+        type="button"
+        onClick={() => void openShare()}
+        className="flex min-w-0 flex-1 basis-0 items-center justify-center gap-1.5 rounded-lg border border-border bg-bg-surface py-2 text-sm font-medium text-text hover:bg-bg-raised disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none sm:basis-auto sm:px-4"
+      >
+        <Link2 size={16} />{t("แชร์ลิงก์")}
       </button>
       {open && <Modal title={t("เผยแพร่ Macro Scenario")} onClose={busy ? () => {} : () => setOpen(false)}>
         <div className="space-y-3">
