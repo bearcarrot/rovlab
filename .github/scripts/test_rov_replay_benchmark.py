@@ -150,5 +150,11 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
         self.assertIn("CHECKPOINT_TIMESTAMP_ORDER", [issue["code"] for issue in issues])
 
 
+    def test_analyzer_uses_minimal_thinking_to_match_playground_benchmark(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        self.assertIn('thinking_config=types.ThinkingConfig(thinking_level="MINIMAL")', source)
+        self.assertIn('"thinking_level": "MINIMAL"', source)
+
+
 if __name__ == "__main__":
     unittest.main()
