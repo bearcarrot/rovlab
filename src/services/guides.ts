@@ -231,3 +231,27 @@ export async function getGuideBySlug(slug: string): Promise<GuideDetail | null> 
   const d = await cached(`guide:v2:${slug}`, CACHE_TTL_MS, () => loadGuideBySlug(slug), (v) => v !== null);
   return d ? { ...d } : null;
 }
+
+
+/** Paged Community-only list for the shared Community list hook. Fetches metadata only, never article bodies. */
+export async function getCommunityGuidesPage(args: {
+  q: string;
+  categorySlug: string | null;
+  offset: number;
+  limit: number;
+}): Promise<GuideSummary[]> {
+  if (!isSupabaseConfigured) return [];
+  let query = supabase.from("guides").select(GUIDE_SUMMARY_COLS)
+    .eq("status", "published").not("author_id", "is", null)
+    .order("published_at", { ascending: false })
+    .range(args.offset, args.offset + args.limit - 1);
+  const term = args.q.trim();
+  if (term) query = query.ilike("title", `%${term}%`);
+  if (args.categorySlug) query = query.eq("guide_categories.slug", args.categorySlug);
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
+  const summaries = ((data ?? []) as unknown as DbGuideRow[]).map(toSummary);
+  const authors = await getPublicAuthors(summaries.flatMap((g) => g.authorId ? [g.authorId] : []));
+  const byId = new Map(authors.map((author) => [author.id, author]));
+  return summaries.map((g) => ({ ...g, author: g.authorId ? byId.get(g.authorId) ?? null : null }));
+}
