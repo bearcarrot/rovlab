@@ -223,6 +223,30 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
         self.assertEqual(events[0]["attribution_status"], "UNKNOWN")
         self.assertEqual(result["confirmed_events_accounted_for"]["deaths"], 0)
         self.assertEqual(result["unattributed_kda_delta"]["deaths"], 1)
+    def test_same_second_reading_uses_next_checkpoint_as_upper_bound(self):
+        checkpoints = [
+            {"video_time": "04:46", "controlled_player": "PRO", "controlled_player_kda": {"kills": 1, "deaths": 0, "assists": 1}, "confidence": "HIGH"},
+            {"video_time": "05:27", "controlled_player": "PRO", "controlled_player_kda": {"kills": 3, "deaths": 0, "assists": 1}, "confidence": "HIGH"},
+            {"video_time": "05:27", "controlled_player": "PRO", "controlled_player_kda": {"kills": 3, "deaths": 2, "assists": 1}, "confidence": "HIGH"},
+            {"video_time": "05:59", "controlled_player": "PRO", "controlled_player_kda": {"kills": 3, "deaths": 1, "assists": 1}, "confidence": "HIGH"},
+        ]
+        validation = {"conflicts": []}
+        collapsed = NAMESPACE["collapse_same_time_checkpoints"](checkpoints, validation)
+        chosen = next(item for item in collapsed if item["video_time"] == "05:27")
+        self.assertEqual(chosen["controlled_player_kda"]["deaths"], 0)
+        self.assertEqual(validation["conflicts"], [])
+
+    def test_regressed_checkpoint_is_demoted_when_later_reading_recovers(self):
+        checkpoints = [
+            {"video_time": "12:04", "controlled_player": "PRO", "controlled_player_kda": {"kills": 8, "deaths": 4, "assists": 3}},
+            {"video_time": "12:57", "controlled_player": "PRO", "controlled_player_kda": {"kills": 8, "deaths": 1, "assists": 3}},
+            {"video_time": "13:11", "controlled_player": "PRO", "controlled_player_kda": {"kills": 8, "deaths": 1, "assists": 3}},
+            {"video_time": "14:34", "controlled_player": "PRO", "controlled_player_kda": {"kills": 8, "deaths": 5, "assists": 6}},
+        ]
+        issues = NAMESPACE["validate_checkpoint_sequence"](checkpoints, "PRO", "match_1", {"pro"})
+        self.assertEqual([issue["code"] for issue in issues], ["KDA_CHECKPOINT_OCR_OUTLIER", "KDA_CHECKPOINT_OCR_OUTLIER"])
+        self.assertEqual(checkpoints[1]["validation_status"], "REJECTED_OCR_OUTLIER")
+        self.assertEqual(checkpoints[2]["validation_status"], "REJECTED_OCR_OUTLIER")
 
 if __name__ == "__main__":
     unittest.main()
