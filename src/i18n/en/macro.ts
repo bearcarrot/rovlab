@@ -44,7 +44,6 @@ const pack: Pack = {
   "ซูมออก": "Zoom out",
   "ซูมเข้า": "Zoom in",
   "ไม่สามารถวางฮีโร่ตำแหน่งนี้ได้": "Can't place this hero here",
-  "แชร์รูปแล้ว": "Image shared",
   "Macro Planner คืออะไร?": "What is Macro Planner?",
   "วางแผนการเดินเกมบนแผนที่ วางตำแหน่งฮีโร่ วาดเส้นทาง และแยกแผนเป็น Step เพื่ออธิบายจังหวะการเล่น": "Plan map movements, place heroes, draw routes, and split your strategy into steps.",
   "เลือกทีม": "Choose a team",
