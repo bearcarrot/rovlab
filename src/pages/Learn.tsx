@@ -9,6 +9,7 @@ import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { Badge } from "@/components/ui/badge";
 import { CreatorIdentity } from "@/components/CreatorIdentity";
+import { CommunityContentMenu } from "@/features/community/CommunityContentMenu";
 import { Chip } from "@/features/heroes/HeroFilters";
 import { cn } from "@/lib/utils";
 import { MyGuides } from "@/pages/MyGuides";
@@ -97,8 +98,9 @@ export function Learn() {
         <div className="grid gap-3 md:grid-cols-2">
           {filtered.map((g) => (
             <article key={g.id} className="group rounded-2xl border border-border bg-bg-surface p-4 transition-colors hover:border-accent/40 hover:bg-bg-raised/40">
-              <div className="mb-2 flex items-center gap-2 text-[11px] text-text-faint">
+              <div className="mb-2 flex items-center justify-between gap-2 text-[11px] text-text-faint">
                 <span className={g.source === "community" ? "text-accent" : ""}>{g.source === "community" ? "Community" : "Official"}</span>
+                {g.source === "community" && <CommunityContentMenu kind="guide" contentId={g.id} />}
                 {g.patchCode && <><span>·</span><span>Patch {g.patchCode}</span></>}
               </div>
               <div className="flex items-start justify-between gap-2">
