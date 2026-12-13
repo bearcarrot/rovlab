@@ -15,12 +15,13 @@ FUNCTIONS = {
     "controlled_identity_aliases",
     "normalize_controlled_aliases",
     "validate_checkpoint_sequence",
+    "targeted_recheck_prompt",
 }
 NODES = [
     node for node in TREE.body
     if isinstance(node, ast.FunctionDef) and node.name in FUNCTIONS
 ]
-NAMESPACE = {"re": re}
+NAMESPACE = {"re": re, "json": json}
 exec(compile(ast.Module(body=NODES, type_ignores=[]), str(SOURCE), "exec"), NAMESPACE)
 
 
@@ -71,6 +72,18 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
         roster = [{"player_name": "Mc", "hero_name": "Volkath", "team": "blue"}]
         aliases = NAMESPACE["controlled_identity_aliases"]("Mc", "Volkath", roster)
         self.assertEqual(aliases, {"mc", "volkath"})
+
+
+    def test_targeted_recheck_prompt_checks_assist_portraits(self):
+        prompt = NAMESPACE["targeted_recheck_prompt"](
+            "NC | PRO_ymjn52", "Volkath",
+            {"kills": 2, "deaths": 1, "assists": 3},
+            {"kills": 3, "deaths": 1, "assists": 5},
+        )
+        self.assertIn("participant portraits/icons", prompt)
+        self.assertIn("controlled hero portrait", prompt)
+        self.assertIn("Do not create a separate ASSIST event", prompt)
+        self.assertIn("SCOREBOARD_DELTA alone cannot confirm", prompt)
 
     def test_checkpoint_identity_drift_is_reported(self):
         checkpoints = [
