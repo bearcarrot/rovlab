@@ -23,7 +23,7 @@ NODES = [
     node for node in TREE.body
     if isinstance(node, ast.FunctionDef) and node.name in FUNCTIONS
 ]
-NAMESPACE = {"re": re, "json": json}
+NAMESPACE = {"re": re, "json": json, "NON_HERO_VICTIM_TOKENS": ("jungle monster", "monster", "minion", "tower", "abyssal dragon", "dark slayer", "infinite slayer", "god slayer", "spirit sentinel", "creep")}
 exec(compile(ast.Module(body=NODES, type_ignores=[]), str(SOURCE), "exec"), NAMESPACE)
 
 
@@ -87,7 +87,7 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
             {"kills": 3, "deaths": 1, "assists": 5},
         )
         self.assertIn("participant portraits/icons", prompt)
-        self.assertIn("controlled hero portrait", prompt)
+        self.assertIn("hero portrait may identify an assistant", prompt)
         self.assertIn("Do not create a separate ASSIST event", prompt)
         self.assertIn("SCOREBOARD_DELTA alone cannot confirm", prompt)
 
