@@ -19,7 +19,7 @@ const STATUS: Record<string, { label: string; className: string }> = {
   hidden: { label: "ถูกซ่อนโดยทีมงาน", className: "text-loss" },
 };
 
-export function MyGuides() {
+export function MyGuides({ embedded = false }: { embedded?: boolean }) {
   const { user } = useAuth();
   const toast = useToast();
   const query = useAsync(() => user ? getMyGuides(user.id) : Promise.resolve([]), [user?.id]);
@@ -44,11 +44,10 @@ export function MyGuides() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
       <div className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="font-display text-xl font-semibold sm:text-2xl">{t("คู่มือของฉัน")}</h1>
-        </div>
-        <Link to="/learn/create" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-accent-fg">
-          <Plus className="h-4 w-4" /> {" "}{t("เขียนคู่มือ")}</Link>
+        {!embedded && <h1 className="font-display text-xl font-semibold sm:text-2xl">{t("คู่มือของฉัน")}</h1>}
+        <Link to="/learn/create" className="ml-auto inline-flex min-h-10 items-center gap-2 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-accent-fg">
+          <Plus className="h-4 w-4" /> {t("เขียนคู่มือ")}
+        </Link>
       </div>
 
       {query.status === "loading" && <div className="space-y-3"><Skeleton className="h-20" /><Skeleton className="h-20" /></div>}
