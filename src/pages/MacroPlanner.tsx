@@ -16,6 +16,7 @@ import { Skeleton } from "@/components/layout/Skeleton";
 import { confirmDialog } from "@/features/community/confirm";
 import { Modal } from "@/features/community/Modal";
 import { MAP_URL, MAP_ASPECT_FALLBACK, DEFAULT_VIEW, mapRect, mapToScreen, screenToMap, zoomAt, panBy, type Point, type View } from "@/features/macro/coords";
+import { exportScenarioJson, parseScenarioJson } from "@/features/macro/scenarioJson";
 import { pinchFactor, touchCenter, touchDistance } from "@/features/macro/pinch";
 import { shortcutFor } from "@/features/macro/shortcuts";
 import { arrowBarbs, finishStroke, pathLength } from "@/features/macro/path";
