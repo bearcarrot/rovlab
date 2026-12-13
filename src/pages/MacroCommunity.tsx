@@ -36,11 +36,11 @@ export function MacroCommunity({
     [q],
   );
 
-  async function loadPreset(item: CommunityMacroSummary) {
+  async function loadPreset(item: CommunityMacroSummary | CommunityMacro) {
     if (loadingId) return;
     setLoadingId(item.id);
     try {
-      const full = await getCommunityMacro(item.id);
+      const full = "scenario" in item ? item : await getCommunityMacro(item.id);
       const parsed = parseScenarioJson(exportScenarioJson(full.scenario), uid, Date.now());
       if (!parsed.ok) throw new Error(t("ข้อมูล Scenario ไม่ถูกต้อง"));
       const copy = { ...parsed.scenario, name: full.title };
@@ -128,7 +128,7 @@ export function MacroCommunity({
           onClose={() => setViewId(null)}
           onLoad={(item) => {
             setViewId(null);
-            void loadPreset({ id: item.id, ownerId: item.ownerId, title: item.title, description: item.description, version: item.version, stepCount: item.stepCount, publishedAt: item.publishedAt });
+            void loadPreset(item);
           }}
         />
       )}
