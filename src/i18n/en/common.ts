@@ -2,6 +2,8 @@ import type { Pack } from "../t.ts";
 
 // Strings shared by several lazy routes but not the first render. Loaded together with every route pack.
 const pack: Pack = {
+  "เปลี่ยนเป็นส่วนตัวแล้ว": "Made private.",
+  "ลบ “{v}”?": "Delete “{v}”?",
   "ลบไม่สำเร็จ": "Couldn't delete it.",
   "เอาออกจากรายการโปรดไม่สำเร็จ": "Couldn't remove from favorites",
   "เพิ่มในรายการโปรดไม่สำเร็จ": "Couldn't add to favorites",
