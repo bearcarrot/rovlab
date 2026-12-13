@@ -37,7 +37,6 @@ const pack: Pack = {
   "เลื่อน Step ซ้าย": "Move step left",
   "เลื่อน Step ขวา": "Move step right",
   "ลบ Step": "Delete step",
-  "ทำสำเนา": "Duplicate",
   "สร้าง PNG ไม่สำเร็จ": "Couldn't create PNG",
   "ซูมออก": "Zoom out",
   "ซูมเข้า": "Zoom in",
