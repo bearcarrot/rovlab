@@ -1,6 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import { t } from "@/i18n";
-export type ContentReportKind="draft"|"tier_list"|"combo"|"build";
+export type ContentReportKind="draft"|"tier_list"|"combo"|"build"|"macro";
 export type ContentReportReason="spam"|"abuse"|"hate"|"misleading"|"other";
 export type ContentReportStatus="new"|"reviewed"|"dismissed"|"actioned";
 export interface ContentReport{id:string;kind:ContentReportKind;contentId:string;title:string;ownerId:string|null;reason:ContentReportReason;detail:string|null;status:ContentReportStatus;createdAt:string;reporterName:string|null;}
