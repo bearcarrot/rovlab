@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Download, Eraser, Eye, FilePlus2, HelpCircle, Minus, Pause, Play, Plus, Redo2, Search, Trash2, Undo2, X, Copy, RotateCcw, PencilLine, MapPin, CircleDashed, Move, MoveDiagonal } from "lucide-react";
 import { getMacroHeroes, type MacroHero } from "@/services/heroes";
 import { t } from "@/i18n";
@@ -27,6 +26,7 @@ import { makeFilename, renderImage, shareImage } from "@/lib/share-image";
 import { macroTemplate } from "@/lib/share-image/templates/macro";
 import { heroLanes, heroRoles } from "@/lib/heroPositions";
 import { MacroShareButton } from "@/features/macro/MacroShareButton";
+import { MacroCommunity } from "@/pages/MacroCommunity";
 import type { HeroLane, HeroRole } from "@/types/hero";
 
 const uid = () => crypto.randomUUID().replace(/-/g, "");
@@ -38,7 +38,7 @@ const withKey = (label: string, key: string) => `${label} (${key})`;
 
 export function MacroPlanner() {
   const toast = useToast();
-  const navigate = useNavigate();
+  const [tab, setTab] = useState<"planner" | "community">("planner");
   const [heroes, setHeroes] = useState<MacroHero[]>([]);
   const [heroError, setHeroError] = useState("");
   const [heroLoading, setHeroLoading] = useState(true);
@@ -524,9 +524,10 @@ export function MacroPlanner() {
         </div>
       </header>
       <div className="flex flex-wrap gap-2" role="tablist" aria-label={t("โหมด Macro Planner")}>
-        <Chip active onClick={() => {}} label={t("วางแผน")} />
-        <Chip active={false} onClick={() => navigate("/macro/community")} label="Community" />
+        <Chip active={tab === "planner"} onClick={() => setTab("planner")} label={t("วางแผน")} />
+        <Chip active={tab === "community"} onClick={() => setTab("community")} label="Community" />
       </div>
+      {tab === "planner" && <>
         <div className="flex flex-wrap items-center gap-2 rounded-card border border-border bg-bg-surface p-3 sm:p-4">
           <div className="flex min-w-0 flex-1 basis-full items-center gap-2 sm:basis-auto">
             <Select value={scenario.id} onChange={(e) => void loadScenario(e.target.value)} className="min-w-0 flex-1 text-sm" aria-label={t("เลือก Scenario")}>
@@ -648,7 +649,9 @@ export function MacroPlanner() {
           </div>
         </section>
       </div>
-      {editingHeroMarkerId && (() => {
+      </>}
+      {tab === "community" && <MacroCommunity embedded />}
+      {tab === "planner" && editingHeroMarkerId && (() => {
         const marker = step.heroes.find((item) => item.id === editingHeroMarkerId);
         if (!marker) return null;
         const choices = heroes.filter((hero) => hero.id === marker.heroId || !step.heroes.some((item) => item.id !== marker.id && item.heroId === hero.id));
@@ -665,7 +668,7 @@ export function MacroPlanner() {
           </div>
         </Modal>;
       })()}
-      {onboarding.open && <DraftOnboarding onClose={onboarding.close} steps={onboardingSteps} />}
+      {tab === "planner" && onboarding.open && <DraftOnboarding onClose={onboarding.close} steps={onboardingSteps} />}
     </div>
   );
 }
