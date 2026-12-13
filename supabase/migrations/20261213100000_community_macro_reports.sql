@@ -115,3 +115,42 @@ end $$;
 
 revoke all on function public.admin_list_community_content_reports(text,integer) from public;
 grant execute on function public.admin_list_community_content_reports(text,integer) to authenticated;
+
+
+-- Allow the existing batched public-author RPC to return creators whose only public content is a Macro.
+create or replace function public.get_public_authors(p_ids uuid[])
+returns table (
+  id uuid, handle text, display_name text, avatar_url text,
+  verified_category text, verified_rank text, rank_code text, is_supporter boolean
+)
+language sql
+stable
+security definer
+set search_path = ''
+as $fn$
+  select p.id, p.handle, p.display_name, p.avatar_url, p.verified_category,
+         case when p.verified_rank_expires_at > now() then p.verified_rank else null end,
+         case
+           when p.verified_rank is not null and (p.verified_rank_expires_at is null or p.verified_rank_expires_at > now()) then p.verified_rank
+           when p.rank_code is distinct from p.verified_rank then p.rank_code
+           else null
+         end,
+         exists (select 1 from public.supporters s where s.user_id = p.id)
+  from public.profiles p
+  where p.id = any (p_ids)
+    and (
+      public.is_admin()
+      or p.id = (select auth.uid())
+      or exists (select 1 from public.user_builds b where b.owner_id = p.id and b.is_public and not b.hidden)
+      or exists (select 1 from public.guides g where g.author_id = p.id and g.status = 'published')
+      or exists (select 1 from public.community_drafts d where d.owner_id = p.id and not d.hidden)
+      or exists (select 1 from public.community_tier_lists t where t.owner_id = p.id and not t.hidden)
+      or exists (select 1 from public.user_combos c where c.owner_id = p.id and c.is_public and not c.hidden)
+      or exists (select 1 from public.community_macros m where m.owner_id = p.id and m.visibility = 'public')
+    )
+  limit 100
+$fn$;
+revoke all on function public.get_public_authors(uuid[]) from public;
+grant execute on function public.get_public_authors(uuid[]) to anon, authenticated, service_role;
+
+notify pgrst, 'reload schema';
