@@ -22,6 +22,7 @@ FUNCTIONS = {
     "reconcile_event_ledger",
     "final_scoreboard_prompt",
     "has_confirmed_post_match_checkpoint",
+    "checkpoint_conflict_prompt",
 }
 NODES = [
     node for node in TREE.body
@@ -267,6 +268,34 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
         checkpoints = [{"controlled_player": "PRO", "evidence": "POST_MATCH",
                         "controlled_player_kda": {"kills": 10, "deaths": 6, "assists": 9}}]
         self.assertTrue(NAMESPACE["has_confirmed_post_match_checkpoint"](checkpoints, {"pro"}))
+    def test_checkpoint_conflict_prompt_requires_visual_row_and_exact_columns(self):
+        prompt = NAMESPACE["checkpoint_conflict_prompt"]("PRO", "Volkath", "05:27")
+        self.assertIn("Read the exact controlled player's row", prompt)
+        self.assertIn("Kills, Deaths, Assists", prompt)
+        self.assertIn("Do not interpolate", prompt)
+
+    def test_large_same_second_death_jump_requires_targeted_recheck(self):
+        checkpoints = [
+            {"video_time": "04:46", "controlled_player_kda": {"kills": 1, "deaths": 0, "assists": 1}, "confidence": "HIGH"},
+            {"video_time": "05:27", "controlled_player_kda": {"kills": 3, "deaths": 0, "assists": 1}, "confidence": "HIGH"},
+            {"video_time": "05:27", "controlled_player_kda": {"kills": 3, "deaths": 2, "assists": 1}, "confidence": "HIGH"},
+            {"video_time": "05:59", "controlled_player_kda": {"kills": 3, "deaths": 2, "assists": 1}, "confidence": "HIGH"},
+        ]
+        validation = {"conflicts": []}
+        NAMESPACE["collapse_same_time_checkpoints"](checkpoints, validation)
+        self.assertEqual(len(validation["conflicts"]), 1)
+
+    def test_verified_conflict_recheck_overrides_ambiguous_same_second_readings(self):
+        checkpoints = [
+            {"video_time": "05:27", "controlled_player_kda": {"kills": 3, "deaths": 0, "assists": 1}, "confidence": "HIGH"},
+            {"video_time": "05:27", "controlled_player_kda": {"kills": 3, "deaths": 2, "assists": 1}, "confidence": "HIGH"},
+            {"video_time": "05:27", "controlled_player_kda": {"kills": 3, "deaths": 1, "assists": 1}, "confidence": "HIGH", "recheck_verified": True},
+        ]
+        validation = {"conflicts": []}
+        collapsed = NAMESPACE["collapse_same_time_checkpoints"](checkpoints, validation)
+        self.assertEqual(len(collapsed), 1)
+        self.assertEqual(collapsed[0]["controlled_player_kda"]["deaths"], 1)
+        self.assertEqual(validation["conflicts"], [])
 
 if __name__ == "__main__":
     unittest.main()
