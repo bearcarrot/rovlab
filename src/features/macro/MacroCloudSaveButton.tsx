@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { CloudUpload, Loader2 } from "lucide-react";
+import { Bookmark, Loader2 } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useToast } from "@/components/ui/toast";
 import { confirmDialog } from "@/features/community/confirm";
@@ -47,11 +47,12 @@ export function MacroCloudSaveButton({ scenario }: { scenario: Scenario }) {
       type="button"
       onClick={() => void saveToCloud()}
       disabled={busy}
-      className="flex min-w-0 flex-1 basis-0 items-center justify-center gap-1.5 rounded-lg border border-border bg-bg-surface py-2 text-sm font-medium text-text hover:bg-bg-raised disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none sm:basis-auto sm:px-4"
+      className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-border bg-bg-surface px-3 text-sm font-medium text-text hover:bg-bg-raised disabled:cursor-not-allowed disabled:opacity-60"
       title={t("บันทึก Macro ขึ้น Cloud")}
+      aria-label={t("บันทึก Macro ขึ้น Cloud")}
     >
-      {busy ? <Loader2 size={16} className="animate-spin" /> : <CloudUpload size={16} />}
-      {t("บันทึก Cloud")}
+      {busy ? <Loader2 size={16} className="animate-spin" /> : <Bookmark size={16} />}
+      <span>{t("บันทึก Cloud")}</span>
     </button>
   );
 }
