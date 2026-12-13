@@ -849,7 +849,7 @@ def main():
         sequence_issues = validate_checkpoint_sequence(checkpoints, canonical_player, match_id)
         for issue in sequence_issues:
             deterministic_issues.append(issue)
-            validation["conflicts"].append(issue["message"])
+            validation["unsupported_claims"].append(issue["message"])
             validation["overall_evidence_quality"] = "LOW"
 
         # Conflicting same-timestamp KDA readings are evidence problems, not just notes.
