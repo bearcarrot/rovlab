@@ -12,6 +12,7 @@ function toScenario(data:unknown):Scenario { const value=sanitizeScenario(data,m
 export async function publishCommunityMacro(input:{userId:string;scenario:Scenario;title:string;description:string}):Promise<string>{
  const title=input.title.trim().slice(0,60); const description=input.description.trim().slice(0,300);
  if(!title) throw new Error(t("กรุณาระบุชื่อ Scenario"));
+ if(new TextEncoder().encode(JSON.stringify(input.scenario)).length>262144) throw new Error(t("Scenario มีขนาดเกิน 256 KB กรุณาลดจำนวนรายละเอียดก่อนเผยแพร่"));
  const {data:existing,error:lookupError}=await supabase.from("community_macros").select("id,version").eq("owner_id",input.userId).eq("source_scenario_id",input.scenario.id).maybeSingle(); check(lookupError);
  const now=new Date().toISOString(); const row={owner_id:input.userId,source_scenario_id:input.scenario.id,title,description,data:input.scenario,step_count:input.scenario.steps.length,visibility:"public",version:(existing?.version??0)+1,published_at:now,updated_at:now};
  if(existing?.id){const {error}=await supabase.from("community_macros").update(row).eq("id",existing.id);check(error);return existing.id as string;}

@@ -11,10 +11,10 @@ create table if not exists public.community_macros (
   title text not null check (char_length(title) between 1 and 60),
   description text not null default '' check (char_length(description) <= 300),
   data jsonb not null check (
-    jsonb_typeof(data) = 'object'
-    and jsonb_typeof(data->'steps') = 'array'
-    and jsonb_array_length(data->'steps') between 1 and 30
-    and pg_column_size(data) <= 262144
+    case
+      when jsonb_typeof(data) <> 'object' or jsonb_typeof(data->'steps') <> 'array' then false
+      else jsonb_array_length(data->'steps') between 1 and 30 and pg_column_size(data) <= 262144
+    end
   ),
   step_count smallint not null check (step_count between 1 and 30),
   version integer not null default 1 check (version > 0),

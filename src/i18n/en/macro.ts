@@ -77,6 +77,7 @@ const pack: Pack = {
   "คัดลอกลิงก์นี้": "Copy this link",
   "ข้อมูล Scenario ไม่ถูกต้อง": "Invalid scenario data",
   "กรุณาระบุชื่อ Scenario": "Enter a scenario name",
+  "Scenario มีขนาดเกิน 256 KB กรุณาลดจำนวนรายละเอียดก่อนเผยแพร่": "This scenario exceeds 256 KB. Reduce its details before publishing.",
   "ไม่พบ Scenario นี้ หรือเจ้าของนำออกจาก Community แล้ว": "This scenario was not found or has been removed from the Community.",
   "โหลด Scenario ไม่สำเร็จ": "Couldn't load the scenario",
   "Community Macro Planner": "Community Macro Planner",
