@@ -89,7 +89,6 @@ const pack: Pack = {
   "เปิดแผนในแท็บวางแผน แล้วกดบันทึก Cloud เพื่อให้เปิดจากอุปกรณ์อื่นได้": "Open a plan in the Plan tab and choose Save to Cloud to access it on other devices.",
   "เข้าสู่ระบบเพื่อดู Macro ของฉัน": "Sign in to view My Macros.",
   "Macro ที่บันทึกบน Cloud จะผูกกับบัญชีและเปิดใช้ได้จากอุปกรณ์อื่น": "Cloud-saved macros are linked to your account and available on your other devices.",
-  "เปิด": "Open",
   "ไม่พบ Macro นี้": "Macro not found.",
 
   "นำ Scenario ออกจาก Community แล้ว": "Scenario removed from the Community.",
