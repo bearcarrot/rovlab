@@ -69,7 +69,6 @@ const pack: Pack = {
   "ลบ Scenario จาก Community?": "Delete this scenario from the Community?",
   "ลิงก์แชร์นี้จะใช้งานไม่ได้ และไม่สามารถกู้คืนรายการที่เผยแพร่ได้": "This share link will stop working, and the published entry cannot be restored.",
   "ลบ Scenario จาก Community แล้ว": "Scenario deleted from the Community.",
-  "ลบไม่สำเร็จ": "Couldn't delete it.",
   "เผยแพร่ใน Community แล้ว": "Published in the Community",
   "เปลี่ยนเป็น Private": "Make private",
   "ลบจาก Community": "Delete from Community",
