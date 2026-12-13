@@ -117,12 +117,17 @@ def generate_json(path, prompt, max_output_tokens, fps=None):
 def parse_time(value):
     if not isinstance(value, str):
         return None
-    match = re.fullmatch(r"\s*(\d{1,2}):(\d{2})(?::(\d{2}))?\s*", value)
+    match = re.fullmatch(
+        r"\s*(\d{1,2}):(\d{2})(?::(\d{2})(?:\.(\d+))?)?(?:\.(\d+))?\s*",
+        value,
+    )
     if not match:
         return None
     if match.group(3) is not None:
-        return int(match.group(1)) * 3600 + int(match.group(2)) * 60 + int(match.group(3))
-    return int(match.group(1)) * 60 + int(match.group(2))
+        seconds = float(match.group(3) + (f".{match.group(4)}" if match.group(4) else ""))
+        return int(match.group(1)) * 3600 + int(match.group(2)) * 60 + seconds
+    seconds = float(match.group(2) + (f".{match.group(5)}" if match.group(5) else ""))
+    return int(match.group(1)) * 60 + seconds
 
 
 def fmt_time(seconds):
@@ -241,6 +246,8 @@ IMPORTANT: Return every video_time as CLIP-RELATIVE MM:SS. The Python pipeline w
 Target match: {match_id}. Candidate controlled player from the full-video scan: {player_candidate or "unknown"}.
 Candidate controlled hero: {hero_candidate or "unknown"}.
 Do not assume the candidate is correct; verify it from visible HUD/scoreboard evidence. If not verifiable, use null and explain.
+The controlled player's in-game name is a stable identity for this entire match. Never substitute another roster name, team label, or hero name for it.
+If a scoreboard appears to show a different player name, set controlled_player to null for that checkpoint and explain the identity ambiguity in limitations. Do not silently switch identities.
 
 Return JSON only:
 {{
@@ -275,6 +282,7 @@ Extraction rules:
 - KDA deltas are a cross-check, not proof of individual event attribution. Never invent events merely to make the arithmetic match.
 - AI inference alone must never be CONFIRMED. CONFIRMED requires direct HUD or kill-feed evidence supporting the specific attribution.
 - Do not confuse player name with hero name. Do not infer a player name from a hero portrait.
+- Keep the exact controlled-player name consistent across every checkpoint. If a different name appears, do not attribute that row to the controlled player; report the mismatch as a limitation.
 - Use canonical RoV hero names only when text or unmistakable portrait supports them; otherwise null.
 - Avoid duplicate events within the clip. The adjacent clips overlap; repeated events will be deduplicated by the pipeline.
 - Include visible objectives only when the UI or map state provides direct evidence.
@@ -325,6 +333,7 @@ Rules:
 - Do not create one event per expected KDA point unless the actual UI evidence shows it.
 - A kill counts only when the controlled player is the killer and the victim is an enemy HERO. Jungle monsters, minions, towers, and objectives are never hero kills.
 - A death counts only when the controlled player's hero is visibly killed or the death UI establishes it. Name the killer only when visible.
+- The controlled player's exact player name must remain fixed. A hero name is not a substitute for the player name, and a different roster name must never be merged into this player's KDA.
 - An assist counts only when the UI explicitly identifies the controlled player as an assistant. Do not infer an assist from proximity or team participation.
 - Do not report the controlled player's own kill as an assist.
 - Do not duplicate a kill because both a banner and kill feed show it.
@@ -334,8 +343,29 @@ Rules:
 """
 
 
-def normalize_controlled_aliases(events, player, hero):
-    aliases = {str(x).strip().casefold() for x in (player, hero) if x}
+def controlled_identity_aliases(player, hero, roster=None):
+    aliases = {str(player).strip().casefold()} if player else set()
+    if not hero:
+        return aliases
+    hero_key = str(hero).strip().casefold()
+    matching_heroes = [
+        entry for entry in (roster or [])
+        if isinstance(entry, dict)
+        and str(entry.get("hero_name") or "").strip().casefold() == hero_key
+    ]
+    # A hero name is a safe player alias only when the roster proves that hero
+    # is unique in this match and belongs to the controlled player.
+    if (
+        len(matching_heroes) == 1
+        and str(matching_heroes[0].get("player_name") or "").strip().casefold()
+        == str(player or "").strip().casefold()
+    ):
+        aliases.add(hero_key)
+    return aliases
+
+
+def normalize_controlled_aliases(events, player, hero, roster=None):
+    aliases = controlled_identity_aliases(player, hero, roster)
     for event in events:
         for field in ("killer", "victim"):
             value = event.get(field)
@@ -359,6 +389,57 @@ def is_controlled_event(event, aliases):
         isinstance(name, str) and name.strip().casefold() in aliases
         for name in (event.get("assistants") or [])
     )
+
+
+def validate_checkpoint_sequence(checkpoints, expected_player, match_id):
+    issues = []
+    expected_key = str(expected_player or "").strip().casefold()
+    reported_identities = set()
+    previous_kda = None
+    for checkpoint in checkpoints:
+        reported_player = str(checkpoint.get("controlled_player") or "").strip()
+        reported_key = reported_player.casefold()
+        video_time = checkpoint.get("video_time")
+        if expected_key and reported_key and reported_key != expected_key:
+            identity = (reported_key, video_time)
+            if identity not in reported_identities:
+                issues.append({
+                    "code": "CONTROLLED_PLAYER_IDENTITY_DRIFT",
+                    "match_id": match_id,
+                    "message": (
+                        f"Expected controlled player {expected_player!r}, but checkpoint "
+                        f"at {video_time} identifies {reported_player!r}."
+                    ),
+                })
+                reported_identities.add(identity)
+            continue
+        if expected_key and not reported_key:
+            kda = checkpoint.get("controlled_player_kda") or {}
+            if all(isinstance(kda.get(metric), (int, float)) for metric in ("kills", "deaths", "assists")):
+                issues.append({
+                    "code": "CONTROLLED_PLAYER_IDENTITY_MISSING",
+                    "match_id": match_id,
+                    "message": f"KDA checkpoint at {video_time} has no controlled-player identity.",
+                })
+            continue
+        kda = checkpoint.get("controlled_player_kda") or {}
+        if not all(isinstance(kda.get(metric), (int, float)) for metric in ("kills", "deaths", "assists")):
+            continue
+        current = {metric: kda[metric] for metric in ("kills", "deaths", "assists")}
+        if previous_kda is not None:
+            regressions = [
+                f"{metric} decreased from {previous_kda[metric]} to {current[metric]}"
+                for metric in ("kills", "deaths", "assists")
+                if current[metric] < previous_kda[metric]
+            ]
+            if regressions:
+                issues.append({
+                    "code": "KDA_COUNTER_REGRESSION",
+                    "match_id": match_id,
+                    "message": f"KDA counter regression at {video_time}: " + "; ".join(regressions),
+                })
+        previous_kda = current
+    return issues
 
 
 def is_hero_victim(name):
@@ -409,7 +490,7 @@ def collapse_same_time_checkpoints(checkpoints, validation):
 
 def run_targeted_kda_rechecks(match, segment, player, hero):
     global targeted_recheck_count, targeted_recheck_failures
-    aliases = {str(x).strip().casefold() for x in (player, hero) if x}
+    aliases = controlled_identity_aliases(player, hero, match["players_and_heroes"])
     original_events = list(match["events"])
     # Controlled-player events from the broad pass are replaced by the targeted-window ledger,
     # except where a targeted window could not run (see fallback below).
@@ -473,7 +554,7 @@ def run_targeted_kda_rechecks(match, segment, player, hero):
                     normalize_local_timestamp(event, start)
                     event["source_pass"] = "targeted_kda_recheck"
             incoming = [event for event in incoming if isinstance(event, dict)]
-            normalize_controlled_aliases(incoming, player, hero)
+            normalize_controlled_aliases(incoming, player, hero, match["players_and_heroes"])
             controlled_incoming = [
                 event for event in incoming
                 if is_controlled_event(event, aliases) and not is_non_hero_kill(event, aliases)
@@ -518,12 +599,12 @@ def run_targeted_kda_rechecks(match, segment, player, hero):
             continue
         event.setdefault("source_pass", "broad_chunk")
         fallback_events.append(event)
-    normalize_controlled_aliases(fallback_events, player, hero)
+    normalize_controlled_aliases(fallback_events, player, hero, match["players_and_heroes"])
 
     match["events"] = background_events
     merge_events(match["events"], targeted_events)
     merge_events(match["events"], fallback_events)
-    normalize_controlled_aliases(match["events"], player, hero)
+    normalize_controlled_aliases(match["events"], player, hero, match["players_and_heroes"])
 
 
 def download_video():
@@ -734,7 +815,7 @@ def main():
         if target_player:
             run_targeted_kda_rechecks(match, segment, target_player, target_hero)
             # Deduplicate controlled-player aliases (also covers matches with < 2 checkpoints).
-            normalize_controlled_aliases(match["events"], target_player, target_hero)
+            normalize_controlled_aliases(match["events"], target_player, target_hero, match["players_and_heroes"])
         else:
             limitations.append(f"{segment['match_id']}: targeted KDA rechecks skipped because controlled-player identity was not established.")
         for event_index, event in enumerate(match["events"], start=1):
@@ -759,6 +840,18 @@ def main():
         checkpoints = match["scoreboard_checkpoints"]
         events = match["events"]
 
+        # A controlled player's identity and KDA counters must remain stable/monotonic
+        # throughout one match. Never hide an OCR identity switch or a counter reset.
+        canonical_player = overview.get("controlled_player") or next(
+            (item.get("controlled_player") for item in checkpoints if item.get("controlled_player")),
+            None,
+        )
+        sequence_issues = validate_checkpoint_sequence(checkpoints, canonical_player, match_id)
+        for issue in sequence_issues:
+            deterministic_issues.append(issue)
+            validation["conflicts"].append(issue["message"])
+            validation["overall_evidence_quality"] = "LOW"
+
         # Conflicting same-timestamp KDA readings are evidence problems, not just notes.
         for conflict in list(validation["conflicts"]):
             deterministic_issues.append({
@@ -769,7 +862,7 @@ def main():
             validation["overall_evidence_quality"] = "LOW"
 
         for event in events:
-            if str(event.get("attribution_status", "")).upper() == "CONFIRMED" and str(event.get("evidence_type", "")).upper() not in ("DIRECT_HUD", "KILL_FEED"):
+            if str(event.get("attribution_status", "")).upper() == "CONFIRMED" and str(event.get("evidence_type", "")).upper() not in ("DIRECT_HUD", "KILL_FEED", "DEATH_RECAP"):
                 issue = {
                     "code": "CONFIRMED_WITHOUT_DIRECT_EVIDENCE",
                     "match_id": match_id,
@@ -790,8 +883,23 @@ def main():
             validation["overall_evidence_quality"] = "LOW"
             continue
 
-        first, last = checkpoints[0], checkpoints[-1]
-        player = last.get("controlled_player") or first.get("controlled_player")
+        player = canonical_player
+        identity_checkpoints = [
+            item for item in checkpoints
+            if player
+            and str(item.get("controlled_player") or "").strip().casefold() == str(player).strip().casefold()
+        ]
+        if len(identity_checkpoints) < 2:
+            issue = {
+                "code": "INSUFFICIENT_STABLE_IDENTITY_CHECKPOINTS",
+                "match_id": match_id,
+                "message": f"Only {len(identity_checkpoints)} KDA checkpoint(s) match the controlled-player identity {player!r}.",
+            }
+            deterministic_issues.append(issue)
+            validation["unsupported_claims"].append(issue["message"])
+            validation["overall_evidence_quality"] = "LOW"
+            continue
+        first, last = identity_checkpoints[0], identity_checkpoints[-1]
         if not player or (first.get("controlled_player") and last.get("controlled_player") and first["controlled_player"] != last["controlled_player"]):
             issue = {
                 "code": "CONTROLLED_PLAYER_MISMATCH",
@@ -810,13 +918,9 @@ def main():
             a, b = first_kda.get(metric), last_kda.get(metric)
             expected[metric] = b - a if isinstance(a, (int, float)) and isinstance(b, (int, float)) else None
 
-        aliases = {str(player).strip().casefold()}
-        if overview.get("controlled_hero"):
-            aliases.add(str(overview["controlled_hero"]).strip().casefold())
-        for roster_entry in match["players_and_heroes"]:
-            if roster_entry.get("player_name") and str(roster_entry["player_name"]).strip().casefold() == str(player).strip().casefold():
-                if roster_entry.get("hero_name"):
-                    aliases.add(str(roster_entry["hero_name"]).strip().casefold())
+        aliases = controlled_identity_aliases(
+            player, overview.get("controlled_hero"), match["players_and_heroes"]
+        )
 
         def is_controlled_identity(value):
             return isinstance(value, str) and value.strip().casefold() in aliases
@@ -824,7 +928,11 @@ def main():
         observed = {"kills": 0, "deaths": 0, "assists": 0}
         for event in events:
             if event.get("outside_kda_span"):
-                # Outside the first-to-last checkpoint span the scoreboard delta cannot validate it.
+                continue
+            event_seconds = parse_time(event.get("video_time"))
+            span_start = parse_time(first.get("video_time"))
+            span_end = parse_time(last.get("video_time"))
+            if event_seconds is None or span_start is None or span_end is None or not (span_start <= event_seconds <= span_end):
                 continue
             event_type = str(event.get("event_type", "")).upper()
             if event_type == "KILL" and is_controlled_identity(event.get("killer")) and is_hero_victim(event.get("victim")):
