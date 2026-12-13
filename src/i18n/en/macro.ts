@@ -63,7 +63,7 @@ const pack: Pack = {
   "แบ่งแผนเป็น Step": "Break the plan into steps",
   "เพิ่ม Step เพื่อแสดงลำดับเหตุการณ์ เช่น เริ่มเกม แย่ง Objective และเข้าทีมไฟต์ จากนั้นกดเล่นเพื่อจำลองการเคลื่อนที่": "Add steps to show events in order, such as the opening, objective contests, and team fights. Press play to preview movement.",
   "บันทึกและแชร์": "Save and share",
-  "เผยแพร่ / แชร์": "Publish / Share",
+  "แชร์ลิงก์": "Share link",
   "นำ Scenario ออกจาก Community แล้ว": "Scenario removed from the Community.",
   "ลบ Scenario จาก Community?": "Delete this scenario from the Community?",
   "ลิงก์แชร์นี้จะใช้งานไม่ได้ และไม่สามารถกู้คืนรายการที่เผยแพร่ได้": "This share link will stop working, and the published entry cannot be restored.",
