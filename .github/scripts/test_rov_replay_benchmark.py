@@ -1,4 +1,5 @@
 import ast
+import json
 import re
 import unittest
 from pathlib import Path
@@ -72,7 +73,6 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
         roster = [{"player_name": "Mc", "hero_name": "Volkath", "team": "blue"}]
         aliases = NAMESPACE["controlled_identity_aliases"]("Mc", "Volkath", roster)
         self.assertEqual(aliases, {"mc", "volkath"})
-
 
     def test_targeted_recheck_prompt_checks_assist_portraits(self):
         prompt = NAMESPACE["targeted_recheck_prompt"](
