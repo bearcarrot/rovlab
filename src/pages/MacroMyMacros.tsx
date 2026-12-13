@@ -116,7 +116,7 @@ export function MacroMyMacros({
                 </div>
                 <Button size="sm" variant="outline" className="min-h-10 shrink-0 gap-1.5" disabled={busyId !== null} onClick={() => void openMacro(item)}>
                   {busyId === item.id ? <RefreshCw size={14} className="animate-spin" /> : <CloudDownload size={14} />}
-                  {t("เปิด")}
+                  {t("เปิด Macro")}
                 </Button>
               </div>
             </article>

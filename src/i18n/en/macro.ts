@@ -63,6 +63,7 @@ const pack: Pack = {
   "โหมด Macro Planner": "Macro Planner modes",
   "วางแผน": "Plan",
   "Macro ของฉัน": "My Macros",
+  "เปิด Macro": "Open macro",
   "บันทึก Cloud": "Save to Cloud",
   "บันทึก Macro ขึ้น Cloud": "Save macro to Cloud",
   "เข้าสู่ระบบเพื่อบันทึก Macro ขึ้น Cloud": "Sign in to save macros to Cloud",
