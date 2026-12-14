@@ -1,11 +1,6 @@
 name: Gemini RoV Replay Benchmark
 
 on:
-  push:
-    branches:
-      - "1.7.3"
-    paths:
-      - ".github/workflows/gemini-rov-replay-benchmark.yml"
   workflow_dispatch:
     inputs:
       mode:
@@ -22,7 +17,7 @@ on:
         type: string
         default: "https://online-multiservice.com/rov/test.mp4"
       model:
-        description: "Gemini 3.5 Flash-Lite (hard development cap: 300 GenerateContent requests per Pacific quota day)"
+        description: "Gemini 3.5 Flash-Lite (300 total RPD; development cap 100, reserve 200 for users)"
         required: true
         type: choice
         options:
@@ -46,7 +41,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Check Gemini API secret and input
-        if: inputs.mode == 'benchmark' || github.event_name == 'push'
+        if: inputs.mode == 'benchmark'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           VIDEO_URL: ${{ inputs.video_url || 'https://online-multiservice.com/rov/test.mp4' }}
@@ -76,7 +71,7 @@ jobs:
         run: python -m unittest discover -s .github/scripts -p 'test_*.py' -v
 
       - name: Install video download and processing dependencies
-        if: inputs.mode == 'benchmark' || github.event_name == 'push'
+        if: inputs.mode == 'benchmark'
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
@@ -84,7 +79,7 @@ jobs:
 
       # Budgeted rerun after roster identity, victim deduplication, and high-FPS role-audit fixes.
       - name: Analyze replay with Gemini
-        if: inputs.mode == 'benchmark' || github.event_name == 'push'
+        if: inputs.mode == 'benchmark'
         id: analyze
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -93,7 +88,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_RUN_ID: ${{ github.run_id }}
-          GEMINI_BUDGET_LEDGER_START_AT: "2026-12-14T00:16:39Z"
+          GEMINI_BUDGET_LEDGER_START_AT: "2026-12-14T07:00:00Z"
         run: |
           python .github/scripts/rov_replay_benchmark.py
 
@@ -143,7 +138,7 @@ jobs:
               "period": datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat(),
               "daily_reserved": 0,
               "run_reserved": 0,
-              "limit": 300,
+              "limit": 100,
           }
           with open("gemini-request-budget.json", "w", encoding="utf-8") as f:
               json.dump(state, f, ensure_ascii=False, indent=2)
