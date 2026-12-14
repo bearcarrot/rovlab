@@ -109,7 +109,7 @@ def initialize_gemini_budget():
                 raise GeminiStop("GitHub did not return benchmark workflow history; refusing to call Gemini.")
 
             for run in runs:
-                if str(run.get("id")) == current_run_id or run.get("event") != "push":
+                if str(run.get("id")) == current_run_id or run.get("event") not in ("push", "workflow_dispatch"):
                     continue
                 created_at = str(run.get("created_at") or "")
                 if not created_at or created_at < period_start_utc or created_at < ledger_start:
