@@ -73,7 +73,7 @@ def reserve_gemini_request():
     token = os.environ.get("GITHUB_TOKEN")
     repository = os.environ.get("GITHUB_REPOSITORY")
     if not token or not repository:
-        raise RuntimeError("Gemini budget guard is unavailable; refusing to call Gemini without GitHub budget credentials.")
+        raise GeminiStop("Gemini budget guard is unavailable; refusing to call Gemini without GitHub budget credentials.")
 
     period = datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
     base_url = f"https://api.github.com/repos/{repository}/actions"
@@ -83,40 +83,48 @@ def reserve_gemini_request():
         "Authorization": f"Bearer {token}",
         "X-GitHub-Api-Version": "2022-11-28",
     }
-    response = requests.get(variable_url, headers=headers, timeout=20)
-    exists = response.status_code != 404
-    if exists:
-        response.raise_for_status()
-        stored = str(response.json().get("value", ""))
-        stored_period, separator, stored_count = stored.rpartition(":")
-        if not separator or not stored_count.isdigit():
-            raise RuntimeError("Gemini budget counter is malformed; refusing to call Gemini.")
-        daily_reserved = int(stored_count) if stored_period == period else 0
-    else:
-        daily_reserved = 0
+    try:
+        response = requests.get(variable_url, headers=headers, timeout=20)
+        exists = response.status_code != 404
+        if exists:
+            response.raise_for_status()
+            stored = str(response.json().get("value", ""))
+            stored_period, separator, stored_count = stored.rpartition(":")
+            if not separator or not stored_count.isdigit():
+                raise GeminiStop("Gemini budget counter is malformed; refusing to call Gemini.")
+            daily_reserved = int(stored_count) if stored_period == period else 0
+        else:
+            daily_reserved = 0
 
-    if daily_reserved >= GEMINI_REQUEST_LIMIT:
-        write_budget_state(period, daily_reserved)
-        raise GeminiBudgetExceeded(
-            f"Daily Gemini development budget reached ({daily_reserved}/{GEMINI_REQUEST_LIMIT}); stopping before another request."
-        )
+        if daily_reserved >= GEMINI_REQUEST_LIMIT:
+            write_budget_state(period, daily_reserved)
+            raise GeminiBudgetExceeded(
+                f"Daily Gemini development budget reached ({daily_reserved}/{GEMINI_REQUEST_LIMIT}); stopping before another request."
+            )
 
-    next_count = daily_reserved + 1
-    value = f"{period}:{next_count}"
-    if exists:
-        saved = requests.patch(variable_url, headers=headers, json={"value": value}, timeout=20)
-    else:
-        saved = requests.post(
-            f"{base_url}/variables", headers=headers,
-            json={"name": GEMINI_BUDGET_VARIABLE, "value": value}, timeout=20,
-        )
-    saved.raise_for_status()
-    returned = saved.json().get("value")
-    if returned is not None and returned != value:
-        raise RuntimeError("Gemini budget counter update was not confirmed; refusing to call Gemini.")
+        next_count = daily_reserved + 1
+        value = f"{period}:{next_count}"
+        if exists:
+            saved = requests.patch(variable_url, headers=headers, json={"value": value}, timeout=20)
+        else:
+            saved = requests.post(
+                f"{base_url}/variables", headers=headers,
+                json={"name": GEMINI_BUDGET_VARIABLE, "value": value}, timeout=20,
+            )
+        saved.raise_for_status()
+        returned = saved.json().get("value")
+        if returned is not None and returned != value:
+            raise GeminiStop("Gemini budget counter update was not confirmed; refusing to call Gemini.")
 
-    gemini_requests_reserved += 1
-    write_budget_state(period, next_count)
+        gemini_requests_reserved += 1
+        write_budget_state(period, next_count)
+    except GeminiStop:
+        raise
+    except Exception as exc:
+        raise GeminiStop(
+            f"Unable to reserve Gemini request budget; stopping without calling Gemini: {str(exc)[:250]}"
+        ) from exc
+
     print(f"::notice::Gemini GenerateContent request reserved: {next_count}/{GEMINI_REQUEST_LIMIT} for {period}")
     return next_count
 
@@ -219,6 +227,9 @@ def generate_json(path, prompt, max_output_tokens, fps=None):
             return json.loads(raw)
         except Exception as exc:
             raise ValueError(f"Gemini returned invalid JSON: {exc}; response prefix={raw[:500]!r}") from exc
+    except GeminiStop:
+        stop_without_more_gemini_calls = True
+        raise
     finally:
         if not stop_without_more_gemini_calls:
             try:
