@@ -623,6 +623,47 @@ def canonical_hero_name(value):
     return GEMINI_HERO_ALIASES.get(raw.casefold(), raw)
 
 
+def resolve_controlled_player_identity(candidate, hero, roster=None, checkpoints=None):
+    """Reject non-roster full-video guesses and anchor identity to the earliest verified hero slot."""
+    hero_key = str(canonical_hero_name(hero) or "").strip().casefold()
+    matching = [
+        entry for entry in (roster or [])
+        if isinstance(entry, dict)
+        and str(canonical_hero_name(entry.get("hero_name")) or "").strip().casefold() == hero_key
+        and isinstance(entry.get("player_name"), str)
+        and entry["player_name"].strip()
+    ]
+    matching.sort(
+        key=lambda entry: (
+            -confidence_score(entry.get("confidence")),
+            parse_time(entry.get("evidence_video_time")) is None,
+            parse_time(entry.get("evidence_video_time"))
+            if parse_time(entry.get("evidence_video_time")) is not None else float("inf"),
+        )
+    )
+    candidate_key = str(candidate or "").strip().casefold()
+    if candidate_key:
+        exact = next(
+            (entry for entry in matching
+             if entry["player_name"].strip().casefold() == candidate_key),
+            None,
+        )
+        if exact:
+            return exact["player_name"].strip()
+    if matching:
+        return matching[0]["player_name"].strip()
+
+    # Only fall back to a non-numeric candidate when no hero-matched roster evidence exists.
+    candidate_text = str(candidate or "").strip()
+    if candidate_text and not re.fullmatch(r"\d+", candidate_text):
+        return candidate_text
+    for checkpoint in (checkpoints or []):
+        name = str(checkpoint.get("controlled_player") or "").strip()
+        if name and not re.fullmatch(r"\d+", name):
+            return name
+    return None
+
+
 def controlled_identity_aliases(player, hero, roster=None):
     aliases = {str(player).strip().casefold()} if player else set()
     if not hero:
@@ -1839,9 +1880,11 @@ def main():
 
         # A controlled player's identity and KDA counters must remain stable/monotonic
         # throughout one match. Never hide an OCR identity switch or a counter reset.
-        canonical_player = overview.get("controlled_player") or next(
-            (item.get("controlled_player") for item in checkpoints if item.get("controlled_player")),
-            None,
+        canonical_player = resolve_controlled_player_identity(
+            overview.get("controlled_player"),
+            overview.get("controlled_hero"),
+            match["players_and_heroes"],
+            checkpoints,
         )
         identity_aliases = controlled_identity_aliases(canonical_player, overview.get("controlled_hero"), match["players_and_heroes"])
         sequence_issues = validate_checkpoint_sequence(checkpoints, canonical_player, match_id, identity_aliases)
