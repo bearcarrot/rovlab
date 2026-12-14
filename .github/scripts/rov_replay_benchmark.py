@@ -784,7 +784,7 @@ def collapse_same_time_checkpoints(checkpoints, validation):
                         "Same-second death readings at",
                         "Conflicting KDA readings at the same video timestamp",
                     ))
-                    and re.search(rf"(?<!\\d){re.escape(str(video_time))}(?!\\d)", str(conflict))
+                    and re.search(rf"(?<!\d){re.escape(str(video_time))}(?!\d)", str(conflict))
                 )
             ]
             reason = (
