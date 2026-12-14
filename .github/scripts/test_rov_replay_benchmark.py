@@ -249,6 +249,13 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
         self.assertIn("GEMINI_REQUEST_LIMIT = 300", source)
         self.assertNotIn('"429", "500"', source)
 
+    def test_budget_is_reserved_before_clip_upload_and_cleanup_stops_at_cap(self):
+        source = SOURCE.read_text(encoding="utf-8")
+        reserve = source.index("reserve_gemini_request()\n    first_generation_reserved = True")
+        upload = source.index("client.files.upload")
+        self.assertLess(reserve, upload)
+        self.assertIn("gemini_requests_reserved < GEMINI_REQUEST_LIMIT", source)
+
     def test_same_second_monotonic_kda_transition_is_not_false_conflict(self):
         checkpoints = [
             {"video_time": "05:27", "controlled_player_kda": {"kills": 3, "deaths": 0, "assists": 1}, "confidence": "HIGH"},
