@@ -21,6 +21,7 @@ FUNCTIONS = {
     "is_hero_victim",
     "collapse_same_time_checkpoints",
     "reconcile_event_ledger",
+    "find_event_gap_intervals",
     "final_scoreboard_prompt",
     "has_confirmed_post_match_checkpoint",
     "checkpoint_conflict_prompt",
@@ -58,6 +59,36 @@ exec(compile(ast.Module(body=NODES, type_ignores=[]), str(SOURCE), "exec"), NAME
 
 
 class ReplayAnalyzerLogicTests(unittest.TestCase):
+    def test_same_second_conflict_ignores_rejected_ocr_outlier(self):
+        validation = {
+            "conflicts": ["Same-second death readings at 14:34 differ by more than one; targeted visual recheck required."],
+            "same_second_transitions": [],
+        }
+        checkpoints = [
+            {"video_time": "14:34", "controlled_player_kda": {"kills": 8, "deaths": 1, "assists": 6},
+             "validation_status": "REJECTED_OCR_OUTLIER", "confidence": "HIGH"},
+            {"video_time": "14:34", "controlled_player_kda": {"kills": 8, "deaths": 4, "assists": 6},
+             "confidence": "HIGH"},
+        ]
+        result = NAMESPACE["collapse_same_time_checkpoints"](checkpoints, validation)
+        self.assertEqual(len(result), 1)
+        self.assertEqual(result[0]["controlled_player_kda"]["deaths"], 4)
+        self.assertEqual(validation["conflicts"], [])
+
+    def test_event_gap_intervals_detect_unattributed_assists(self):
+        checkpoints = [
+            {"video_time": "00:00", "controlled_player_kda": {"kills": 0, "deaths": 0, "assists": 0}},
+            {"video_time": "00:30", "controlled_player_kda": {"kills": 1, "deaths": 0, "assists": 2}},
+        ]
+        events = [{
+            "video_time": "00:15", "event_type": "KILL", "killer": "Player A",
+            "victim": "Valhein", "assistants": [], "attribution_status": "CONFIRMED",
+            "evidence_type": "KILL_FEED",
+        }]
+        gaps = NAMESPACE["find_event_gap_intervals"](checkpoints, events, {"player a"})
+        self.assertEqual(len(gaps), 1)
+        self.assertEqual(gaps[0]["unattributed_kda_delta"], {"kills": 0, "deaths": 0, "assists": 2})
+
     def test_gemini_daily_budget_stops_before_request_301(self):
         period = datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
         NAMESPACE["gemini_budget_period"] = period

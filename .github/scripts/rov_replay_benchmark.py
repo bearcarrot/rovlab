@@ -26,6 +26,8 @@ OVERLAP_SECONDS = 12
 RECHECK_FPS = 2
 DOWNLOAD_ATTEMPTS = 5
 MAX_TARGETED_RECHECKS = int(os.environ.get("MAX_TARGETED_RECHECKS") or 12)
+MAX_EVENT_GAP_RECHECKS = int(os.environ.get("MAX_EVENT_GAP_RECHECKS") or 6)
+EVENT_GAP_RECHECK_FPS = 2
 GEMINI_REQUEST_LIMIT = 300
 GEMINI_HERO_ALIASES = {"vokath": "Volkath"}
 gemini_requests_reserved = 0
@@ -41,6 +43,8 @@ generation_seconds = 0.0
 limitations = []
 targeted_recheck_count = 0
 targeted_recheck_failures = 0
+event_gap_recheck_count = 0
+event_gap_recheck_failures = 0
 fps_stats = {"accepted": 0, "fallback": 0}
 recheck_stats = {"prompt_tokens": 0, "video_seconds": 0.0}
 last_prompt_tokens = 0
@@ -552,6 +556,59 @@ Rules:
 """
 
 
+def event_gap_recheck_prompt(player, hero, gap):
+    before = gap["before"]
+    after = gap["after"]
+    delta = gap["expected_kda_delta"]
+    missing = gap["unattributed_kda_delta"]
+    existing = gap["existing_events"]
+    return f"""
+You are performing a second-pass forensic review of a SHORT RoV kill-feed interval.
+Controlled player: {player}. Controlled hero: {hero}.
+Previous scoreboard KDA: {json.dumps(before.get("controlled_player_kda") or {}, ensure_ascii=False)}.
+Next scoreboard KDA: {json.dumps(after.get("controlled_player_kda") or {}, ensure_ascii=False)}.
+Expected scoreboard delta: {json.dumps(delta, ensure_ascii=False)}.
+Still-unattributed delta after the first review: {json.dumps(missing, ensure_ascii=False)}.
+First-pass event hypotheses (may contain role errors; re-check the pixels, do not copy them blindly):
+{json.dumps(existing, ensure_ascii=False)}
+
+Inspect every kill-feed row, banner, and death notification in this clip again. Return JSON only:
+{{
+  "events": [
+    {{
+      "video_time":"MM:SS",
+      "in_game_time":"MM:SS or null",
+      "event_type":"KILL|DEATH",
+      "killer":null,
+      "victim":null,
+      "assistants":[],
+      "controlled_player_role":"KILLER|ASSISTANT|VICTIM|NOT_INVOLVED|UNKNOWN",
+      "team":null,
+      "controlled_player_involved":true,
+      "evidence_type":"DIRECT_HUD|KILL_FEED|DEATH_RECAP|OTHER",
+      "evidence_description":null,
+      "confidence":"HIGH|MEDIUM|LOW",
+      "attribution_status":"CONFIRMED|PROBABLE|UNKNOWN"
+    }}
+  ],
+  "limitations":[]
+}}
+
+Critical role rules:
+- Re-evaluate each visible kill-feed row independently. One row is one hero-kill event; a kill banner and its feed row are not two events.
+- Identify the primary killer slot, enemy victim slot, and secondary assistant portraits/names by their actual UI positions.
+- If the controlled player's portrait/name is in an assistant slot, set controlled_player_role to ASSISTANT, put the player in assistants, and name the actual primary killer. Never label that player as killer for that row.
+- If the controlled player's portrait/name is in the primary killer slot, set controlled_player_role to KILLER and set killer to the controlled player.
+- If the controlled player is the victim, set controlled_player_role to VICTIM and record a death only when direct death UI/feed evidence supports it.
+- The expected delta is a hard consistency check, not permission to invent roles. For example, a delta of 1 kill and 3 assists cannot be represented as 4 kills. Determine the role of each row visually; if a role cannot be distinguished, mark UNKNOWN rather than guessing.
+- Inspect small assistant portraits as well as readable names. Match the portrait to the supplied controlled hero and player roster. Team participation, proximity, damage, or a hero being on screen is not assist evidence.
+- Do not create a separate ASSIST event; record the controlled player in the assistants array of the corresponding KILL row.
+- Do not infer an off-screen death from scoreboard delta alone. A death requires visible death UI, kill feed, or death recap.
+- Use clip-relative timestamps only. Do not fabricate a timestamp or event to fill the missing delta.
+- Return valid JSON only.
+"""
+
+
 def canonical_hero_name(value):
     raw = str(value or "").strip()
     if not raw:
@@ -827,6 +884,84 @@ def reconcile_event_ledger(checkpoints, events, aliases, match_id):
         "demoted_claims": demoted,
     }
 
+
+def find_event_gap_intervals(checkpoints, events, aliases):
+    """Return scoreboard intervals whose positive KDA deltas lack confirmed direct events."""
+    direct_evidence = {"DIRECT_HUD", "KILL_FEED", "DEATH_RECAP"}
+
+    def is_player(value):
+        return isinstance(value, str) and value.strip().casefold() in aliases
+
+    ordered = sorted(
+        [item for item in checkpoints if parse_time(item.get("video_time")) is not None],
+        key=lambda item: parse_time(item.get("video_time")),
+    )
+    gaps = []
+    for before, after in zip(ordered, ordered[1:]):
+        start = parse_time(before.get("video_time"))
+        end = parse_time(after.get("video_time"))
+        before_kda = before.get("controlled_player_kda") or {}
+        after_kda = after.get("controlled_player_kda") or {}
+        expected = {
+            metric: (
+                after_kda.get(metric) - before_kda.get(metric)
+                if type(before_kda.get(metric)) is int and type(after_kda.get(metric)) is int
+                else None
+            )
+            for metric in ("kills", "deaths", "assists")
+        }
+        if any(value is None or value < 0 for value in expected.values()):
+            continue
+        window_events = [
+            event for event in events
+            if not event.get("outside_kda_span")
+            and parse_time(event.get("video_time")) is not None
+            and start < parse_time(event.get("video_time")) <= end
+        ]
+        observed = {"kills": 0, "deaths": 0, "assists": 0}
+        for event in window_events:
+            if str(event.get("attribution_status", "")).upper() != "CONFIRMED":
+                continue
+            if str(event.get("evidence_type", "")).upper() not in direct_evidence:
+                continue
+            event_type = str(event.get("event_type", "")).upper()
+            if event_type == "KILL" and is_player(event.get("killer")) and is_hero_victim(event.get("victim")):
+                observed["kills"] += 1
+            if event_type in ("KILL", "DEATH") and is_player(event.get("victim")):
+                observed["deaths"] += 1
+            if any(is_player(name) for name in (event.get("assistants") or [])):
+                observed["assists"] += 1
+        gap = {
+            metric: max(0, expected[metric] - observed[metric])
+            for metric in ("kills", "deaths", "assists")
+        }
+        if any(gap.values()):
+            gaps.append({
+                "before": before,
+                "after": after,
+                "expected_kda_delta": expected,
+                "confirmed_events": observed,
+                "unattributed_kda_delta": gap,
+                "existing_events": [
+                    {
+                        "video_time": event.get("video_time"),
+                        "event_type": event.get("event_type"),
+                        "killer": event.get("killer"),
+                        "victim": event.get("victim"),
+                        "assistants": event.get("assistants") or [],
+                        "attribution_status": event.get("attribution_status"),
+                        "evidence_type": event.get("evidence_type"),
+                    }
+                    for event in window_events if is_controlled_event(event, aliases)
+                ],
+            })
+    return sorted(
+        gaps,
+        key=lambda item: sum(item["unattributed_kda_delta"].values()),
+        reverse=True,
+    )
+
+
 def is_hero_victim(name):
     text = str(name or "").strip().casefold()
     return bool(text) and not any(token in text for token in NON_HERO_VICTIM_TOKENS)
@@ -862,6 +997,35 @@ def collapse_same_time_checkpoints(checkpoints, validation):
         return all(a >= b for a, b in zip(left, right))
 
     for group_index, (video_time, group) in enumerate(groups):
+        active_group = [
+            item for item in group
+            if item.get("validation_status") != "REJECTED_OCR_OUTLIER"
+        ]
+        if len(active_group) == 0:
+            continue
+        if len(active_group) == 1 and len(group) > 1:
+            selected = active_group[0]
+            validation["conflicts"] = [
+                conflict for conflict in validation.get("conflicts", [])
+                if not (
+                    any(prefix in str(conflict) for prefix in (
+                        "Incomplete KDA readings at the same video timestamp",
+                        "Same-second death readings at",
+                        "Conflicting KDA readings at the same video timestamp",
+                    ))
+                    and re.search(rf"(?<!\\d){re.escape(str(video_time))}(?!\\d)", str(conflict))
+                )
+            ]
+            selected_values = values_of(selected)
+            validation["same_second_transitions"].append({
+                "video_time": video_time,
+                "readings": [list(values) for item in group if (values := values_of(item)) is not None],
+                "selected_cumulative_reading": list(selected_values) if selected_values is not None else None,
+                "reason": "Rejected OCR outlier(s) before same-second conflict resolution.",
+            })
+            collapsed.append(selected)
+            continue
+        group = active_group
         if len(group) == 1:
             collapsed.append(group[0])
             continue
@@ -1177,6 +1341,84 @@ def run_targeted_kda_rechecks(match, segment, player, hero):
     merge_events(match["events"], fallback_events)
     normalize_controlled_aliases(match["events"], player, hero, match["players_and_heroes"])
 
+
+
+
+def run_event_gap_rechecks(match, segment, player, hero, checkpoints, aliases):
+    global event_gap_recheck_count, event_gap_recheck_failures
+    gaps = find_event_gap_intervals(checkpoints, match["events"], aliases)
+    attempted = 0
+    for gap in gaps[:MAX_EVENT_GAP_RECHECKS]:
+        before = gap["before"]
+        after = gap["after"]
+        before_time = parse_time(before.get("video_time"))
+        after_time = parse_time(after.get("video_time"))
+        if before_time is None or after_time is None or after_time <= before_time:
+            continue
+        start = max(segment["_start"], before_time - 4)
+        end = min(segment["_end"], after_time + 6)
+        if end <= start:
+            continue
+        attempted += 1
+        clip_path = CHUNK_DIR / (
+            f"{match['match_id']}-event-gap-{attempted:02d}.mp4"
+        )
+        try:
+            extract_chunk(start, end - start, clip_path, fps=EVENT_GAP_RECHECK_FPS)
+            event_gap_recheck_count += 1
+            result = generate_json(
+                clip_path,
+                event_gap_recheck_prompt(player, hero, gap),
+                4500,
+            )
+            recheck_stats["prompt_tokens"] += last_prompt_tokens
+            recheck_stats["video_seconds"] += end - start
+            incoming = result.get("events", []) if isinstance(result, dict) else []
+            incoming = incoming if isinstance(incoming, list) else []
+            for event in incoming:
+                if not isinstance(event, dict):
+                    continue
+                normalize_local_timestamp(event, start)
+                event["source_pass"] = "event_gap_recheck"
+            incoming = [event for event in incoming if isinstance(event, dict)]
+            normalize_controlled_aliases(incoming, player, hero, match["players_and_heroes"])
+            controlled = [
+                event for event in incoming
+                if is_controlled_event(event, aliases) and not is_non_hero_kill(event, aliases)
+            ]
+            for event in controlled:
+                role = str(event.get("controlled_player_role") or "").upper()
+                if role == "ASSISTANT" and not any(
+                    isinstance(name, str) and name.strip().casefold() in aliases
+                    for name in (event.get("assistants") or [])
+                ):
+                    event["attribution_status"] = "UNKNOWN"
+                elif role == "KILLER" and not (
+                    isinstance(event.get("killer"), str)
+                    and event["killer"].strip().casefold() in aliases
+                ):
+                    event["attribution_status"] = "UNKNOWN"
+                elif role == "VICTIM" and not (
+                    isinstance(event.get("victim"), str)
+                    and event["victim"].strip().casefold() in aliases
+                ):
+                    event["attribution_status"] = "UNKNOWN"
+            merge_events(match["events"], controlled)
+            for item in (result.get("limitations", []) if isinstance(result, dict) else []):
+                limitations.append(
+                    f"{match['match_id']} event-gap interval {before.get('video_time')}–{after.get('video_time')}: {item}"
+                )
+        except GeminiStop:
+            raise
+        except Exception as exc:
+            event_gap_recheck_failures += 1
+            limitations.append(
+                f"{match['match_id']} event-gap interval {before.get('video_time')}–{after.get('video_time')} failed: {exc}"
+            )
+            print(f"::warning::Event-gap recheck failed: {exc}")
+        finally:
+            clip_path.unlink(missing_ok=True)
+    return attempted
 
 
 def final_scoreboard_prompt(player, hero):
@@ -1512,8 +1754,29 @@ def main():
         )
         identity_aliases = controlled_identity_aliases(canonical_player, overview.get("controlled_hero"), match["players_and_heroes"])
         sequence_issues = validate_checkpoint_sequence(checkpoints, canonical_player, match_id, identity_aliases)
-        identity_alias_checkpoints = [item for item in checkpoints if str(item.get("controlled_player") or "").strip().casefold() in identity_aliases and item.get("validation_status") != "REJECTED_OCR_OUTLIER"]
+        checkpoints = collapse_same_time_checkpoints(checkpoints, validation)
+        match["scoreboard_checkpoints"] = checkpoints
+        identity_alias_checkpoints = [
+            item for item in checkpoints
+            if str(item.get("controlled_player") or "").strip().casefold() in identity_aliases
+            and item.get("validation_status") != "REJECTED_OCR_OUTLIER"
+        ]
         event_reconciliation = reconcile_event_ledger(identity_alias_checkpoints, events, identity_aliases, match_id)
+        if event_reconciliation["status"] == "PARTIAL":
+            segment_by_id = {item.get("match_id"): item for item in segments}
+            segment = segment_by_id.get(match_id)
+            if segment:
+                before_gap_count = event_gap_recheck_count
+                run_event_gap_rechecks(
+                    match, segment, canonical_player, overview.get("controlled_hero"),
+                    identity_alias_checkpoints, identity_aliases,
+                )
+                if event_gap_recheck_count > before_gap_count:
+                    for event_index, event in enumerate(events, start=1):
+                        event["event_id"] = f"{match_id}_e{event_index}"
+                    event_reconciliation = reconcile_event_ledger(
+                        identity_alias_checkpoints, events, identity_aliases, match_id
+                    )
         validation["event_reconciliation"] = event_reconciliation
         for issue in sequence_issues:
             validation["unsupported_claims"].append(issue["message"])
@@ -1673,6 +1936,10 @@ def main():
             "chunk_sampling_fps": 1,
             "targeted_kda_recheck_count": targeted_recheck_count,
             "targeted_kda_recheck_failures": targeted_recheck_failures,
+            "event_gap_recheck_count": event_gap_recheck_count,
+            "event_gap_recheck_failures": event_gap_recheck_failures,
+            "event_gap_recheck_max_per_match": MAX_EVENT_GAP_RECHECKS,
+            "event_gap_recheck_fps": EVENT_GAP_RECHECK_FPS,
             "targeted_recheck_fps": RECHECK_FPS,
             "targeted_recheck_max_per_match": MAX_TARGETED_RECHECKS,
             "fps_metadata": dict(fps_stats),
