@@ -93,6 +93,46 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
         resolved = NAMESPACE["resolve_controlled_player_identity"]("100", "Volkath", [], [])
         self.assertIsNone(resolved)
 
+    def test_merge_same_victim_prefers_visual_slot_validated_assist(self):
+        events = [{
+            "event_id": "targeted", "video_time": "16:30", "event_type": "KILL",
+            "killer": "Player A", "victim": "Edras", "assistants": [],
+            "attribution_status": "CONFIRMED", "evidence_type": "KILL_FEED",
+        }]
+        NAMESPACE["merge_events"](events, [{
+            "event_id": "gap", "video_time": "16:33", "event_type": "KILL",
+            "killer": "Player B", "victim": "Edras", "assistants": ["Player A"],
+            "controlled_player_role": "ASSISTANT",
+            "controlled_player_visual_slot": "ASSISTANT_1",
+            "role_validation": "PASS",
+            "attribution_status": "CONFIRMED", "evidence_type": "KILL_FEED",
+        }])
+        self.assertEqual(len(events), 1)
+        self.assertEqual(events[0]["killer"], "Player B")
+        self.assertEqual(events[0]["assistants"], ["Player A"])
+        self.assertEqual(events[0]["controlled_player_role"], "ASSISTANT")
+        self.assertEqual(events[0]["role_validation"], "PASS")
+
+    def test_reconcile_retains_unique_visual_slot_validated_kill(self):
+        checkpoints = [
+            {"video_time": "00:00", "controlled_player_kda": {"kills": 0, "deaths": 0, "assists": 0}},
+            {"video_time": "01:00", "controlled_player_kda": {"kills": 1, "deaths": 0, "assists": 0}},
+        ]
+        events = [
+            {"event_id": "uncertain", "video_time": "00:20", "event_type": "KILL",
+             "killer": "Player A", "victim": "Yue", "assistants": [],
+             "evidence_type": "KILL_FEED", "attribution_status": "CONFIRMED"},
+            {"event_id": "verified", "video_time": "00:30", "event_type": "KILL",
+             "killer": "Player A", "victim": "Yorn", "assistants": [],
+             "controlled_player_role": "KILLER", "controlled_player_visual_slot": "PRIMARY_KILLER",
+             "role_validation": "PASS", "evidence_type": "KILL_FEED", "attribution_status": "CONFIRMED"},
+        ]
+        result = NAMESPACE["reconcile_event_ledger"](checkpoints, events, {"player a"}, "match_1")
+        self.assertEqual(events[0]["attribution_status"], "PROBABLE")
+        self.assertEqual(events[1]["attribution_status"], "CONFIRMED")
+        self.assertEqual(result["confirmed_events_accounted_for"]["kills"], 1)
+        self.assertEqual(result["unattributed_kda_delta"]["kills"], 0)
+
     def test_same_second_conflict_ignores_rejected_ocr_outlier(self):
         validation = {
             "conflicts": ["Same-second death readings at 14:34 differ by more than one; targeted visual recheck required."],
