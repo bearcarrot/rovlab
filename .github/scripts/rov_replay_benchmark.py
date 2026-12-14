@@ -26,6 +26,7 @@ DOWNLOAD_ATTEMPTS = 5
 MAX_TARGETED_RECHECKS = int(os.environ.get("MAX_TARGETED_RECHECKS") or 12)
 GEMINI_REQUEST_LIMIT = 300
 GEMINI_BUDGET_VARIABLE = "GEMINI_BENCHMARK_REQUEST_BUDGET"
+GEMINI_HERO_ALIASES = {"vokath": "Volkath"}
 gemini_requests_reserved = 0
 NON_HERO_VICTIM_TOKENS = (
     "jungle monster", "monster", "minion", "tower", "abyssal dragon",
@@ -460,15 +461,22 @@ Rules:
 """
 
 
+def canonical_hero_name(value):
+    raw = str(value or "").strip()
+    if not raw:
+        return None
+    return GEMINI_HERO_ALIASES.get(raw.casefold(), raw)
+
+
 def controlled_identity_aliases(player, hero, roster=None):
     aliases = {str(player).strip().casefold()} if player else set()
     if not hero:
         return aliases
-    hero_key = str(hero).strip().casefold()
+    hero_key = str(canonical_hero_name(hero)).strip().casefold()
     matching_heroes = [
         entry for entry in (roster or [])
         if isinstance(entry, dict)
-        and str(entry.get("hero_name") or "").strip().casefold() == hero_key
+        and str(canonical_hero_name(entry.get("hero_name")) or "").strip().casefold() == hero_key
     ]
 
     def team_key(value):
@@ -495,6 +503,9 @@ def controlled_identity_aliases(player, hero, roster=None):
         # RoV cannot have the same hero twice on one team. Multiple OCR spellings
         # of that hero on the controlled team therefore describe one roster slot.
         for entry in same_slot_entries:
+            roster_hero = str(entry.get("hero_name") or "").strip()
+            if roster_hero:
+                aliases.add(roster_hero.casefold())
             name = str(entry.get("player_name") or "").strip()
             if name:
                 aliases.add(name.casefold())
@@ -856,7 +867,7 @@ def checkpoint_conflict_prompt(player, hero, target_time):
 You are a forensic scoreboard reader for an Arena of Valor replay.
 Recheck the scoreboard at original-video timestamp {target_time}.
 Controlled player: {player}. Controlled hero: {hero}.
-Read the exact controlled player's row using BOTH player name and Volkath portrait/hero.
+Read the exact controlled player's row using BOTH player name and {hero} portrait/hero.
 Return JSON only:
 {{
   "scoreboard_checkpoint": {{
@@ -891,7 +902,7 @@ def run_checkpoint_conflict_rechecks(match, segment, player, hero):
             tuple((item.get("controlled_player_kda") or {}).get(metric) for metric in ("kills", "deaths", "assists"))
             for item in group
         }
-        if len(signatures) > 1:
+        if len(signatures) > 1 and not any(item.get("recheck_verified") for item in group):
             conflicts.append(video_time)
     results = []
     aliases = controlled_identity_aliases(player, hero, match["players_and_heroes"])
@@ -1077,7 +1088,7 @@ Return JSON only:
 
 Rules:
 - Find the final post-match result screen, not an earlier in-game scoreboard.
-- Read only the row matching the controlled player's name AND Volkath hero portrait/row.
+- Read only the row matching the controlled player's name AND {hero} hero portrait/row.
 - Do not substitute a teammate, opponent, team score, or hero name for the player identity.
 - Read the three KDA columns in order: Kills, Deaths, Assists. Do not transpose Deaths and Assists.
 - Use evidence POST_MATCH only when the match has ended and the post-match summary is visibly shown.
@@ -1122,9 +1133,11 @@ def ensure_final_scoreboard_checkpoint(match, segment, player, hero):
             reported_hero = str(checkpoint.get("controlled_hero") or "").strip().casefold()
             kda = checkpoint.get("controlled_player_kda") or {}
             valid_kda = all(type(kda.get(metric)) is int and kda[metric] >= 0 for metric in ("kills", "deaths", "assists"))
-            valid_identity = reported_name in aliases and (not reported_hero or reported_hero == str(hero or "").strip().casefold())
+            valid_identity = reported_name in aliases and (not reported_hero or str(canonical_hero_name(reported_hero)).casefold() == str(canonical_hero_name(hero)).casefold())
             valid_evidence = str(checkpoint.get("evidence") or "").upper() == "POST_MATCH"
             if valid_kda and valid_identity and valid_evidence and parse_time(checkpoint.get("video_time")) is not None:
+                checkpoint["recheck_verified"] = True
+                checkpoint["recheck_type"] = "POST_MATCH_FINAL"
                 match["scoreboard_checkpoints"].append(checkpoint)
                 match["validation"]["final_scoreboard_recheck"] = {
                     "status": "CONFIRMED", "video_time": checkpoint.get("video_time"), "kda": dict(kda),
@@ -1217,6 +1230,7 @@ def main():
     overview = generate_json(VIDEO_PATH, overview_prompt(duration_seconds), 6000)
     if not isinstance(overview, dict):
         raise RuntimeError("Gemini overview response must be a JSON object.")
+    controlled_hero = canonical_hero_name(overview.get("controlled_hero"))
     raw_segments = overview.get("segments")
     if not isinstance(raw_segments, list) or not raw_segments:
         raw_segments = [{
@@ -1280,7 +1294,7 @@ def main():
                 extract_chunk(cursor, clip_duration, clip_path)
                 prompt = chunk_prompt(
                     segment["match_id"], cursor, clip_duration,
-                    overview.get("controlled_player"), overview.get("controlled_hero"),
+                    overview.get("controlled_player"), controlled_hero,
                 )
                 chunk_result = generate_json(clip_path, prompt, 7000)
                 if isinstance(chunk_result.get("game_identity"), dict):
@@ -1346,7 +1360,7 @@ def main():
             first_kda_checkpoint.get("controlled_player")
             or overview.get("controlled_player")
         )
-        target_hero = overview.get("controlled_hero")
+        target_hero = controlled_hero
         if target_player:
             # Verify the final result first; event-attribution rechecks are secondary.
             ensure_final_scoreboard_checkpoint(match, segment, target_player, target_hero)
@@ -1531,7 +1545,7 @@ def main():
             ],
         },
         "controlled_player_candidate": overview.get("controlled_player"),
-        "controlled_hero_candidate": overview.get("controlled_hero"),
+        "controlled_hero_candidate": controlled_hero,
         "matches": matches,
         "limitations": limitations,
         "model_self_assessment": {"unreadable_periods": [], "ambiguous_events": [], "claims_not_confirmed": []},

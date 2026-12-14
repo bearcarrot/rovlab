@@ -14,6 +14,7 @@ FUNCTIONS = {
     "normalize_local_timestamp",
     "merge_events",
     "controlled_identity_aliases",
+    "canonical_hero_name",
     "normalize_controlled_aliases",
     "validate_checkpoint_sequence",
     "targeted_recheck_prompt",
@@ -44,6 +45,7 @@ NAMESPACE = {
     "datetime": datetime, "ZoneInfo": ZoneInfo, "requests": requests,
     "GEMINI_REQUEST_LIMIT": 300,
     "GEMINI_BUDGET_VARIABLE": "GEMINI_BENCHMARK_REQUEST_BUDGET",
+    "GEMINI_HERO_ALIASES": {"vokath": "Volkath"},
     "gemini_requests_reserved": 0,
     "NON_HERO_VICTIM_TOKENS": ("jungle monster", "monster", "minion", "tower", "abyssal dragon", "dark slayer", "infinite slayer", "god slayer", "spirit sentinel", "creep"),
 }
@@ -130,6 +132,14 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
         }])
         self.assertEqual(len(events), 1)
         self.assertEqual(events[0]["confidence"], "HIGH")
+
+    def test_vokath_ocr_alias_resolves_to_canonical_volkath(self):
+        self.assertEqual(NAMESPACE["canonical_hero_name"]("Vokath"), "Volkath")
+        roster = [{"player_name": "PRO", "hero_name": "Vokath", "team": "blue"}]
+        aliases = NAMESPACE["controlled_identity_aliases"]("PRO", "Volkath", roster)
+        self.assertIn("pro", aliases)
+        self.assertIn("volkath", aliases)
+        self.assertIn("vokath", aliases)
 
     def test_duplicate_hero_names_are_not_player_aliases(self):
         roster = [
@@ -359,12 +369,13 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
         checkpoints = [
             {"video_time": "05:27", "controlled_player_kda": {"kills": 3, "deaths": 0, "assists": 1}, "confidence": "HIGH"},
             {"video_time": "05:27", "controlled_player_kda": {"kills": 3, "deaths": 2, "assists": 1}, "confidence": "HIGH"},
-            {"video_time": "05:27", "controlled_player_kda": {"kills": 3, "deaths": 1, "assists": 1}, "confidence": "HIGH", "recheck_verified": True},
+            {"video_time": "05:27", "controlled_player_kda": {"kills": 3, "deaths": 1, "assists": 1}, "confidence": "HIGH", "evidence": "POST_MATCH", "recheck_verified": True},
         ]
         validation = {"conflicts": []}
         collapsed = NAMESPACE["collapse_same_time_checkpoints"](checkpoints, validation)
         self.assertEqual(len(collapsed), 1)
         self.assertEqual(collapsed[0]["controlled_player_kda"]["deaths"], 1)
+        self.assertEqual(collapsed[0]["evidence"], "POST_MATCH")
         self.assertEqual(validation["conflicts"], [])
 
 if __name__ == "__main__":
