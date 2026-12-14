@@ -30,6 +30,7 @@ FUNCTIONS = {
     "final_scoreboard_prompt",
     "has_confirmed_post_match_checkpoint",
     "checkpoint_conflict_prompt",
+    "gemini_quota_window",
     "write_budget_state",
     "initialize_gemini_budget",
     "reserve_gemini_request",
@@ -41,7 +42,7 @@ NODES = [
     if (isinstance(node, ast.FunctionDef) and node.name in FUNCTIONS)
     or (isinstance(node, ast.ClassDef) and node.name in CLASSES)
 ]
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 import io
 import os
@@ -51,8 +52,8 @@ requests = None  # The AST-extracted unit tests inject a fake GitHub API client.
 
 NAMESPACE = {
     "re": re, "json": json, "os": os, "Path": Path,
-    "datetime": datetime, "timezone": timezone, "ZoneInfo": ZoneInfo, "requests": requests,
-    "GEMINI_REQUEST_LIMIT": 300,
+    "datetime": datetime, "timedelta": timedelta, "timezone": timezone, "ZoneInfo": ZoneInfo, "requests": requests,
+    "GEMINI_REQUEST_LIMIT": 100,
     "GEMINI_HERO_ALIASES": {"vokath": "Volkath"},
     "gemini_requests_reserved": 0,
     "gemini_daily_reserved": 0,
@@ -237,31 +238,43 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
         self.assertIn("ASSISTANT_1", prompt)
         self.assertIn("AMBIGUOUS", prompt)
 
-    def test_gemini_daily_budget_stops_before_request_301(self):
-        period = datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
+    def test_gemini_quota_window_resets_at_1400_bangkok(self):
+        before = datetime(2026, 12, 14, 13, 59, tzinfo=ZoneInfo("Asia/Bangkok"))
+        after = datetime(2026, 12, 14, 14, 0, tzinfo=ZoneInfo("Asia/Bangkok"))
+        self.assertEqual(
+            NAMESPACE["gemini_quota_window"](before),
+            ("2026-12-13", "2026-12-13T07:00:00Z"),
+        )
+        self.assertEqual(
+            NAMESPACE["gemini_quota_window"](after),
+            ("2026-12-14", "2026-12-14T07:00:00Z"),
+        )
+
+    def test_gemini_daily_budget_stops_before_request_101(self):
+        period = NAMESPACE["gemini_quota_window"]()[0]
         NAMESPACE["gemini_budget_period"] = period
-        NAMESPACE["gemini_daily_reserved"] = 299
+        NAMESPACE["gemini_daily_reserved"] = 99
         NAMESPACE["gemini_requests_reserved"] = 0
         try:
-            self.assertEqual(NAMESPACE["reserve_gemini_request"](), 300)
+            self.assertEqual(NAMESPACE["reserve_gemini_request"](), 100)
             with self.assertRaises(NAMESPACE["GeminiBudgetExceeded"]):
                 NAMESPACE["reserve_gemini_request"]()
-            self.assertEqual(NAMESPACE["gemini_daily_reserved"], 300)
+            self.assertEqual(NAMESPACE["gemini_daily_reserved"], 100)
             self.assertEqual(NAMESPACE["gemini_requests_reserved"], 1)
             state = json.loads(Path("gemini-request-budget.json").read_text(encoding="utf-8"))
-            self.assertEqual(state["daily_reserved"], 300)
+            self.assertEqual(state["daily_reserved"], 100)
         finally:
             Path("gemini-request-budget.json").unlink(missing_ok=True)
 
     def test_budget_ledger_restores_previous_completed_run_artifact(self):
-        period = datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
+        period = NAMESPACE["gemini_quota_window"]()[0]
         created = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         from datetime import timedelta
         ledger_start = (datetime.now(timezone.utc) - timedelta(seconds=10)).strftime("%Y-%m-%dT%H:%M:%SZ")
         buffer = io.BytesIO()
         with zipfile.ZipFile(buffer, "w") as archive:
             archive.writestr("gemini-request-budget.json", json.dumps({
-                "period": period, "daily_reserved": 127, "run_reserved": 9, "limit": 300,
+                "period": period, "daily_reserved": 87, "run_reserved": 9, "limit": 100,
             }))
 
         class FakeResponse:
@@ -302,8 +315,8 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
                 "GITHUB_RUN_ID": "999",
                 "GEMINI_BUDGET_LEDGER_START_AT": ledger_start,
             }):
-                self.assertEqual(NAMESPACE["initialize_gemini_budget"](), 127)
-            self.assertEqual(NAMESPACE["gemini_daily_reserved"], 127)
+                self.assertEqual(NAMESPACE["initialize_gemini_budget"](), 87)
+            self.assertEqual(NAMESPACE["gemini_daily_reserved"], 87)
             self.assertEqual(NAMESPACE["gemini_budget_period"], period)
         finally:
             Path("gemini-request-budget.json").unlink(missing_ok=True)
@@ -485,7 +498,7 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
         self.assertIn('thinking_config=types.ThinkingConfig(thinking_level="MINIMAL")', source)
         self.assertIn('"thinking_level": "MINIMAL"', source)
         self.assertIn("reserve_gemini_request()", source)
-        self.assertIn("GEMINI_REQUEST_LIMIT = 300", source)
+        self.assertIn("GEMINI_REQUEST_LIMIT = 100", source)
         self.assertNotIn('"429", "500"', source)
 
     def test_budget_is_reserved_before_clip_upload_and_cleanup_stops_at_cap(self):
