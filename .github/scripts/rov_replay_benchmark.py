@@ -1021,7 +1021,12 @@ def find_event_gap_intervals(checkpoints, events, aliases):
                         "attribution_status": event.get("attribution_status"),
                         "evidence_type": event.get("evidence_type"),
                     }
-                    for event in window_events if is_controlled_event(event, aliases)
+                    for event in window_events
+                    if (
+                        is_player(event.get("killer"))
+                        or is_player(event.get("victim"))
+                        or any(is_player(name) for name in (event.get("assistants") or []))
+                    )
                 ],
             })
     return sorted(
