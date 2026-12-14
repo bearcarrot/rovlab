@@ -82,7 +82,7 @@ jobs:
           sudo apt-get install -y ffmpeg
           python -m pip install --disable-pip-version-check --upgrade google-genai requests
 
-      # Budgeted rerun after roster-anchored controlled-player identity fix.
+      # Budgeted rerun after roster identity, victim deduplication, and high-FPS role-audit fixes.
       - name: Analyze replay with Gemini
         if: inputs.mode == 'benchmark' || github.event_name == 'push'
         id: analyze
