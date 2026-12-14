@@ -7,7 +7,7 @@ import re
 import subprocess
 import time
 import zipfile
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 from zoneinfo import ZoneInfo
@@ -30,7 +30,7 @@ MAX_EVENT_GAP_RECHECKS = int(os.environ.get("MAX_EVENT_GAP_RECHECKS") or 6)
 EVENT_GAP_RECHECK_FPS = 2
 MAX_ROLE_AUDIT_RECHECKS = int(os.environ.get("MAX_ROLE_AUDIT_RECHECKS") or 4)
 ROLE_AUDIT_RECHECK_FPS = 4
-GEMINI_REQUEST_LIMIT = 300
+GEMINI_REQUEST_LIMIT = 100
 GEMINI_HERO_ALIASES = {"vokath": "Volkath"}
 gemini_requests_reserved = 0
 gemini_daily_reserved = 0
@@ -78,6 +78,20 @@ def write_budget_state(period, daily_reserved):
     )
 
 
+def gemini_quota_window(now=None):
+    """Return the quota period and UTC start for the 14:00 Asia/Bangkok RPD reset."""
+    now = now or datetime.now(ZoneInfo("Asia/Bangkok"))
+    reset = now.astimezone(ZoneInfo("Asia/Bangkok")).replace(
+        hour=14, minute=0, second=0, microsecond=0
+    )
+    if now.astimezone(ZoneInfo("Asia/Bangkok")) < reset:
+        reset -= timedelta(days=1)
+    return (
+        reset.date().isoformat(),
+        reset.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    )
+
+
 def initialize_gemini_budget():
     """Load the current Pacific quota-day total from completed benchmark-run artifacts."""
     global gemini_daily_reserved, gemini_budget_period
@@ -88,11 +102,7 @@ def initialize_gemini_budget():
     if not token or not repository or not current_run_id or not ledger_start:
         raise GeminiStop("Gemini budget ledger is unavailable; refusing to call Gemini.")
 
-    now_local = datetime.now(ZoneInfo("America/Los_Angeles"))
-    period = now_local.date().isoformat()
-    period_start_utc = now_local.replace(
-        hour=0, minute=0, second=0, microsecond=0
-    ).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    period, period_start_utc = gemini_quota_window()
     headers = {
         "Accept": "application/vnd.github+json",
         "Authorization": f"Bearer {token}",
@@ -189,9 +199,9 @@ def initialize_gemini_budget():
 def reserve_gemini_request():
     """Reserve one GenerateContent request in the local run ledger before any Gemini file upload."""
     global gemini_requests_reserved, gemini_daily_reserved
-    period = datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
+    period, _ = gemini_quota_window()
     if gemini_budget_period != period:
-        raise GeminiStop("Pacific quota day changed during this run; stopping before another Gemini request.")
+        raise GeminiStop("Gemini RPD reset window changed during this run; stopping before another request.")
     if gemini_daily_reserved >= GEMINI_REQUEST_LIMIT:
         write_budget_state(period, gemini_daily_reserved)
         raise GeminiBudgetExceeded(
