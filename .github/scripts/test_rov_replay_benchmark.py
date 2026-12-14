@@ -14,6 +14,7 @@ FUNCTIONS = {
     "normalize_local_timestamp",
     "merge_events",
     "controlled_identity_aliases",
+    "resolve_controlled_player_identity",
     "canonical_hero_name",
     "normalize_controlled_aliases",
     "validate_checkpoint_sequence",
@@ -62,6 +63,27 @@ exec(compile(ast.Module(body=NODES, type_ignores=[]), str(SOURCE), "exec"), NAME
 
 
 class ReplayAnalyzerLogicTests(unittest.TestCase):
+    def test_controlled_identity_rejects_numeric_overview_guess(self):
+        roster = [
+            {"player_name": "MC | PRO,yin52", "hero_name": "Volkath", "confidence": "HIGH", "evidence_video_time": "00:32"},
+            {"player_name": "PRO_pro_52", "hero_name": "Volkath", "confidence": "HIGH", "evidence_video_time": "02:07"},
+            {"player_name": "Zanis", "hero_name": "Zanis", "confidence": "HIGH", "evidence_video_time": "00:32"},
+        ]
+        resolved = NAMESPACE["resolve_controlled_player_identity"]("100", "Volkath", roster, [])
+        self.assertEqual(resolved, "MC | PRO,yin52")
+
+    def test_controlled_identity_prefers_exact_roster_match(self):
+        roster = [
+            {"player_name": "MC | PRO,yin52", "hero_name": "Volkath", "confidence": "HIGH", "evidence_video_time": "00:32"},
+            {"player_name": "PRO_pro_52", "hero_name": "Volkath", "confidence": "HIGH", "evidence_video_time": "02:07"},
+        ]
+        resolved = NAMESPACE["resolve_controlled_player_identity"]("PRO_pro_52", "Volkath", roster, [])
+        self.assertEqual(resolved, "PRO_pro_52")
+
+    def test_controlled_identity_does_not_accept_numeric_candidate_without_roster(self):
+        resolved = NAMESPACE["resolve_controlled_player_identity"]("100", "Volkath", [], [])
+        self.assertIsNone(resolved)
+
     def test_same_second_conflict_ignores_rejected_ocr_outlier(self):
         validation = {
             "conflicts": ["Same-second death readings at 14:34 differ by more than one; targeted visual recheck required."],
