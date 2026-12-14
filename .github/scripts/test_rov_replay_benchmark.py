@@ -23,6 +23,8 @@ FUNCTIONS = {
     "clear_rejected_outlier_conflicts",
     "reconcile_event_ledger",
     "find_event_gap_intervals",
+    "validate_event_gap_role",
+    "event_gap_recheck_prompt",
     "final_scoreboard_prompt",
     "has_confirmed_post_match_checkpoint",
     "checkpoint_conflict_prompt",
@@ -107,6 +109,46 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
         gaps = NAMESPACE["find_event_gap_intervals"](checkpoints, events, {"player a"})
         self.assertEqual(len(gaps), 1)
         self.assertEqual(gaps[0]["unattributed_kda_delta"], {"kills": 0, "deaths": 0, "assists": 2})
+
+    def test_event_gap_role_requires_assistant_visual_slot(self):
+        valid_assist = {
+            "controlled_player_role": "ASSISTANT",
+            "controlled_player_visual_slot": "ASSISTANT_1",
+            "assistants": ["Player A"],
+            "killer": "Player B",
+            "victim": "Valhein",
+            "attribution_status": "CONFIRMED",
+        }
+        self.assertTrue(NAMESPACE["validate_event_gap_role"](valid_assist, {"player a"}))
+        self.assertEqual(valid_assist["role_validation"], "PASS")
+
+    def test_event_gap_role_rejects_assistant_claim_in_primary_killer_slot(self):
+        invalid_assist = {
+            "controlled_player_role": "ASSISTANT",
+            "controlled_player_visual_slot": "PRIMARY_KILLER",
+            "assistants": ["Player A"],
+            "killer": "Player B",
+            "victim": "Valhein",
+            "attribution_status": "CONFIRMED",
+        }
+        self.assertFalse(NAMESPACE["validate_event_gap_role"](invalid_assist, {"player a"}))
+        self.assertEqual(invalid_assist["attribution_status"], "UNKNOWN")
+        self.assertEqual(invalid_assist["role_validation"], "UNVERIFIED_VISUAL_SLOT")
+
+    def test_event_gap_prompt_requires_explicit_visual_slot(self):
+        prompt = NAMESPACE["event_gap_recheck_prompt"](
+            "Player A", "Volkath",
+            {
+                "before": {"controlled_player_kda": {"kills": 0, "deaths": 0, "assists": 0}},
+                "after": {"controlled_player_kda": {"kills": 1, "deaths": 0, "assists": 2}},
+                "expected_kda_delta": {"kills": 1, "deaths": 0, "assists": 2},
+                "unattributed_kda_delta": {"kills": 1, "deaths": 0, "assists": 2},
+                "existing_events": [],
+            },
+        )
+        self.assertIn("controlled_player_visual_slot", prompt)
+        self.assertIn("ASSISTANT_1", prompt)
+        self.assertIn("AMBIGUOUS", prompt)
 
     def test_gemini_daily_budget_stops_before_request_301(self):
         period = datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
