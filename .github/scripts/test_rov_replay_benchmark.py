@@ -72,6 +72,15 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
         resolved = NAMESPACE["resolve_controlled_player_identity"]("100", "Volkath", roster, [])
         self.assertEqual(resolved, "MC | PRO,yin52")
 
+    def test_controlled_identity_prefers_opening_scoreboard_overview_guess(self):
+        roster = [
+            {"player_name": "MC | PRO,yin52", "hero_name": "Volkath", "confidence": "HIGH", "evidence_video_time": "00:32"},
+            {"player_name": "PRO_pro_52", "hero_name": "Volkath", "confidence": "HIGH", "evidence_video_time": "02:07"},
+        ]
+        checkpoints = [{"controlled_player": "MC | PRO,yin52"}]
+        resolved = NAMESPACE["resolve_controlled_player_identity"]("PRO_pro_52", "Volkath", roster, checkpoints)
+        self.assertEqual(resolved, "MC | PRO,yin52")
+
     def test_controlled_identity_prefers_exact_roster_match(self):
         roster = [
             {"player_name": "MC | PRO,yin52", "hero_name": "Volkath", "confidence": "HIGH", "evidence_video_time": "00:32"},
