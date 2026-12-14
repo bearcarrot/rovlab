@@ -116,7 +116,7 @@ def reserve_gemini_request():
             )
         saved.raise_for_status()
         returned = saved.json().get("value")
-        if returned is not None and returned != value:
+        if returned != value:
             raise GeminiStop("Gemini budget counter update was not confirmed; refusing to call Gemini.")
 
         gemini_requests_reserved += 1
@@ -164,6 +164,8 @@ def generate_json(path, prompt, max_output_tokens, fps=None):
         for attempt in range(3):
             try:
                 return operation()
+            except GeminiStop:
+                raise
             except Exception as exc:
                 if is_gemini_quota_error(exc):
                     raise GeminiQuotaExhausted(
