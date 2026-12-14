@@ -509,6 +509,8 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
         self.assertIn("for attempt in range(5):", source)
         self.assertIn("delay = 10 * (attempt + 1)", source)
         self.assertIn("is_transient_gemini_error(exc)", source)
+        self.assertIn("ROLE_AUDIT_RECHECK_FPS = 6", source)
+        self.assertIn("secondary portrait strip row-by-row", source)
         self.assertNotIn('"429", "500"', source)
 
     def test_budget_is_reserved_before_clip_upload_and_cleanup_stops_at_cap(self):
