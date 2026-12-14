@@ -45,9 +45,8 @@ requests = None  # The AST-extracted unit tests inject a fake GitHub API client.
 
 NAMESPACE = {
     "re": re, "json": json, "os": os, "Path": Path,
-    "datetime": datetime, "ZoneInfo": ZoneInfo, "requests": requests,
+    "datetime": datetime, "timezone": timezone, "ZoneInfo": ZoneInfo, "requests": requests,
     "GEMINI_REQUEST_LIMIT": 300,
-    "GEMINI_BUDGET_VARIABLE": "GEMINI_BENCHMARK_REQUEST_BUDGET",
     "GEMINI_HERO_ALIASES": {"vokath": "Volkath"},
     "gemini_requests_reserved": 0,
     "gemini_daily_reserved": 0,
