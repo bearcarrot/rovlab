@@ -1,6 +1,11 @@
 name: Gemini RoV Replay Benchmark
 
 on:
+  push:
+    branches:
+      - "1.7.3"
+    paths:
+      - ".github/workflows/gemini-rov-replay-benchmark.yml"
   workflow_dispatch:
     inputs:
       mode:
@@ -40,7 +45,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Check Gemini API secret and input
-        if: inputs.mode == 'benchmark'
+        if: github.event_name == 'push'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           VIDEO_URL: ${{ inputs.video_url || 'https://online-multiservice.com/rov/test.mp4' }}
@@ -70,14 +75,14 @@ jobs:
         run: python -m unittest discover -s .github/scripts -p 'test_*.py' -v
 
       - name: Install video download and processing dependencies
-        if: inputs.mode == 'benchmark'
+        if: github.event_name == 'push'
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
           python -m pip install --disable-pip-version-check --upgrade google-genai requests
 
       - name: Analyze replay with Gemini
-        if: inputs.mode == 'benchmark'
+        if: github.event_name == 'push'
         id: analyze
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
