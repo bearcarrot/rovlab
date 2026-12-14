@@ -177,6 +177,37 @@ jobs:
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/twa"
+          # Bubblewrap wraps Gradle with child_process.exec (1 MiB default maxBuffer).
+          # Large Gradle stderr can exceed that limit; raise it only for this CLI process.
+          cat > "$RUNNER_TEMP/bubblewrap-max-buffer.cjs" <<'JS'
+          const childProcess = require("node:child_process");
+          const { promisify } = require("node:util");
+          const originalExec = childProcess.exec;
+          const maxBuffer = 64 * 1024 * 1024;
+
+          function execWithLargeBuffer(command, options, callback) {
+            if (typeof options === "function") {
+              callback = options;
+              options = {};
+            }
+            return originalExec.call(
+              childProcess,
+              command,
+              { ...(options || {}), maxBuffer },
+              callback,
+            );
+          }
+
+          const originalPromisified = originalExec[promisify.custom];
+          if (originalPromisified) {
+            Object.defineProperty(execWithLargeBuffer, promisify.custom, {
+              value: (command, options = {}) =>
+                originalPromisified.call(childProcess, command, { ...(options || {}), maxBuffer }),
+            });
+          }
+          childProcess.exec = execWithLargeBuffer;
+          JS
+          export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--require=$RUNNER_TEMP/bubblewrap-max-buffer.cjs"
           bubblewrap build --skipPwaValidation
           ls -l app-release-bundle.aab app-release-signed.apk
           version="$(node -p 'require("./twa-manifest.json").appVersionName')"
