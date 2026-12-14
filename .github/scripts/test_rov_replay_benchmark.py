@@ -53,7 +53,7 @@ requests = None  # The AST-extracted unit tests inject a fake GitHub API client.
 NAMESPACE = {
     "re": re, "json": json, "os": os, "Path": Path,
     "datetime": datetime, "timedelta": timedelta, "timezone": timezone, "ZoneInfo": ZoneInfo, "requests": requests,
-    "GEMINI_REQUEST_LIMIT": 100,
+    "GEMINI_REQUEST_LIMIT": 300,
     "GEMINI_HERO_ALIASES": {"vokath": "Volkath"},
     "gemini_requests_reserved": 0,
     "gemini_daily_reserved": 0,
@@ -250,19 +250,19 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
             ("2026-12-14", "2026-12-14T07:00:00Z"),
         )
 
-    def test_gemini_daily_budget_stops_before_request_101(self):
+    def test_gemini_daily_budget_stops_before_request_301(self):
         period = NAMESPACE["gemini_quota_window"]()[0]
         NAMESPACE["gemini_budget_period"] = period
-        NAMESPACE["gemini_daily_reserved"] = 99
+        NAMESPACE["gemini_daily_reserved"] = 299
         NAMESPACE["gemini_requests_reserved"] = 0
         try:
-            self.assertEqual(NAMESPACE["reserve_gemini_request"](), 100)
+            self.assertEqual(NAMESPACE["reserve_gemini_request"](), 300)
             with self.assertRaises(NAMESPACE["GeminiBudgetExceeded"]):
                 NAMESPACE["reserve_gemini_request"]()
-            self.assertEqual(NAMESPACE["gemini_daily_reserved"], 100)
+            self.assertEqual(NAMESPACE["gemini_daily_reserved"], 300)
             self.assertEqual(NAMESPACE["gemini_requests_reserved"], 1)
             state = json.loads(Path("gemini-request-budget.json").read_text(encoding="utf-8"))
-            self.assertEqual(state["daily_reserved"], 100)
+            self.assertEqual(state["daily_reserved"], 300)
         finally:
             Path("gemini-request-budget.json").unlink(missing_ok=True)
 
@@ -274,7 +274,7 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
         buffer = io.BytesIO()
         with zipfile.ZipFile(buffer, "w") as archive:
             archive.writestr("gemini-request-budget.json", json.dumps({
-                "period": period, "daily_reserved": 87, "run_reserved": 9, "limit": 100,
+                "period": period, "daily_reserved": 287, "run_reserved": 9, "limit": 300,
             }))
 
         class FakeResponse:
@@ -315,8 +315,8 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
                 "GITHUB_RUN_ID": "999",
                 "GEMINI_BUDGET_LEDGER_START_AT": ledger_start,
             }):
-                self.assertEqual(NAMESPACE["initialize_gemini_budget"](), 87)
-            self.assertEqual(NAMESPACE["gemini_daily_reserved"], 87)
+                self.assertEqual(NAMESPACE["initialize_gemini_budget"](), 287)
+            self.assertEqual(NAMESPACE["gemini_daily_reserved"], 287)
             self.assertEqual(NAMESPACE["gemini_budget_period"], period)
         finally:
             Path("gemini-request-budget.json").unlink(missing_ok=True)
@@ -498,7 +498,7 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
         self.assertIn('thinking_config=types.ThinkingConfig(thinking_level="MINIMAL")', source)
         self.assertIn('"thinking_level": "MINIMAL"', source)
         self.assertIn("reserve_gemini_request()", source)
-        self.assertIn("GEMINI_REQUEST_LIMIT = 100", source)
+        self.assertIn("GEMINI_REQUEST_LIMIT = 300", source)
         self.assertNotIn('"429", "500"', source)
 
     def test_budget_is_reserved_before_clip_upload_and_cleanup_stops_at_cap(self):
