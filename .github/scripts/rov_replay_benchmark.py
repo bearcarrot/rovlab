@@ -776,11 +776,27 @@ def collapse_same_time_checkpoints(checkpoints, validation):
         verified = [(item, values_of(item)) for item in group if item.get("recheck_verified")]
         if len(verified) == 1 and verified[0][1] is not None:
             selected, selected_values = verified[0]
+            validation["conflicts"] = [
+                conflict for conflict in validation.get("conflicts", [])
+                if not (
+                    any(prefix in str(conflict) for prefix in (
+                        "Incomplete KDA readings at the same video timestamp",
+                        "Same-second death readings at",
+                        "Conflicting KDA readings at the same video timestamp",
+                    ))
+                    and re.search(rf"(?<!\\d){re.escape(str(video_time))}(?!\\d)", str(conflict))
+                )
+            ]
+            reason = (
+                "Selected by the dedicated final post-match scoreboard recheck."
+                if selected.get("recheck_type") == "POST_MATCH_FINAL"
+                else "Selected by a dedicated visual scoreboard conflict recheck."
+            )
             validation["same_second_transitions"].append({
                 "video_time": video_time,
                 "readings": [list(values) for item, values in [(entry, values_of(entry)) for entry in group] if values is not None],
                 "selected_cumulative_reading": list(selected_values),
-                "reason": "Selected by a dedicated 2 FPS scoreboard conflict recheck.",
+                "reason": reason,
             })
             collapsed.append(selected)
             continue
@@ -791,7 +807,11 @@ def collapse_same_time_checkpoints(checkpoints, validation):
             continue
         unique_values = {values for _, values in readings}
         if len(unique_values) == 1:
-            collapsed.append(max(group, key=lambda item: confidence_score(item.get("confidence"))))
+            post_match = [item for item, values in readings if str(item.get("evidence") or "").upper() == "POST_MATCH"]
+            selected = max(post_match, key=lambda item: confidence_score(item.get("confidence"))) if post_match else max(
+                group, key=lambda item: confidence_score(item.get("confidence"))
+            )
+            collapsed.append(selected)
             continue
 
         previous_values = None
@@ -925,7 +945,7 @@ def run_checkpoint_conflict_rechecks(match, segment, player, hero):
                 reported_hero = str(checkpoint.get("controlled_hero") or "").strip().casefold()
                 kda = checkpoint.get("controlled_player_kda") or {}
                 valid_kda = all(type(kda.get(metric)) is int and kda[metric] >= 0 for metric in ("kills", "deaths", "assists"))
-                valid_identity = name in aliases and reported_hero == str(hero or "").strip().casefold()
+                valid_identity = name in aliases and bool(reported_hero) and str(canonical_hero_name(reported_hero)).casefold() == str(canonical_hero_name(hero)).casefold()
                 valid_evidence = str(checkpoint.get("evidence") or "").upper() in ("SCOREBOARD", "POST_MATCH")
                 actual_time = parse_time(checkpoint.get("video_time"))
                 valid_time = actual_time is not None and abs(actual_time - target_seconds) <= 5
@@ -1133,7 +1153,7 @@ def ensure_final_scoreboard_checkpoint(match, segment, player, hero):
             reported_hero = str(checkpoint.get("controlled_hero") or "").strip().casefold()
             kda = checkpoint.get("controlled_player_kda") or {}
             valid_kda = all(type(kda.get(metric)) is int and kda[metric] >= 0 for metric in ("kills", "deaths", "assists"))
-            valid_identity = reported_name in aliases and (not reported_hero or str(canonical_hero_name(reported_hero)).casefold() == str(canonical_hero_name(hero)).casefold())
+            valid_identity = reported_name in aliases and bool(reported_hero) and str(canonical_hero_name(reported_hero)).casefold() == str(canonical_hero_name(hero)).casefold()
             valid_evidence = str(checkpoint.get("evidence") or "").upper() == "POST_MATCH"
             if valid_kda and valid_identity and valid_evidence and parse_time(checkpoint.get("video_time")) is not None:
                 checkpoint["recheck_verified"] = True

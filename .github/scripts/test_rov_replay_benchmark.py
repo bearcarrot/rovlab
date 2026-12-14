@@ -339,6 +339,17 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
         self.assertIn("POST_MATCH only when the match has ended", prompt)
         self.assertIn("Kills, Deaths, Assists", prompt)
 
+    def test_post_match_checkpoint_survives_identical_same_second_duplicate(self):
+        checkpoints = [
+            {"video_time": "17:26", "evidence": "SCOREBOARD",
+             "controlled_player_kda": {"kills": 10, "deaths": 6, "assists": 9}, "confidence": "HIGH"},
+            {"video_time": "17:26", "evidence": "POST_MATCH",
+             "controlled_player_kda": {"kills": 10, "deaths": 6, "assists": 9}, "confidence": "HIGH"},
+        ]
+        collapsed = NAMESPACE["collapse_same_time_checkpoints"](checkpoints, {"conflicts": []})
+        self.assertEqual(len(collapsed), 1)
+        self.assertEqual(collapsed[0]["evidence"], "POST_MATCH")
+
     def test_missing_post_match_checkpoint_is_not_accepted(self):
         checkpoints = [{"controlled_player": "PRO", "evidence": "SCOREBOARD",
                         "controlled_player_kda": {"kills": 9, "deaths": 6, "assists": 6}}]
@@ -371,7 +382,7 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
             {"video_time": "05:27", "controlled_player_kda": {"kills": 3, "deaths": 2, "assists": 1}, "confidence": "HIGH"},
             {"video_time": "05:27", "controlled_player_kda": {"kills": 3, "deaths": 1, "assists": 1}, "confidence": "HIGH", "evidence": "POST_MATCH", "recheck_verified": True},
         ]
-        validation = {"conflicts": []}
+        validation = {"conflicts": ["Same-second death readings at 05:27 differ by more than one; targeted visual recheck required."]}
         collapsed = NAMESPACE["collapse_same_time_checkpoints"](checkpoints, validation)
         self.assertEqual(len(collapsed), 1)
         self.assertEqual(collapsed[0]["controlled_player_kda"]["deaths"], 1)
