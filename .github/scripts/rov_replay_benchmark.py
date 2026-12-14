@@ -29,7 +29,7 @@ MAX_TARGETED_RECHECKS = int(os.environ.get("MAX_TARGETED_RECHECKS") or 12)
 MAX_EVENT_GAP_RECHECKS = int(os.environ.get("MAX_EVENT_GAP_RECHECKS") or 6)
 EVENT_GAP_RECHECK_FPS = 2
 MAX_ROLE_AUDIT_RECHECKS = int(os.environ.get("MAX_ROLE_AUDIT_RECHECKS") or 4)
-ROLE_AUDIT_RECHECK_FPS = 4
+ROLE_AUDIT_RECHECK_FPS = 6
 GEMINI_REQUEST_LIMIT = 300
 GEMINI_HERO_ALIASES = {"vokath": "Volkath"}
 gemini_requests_reserved = 0
@@ -1691,7 +1691,7 @@ def event_role_audit_prompt(player, hero, gap):
 SECOND-PASS ROLE AUDIT — do not copy first-pass labels:
 Controlled player's exact roster identity: {player}; controlled hero portrait: {hero}.
 The scoreboard delta and first-pass events are context only. They MUST NOT determine whether the player was killer or assistant.
-Inspect each distinct kill-feed row in the clip at the highest visual detail available:
+Inspect each distinct kill-feed row in the clip at the highest visual detail available. The controlled-player assistant portrait may be much smaller than the primary killer/victim portraits; inspect the secondary portrait strip row-by-row and do not skip small icons:
 1. Locate the primary attacker portrait/name and the enemy victim portrait/name.
 2. Locate every smaller/secondary participant portrait. Check each row independently.
 3. Match the controlled hero portrait to its exact position in that row.
