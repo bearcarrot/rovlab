@@ -178,6 +178,9 @@ def generate_json(path, prompt, max_output_tokens, fps=None):
                 print(f"::warning::{label} transient Gemini error; retry {attempt + 1}/2 in {delay}s: {str(exc)[:200]}")
                 time.sleep(delay)
 
+    # Reserve before any Gemini file operation so a depleted budget cannot upload another clip.
+    reserve_gemini_request()
+    first_generation_reserved = True
     uploaded = retry_transient(lambda: client.files.upload(file=str(path)), "Gemini file upload")
     stop_without_more_gemini_calls = False
     try:
@@ -198,7 +201,11 @@ def generate_json(path, prompt, max_output_tokens, fps=None):
         )
 
         def call(video_part):
-            reserve_gemini_request()
+            nonlocal first_generation_reserved
+            if first_generation_reserved:
+                first_generation_reserved = False
+            else:
+                reserve_gemini_request()
             return client.models.generate_content(
                 model=MODEL, contents=[video_part, prompt], config=config,
             )
@@ -234,7 +241,7 @@ def generate_json(path, prompt, max_output_tokens, fps=None):
         stop_without_more_gemini_calls = True
         raise
     finally:
-        if not stop_without_more_gemini_calls:
+        if not stop_without_more_gemini_calls and gemini_requests_reserved < GEMINI_REQUEST_LIMIT:
             try:
                 client.files.delete(name=uploaded.name)
             except Exception as cleanup_error:
