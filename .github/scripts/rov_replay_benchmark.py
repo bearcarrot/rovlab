@@ -221,6 +221,12 @@ def is_gemini_quota_error(exc):
     return any(code in status or code in message for code in ("429", "RESOURCE_EXHAUSTED", "QUOTA_EXCEEDED"))
 
 
+def is_transient_gemini_error(exc):
+    status = str(getattr(exc, "status_code", "") or getattr(exc, "code", "")).upper()
+    message = str(exc).upper()
+    return any(code in status or code in message for code in ("500", "502", "503", "504", "UNAVAILABLE", "INTERNAL"))
+
+
 def add_usage(usage):
     if not usage:
         return
@@ -244,7 +250,7 @@ def generate_json(path, prompt, max_output_tokens, fps=None):
     global generation_seconds, last_prompt_tokens
 
     def retry_transient(operation, label):
-        for attempt in range(3):
+        for attempt in range(5):
             try:
                 return operation()
             except GeminiStop:
@@ -254,12 +260,9 @@ def generate_json(path, prompt, max_output_tokens, fps=None):
                     raise GeminiQuotaExhausted(
                         f"{label} hit Gemini quota (429/RESOURCE_EXHAUSTED); stopping without retry: {str(exc)[:300]}"
                     ) from exc
-                status = str(getattr(exc, "status_code", "") or getattr(exc, "code", "")).upper()
-                message = str(exc).upper()
-                transient = any(code in status or code in message for code in ("500", "502", "503", "504", "UNAVAILABLE", "INTERNAL"))
-                if not transient or attempt == 2:
+                if not is_transient_gemini_error(exc) or attempt == 4:
                     raise
-                delay = 5 * (attempt + 1)
+                delay = 10 * (attempt + 1)
                 print(f"::warning::{label} transient Gemini error; retry {attempt + 1}/2 in {delay}s: {str(exc)[:200]}")
                 time.sleep(delay)
 
@@ -304,7 +307,9 @@ def generate_json(path, prompt, max_output_tokens, fps=None):
             stop_without_more_gemini_calls = True
             raise
         except Exception as exc:
-            if not fps:
+            # A 5xx is service pressure, not evidence that FPS metadata is unsupported.
+            # Retrying without FPS on a 503 wastes another reserved GenerateContent call.
+            if not fps or is_gemini_quota_error(exc) or is_transient_gemini_error(exc):
                 raise
             fps_stats["fallback"] += 1
             if fps_stats["fallback"] == 1:
