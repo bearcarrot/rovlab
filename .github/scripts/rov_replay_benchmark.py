@@ -486,6 +486,271 @@ def merge_events(target, incoming):
                 "reason": "Overlapping observations disagree on the killer for the same victim event.",
             }
 
+def overview_prompt(duration_seconds):
+    return r"""
+You are the match-boundary scanner for a recorded Arena of Valor (RoV) replay.
+Inspect the entire supplied video from beginning to end. Detect every distinct gameplay match.
+A draft/loading screen may begin a match; a victory/defeat and post-match scoreboard belong to the preceding match and are NOT a new match.
+Do not assume one match or two matches. Split only when visible evidence supports a distinct new match.
+Identify the controlled player's in-game name and hero only if directly readable from UI evidence.
+Return JSON only in exactly this shape:
+{
+  "visible_duration_estimate": "MM:SS",
+  "match_count": 1,
+  "segments": [
+    {
+      "match_id": "match_1",
+      "video_start": "MM:SS",
+      "video_end": "MM:SS",
+      "segment_confidence": "HIGH|MEDIUM|LOW",
+      "boundary_evidence": "brief visible evidence"
+    }
+  ],
+  "controlled_player": "exact player name or null",
+  "controlled_hero": "canonical hero name or null",
+  "limitations": []
+}
+Video duration from ffprobe is """ + fmt_time(duration_seconds) + r""".
+Use timestamps relative to the original supplied video. Include draft/loading and post-match screens in the segment when they clearly belong to that match.
+If no match boundary can be established, return one low-confidence segment spanning the visible gameplay and explain the limitation.
+"""
+
+
+def chunk_prompt(match_id, offset, duration, player_candidate, hero_candidate):
+    return f"""
+You are performing a detailed evidence-first event extraction for one Arena of Valor (RoV) match.
+This clip is a window from a longer original video. The clip begins at original-video timestamp {fmt_time(offset)} and lasts about {fmt_time(duration)}.
+IMPORTANT: Return every video_time as CLIP-RELATIVE MM:SS. The Python pipeline will add the clip offset.
+Target match: {match_id}. Candidate controlled player from the full-video scan: {player_candidate or "unknown"}.
+Candidate controlled hero: {hero_candidate or "unknown"}.
+Do not assume the candidate is correct; verify it from visible HUD/scoreboard evidence. If not verifiable, use null and explain.
+The controlled player's in-game name is a stable identity for this entire match. Never substitute another roster name, team label, or hero name for it.
+If a scoreboard appears to show a different player name, set controlled_player to null for that checkpoint and explain the identity ambiguity in limitations. Do not silently switch identities.
+
+Return JSON only:
+{{
+  "game_identity": {{"mode":null,"map":null,"patch":null,"evidence":null}},
+  "players_and_heroes": [
+    {{"team":null,"player_name":null,"hero_name":null,"role_or_lane":null,"confidence":"HIGH|MEDIUM|LOW","evidence_video_time":"MM:SS","evidence_description":null}}
+  ],
+  "scoreboard_checkpoints": [
+    {{"video_time":"MM:SS","in_game_time":"MM:SS or null","team_score":null,"controlled_player":null,"controlled_player_kda":{{"kills":null,"deaths":null,"assists":null}},"evidence":"HUD|SCOREBOARD|POST_MATCH|OTHER","confidence":"HIGH|MEDIUM|LOW","notes":null}}
+  ],
+  "events": [
+    {{"event_id":"local_1","video_time":"MM:SS","in_game_time":"MM:SS or null","event_type":"KILL|DEATH|OTHER","killer":null,"victim":null,"assistants":[],"team":null,"controlled_player_involved":null,"evidence_type":"DIRECT_HUD|KILL_FEED|DEATH_RECAP|AI_INFERENCE|OTHER","evidence_description":null,"confidence":"HIGH|MEDIUM|LOW","attribution_status":"CONFIRMED|PROBABLE|UNKNOWN"}}
+  ],
+  "objectives": [
+    {{"video_time":"MM:SS","in_game_time":"MM:SS or null","objective_type":null,"team":null,"status":"TAKEN|CONTESTED|UNKNOWN","evidence":null,"confidence":"HIGH|MEDIUM|LOW"}}
+  ],
+  "timestamp_mapping": [
+    {{"video_time":"MM:SS","in_game_time":"MM:SS","anchor_type":"VISIBLE_GAME_CLOCK|MATCH_START|MATCH_END|OTHER","confidence":"HIGH|MEDIUM|LOW","notes":null}}
+  ],
+  "limitations": [],
+  "model_self_assessment": {{"unreadable_periods":[],"ambiguous_events":[],"claims_not_confirmed":[]}}
+}}
+
+Extraction rules:
+- Inspect the entire clip, not just its beginning and ending. Pay special attention to kill-feed changes, death notifications, respawn/death UI, scoreboard K/D/A, and objective announcements.
+- Ignore stream overlays (channel logos, chat tickers, bottom text bars, subtitles). They are not game UI and are never kill-feed or scoreboard evidence.
+- Enumerate each distinct visible kill involving the controlled player. For each kill, identify killer, victim, and assistants only when supported by UI evidence.
+- Record a controlled-player death as a KILL event where victim is the controlled player, or DEATH if the UI only establishes the death without showing the killer. Do not infer the killer from damage contributors alone.
+- Record a controlled-player assist in the assistants array of the corresponding KILL event only when the game UI supports it. Do not create extra assist events.
+- Read kill-feed layout by role, not merely by portrait presence: the primary attacker/killer is the main attacker portrait/name in the killer position, the victim is the main opposing portrait/name, and smaller/secondary participant portraits are assistants when the UI groups them as such.
+- If the controlled hero portrait appears only in an assistant position, record the controlled player in assistants; NEVER label the controlled player as killer for that row.
+- A portrait appearing anywhere in a kill-feed row is not sufficient to identify the killer. If the attacker position is unclear, leave killer null and attribution UNKNOWN.
+- Also include other clearly visible kill-feed events if they are readable, but prioritize complete controlled-player K/D/A coverage.
+- A scoreboard checkpoint is valid only when the controlled player's KDA is visibly readable. Never estimate or interpolate KDA.
+- KDA deltas are a cross-check, not proof of individual event attribution. Never invent events merely to make the arithmetic match.
+- AI inference alone must never be CONFIRMED. CONFIRMED requires direct HUD or kill-feed evidence supporting the specific attribution.
+- Do not confuse player name with hero name. Do not infer a player name from a hero portrait.
+- Keep the exact controlled-player name consistent across every checkpoint. If a different name appears, do not attribute that row to the controlled player; report the mismatch as a limitation.
+- Use canonical RoV hero names only when text or unmistakable portrait supports them; otherwise null.
+- Avoid duplicate events within the clip. The adjacent clips overlap; repeated events will be deduplicated by the pipeline.
+- Include visible objectives only when the UI or map state provides direct evidence.
+- Keep timestamps clip-relative MM:SS, and do not fabricate timestamps.
+- If no event is readable, return an empty events array and explain why in limitations; do not claim complete coverage.
+- Return valid JSON only, with no Markdown.
+"""
+
+
+def targeted_recheck_prompt(player, hero, before_kda, after_kda):
+    delta = {
+        metric: (after_kda.get(metric) - before_kda.get(metric))
+        if isinstance(after_kda.get(metric), (int, float)) and isinstance(before_kda.get(metric), (int, float))
+        else None
+        for metric in ("kills", "deaths", "assists")
+    }
+    return f"""
+You are a forensic RoV replay reviewer. This is a SHORT TARGETED CLIP around a scoreboard KDA change.
+Controlled player: {player}. Controlled hero: {hero}.
+Previous readable KDA: {json.dumps(before_kda, ensure_ascii=False)}.
+Next readable KDA: {json.dumps(after_kda, ensure_ascii=False)}.
+Expected KDA delta across this clip (a search clue, NOT permission to invent events): {json.dumps(delta)}.
+
+Inspect every frame carefully, especially kill feed, kill banners, death notifications, and visible combat. Return JSON only:
+{{
+  "events": [
+    {{
+      "video_time":"MM:SS",
+      "in_game_time":"MM:SS or null",
+      "event_type":"KILL|DEATH",
+      "killer":null,
+      "victim":null,
+      "assistants":[],
+      "team":null,
+      "controlled_player_involved":true,
+      "evidence_type":"DIRECT_HUD|KILL_FEED|DEATH_RECAP|SCOREBOARD_DELTA|OTHER",
+      "evidence_description":null,
+      "confidence":"HIGH|MEDIUM|LOW",
+      "attribution_status":"CONFIRMED|PROBABLE|UNKNOWN"
+    }}
+  ],
+  "limitations":[]
+}}
+
+Rules:
+- All timestamps must be relative to THIS CLIP, not the original video.
+- Ignore stream overlays (channel logos, chat tickers, bottom text bars, subtitles). They are not game UI and are never kill-feed evidence.
+- Do not create one event per expected KDA point unless the actual UI evidence shows it.
+- A kill counts only when the controlled player is the killer and the victim is an enemy HERO. Jungle monsters, minions, towers, and objectives are never hero kills.
+- A death counts only when the controlled player's hero is visibly killed or the death UI establishes it. Name the killer only when visible.
+- The controlled player's exact player name must remain fixed. A hero name is not a substitute for the player name, and a different roster name must never be merged into this player's KDA.
+- An assist counts only when the game UI visibly identifies the controlled player as an assistant. Inspect the kill-feed participant portraits/icons as well as readable text: the controlled player's hero portrait may identify an assistant even when the player name is not printed. Match that portrait to the supplied controlled hero and roster; do not guess from color, proximity, damage, or team participation.
+- Distinguish kill-feed positions: the primary attacker portrait/name in the killer slot is the killer; the opposing primary portrait/name is the victim; smaller or secondary portraits grouped as participants are assistants.
+- The controlled hero portrait appearing anywhere in a kill-feed row does NOT prove a kill by the controlled player. If it appears in an assistant slot, add it to assistants and keep the actual killer. Never promote an assistant portrait to killer.
+- If attacker-vs-assistant position cannot be read confidently, do not attribute the kill to the controlled player; return killer null or UNKNOWN instead.
+- For every visible team kill inside this interval, inspect the complete kill-feed row and enumerate all readable assistant portraits/names. Put the controlled player in the corresponding KILL event's assistants array only when their portrait/name is visibly present. Do not create a separate ASSIST event.
+- If several kills occur during one team fight, inspect each feed row independently; do not reuse the same assistant list across kills unless each row visibly supports it.
+- Do not report the controlled player's own kill as an assist.
+- Do not duplicate a kill because both a banner and kill feed show it.
+- Use the before/after KDA delta only to focus inspection and cross-check counts. If a KDA increment cannot be attributed from visible evidence, return no fabricated event and explain exactly which increment remains unattributed in limitations.
+- CONFIRMED requires direct UI/kill-feed/death-recap evidence. SCOREBOARD_DELTA alone cannot confirm who killed whom or who assisted.
+- A death recap may confirm that the controlled player died, but damage contributors are not automatically the credited killer or assistants.
+- Return valid JSON only.
+"""
+
+
+def event_gap_recheck_prompt(player, hero, gap):
+    before = gap["before"]
+    after = gap["after"]
+    delta = gap["expected_kda_delta"]
+    missing = gap["unattributed_kda_delta"]
+    existing = gap["existing_events"]
+    return f"""
+You are performing a second-pass forensic review of a SHORT RoV kill-feed interval.
+Controlled player: {player}. Controlled hero: {hero}.
+Previous scoreboard KDA: {json.dumps(before.get("controlled_player_kda") or {}, ensure_ascii=False)}.
+Next scoreboard KDA: {json.dumps(after.get("controlled_player_kda") or {}, ensure_ascii=False)}.
+Expected scoreboard delta: {json.dumps(delta, ensure_ascii=False)}.
+Still-unattributed delta after the first review: {json.dumps(missing, ensure_ascii=False)}.
+First-pass event hypotheses (may contain role errors; re-check the pixels, do not copy them blindly):
+{json.dumps(existing, ensure_ascii=False)}
+
+Inspect every kill-feed row, banner, and death notification in this clip again. Return JSON only:
+{{
+  "events": [
+    {{
+      "video_time":"MM:SS",
+      "in_game_time":"MM:SS or null",
+      "event_type":"KILL|DEATH",
+      "killer":null,
+      "victim":null,
+      "assistants":[],
+      "controlled_player_role":"KILLER|ASSISTANT|VICTIM|NOT_INVOLVED|UNKNOWN",
+      "controlled_player_visual_slot":"PRIMARY_KILLER|ASSISTANT_1|ASSISTANT_2|ASSISTANT_OTHER|VICTIM|NOT_VISIBLE|AMBIGUOUS",
+      "visual_slot_description":null,
+      "killer_portrait_hero":null,
+      "victim_portrait_hero":null,
+      "assistant_portraits":[],
+      "team":null,
+      "controlled_player_involved":true,
+      "evidence_type":"DIRECT_HUD|KILL_FEED|DEATH_RECAP|OTHER",
+      "evidence_description":null,
+      "confidence":"HIGH|MEDIUM|LOW",
+      "attribution_status":"CONFIRMED|PROBABLE|UNKNOWN"
+    }}
+  ],
+  "limitations":[]
+}}
+
+Critical role rules:
+- Re-evaluate each visible kill-feed row independently. One row is one hero-kill event; a kill banner and its feed row are not two events.
+- For every row, explicitly report the controlled player's visual slot: PRIMARY_KILLER, ASSISTANT_1, ASSISTANT_2, ASSISTANT_OTHER, VICTIM, NOT_VISIBLE, or AMBIGUOUS. Also describe the on-screen position/portrait evidence in visual_slot_description.
+- Identify the primary killer slot, enemy victim slot, and secondary assistant portraits/names by their actual UI positions. Record killer_portrait_hero, victim_portrait_hero, and every readable assistant portrait in assistant_portraits.
+- If the controlled player's portrait/name is in an assistant slot, set controlled_player_role to ASSISTANT, set the matching ASSISTANT_* visual slot, put the player in assistants, and name the actual primary killer. Never label that player as killer for that row.
+- If the controlled player's portrait/name is in the primary killer slot, set controlled_player_role to KILLER, set visual slot PRIMARY_KILLER, and set killer to the controlled player.
+- If the controlled player is the victim, set controlled_player_role to VICTIM, set visual slot VICTIM, and record a death only when direct death UI/feed evidence supports it.
+- If the controlled player's portrait location is not visually clear, use AMBIGUOUS or NOT_VISIBLE and attribution_status UNKNOWN. Never infer the visual slot from scoreboard delta, team color, proximity, or the fact the hero appears somewhere in the row.
+- The expected delta is a hard consistency check, not permission to invent roles. For example, a delta of 1 kill and 3 assists cannot be represented as 4 kills. Determine the role of each row visually; if a role cannot be distinguished, mark UNKNOWN rather than guessing.
+- Inspect small assistant portraits as well as readable names. Match the portrait to the supplied controlled hero and player roster. Team participation, proximity, damage, or a hero being on screen is not assist evidence.
+- Do not create a separate ASSIST event; record the controlled player in the assistants array of the corresponding KILL row.
+- Do not infer an off-screen death from scoreboard delta alone. A death requires visible death UI, kill feed, or death recap.
+- Use clip-relative timestamps only. Do not fabricate a timestamp or event to fill the missing delta.
+- Return valid JSON only.
+"""
+
+
+def canonical_hero_name(value):
+    raw = str(value or "").strip()
+    if not raw:
+        return None
+    return GEMINI_HERO_ALIASES.get(raw.casefold(), raw)
+
+
+def resolve_controlled_player_identity(candidate, hero, roster=None, checkpoints=None):
+    """Reject non-roster full-video guesses and anchor identity to the earliest verified hero slot."""
+    hero_key = str(canonical_hero_name(hero) or "").strip().casefold()
+    matching = [
+        entry for entry in (roster or [])
+        if isinstance(entry, dict)
+        and str(canonical_hero_name(entry.get("hero_name")) or "").strip().casefold() == hero_key
+        and isinstance(entry.get("player_name"), str)
+        and entry["player_name"].strip()
+    ]
+    matching.sort(
+        key=lambda entry: (
+            -confidence_score(entry.get("confidence")),
+            parse_time(entry.get("evidence_video_time")) is None,
+            parse_time(entry.get("evidence_video_time"))
+            if parse_time(entry.get("evidence_video_time")) is not None else float("inf"),
+        )
+    )
+    # A player name read from the opening in-game scoreboard is stronger than
+    # the full-video overview's free-form identity guess.
+    for checkpoint in (checkpoints or []):
+        checkpoint_name = str(checkpoint.get("controlled_player") or "").strip().casefold()
+        if checkpoint_name:
+            exact = next(
+                (entry for entry in matching
+                 if entry["player_name"].strip().casefold() == checkpoint_name),
+                None,
+            )
+            if exact:
+                return exact["player_name"].strip()
+
+    candidate_key = str(candidate or "").strip().casefold()
+    if candidate_key:
+        exact = next(
+            (entry for entry in matching
+             if entry["player_name"].strip().casefold() == candidate_key),
+            None,
+        )
+        if exact:
+            return exact["player_name"].strip()
+    if matching:
+        return matching[0]["player_name"].strip()
+
+    # Only fall back to a non-numeric candidate when no hero-matched roster evidence exists.
+    candidate_text = str(candidate or "").strip()
+    if candidate_text and not re.fullmatch(r"\d+", candidate_text):
+        return candidate_text
+    for checkpoint in (checkpoints or []):
+        name = str(checkpoint.get("controlled_player") or "").strip()
+        if name and not re.fullmatch(r"\d+", name):
+            return name
+    return None
+
+
 def controlled_identity_aliases(player, hero, roster=None):
     aliases = {str(player).strip().casefold()} if player else set()
     if not hero:
