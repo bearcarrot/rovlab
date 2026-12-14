@@ -68,10 +68,12 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
             def __init__(self, value):
                 self.value = value
                 self.patch_calls = 0
+                self.patch_payload = None
             def get(self, *args, **kwargs):
                 return FakeResponse(200, {"value": self.value})
             def patch(self, *args, **kwargs):
                 self.patch_calls += 1
+                self.patch_payload = kwargs["json"]
                 self.value = kwargs["json"]["value"]
                 return FakeResponse(200, {"value": self.value})
 
@@ -86,6 +88,10 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
                 with self.assertRaises(NAMESPACE["GeminiBudgetExceeded"]):
                     NAMESPACE["reserve_gemini_request"]()
             self.assertEqual(fake.patch_calls, 1)
+            self.assertEqual(fake.patch_payload, {
+                "name": "GEMINI_BENCHMARK_REQUEST_BUDGET",
+                "value": f"{period}:300",
+            })
             self.assertEqual(fake.value, f"{period}:300")
             self.assertEqual(NAMESPACE["gemini_requests_reserved"], 1)
         finally:
