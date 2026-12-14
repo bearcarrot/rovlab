@@ -641,6 +641,19 @@ def resolve_controlled_player_identity(candidate, hero, roster=None, checkpoints
             if parse_time(entry.get("evidence_video_time")) is not None else float("inf"),
         )
     )
+    # A player name read from the opening in-game scoreboard is stronger than
+    # the full-video overview's free-form identity guess.
+    for checkpoint in (checkpoints or []):
+        checkpoint_name = str(checkpoint.get("controlled_player") or "").strip().casefold()
+        if checkpoint_name:
+            exact = next(
+                (entry for entry in matching
+                 if entry["player_name"].strip().casefold() == checkpoint_name),
+                None,
+            )
+            if exact:
+                return exact["player_name"].strip()
+
     candidate_key = str(candidate or "").strip().casefold()
     if candidate_key:
         exact = next(
