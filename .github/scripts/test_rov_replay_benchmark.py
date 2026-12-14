@@ -35,6 +35,7 @@ FUNCTIONS = {
     "initialize_gemini_budget",
     "reserve_gemini_request",
     "is_gemini_quota_error",
+    "is_transient_gemini_error",
 }
 CLASSES = {"GeminiStop", "GeminiBudgetExceeded", "GeminiQuotaExhausted"}
 NODES = [
@@ -360,6 +361,12 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
         self.assertTrue(NAMESPACE["is_gemini_quota_error"](RuntimeError("429 RESOURCE_EXHAUSTED")))
         self.assertFalse(NAMESPACE["is_gemini_quota_error"](RuntimeError("503 UNAVAILABLE")))
 
+    def test_transient_gemini_overload_is_retryable_but_not_quota_exhaustion(self):
+        self.assertTrue(NAMESPACE["is_transient_gemini_error"](RuntimeError("503 UNAVAILABLE")))
+        self.assertTrue(NAMESPACE["is_transient_gemini_error"](RuntimeError("502 BAD_GATEWAY")))
+        self.assertFalse(NAMESPACE["is_transient_gemini_error"](RuntimeError("400 INVALID_ARGUMENT")))
+        self.assertFalse(NAMESPACE["is_transient_gemini_error"](RuntimeError("429 RESOURCE_EXHAUSTED")))
+
     def test_parse_fractional_mm_ss_timestamp(self):
         self.assertEqual(NAMESPACE["parse_time"]("00:32.500"), 32.5)
 
@@ -499,6 +506,9 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
         self.assertIn('"thinking_level": "MINIMAL"', source)
         self.assertIn("reserve_gemini_request()", source)
         self.assertIn("GEMINI_REQUEST_LIMIT = 300", source)
+        self.assertIn("for attempt in range(5):", source)
+        self.assertIn("delay = 10 * (attempt + 1)", source)
+        self.assertIn("is_transient_gemini_error(exc)", source)
         self.assertNotIn('"429", "500"', source)
 
     def test_budget_is_reserved_before_clip_upload_and_cleanup_stops_at_cap(self):
