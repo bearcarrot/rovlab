@@ -219,7 +219,7 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
             },
         )
         self.assertIn("SECOND-PASS ROLE AUDIT", prompt)
-        self.assertIn("must NOT determine whether the player was killer or assistant", prompt)
+        self.assertIn("MUST NOT determine whether the player was killer or assistant", prompt)
         self.assertIn("ASSISTANT_*", prompt)
 
     def test_event_gap_prompt_requires_explicit_visual_slot(self):
