@@ -168,6 +168,7 @@ def generate_json(path, prompt, max_output_tokens, fps=None):
                 time.sleep(delay)
 
     uploaded = retry_transient(lambda: client.files.upload(file=str(path)), "Gemini file upload")
+    stop_without_more_gemini_calls = False
     try:
         wait_started = time.monotonic()
         while getattr(uploaded, "state", None) and str(uploaded.state).upper().split(".")[-1] not in ("ACTIVE", "FILESTATE.ACTIVE"):
@@ -197,6 +198,7 @@ def generate_json(path, prompt, max_output_tokens, fps=None):
             if fps:
                 fps_stats["accepted"] += 1
         except GeminiStop:
+            stop_without_more_gemini_calls = True
             raise
         except Exception as exc:
             if not fps:
@@ -218,10 +220,11 @@ def generate_json(path, prompt, max_output_tokens, fps=None):
         except Exception as exc:
             raise ValueError(f"Gemini returned invalid JSON: {exc}; response prefix={raw[:500]!r}") from exc
     finally:
-        try:
-            client.files.delete(name=uploaded.name)
-        except Exception as cleanup_error:
-            print(f"::warning::Could not delete temporary Gemini file: {cleanup_error}")
+        if not stop_without_more_gemini_calls:
+            try:
+                client.files.delete(name=uploaded.name)
+            except Exception as cleanup_error:
+                print(f"::warning::Could not delete temporary Gemini file: {cleanup_error}")
 
 def parse_time(value):
     if not isinstance(value, str):
