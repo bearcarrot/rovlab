@@ -583,6 +583,11 @@ Inspect every kill-feed row, banner, and death notification in this clip again. 
       "victim":null,
       "assistants":[],
       "controlled_player_role":"KILLER|ASSISTANT|VICTIM|NOT_INVOLVED|UNKNOWN",
+      "controlled_player_visual_slot":"PRIMARY_KILLER|ASSISTANT_1|ASSISTANT_2|ASSISTANT_OTHER|VICTIM|NOT_VISIBLE|AMBIGUOUS",
+      "visual_slot_description":null,
+      "killer_portrait_hero":null,
+      "victim_portrait_hero":null,
+      "assistant_portraits":[],
       "team":null,
       "controlled_player_involved":true,
       "evidence_type":"DIRECT_HUD|KILL_FEED|DEATH_RECAP|OTHER",
@@ -596,10 +601,12 @@ Inspect every kill-feed row, banner, and death notification in this clip again. 
 
 Critical role rules:
 - Re-evaluate each visible kill-feed row independently. One row is one hero-kill event; a kill banner and its feed row are not two events.
-- Identify the primary killer slot, enemy victim slot, and secondary assistant portraits/names by their actual UI positions.
-- If the controlled player's portrait/name is in an assistant slot, set controlled_player_role to ASSISTANT, put the player in assistants, and name the actual primary killer. Never label that player as killer for that row.
-- If the controlled player's portrait/name is in the primary killer slot, set controlled_player_role to KILLER and set killer to the controlled player.
-- If the controlled player is the victim, set controlled_player_role to VICTIM and record a death only when direct death UI/feed evidence supports it.
+- For every row, explicitly report the controlled player's visual slot: PRIMARY_KILLER, ASSISTANT_1, ASSISTANT_2, ASSISTANT_OTHER, VICTIM, NOT_VISIBLE, or AMBIGUOUS. Also describe the on-screen position/portrait evidence in visual_slot_description.
+- Identify the primary killer slot, enemy victim slot, and secondary assistant portraits/names by their actual UI positions. Record killer_portrait_hero, victim_portrait_hero, and every readable assistant portrait in assistant_portraits.
+- If the controlled player's portrait/name is in an assistant slot, set controlled_player_role to ASSISTANT, set the matching ASSISTANT_* visual slot, put the player in assistants, and name the actual primary killer. Never label that player as killer for that row.
+- If the controlled player's portrait/name is in the primary killer slot, set controlled_player_role to KILLER, set visual slot PRIMARY_KILLER, and set killer to the controlled player.
+- If the controlled player is the victim, set controlled_player_role to VICTIM, set visual slot VICTIM, and record a death only when direct death UI/feed evidence supports it.
+- If the controlled player's portrait location is not visually clear, use AMBIGUOUS or NOT_VISIBLE and attribution_status UNKNOWN. Never infer the visual slot from scoreboard delta, team color, proximity, or the fact the hero appears somewhere in the row.
 - The expected delta is a hard consistency check, not permission to invent roles. For example, a delta of 1 kill and 3 assists cannot be represented as 4 kills. Determine the role of each row visually; if a role cannot be distinguished, mark UNKNOWN rather than guessing.
 - Inspect small assistant portraits as well as readable names. Match the portrait to the supplied controlled hero and player roster. Team participation, proximity, damage, or a hero being on screen is not assist evidence.
 - Do not create a separate ASSIST event; record the controlled player in the assistants array of the corresponding KILL row.
@@ -1351,6 +1358,7 @@ def run_targeted_kda_rechecks(match, segment, player, hero):
                     player, hero, before_kda, after_kda
                 ),
                 3500,
+                fps=RECHECK_FPS,
             )
             recheck_stats["prompt_tokens"] += last_prompt_tokens
             recheck_stats["video_seconds"] += end - start
@@ -1418,6 +1426,29 @@ def run_targeted_kda_rechecks(match, segment, player, hero):
 
 
 
+def validate_event_gap_role(event, aliases):
+    """Require explicit visual-slot evidence before accepting a second-pass player role."""
+    role = str(event.get("controlled_player_role") or "").upper()
+    slot = str(event.get("controlled_player_visual_slot") or "").upper()
+    player_in_killer = isinstance(event.get("killer"), str) and event["killer"].strip().casefold() in aliases
+    player_in_victim = isinstance(event.get("victim"), str) and event["victim"].strip().casefold() in aliases
+    player_in_assistants = any(
+        isinstance(name, str) and name.strip().casefold() in aliases
+        for name in (event.get("assistants") or [])
+    )
+    valid = (
+        (role == "KILLER" and slot == "PRIMARY_KILLER" and player_in_killer)
+        or (role == "ASSISTANT" and slot in ("ASSISTANT_1", "ASSISTANT_2", "ASSISTANT_OTHER") and player_in_assistants)
+        or (role == "VICTIM" and slot == "VICTIM" and player_in_victim)
+    )
+    if not valid:
+        event["attribution_status"] = "UNKNOWN"
+        event["role_validation"] = "UNVERIFIED_VISUAL_SLOT"
+        return False
+    event["role_validation"] = "PASS"
+    return True
+
+
 def run_event_gap_rechecks(match, segment, player, hero, checkpoints, aliases):
     global event_gap_recheck_count, event_gap_recheck_failures
     gaps = find_event_gap_intervals(checkpoints, match["events"], aliases)
@@ -1443,7 +1474,8 @@ def run_event_gap_rechecks(match, segment, player, hero, checkpoints, aliases):
             result = generate_json(
                 clip_path,
                 event_gap_recheck_prompt(player, hero, gap),
-                4500,
+                5500,
+                fps=EVENT_GAP_RECHECK_FPS,
             )
             recheck_stats["prompt_tokens"] += last_prompt_tokens
             recheck_stats["video_seconds"] += end - start
@@ -1461,22 +1493,7 @@ def run_event_gap_rechecks(match, segment, player, hero, checkpoints, aliases):
                 if is_controlled_event(event, aliases) and not is_non_hero_kill(event, aliases)
             ]
             for event in controlled:
-                role = str(event.get("controlled_player_role") or "").upper()
-                if role == "ASSISTANT" and not any(
-                    isinstance(name, str) and name.strip().casefold() in aliases
-                    for name in (event.get("assistants") or [])
-                ):
-                    event["attribution_status"] = "UNKNOWN"
-                elif role == "KILLER" and not (
-                    isinstance(event.get("killer"), str)
-                    and event["killer"].strip().casefold() in aliases
-                ):
-                    event["attribution_status"] = "UNKNOWN"
-                elif role == "VICTIM" and not (
-                    isinstance(event.get("victim"), str)
-                    and event["victim"].strip().casefold() in aliases
-                ):
-                    event["attribution_status"] = "UNKNOWN"
+                validate_event_gap_role(event, aliases)
             merge_events(match["events"], controlled)
             for item in (result.get("limitations", []) if isinstance(result, dict) else []):
                 limitations.append(
