@@ -36,7 +36,7 @@ NODES = [
 from datetime import datetime, timezone
 import os
 from pathlib import Path
-import requests
+requests = None  # The AST-extracted unit tests inject a fake GitHub API client.
 
 NAMESPACE = {
     "re": re, "json": json, "os": os, "Path": Path,
