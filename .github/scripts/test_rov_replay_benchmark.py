@@ -20,6 +20,7 @@ FUNCTIONS = {
     "targeted_recheck_prompt",
     "is_hero_victim",
     "collapse_same_time_checkpoints",
+    "clear_rejected_outlier_conflicts",
     "reconcile_event_ledger",
     "find_event_gap_intervals",
     "final_scoreboard_prompt",
@@ -73,6 +74,24 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
         result = NAMESPACE["collapse_same_time_checkpoints"](checkpoints, validation)
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0]["controlled_player_kda"]["deaths"], 4)
+        self.assertEqual(validation["conflicts"], [])
+
+    def test_rejected_ocr_outlier_clears_conflict_when_neighbors_are_monotonic(self):
+        validation = {
+            "conflicts": ["Same-second death readings at 14:34 differ by more than one; targeted visual recheck required."],
+            "same_second_transitions": [],
+        }
+        checkpoints = [
+            {"video_time": "12:04", "controlled_player": "Player A",
+             "controlled_player_kda": {"kills": 8, "deaths": 4, "assists": 3}},
+            {"video_time": "14:34", "controlled_player": "Player A",
+             "controlled_player_kda": {"kills": 8, "deaths": 1, "assists": 6},
+             "validation_status": "REJECTED_OCR_OUTLIER"},
+            {"video_time": "15:32", "controlled_player": "Player A",
+             "controlled_player_kda": {"kills": 9, "deaths": 5, "assists": 6}},
+        ]
+        cleared = NAMESPACE["clear_rejected_outlier_conflicts"](checkpoints, validation, {"player a"})
+        self.assertEqual(len(cleared), 1)
         self.assertEqual(validation["conflicts"], [])
 
     def test_event_gap_intervals_detect_unattributed_assists(self):

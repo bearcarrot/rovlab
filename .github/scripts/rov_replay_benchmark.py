@@ -771,6 +771,75 @@ def validate_checkpoint_sequence(checkpoints, expected_player, match_id, identit
     return issues
 
 
+def clear_rejected_outlier_conflicts(checkpoints, validation, aliases):
+    """Clear same-second conflicts only when the conflicting timestamp was rejected as OCR noise and trusted neighbors remain monotonic."""
+    rejected = [
+        item for item in checkpoints
+        if item.get("validation_status") == "REJECTED_OCR_OUTLIER"
+        and parse_time(item.get("video_time")) is not None
+        and str(item.get("controlled_player") or "").strip().casefold() in aliases
+    ]
+    trusted = [
+        item for item in checkpoints
+        if item.get("validation_status") != "REJECTED_OCR_OUTLIER"
+        and parse_time(item.get("video_time")) is not None
+        and str(item.get("controlled_player") or "").strip().casefold() in aliases
+        and all(
+            type((item.get("controlled_player_kda") or {}).get(metric)) is int
+            and (item.get("controlled_player_kda") or {}).get(metric) >= 0
+            for metric in ("kills", "deaths", "assists")
+        )
+    ]
+    kept_conflicts = []
+    cleared = []
+    for conflict in validation.get("conflicts", []):
+        matched = None
+        if str(conflict).startswith((
+            "Same-second death readings at ",
+            "Conflicting KDA readings at the same video timestamp ",
+            "Incomplete KDA readings at the same video timestamp ",
+        )):
+            matched = next(
+                (item for item in rejected if f"at {item.get('video_time')} " in str(conflict)
+                 or str(conflict).endswith(f"at {item.get('video_time')}.") ),
+                None,
+            )
+        if matched is None:
+            kept_conflicts.append(conflict)
+            continue
+        rejected_time = parse_time(matched.get("video_time"))
+        before = [
+            item for item in trusted if parse_time(item.get("video_time")) < rejected_time
+        ]
+        after = [
+            item for item in trusted if parse_time(item.get("video_time")) > rejected_time
+        ]
+        if not before or not after:
+            kept_conflicts.append(conflict)
+            continue
+        previous = max(before, key=lambda item: parse_time(item.get("video_time")))
+        following = min(after, key=lambda item: parse_time(item.get("video_time")))
+        previous_kda = previous.get("controlled_player_kda") or {}
+        following_kda = following.get("controlled_player_kda") or {}
+        monotonic = all(
+            following_kda[metric] >= previous_kda[metric]
+            for metric in ("kills", "deaths", "assists")
+        )
+        if not monotonic:
+            kept_conflicts.append(conflict)
+            continue
+        cleared.append({
+            "video_time": matched.get("video_time"),
+            "rejected_reading": dict(matched.get("controlled_player_kda") or {}),
+            "previous_trusted_video_time": previous.get("video_time"),
+            "next_trusted_video_time": following.get("video_time"),
+            "reason": "Same-second conflict was caused by a rejected OCR outlier; surrounding trusted KDA checkpoints remain monotonic.",
+        })
+    validation["conflicts"] = kept_conflicts
+    validation.setdefault("same_second_transitions", []).extend(cleared)
+    return cleared
+
+
 def reconcile_event_ledger(checkpoints, events, aliases, match_id):
     """Keep confirmed event claims within cumulative scoreboard deltas.
 
@@ -1754,6 +1823,7 @@ def main():
         )
         identity_aliases = controlled_identity_aliases(canonical_player, overview.get("controlled_hero"), match["players_and_heroes"])
         sequence_issues = validate_checkpoint_sequence(checkpoints, canonical_player, match_id, identity_aliases)
+        clear_rejected_outlier_conflicts(checkpoints, validation, identity_aliases)
         checkpoints = collapse_same_time_checkpoints(checkpoints, validation)
         match["scoreboard_checkpoints"] = checkpoints
         identity_alias_checkpoints = [
