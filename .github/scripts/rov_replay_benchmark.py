@@ -503,9 +503,6 @@ def controlled_identity_aliases(player, hero, roster=None):
         # RoV cannot have the same hero twice on one team. Multiple OCR spellings
         # of that hero on the controlled team therefore describe one roster slot.
         for entry in same_slot_entries:
-            roster_hero = str(entry.get("hero_name") or "").strip()
-            if roster_hero:
-                aliases.add(roster_hero.casefold())
             name = str(entry.get("player_name") or "").strip()
             if name:
                 aliases.add(name.casefold())
@@ -517,9 +514,13 @@ def controlled_identity_aliases(player, hero, roster=None):
             )
             if observed_name and observed_name.group(1).strip():
                 aliases.add(observed_name.group(1).strip().casefold())
-        # A hero-only event label is safe only if this hero occurs on one team in the roster.
+        # A hero-only label is safe only when the hero is unique to one team.
         if len(hero_teams) == 1:
             aliases.add(hero_key)
+            for entry in same_slot_entries:
+                roster_hero = str(entry.get("hero_name") or "").strip()
+                if roster_hero:
+                    aliases.add(roster_hero.casefold())
 
     return aliases
 
