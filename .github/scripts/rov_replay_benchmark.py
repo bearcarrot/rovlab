@@ -105,7 +105,10 @@ def reserve_gemini_request():
         next_count = daily_reserved + 1
         value = f"{period}:{next_count}"
         if exists:
-            saved = requests.patch(variable_url, headers=headers, json={"value": value}, timeout=20)
+            saved = requests.patch(
+                variable_url, headers=headers,
+                json={"name": GEMINI_BUDGET_VARIABLE, "value": value}, timeout=20,
+            )
         else:
             saved = requests.post(
                 f"{base_url}/variables", headers=headers,
