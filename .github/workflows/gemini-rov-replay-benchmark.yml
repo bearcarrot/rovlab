@@ -1,13 +1,6 @@
 name: Gemini RoV Replay Benchmark
 
 on:
-  push:
-    branches:
-      - "1.7.3"
-    paths:
-      - ".github/scripts/rov_replay_benchmark.py"
-      - ".github/scripts/test_rov_replay_benchmark.py"
-      - ".github/workflows/gemini-rov-replay-benchmark.yml"
   workflow_dispatch:
     inputs:
       video_url:
@@ -16,7 +9,7 @@ on:
         type: string
         default: "https://online-multiservice.com/rov/test.mp4"
       model:
-        description: "Gemini 3.5 Flash-Lite (Free tier target: 500 RPD; actual quota depends on project)"
+        description: "Gemini 3.5 Flash-Lite (hard development cap: 300 GenerateContent requests per Pacific quota day)"
         required: true
         type: choice
         options:
@@ -25,6 +18,7 @@ on:
 
 permissions:
   contents: read
+  actions: write
 
 concurrency:
   group: rov-replay-benchmark
@@ -79,12 +73,21 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           VIDEO_URL: ${{ inputs.video_url || 'https://online-multiservice.com/rov/test.mp4' }}
           GEMINI_MODEL: ${{ inputs.model || 'gemini-3.5-flash-lite' }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
           python .github/scripts/rov_replay_benchmark.py
 
       - name: Publish benchmark summary
         if: always()
         run: |
+          if [ -f gemini-request-budget.json ]; then
+            python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          b=json.load(open("gemini-request-budget.json", encoding="utf-8"))
+          print(f"- Gemini GenerateContent budget: {b.get('daily_reserved')}/{b.get('limit')} reserved for {b.get('period')} (run: {b.get('run_reserved')})")
+          PY
+          fi
           if [ -f rov-replay-benchmark-result.json ]; then
             python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json
@@ -114,6 +117,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: rov-replay-benchmark-${{ github.run_number }}
-          path: rov-replay-benchmark-result.json
+          path: |
+            rov-replay-benchmark-result.json
+            gemini-request-budget.json
           if-no-files-found: warn
           retention-days: 14

@@ -23,6 +23,9 @@ OVERLAP_SECONDS = 12
 RECHECK_FPS = 2
 DOWNLOAD_ATTEMPTS = 5
 MAX_TARGETED_RECHECKS = int(os.environ.get("MAX_TARGETED_RECHECKS") or 12)
+GEMINI_REQUEST_LIMIT = 300
+GEMINI_BUDGET_VARIABLE = "GEMINI_BENCHMARK_REQUEST_BUDGET"
+gemini_requests_reserved = 0
 NON_HERO_VICTIM_TOKENS = (
     "jungle monster", "monster", "minion", "tower", "abyssal dragon",
     "dark slayer", "infinite slayer", "god slayer", "spirit sentinel", "creep",
@@ -36,6 +39,90 @@ targeted_recheck_failures = 0
 fps_stats = {"accepted": 0, "fallback": 0}
 recheck_stats = {"prompt_tokens": 0, "video_seconds": 0.0}
 last_prompt_tokens = 0
+
+
+class GeminiStop(RuntimeError):
+    """Stop the run without spending another Gemini GenerateContent request."""
+
+
+class GeminiBudgetExceeded(GeminiStop):
+    pass
+
+
+class GeminiQuotaExhausted(GeminiStop):
+    pass
+
+
+def write_budget_state(period, daily_reserved):
+    Path("gemini-request-budget.json").write_text(
+        json.dumps({
+            "period": period,
+            "daily_reserved": daily_reserved,
+            "run_reserved": gemini_requests_reserved,
+            "limit": GEMINI_REQUEST_LIMIT,
+        }, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+
+
+def reserve_gemini_request():
+    """Reserve one daily GenerateContent request; fail closed if the counter is unavailable."""
+    global gemini_requests_reserved
+    token = os.environ.get("GITHUB_TOKEN")
+    repository = os.environ.get("GITHUB_REPOSITORY")
+    if not token or not repository:
+        raise RuntimeError("Gemini budget guard is unavailable; refusing to call Gemini without GitHub budget credentials.")
+
+    period = datetime.now(timezone.utc).date().isoformat()
+    base_url = f"https://api.github.com/repos/{repository}/actions"
+    variable_url = f"{base_url}/variables/{GEMINI_BUDGET_VARIABLE}"
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "Authorization": f"Bearer {token}",
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+    response = requests.get(variable_url, headers=headers, timeout=20)
+    exists = response.status_code != 404
+    if exists:
+        response.raise_for_status()
+        stored = str(response.json().get("value", ""))
+        stored_period, separator, stored_count = stored.rpartition(":")
+        if not separator or not stored_count.isdigit():
+            raise RuntimeError("Gemini budget counter is malformed; refusing to call Gemini.")
+        daily_reserved = int(stored_count) if stored_period == period else 0
+    else:
+        daily_reserved = 0
+
+    if daily_reserved >= GEMINI_REQUEST_LIMIT:
+        write_budget_state(period, daily_reserved)
+        raise GeminiBudgetExceeded(
+            f"Daily Gemini development budget reached ({daily_reserved}/{GEMINI_REQUEST_LIMIT}); stopping before another request."
+        )
+
+    next_count = daily_reserved + 1
+    value = f"{period}:{next_count}"
+    if exists:
+        saved = requests.patch(variable_url, headers=headers, json={"value": value}, timeout=20)
+    else:
+        saved = requests.post(
+            f"{base_url}/variables", headers=headers,
+            json={"name": GEMINI_BUDGET_VARIABLE, "value": value}, timeout=20,
+        )
+    saved.raise_for_status()
+    returned = saved.json().get("value")
+    if returned is not None and returned != value:
+        raise RuntimeError("Gemini budget counter update was not confirmed; refusing to call Gemini.")
+
+    gemini_requests_reserved += 1
+    write_budget_state(period, next_count)
+    print(f"::notice::Gemini GenerateContent request reserved: {next_count}/{GEMINI_REQUEST_LIMIT} for {period}")
+    return next_count
+
+
+def is_gemini_quota_error(exc):
+    status = str(getattr(exc, "status_code", "") or getattr(exc, "code", "")).upper()
+    message = str(exc).upper()
+    return any(code in status or code in message for code in ("429", "RESOURCE_EXHAUSTED", "QUOTA_EXCEEDED"))
 
 
 def add_usage(usage):
@@ -65,9 +152,13 @@ def generate_json(path, prompt, max_output_tokens, fps=None):
             try:
                 return operation()
             except Exception as exc:
+                if is_gemini_quota_error(exc):
+                    raise GeminiQuotaExhausted(
+                        f"{label} hit Gemini quota (429/RESOURCE_EXHAUSTED); stopping without retry: {str(exc)[:300]}"
+                    ) from exc
                 status = str(getattr(exc, "status_code", "") or getattr(exc, "code", "")).upper()
                 message = str(exc).upper()
-                transient = any(code in status or code in message for code in ("429", "500", "502", "503", "504", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "INTERNAL"))
+                transient = any(code in status or code in message for code in ("500", "502", "503", "504", "UNAVAILABLE", "INTERNAL"))
                 if not transient or attempt == 2:
                     raise
                 delay = 5 * (attempt + 1)
@@ -93,6 +184,7 @@ def generate_json(path, prompt, max_output_tokens, fps=None):
         )
 
         def call(video_part):
+            reserve_gemini_request()
             return client.models.generate_content(
                 model=MODEL, contents=[video_part, prompt], config=config,
             )
@@ -102,6 +194,8 @@ def generate_json(path, prompt, max_output_tokens, fps=None):
             response = retry_transient(lambda: call(build_video_part(uploaded, fps)), "Gemini generation")
             if fps:
                 fps_stats["accepted"] += 1
+        except GeminiStop:
+            raise
         except Exception as exc:
             if not fps:
                 raise
@@ -809,7 +903,7 @@ def run_checkpoint_conflict_rechecks(match, segment, player, hero):
         clip_path = CHUNK_DIR / f"{match['match_id']}-checkpoint-recheck-{fmt_time(target_seconds).replace(':', '-')}.mp4"
         try:
             extract_chunk(start, end - start, clip_path, fps=2)
-            result = generate_json(clip_path, checkpoint_conflict_prompt(player, hero, target_time), 1800, fps=2)
+            result = generate_json(clip_path, checkpoint_conflict_prompt(player, hero, target_time), 1800)
             recheck_stats["prompt_tokens"] += last_prompt_tokens
             recheck_stats["video_seconds"] += end - start
             checkpoint = result.get("scoreboard_checkpoint") if isinstance(result, dict) else None
@@ -830,6 +924,8 @@ def run_checkpoint_conflict_rechecks(match, segment, player, hero):
                     results.append({"target_time": target_time, "status": "CONFIRMED", "kda": dict(kda)})
                     continue
             results.append({"target_time": target_time, "status": "NOT_CONFIRMED"})
+        except GeminiStop:
+            raise
         except Exception as exc:
             results.append({"target_time": target_time, "status": "FAILED", "error": str(exc)[:200]})
             limitations.append(f"{match['match_id']}: checkpoint recheck at {target_time} failed: {exc}")
@@ -893,7 +989,6 @@ def run_targeted_kda_rechecks(match, segment, player, hero):
                     player, hero, before_kda, after_kda
                 ),
                 3500,
-                fps=RECHECK_FPS,
             )
             recheck_stats["prompt_tokens"] += last_prompt_tokens
             recheck_stats["video_seconds"] += end - start
@@ -914,6 +1009,8 @@ def run_targeted_kda_rechecks(match, segment, player, hero):
                 limitations.append(
                     f"{match['match_id']} targeted KDA interval {before.get('video_time')}–{after.get('video_time')}: {item}"
                 )
+        except GeminiStop:
+            raise
         except Exception as exc:
             targeted_recheck_failures += 1
             failed_intervals.append((before_time, after_time))
@@ -1014,7 +1111,7 @@ def ensure_final_scoreboard_checkpoint(match, segment, player, hero):
     clip_path = CHUNK_DIR / f"{match['match_id']}-final-scoreboard-recheck.mp4"
     try:
         extract_chunk(start, end - start, clip_path, fps=2)
-        result = generate_json(clip_path, final_scoreboard_prompt(player, hero), 2500, fps=2)
+        result = generate_json(clip_path, final_scoreboard_prompt(player, hero), 2500)
         recheck_stats["prompt_tokens"] += last_prompt_tokens
         recheck_stats["video_seconds"] += end - start
         checkpoint = result.get("scoreboard_checkpoint") if isinstance(result, dict) else None
@@ -1034,6 +1131,8 @@ def ensure_final_scoreboard_checkpoint(match, segment, player, hero):
                 return
         match["validation"]["final_scoreboard_recheck"] = {"status": "NOT_CONFIRMED"}
         limitations.append(f"{match['match_id']}: independent final post-match scoreboard recheck did not confirm the controlled player's KDA.")
+    except GeminiStop:
+        raise
     except Exception as exc:
         match["validation"]["final_scoreboard_recheck"] = {"status": "FAILED", "error": str(exc)[:300]}
         limitations.append(f"{match['match_id']}: final post-match scoreboard recheck failed: {exc}")
@@ -1224,6 +1323,8 @@ def main():
 
                 for item in chunk_result.get("limitations", []):
                     limitations.append(f"{segment['match_id']} chunk {chunk_index}: {item}")
+            except GeminiStop:
+                raise
             except Exception as exc:
                 limitations.append(f"{segment['match_id']} chunk {chunk_index} failed: {exc}")
                 print(f"::warning::Chunk {segment['match_id']}#{chunk_index} failed: {exc}")
@@ -1246,9 +1347,9 @@ def main():
         )
         target_hero = overview.get("controlled_hero")
         if target_player:
-            run_targeted_kda_rechecks(match, segment, target_player, target_hero)
-            # Verify the final post-match KDA independently; chunk failures must not silently drop it.
+            # Verify the final result first; event-attribution rechecks are secondary.
             ensure_final_scoreboard_checkpoint(match, segment, target_player, target_hero)
+            run_targeted_kda_rechecks(match, segment, target_player, target_hero)
             # Deduplicate controlled-player aliases (also covers matches with < 2 checkpoints).
             normalize_controlled_aliases(match["events"], target_player, target_hero, match["players_and_heroes"])
         else:
@@ -1462,6 +1563,7 @@ def main():
         "video_size_bytes": video_size_bytes,
         "elapsed_seconds": round(generation_seconds, 2),
         "usage": usage_total,
+        "gemini_generate_content_requests_reserved": gemini_requests_reserved,
         "response_json_status": "valid_json",
         "response": response,
     }
@@ -1473,6 +1575,7 @@ def main():
         "thinking_level": "MINIMAL",
         "elapsed_seconds": round(generation_seconds, 2),
         "usage": usage_total,
+        "gemini_generate_content_requests_reserved": gemini_requests_reserved,
         "response_json_status": "valid_json",
         "analysis_status": analysis_status,
         "match_count": len(matches),

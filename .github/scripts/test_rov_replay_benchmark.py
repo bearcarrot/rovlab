@@ -23,16 +23,82 @@ FUNCTIONS = {
     "final_scoreboard_prompt",
     "has_confirmed_post_match_checkpoint",
     "checkpoint_conflict_prompt",
+    "write_budget_state",
+    "reserve_gemini_request",
+    "is_gemini_quota_error",
 }
+CLASSES = {"GeminiStop", "GeminiBudgetExceeded", "GeminiQuotaExhausted"}
 NODES = [
     node for node in TREE.body
-    if isinstance(node, ast.FunctionDef) and node.name in FUNCTIONS
+    if (isinstance(node, ast.FunctionDef) and node.name in FUNCTIONS)
+    or (isinstance(node, ast.ClassDef) and node.name in CLASSES)
 ]
-NAMESPACE = {"re": re, "json": json, "NON_HERO_VICTIM_TOKENS": ("jungle monster", "monster", "minion", "tower", "abyssal dragon", "dark slayer", "infinite slayer", "god slayer", "spirit sentinel", "creep")}
+from datetime import datetime, timezone
+import os
+from pathlib import Path
+import requests
+
+NAMESPACE = {
+    "re": re, "json": json, "os": os, "Path": Path,
+    "datetime": datetime, "timezone": timezone, "requests": requests,
+    "GEMINI_REQUEST_LIMIT": 300,
+    "GEMINI_BUDGET_VARIABLE": "GEMINI_BENCHMARK_REQUEST_BUDGET",
+    "gemini_requests_reserved": 0,
+    "NON_HERO_VICTIM_TOKENS": ("jungle monster", "monster", "minion", "tower", "abyssal dragon", "dark slayer", "infinite slayer", "god slayer", "spirit sentinel", "creep"),
+}
 exec(compile(ast.Module(body=NODES, type_ignores=[]), str(SOURCE), "exec"), NAMESPACE)
 
 
 class ReplayAnalyzerLogicTests(unittest.TestCase):
+    def test_gemini_daily_budget_stops_before_request_301(self):
+        class FakeResponse:
+            def __init__(self, status_code, payload):
+                self.status_code = status_code
+                self.payload = payload
+            def json(self):
+                return self.payload
+            def raise_for_status(self):
+                if self.status_code >= 400:
+                    raise RuntimeError(f"HTTP {self.status_code}")
+
+        class FakeRequests:
+            def __init__(self, value):
+                self.value = value
+                self.patch_calls = 0
+            def get(self, *args, **kwargs):
+                return FakeResponse(200, {"value": self.value})
+            def patch(self, *args, **kwargs):
+                self.patch_calls += 1
+                self.value = kwargs["json"]["value"]
+                return FakeResponse(200, {"value": self.value})
+
+        from unittest.mock import patch
+        period = datetime.now(timezone.utc).date().isoformat()
+        fake = FakeRequests(f"{period}:299")
+        NAMESPACE["requests"] = fake
+        NAMESPACE["gemini_requests_reserved"] = 0
+        try:
+            with patch.dict(os.environ, {"GITHUB_TOKEN": "test-token", "GITHUB_REPOSITORY": "bearcarrot/rovlab"}):
+                self.assertEqual(NAMESPACE["reserve_gemini_request"](), 300)
+                with self.assertRaises(NAMESPACE["GeminiBudgetExceeded"]):
+                    NAMESPACE["reserve_gemini_request"]()
+            self.assertEqual(fake.patch_calls, 1)
+            self.assertEqual(fake.value, f"{period}:300")
+            self.assertEqual(NAMESPACE["gemini_requests_reserved"], 1)
+        finally:
+            Path("gemini-request-budget.json").unlink(missing_ok=True)
+
+    def test_gemini_budget_guard_fails_closed_without_credentials(self):
+        from unittest.mock import patch
+        NAMESPACE["gemini_requests_reserved"] = 0
+        with patch.dict(os.environ, {}, clear=True):
+            with self.assertRaisesRegex(RuntimeError, "refusing to call Gemini"):
+                NAMESPACE["reserve_gemini_request"]()
+
+    def test_gemini_quota_errors_are_not_retryable(self):
+        self.assertTrue(NAMESPACE["is_gemini_quota_error"](RuntimeError("429 RESOURCE_EXHAUSTED")))
+        self.assertFalse(NAMESPACE["is_gemini_quota_error"](RuntimeError("503 UNAVAILABLE")))
+
     def test_parse_fractional_mm_ss_timestamp(self):
         self.assertEqual(NAMESPACE["parse_time"]("00:32.500"), 32.5)
 
@@ -158,10 +224,13 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
         self.assertIn("CHECKPOINT_TIMESTAMP_ORDER", [issue["code"] for issue in issues])
 
 
-    def test_analyzer_uses_minimal_thinking_to_match_playground_benchmark(self):
+    def test_analyzer_uses_minimal_thinking_and_reserves_each_generation_call(self):
         source = SOURCE.read_text(encoding="utf-8")
         self.assertIn('thinking_config=types.ThinkingConfig(thinking_level="MINIMAL")', source)
         self.assertIn('"thinking_level": "MINIMAL"', source)
+        self.assertIn("reserve_gemini_request()", source)
+        self.assertIn("GEMINI_REQUEST_LIMIT = 300", source)
+        self.assertNotIn('"429", "500"', source)
 
     def test_same_second_monotonic_kda_transition_is_not_false_conflict(self):
         checkpoints = [
