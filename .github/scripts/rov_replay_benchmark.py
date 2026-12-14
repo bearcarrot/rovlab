@@ -8,6 +8,7 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
+from zoneinfo import ZoneInfo
 
 import requests
 from google import genai
@@ -73,7 +74,7 @@ def reserve_gemini_request():
     if not token or not repository:
         raise RuntimeError("Gemini budget guard is unavailable; refusing to call Gemini without GitHub budget credentials.")
 
-    period = datetime.now(timezone.utc).date().isoformat()
+    period = datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
     base_url = f"https://api.github.com/repos/{repository}/actions"
     variable_url = f"{base_url}/variables/{GEMINI_BUDGET_VARIABLE}"
     headers = {

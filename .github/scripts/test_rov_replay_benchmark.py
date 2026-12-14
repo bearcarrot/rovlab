@@ -33,14 +33,15 @@ NODES = [
     if (isinstance(node, ast.FunctionDef) and node.name in FUNCTIONS)
     or (isinstance(node, ast.ClassDef) and node.name in CLASSES)
 ]
-from datetime import datetime, timezone
+from datetime import datetime
+from zoneinfo import ZoneInfo
 import os
 from pathlib import Path
 requests = None  # The AST-extracted unit tests inject a fake GitHub API client.
 
 NAMESPACE = {
     "re": re, "json": json, "os": os, "Path": Path,
-    "datetime": datetime, "timezone": timezone, "requests": requests,
+    "datetime": datetime, "ZoneInfo": ZoneInfo, "requests": requests,
     "GEMINI_REQUEST_LIMIT": 300,
     "GEMINI_BUDGET_VARIABLE": "GEMINI_BENCHMARK_REQUEST_BUDGET",
     "gemini_requests_reserved": 0,
@@ -73,7 +74,7 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
                 return FakeResponse(200, {"value": self.value})
 
         from unittest.mock import patch
-        period = datetime.now(timezone.utc).date().isoformat()
+        period = datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
         fake = FakeRequests(f"{period}:299")
         NAMESPACE["requests"] = fake
         NAMESPACE["gemini_requests_reserved"] = 0
