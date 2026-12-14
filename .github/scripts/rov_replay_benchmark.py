@@ -28,6 +28,8 @@ DOWNLOAD_ATTEMPTS = 5
 MAX_TARGETED_RECHECKS = int(os.environ.get("MAX_TARGETED_RECHECKS") or 12)
 MAX_EVENT_GAP_RECHECKS = int(os.environ.get("MAX_EVENT_GAP_RECHECKS") or 6)
 EVENT_GAP_RECHECK_FPS = 2
+MAX_ROLE_AUDIT_RECHECKS = int(os.environ.get("MAX_ROLE_AUDIT_RECHECKS") or 4)
+ROLE_AUDIT_RECHECK_FPS = 4
 GEMINI_REQUEST_LIMIT = 300
 GEMINI_HERO_ALIASES = {"vokath": "Volkath"}
 gemini_requests_reserved = 0
@@ -45,6 +47,8 @@ targeted_recheck_count = 0
 targeted_recheck_failures = 0
 event_gap_recheck_count = 0
 event_gap_recheck_failures = 0
+role_audit_recheck_count = 0
+role_audit_recheck_failures = 0
 fps_stats = {"accepted": 0, "fallback": 0}
 recheck_stats = {"prompt_tokens": 0, "video_seconds": 0.0}
 last_prompt_tokens = 0
@@ -1178,6 +1182,81 @@ def run_checkpoint_conflict_rechecks(match, segment, player, hero):
             clip_path.unlink(missing_ok=True)
     match["validation"]["checkpoint_rechecks"] = results
 
+def run_event_role_audit_rechecks(match, segment, player, hero, checkpoints, aliases):
+    """Reinspect only intervals with missing assists/deaths using denser video sampling."""
+    global role_audit_recheck_count, role_audit_recheck_failures
+    gaps = find_event_gap_intervals(checkpoints, match["events"], aliases)
+    eligible = [
+        gap for gap in gaps
+        if gap["unattributed_kda_delta"].get("assists", 0) > 0
+        or gap["unattributed_kda_delta"].get("deaths", 0) > 0
+    ]
+    eligible.sort(
+        key=lambda gap: (
+            gap["unattributed_kda_delta"].get("assists", 0) * 2
+            + gap["unattributed_kda_delta"].get("deaths", 0),
+            gap["unattributed_kda_delta"].get("assists", 0),
+        ),
+        reverse=True,
+    )
+    attempted = 0
+    for gap in eligible[:MAX_ROLE_AUDIT_RECHECKS]:
+        before = gap["before"]
+        after = gap["after"]
+        before_time = parse_time(before.get("video_time"))
+        after_time = parse_time(after.get("video_time"))
+        if before_time is None or after_time is None or after_time <= before_time:
+            continue
+        start = max(segment["_start"], before_time - 4)
+        end = min(segment["_end"], after_time + 6)
+        if end <= start:
+            continue
+        attempted += 1
+        clip_path = CHUNK_DIR / f"{match['match_id']}-role-audit-{attempted:02d}.mp4"
+        try:
+            extract_chunk(start, end - start, clip_path, fps=ROLE_AUDIT_RECHECK_FPS)
+            role_audit_recheck_count += 1
+            result = generate_json(
+                clip_path,
+                event_role_audit_prompt(player, hero, gap),
+                5500,
+                fps=ROLE_AUDIT_RECHECK_FPS,
+            )
+            recheck_stats["prompt_tokens"] += last_prompt_tokens
+            recheck_stats["video_seconds"] += end - start
+            incoming = result.get("events", []) if isinstance(result, dict) else []
+            incoming = incoming if isinstance(incoming, list) else []
+            for event in incoming:
+                if not isinstance(event, dict):
+                    continue
+                normalize_local_timestamp(event, start)
+                event["source_pass"] = "event_role_audit"
+            incoming = [event for event in incoming if isinstance(event, dict)]
+            normalize_controlled_aliases(incoming, player, hero, match["players_and_heroes"])
+            controlled = [
+                event for event in incoming
+                if is_controlled_event(event, aliases) and not is_non_hero_kill(event, aliases)
+            ]
+            for event in controlled:
+                validate_event_gap_role(event, aliases)
+            merge_events(match["events"], controlled)
+            for item in (result.get("limitations", []) if isinstance(result, dict) else []):
+                limitations.append(
+                    f"{match['match_id']} role-audit interval {before.get('video_time')}–{after.get('video_time')}: {item}"
+                )
+        except GeminiStop:
+            raise
+        except Exception as exc:
+            role_audit_recheck_failures += 1
+            limitations.append(
+                f"{match['match_id']} role-audit interval {before.get('video_time')}–{after.get('video_time')} failed: {exc}"
+            )
+            print(f"::warning::Role-audit recheck failed: {exc}")
+        finally:
+            clip_path.unlink(missing_ok=True)
+    return attempted
+
+
 def run_targeted_kda_rechecks(match, segment, player, hero):
     global targeted_recheck_count, targeted_recheck_failures
     aliases = controlled_identity_aliases(player, hero, match["players_and_heroes"])
@@ -1323,6 +1402,30 @@ def validate_event_gap_role(event, aliases):
         return False
     event["role_validation"] = "PASS"
     return True
+
+
+def event_role_audit_prompt(player, hero, gap):
+    """A higher-frame-rate second look focused on the controlled hero's exact kill-feed slot."""
+    return event_gap_recheck_prompt(player, hero, gap) + f"""
+
+SECOND-PASS ROLE AUDIT — do not copy first-pass labels:
+Controlled player's exact roster identity: {player}; controlled hero portrait: {hero}.
+The scoreboard delta and first-pass events are context only. They MUST NOT determine whether the player was killer or assistant.
+Inspect each distinct kill-feed row in the clip at the highest visual detail available:
+1. Locate the primary attacker portrait/name and the enemy victim portrait/name.
+2. Locate every smaller/secondary participant portrait. Check each row independently.
+3. Match the controlled hero portrait to its exact position in that row.
+4. If the controlled portrait is in the primary attacker slot, report KILLER / PRIMARY_KILLER.
+5. If it is in any secondary participant slot, report ASSISTANT / the corresponding ASSISTANT_* slot, and include the controlled player in assistants. Name the actual primary killer.
+6. If it is the victim, report VICTIM / VICTIM.
+7. If the portrait is too small, obscured, or absent, report AMBIGUOUS or NOT_VISIBLE and attribution_status UNKNOWN.
+
+Do not infer a role from team color, proximity, damage, scoreboard increments, or the expected KDA delta.
+Do not reuse one kill-feed row to create multiple kills. A victim cannot be killed twice within this short interval; if the same victim appears twice, compare whether the observations refer to one row.
+Do not treat a banner and its matching kill-feed row as separate events.
+Do not add an assistant unless that portrait/name is visibly in the secondary participant slot.
+Return only events supported by visible game UI, with clip-relative timestamps and the required controlled_player_visual_slot field.
+"""
 
 
 def run_event_gap_rechecks(match, segment, player, hero, checkpoints, aliases):
@@ -1748,6 +1851,19 @@ def main():
                     event_reconciliation = reconcile_event_ledger(
                         identity_alias_checkpoints, events, identity_aliases, match_id
                     )
+                if event_reconciliation["status"] == "PARTIAL":
+                    before_role_audit_count = role_audit_recheck_count
+                    run_event_role_audit_rechecks(
+                        match, segment, canonical_player, overview.get("controlled_hero"),
+                        identity_alias_checkpoints, identity_aliases,
+                    )
+                    if role_audit_recheck_count > before_role_audit_count:
+                        events.sort(key=lambda item: parse_time(item.get("video_time")) or 0)
+                        for event_index, event in enumerate(events, start=1):
+                            event["event_id"] = f"{match_id}_e{event_index}"
+                        event_reconciliation = reconcile_event_ledger(
+                            identity_alias_checkpoints, events, identity_aliases, match_id
+                        )
         validation["event_reconciliation"] = event_reconciliation
         for issue in sequence_issues:
             validation["unsupported_claims"].append(issue["message"])
@@ -1911,6 +2027,10 @@ def main():
             "event_gap_recheck_failures": event_gap_recheck_failures,
             "event_gap_recheck_max_per_match": MAX_EVENT_GAP_RECHECKS,
             "event_gap_recheck_fps": EVENT_GAP_RECHECK_FPS,
+            "role_audit_recheck_count": role_audit_recheck_count,
+            "role_audit_recheck_failures": role_audit_recheck_failures,
+            "role_audit_recheck_max_per_match": MAX_ROLE_AUDIT_RECHECKS,
+            "role_audit_recheck_fps": ROLE_AUDIT_RECHECK_FPS,
             "targeted_recheck_fps": RECHECK_FPS,
             "targeted_recheck_max_per_match": MAX_TARGETED_RECHECKS,
             "fps_metadata": dict(fps_stats),
