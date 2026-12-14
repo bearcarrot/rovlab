@@ -26,6 +26,7 @@ FUNCTIONS = {
     "find_event_gap_intervals",
     "validate_event_gap_role",
     "event_gap_recheck_prompt",
+    "event_role_audit_prompt",
     "final_scoreboard_prompt",
     "has_confirmed_post_match_checkpoint",
     "checkpoint_conflict_prompt",
@@ -205,6 +206,21 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
         self.assertFalse(NAMESPACE["validate_event_gap_role"](invalid_assist, {"player a"}))
         self.assertEqual(invalid_assist["attribution_status"], "UNKNOWN")
         self.assertEqual(invalid_assist["role_validation"], "UNVERIFIED_VISUAL_SLOT")
+
+    def test_event_role_audit_prompt_focuses_on_visual_role_not_kda_guess(self):
+        prompt = NAMESPACE["event_role_audit_prompt"](
+            "Player A", "Volkath",
+            {
+                "before": {"controlled_player_kda": {"kills": 1, "deaths": 1, "assists": 1}},
+                "after": {"controlled_player_kda": {"kills": 1, "deaths": 1, "assists": 3}},
+                "expected_kda_delta": {"kills": 0, "deaths": 0, "assists": 2},
+                "unattributed_kda_delta": {"kills": 0, "deaths": 0, "assists": 2},
+                "existing_events": [],
+            },
+        )
+        self.assertIn("SECOND-PASS ROLE AUDIT", prompt)
+        self.assertIn("must NOT determine whether the player was killer or assistant", prompt)
+        self.assertIn("ASSISTANT_*", prompt)
 
     def test_event_gap_prompt_requires_explicit_visual_slot(self):
         prompt = NAMESPACE["event_gap_recheck_prompt"](
