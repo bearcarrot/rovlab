@@ -22,7 +22,7 @@ on:
         type: string
         default: "https://online-multiservice.com/rov/test.mp4"
       model:
-        description: "Gemini 3.5 Flash-Lite (300 total RPD; development cap 100, reserve 200 for users)"
+        description: "Gemini 3.5 Flash-Lite (500 total RPD; development cap 300, reserve 200 for users)"
         required: true
         type: choice
         options:
@@ -143,7 +143,7 @@ jobs:
               "period": datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat(),
               "daily_reserved": 0,
               "run_reserved": 0,
-              "limit": 100,
+              "limit": 300,
           }
           with open("gemini-request-budget.json", "w", encoding="utf-8") as f:
               json.dump(state, f, ensure_ascii=False, indent=2)
