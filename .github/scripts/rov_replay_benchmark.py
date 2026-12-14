@@ -1013,7 +1013,7 @@ def collapse_same_time_checkpoints(checkpoints, validation):
                         "Same-second death readings at",
                         "Conflicting KDA readings at the same video timestamp",
                     ))
-                    and re.search(rf"(?<!\\d){re.escape(str(video_time))}(?!\\d)", str(conflict))
+                    and f"at {video_time} " in str(conflict)
                 )
             ]
             selected_values = values_of(selected)
@@ -1772,6 +1772,7 @@ def main():
                     identity_alias_checkpoints, identity_aliases,
                 )
                 if event_gap_recheck_count > before_gap_count:
+                    events.sort(key=lambda item: parse_time(item.get("video_time")) or 0)
                     for event_index, event in enumerate(events, start=1):
                         event["event_id"] = f"{match_id}_e{event_index}"
                     event_reconciliation = reconcile_event_ledger(
