@@ -1,6 +1,11 @@
 name: Gemini RoV Replay Benchmark
 
 on:
+  push:
+    branches:
+      - "1.7.3"
+    paths:
+      - ".github/workflows/gemini-rov-replay-benchmark.yml"
   workflow_dispatch:
     inputs:
       mode:
@@ -9,6 +14,7 @@ on:
         type: choice
         options:
           - tests-only
+          - benchmark
         default: tests-only
       video_url:
         description: "Direct HTTPS URL to an MP4 replay file"
@@ -40,7 +46,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Check Gemini API secret and input
-        if: inputs.mode == 'benchmark'
+        if: inputs.mode == 'benchmark' || github.event_name == 'push'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           VIDEO_URL: ${{ inputs.video_url || 'https://online-multiservice.com/rov/test.mp4' }}
@@ -70,14 +76,14 @@ jobs:
         run: python -m unittest discover -s .github/scripts -p 'test_*.py' -v
 
       - name: Install video download and processing dependencies
-        if: inputs.mode == 'benchmark'
+        if: inputs.mode == 'benchmark' || github.event_name == 'push'
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
           python -m pip install --disable-pip-version-check --upgrade google-genai requests
 
       - name: Analyze replay with Gemini
-        if: inputs.mode == 'benchmark'
+        if: inputs.mode == 'benchmark' || github.event_name == 'push'
         id: analyze
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -121,6 +127,25 @@ jobs:
               dv=r.get("deterministic_validation", {})
               print(f"- Deterministic validation: {dv.get('status', 'NOT_RUN')}")
               print(f"- Validation issues: {len(dv.get('issues', [])) if isinstance(dv.get('issues'), list) else 'unknown'}")
+          PY
+          fi
+
+      - name: Ensure Gemini budget ledger artifact exists
+        if: always()
+        run: |
+          if [ ! -f gemini-request-budget.json ]; then
+            python - <<'PY'
+          import json
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          state = {
+              "period": datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat(),
+              "daily_reserved": 0,
+              "run_reserved": 0,
+              "limit": 300,
+          }
+          with open("gemini-request-budget.json", "w", encoding="utf-8") as f:
+              json.dump(state, f, ensure_ascii=False, indent=2)
           PY
           fi
 
