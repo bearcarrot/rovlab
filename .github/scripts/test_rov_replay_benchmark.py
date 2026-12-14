@@ -25,6 +25,7 @@ FUNCTIONS = {
     "has_confirmed_post_match_checkpoint",
     "checkpoint_conflict_prompt",
     "write_budget_state",
+    "initialize_gemini_budget",
     "reserve_gemini_request",
     "is_gemini_quota_error",
 }
@@ -34,10 +35,12 @@ NODES = [
     if (isinstance(node, ast.FunctionDef) and node.name in FUNCTIONS)
     or (isinstance(node, ast.ClassDef) and node.name in CLASSES)
 ]
-from datetime import datetime
+from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
+import io
 import os
 from pathlib import Path
+import zipfile
 requests = None  # The AST-extracted unit tests inject a fake GitHub API client.
 
 NAMESPACE = {
@@ -47,6 +50,9 @@ NAMESPACE = {
     "GEMINI_BUDGET_VARIABLE": "GEMINI_BENCHMARK_REQUEST_BUDGET",
     "GEMINI_HERO_ALIASES": {"vokath": "Volkath"},
     "gemini_requests_reserved": 0,
+    "gemini_daily_reserved": 0,
+    "gemini_budget_period": None,
+    "io": io, "zipfile": zipfile,
     "NON_HERO_VICTIM_TOKENS": ("jungle monster", "monster", "minion", "tower", "abyssal dragon", "dark slayer", "infinite slayer", "god slayer", "spirit sentinel", "creep"),
 }
 exec(compile(ast.Module(body=NODES, type_ignores=[]), str(SOURCE), "exec"), NAMESPACE)
@@ -54,55 +60,110 @@ exec(compile(ast.Module(body=NODES, type_ignores=[]), str(SOURCE), "exec"), NAME
 
 class ReplayAnalyzerLogicTests(unittest.TestCase):
     def test_gemini_daily_budget_stops_before_request_301(self):
+        period = datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
+        NAMESPACE["gemini_budget_period"] = period
+        NAMESPACE["gemini_daily_reserved"] = 299
+        NAMESPACE["gemini_requests_reserved"] = 0
+        try:
+            self.assertEqual(NAMESPACE["reserve_gemini_request"](), 300)
+            with self.assertRaises(NAMESPACE["GeminiBudgetExceeded"]):
+                NAMESPACE["reserve_gemini_request"]()
+            self.assertEqual(NAMESPACE["gemini_daily_reserved"], 300)
+            self.assertEqual(NAMESPACE["gemini_requests_reserved"], 1)
+            state = json.loads(Path("gemini-request-budget.json").read_text(encoding="utf-8"))
+            self.assertEqual(state["daily_reserved"], 300)
+        finally:
+            Path("gemini-request-budget.json").unlink(missing_ok=True)
+
+    def test_budget_ledger_restores_previous_completed_run_artifact(self):
+        period = datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
+        created = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        from datetime import timedelta
+        ledger_start = (datetime.now(timezone.utc) - timedelta(seconds=10)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        buffer = io.BytesIO()
+        with zipfile.ZipFile(buffer, "w") as archive:
+            archive.writestr("gemini-request-budget.json", json.dumps({
+                "period": period, "daily_reserved": 127, "run_reserved": 9, "limit": 300,
+            }))
+
         class FakeResponse:
-            def __init__(self, status_code, payload):
-                self.status_code = status_code
+            def __init__(self, payload=None, content=b""):
+                self.payload = payload
+                self.content = content
+            def json(self):
+                return self.payload
+            def raise_for_status(self):
+                return None
+
+        class FakeRequests:
+            def get(self, url, **kwargs):
+                if "/workflows/gemini-rov-replay-benchmark.yml/runs" in url:
+                    return FakeResponse({"workflow_runs": [{
+                        "id": 123, "run_number": 7, "event": "push",
+                        "status": "completed", "created_at": created,
+                    }]})
+                if "/runs/123/artifacts" in url:
+                    return FakeResponse({"artifacts": [{
+                        "name": "rov-replay-benchmark-7",
+                        "archive_download_url": "https://artifact.test/budget.zip",
+                        "expired": False,
+                    }]})
+                if url == "https://artifact.test/budget.zip":
+                    return FakeResponse(content=buffer.getvalue())
+                raise AssertionError(f"Unexpected GitHub URL: {url}")
+
+        from unittest.mock import patch
+        NAMESPACE["requests"] = FakeRequests()
+        NAMESPACE["gemini_daily_reserved"] = 0
+        NAMESPACE["gemini_budget_period"] = None
+        NAMESPACE["gemini_requests_reserved"] = 0
+        try:
+            with patch.dict(os.environ, {
+                "GITHUB_TOKEN": "test-token",
+                "GITHUB_REPOSITORY": "bearcarrot/rovlab",
+                "GITHUB_RUN_ID": "999",
+                "GEMINI_BUDGET_LEDGER_START_AT": ledger_start,
+            }):
+                self.assertEqual(NAMESPACE["initialize_gemini_budget"](), 127)
+            self.assertEqual(NAMESPACE["gemini_daily_reserved"], 127)
+            self.assertEqual(NAMESPACE["gemini_budget_period"], period)
+        finally:
+            Path("gemini-request-budget.json").unlink(missing_ok=True)
+
+    def test_budget_ledger_fails_closed_when_prior_run_has_no_artifact(self):
+        created = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        from datetime import timedelta
+        ledger_start = (datetime.now(timezone.utc) - timedelta(seconds=10)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+        class FakeResponse:
+            def __init__(self, payload):
                 self.payload = payload
             def json(self):
                 return self.payload
             def raise_for_status(self):
-                if self.status_code >= 400:
-                    raise RuntimeError(f"HTTP {self.status_code}")
+                return None
 
         class FakeRequests:
-            def __init__(self, value):
-                self.value = value
-                self.patch_calls = 0
-                self.patch_payload = None
-            def get(self, *args, **kwargs):
-                return FakeResponse(200, {"value": self.value})
-            def patch(self, *args, **kwargs):
-                self.patch_calls += 1
-                self.patch_payload = kwargs["json"]
-                self.value = kwargs["json"]["value"]
-                return FakeResponse(200, {"value": self.value})
+            def get(self, url, **kwargs):
+                if "/workflows/gemini-rov-replay-benchmark.yml/runs" in url:
+                    return FakeResponse({"workflow_runs": [{
+                        "id": 124, "run_number": 8, "event": "push",
+                        "status": "completed", "created_at": created,
+                    }]})
+                if "/runs/124/artifacts" in url:
+                    return FakeResponse({"artifacts": []})
+                raise AssertionError(f"Unexpected GitHub URL: {url}")
 
         from unittest.mock import patch
-        period = datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
-        fake = FakeRequests(f"{period}:299")
-        NAMESPACE["requests"] = fake
-        NAMESPACE["gemini_requests_reserved"] = 0
-        try:
-            with patch.dict(os.environ, {"GITHUB_TOKEN": "test-token", "GITHUB_REPOSITORY": "bearcarrot/rovlab"}):
-                self.assertEqual(NAMESPACE["reserve_gemini_request"](), 300)
-                with self.assertRaises(NAMESPACE["GeminiBudgetExceeded"]):
-                    NAMESPACE["reserve_gemini_request"]()
-            self.assertEqual(fake.patch_calls, 1)
-            self.assertEqual(fake.patch_payload, {
-                "name": "GEMINI_BENCHMARK_REQUEST_BUDGET",
-                "value": f"{period}:300",
-            })
-            self.assertEqual(fake.value, f"{period}:300")
-            self.assertEqual(NAMESPACE["gemini_requests_reserved"], 1)
-        finally:
-            Path("gemini-request-budget.json").unlink(missing_ok=True)
-
-    def test_gemini_budget_guard_fails_closed_without_credentials(self):
-        from unittest.mock import patch
-        NAMESPACE["gemini_requests_reserved"] = 0
-        with patch.dict(os.environ, {}, clear=True):
-            with self.assertRaisesRegex(RuntimeError, "refusing to call Gemini"):
-                NAMESPACE["reserve_gemini_request"]()
+        NAMESPACE["requests"] = FakeRequests()
+        with patch.dict(os.environ, {
+            "GITHUB_TOKEN": "test-token",
+            "GITHUB_REPOSITORY": "bearcarrot/rovlab",
+            "GITHUB_RUN_ID": "999",
+            "GEMINI_BUDGET_LEDGER_START_AT": ledger_start,
+        }):
+            with self.assertRaises(NAMESPACE["GeminiStop"]):
+                NAMESPACE["initialize_gemini_budget"]()
 
     def test_gemini_quota_errors_are_not_retryable(self):
         self.assertTrue(NAMESPACE["is_gemini_quota_error"](RuntimeError("429 RESOURCE_EXHAUSTED")))

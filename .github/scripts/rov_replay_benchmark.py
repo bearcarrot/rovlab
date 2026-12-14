@@ -1,10 +1,12 @@
 # RoV LAB Replay Analyzer benchmark pipeline (1.7.3 iteration).
+import io
 import json
 import math
 import os
 import re
 import subprocess
 import time
+import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
@@ -25,9 +27,10 @@ RECHECK_FPS = 2
 DOWNLOAD_ATTEMPTS = 5
 MAX_TARGETED_RECHECKS = int(os.environ.get("MAX_TARGETED_RECHECKS") or 12)
 GEMINI_REQUEST_LIMIT = 300
-GEMINI_BUDGET_VARIABLE = "GEMINI_BENCHMARK_REQUEST_BUDGET"
 GEMINI_HERO_ALIASES = {"vokath": "Volkath"}
 gemini_requests_reserved = 0
+gemini_daily_reserved = 0
+gemini_budget_period = None
 NON_HERO_VICTIM_TOKENS = (
     "jungle monster", "monster", "minion", "tower", "abyssal dragon",
     "dark slayer", "infinite slayer", "god slayer", "spirit sentinel", "creep",
@@ -67,69 +70,131 @@ def write_budget_state(period, daily_reserved):
     )
 
 
-def reserve_gemini_request():
-    """Reserve one daily GenerateContent request; fail closed if the counter is unavailable."""
-    global gemini_requests_reserved
+def initialize_gemini_budget():
+    """Load the current Pacific quota-day total from completed benchmark-run artifacts."""
+    global gemini_daily_reserved, gemini_budget_period
     token = os.environ.get("GITHUB_TOKEN")
     repository = os.environ.get("GITHUB_REPOSITORY")
-    if not token or not repository:
-        raise GeminiStop("Gemini budget guard is unavailable; refusing to call Gemini without GitHub budget credentials.")
+    current_run_id = str(os.environ.get("GITHUB_RUN_ID") or "")
+    ledger_start = os.environ.get("GEMINI_BUDGET_LEDGER_START_AT")
+    if not token or not repository or not current_run_id or not ledger_start:
+        raise GeminiStop("Gemini budget ledger is unavailable; refusing to call Gemini.")
 
-    period = datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
-    base_url = f"https://api.github.com/repos/{repository}/actions"
-    variable_url = f"{base_url}/variables/{GEMINI_BUDGET_VARIABLE}"
+    now_local = datetime.now(ZoneInfo("America/Los_Angeles"))
+    period = now_local.date().isoformat()
+    period_start_utc = now_local.replace(
+        hour=0, minute=0, second=0, microsecond=0
+    ).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     headers = {
         "Accept": "application/vnd.github+json",
         "Authorization": f"Bearer {token}",
         "X-GitHub-Api-Version": "2022-11-28",
     }
+    base_url = f"https://api.github.com/repos/{repository}/actions"
+    daily_reserved = 0
+    page = 1
     try:
-        response = requests.get(variable_url, headers=headers, timeout=20)
-        exists = response.status_code != 404
-        if exists:
+        while page <= 10:
+            response = requests.get(
+                f"{base_url}/workflows/gemini-rov-replay-benchmark.yml/runs",
+                headers=headers, params={"per_page": 100, "page": page}, timeout=30,
+            )
             response.raise_for_status()
-            stored = str(response.json().get("value", ""))
-            stored_period, separator, stored_count = stored.rpartition(":")
-            if not separator or not stored_count.isdigit():
-                raise GeminiStop("Gemini budget counter is malformed; refusing to call Gemini.")
-            daily_reserved = int(stored_count) if stored_period == period else 0
+            runs = response.json().get("workflow_runs")
+            if not isinstance(runs, list):
+                raise GeminiStop("GitHub did not return benchmark workflow history; refusing to call Gemini.")
+
+            for run in runs:
+                if str(run.get("id")) == current_run_id or run.get("event") != "push":
+                    continue
+                created_at = str(run.get("created_at") or "")
+                if not created_at or created_at < period_start_utc or created_at < ledger_start:
+                    continue
+                if run.get("status") != "completed":
+                    raise GeminiStop(
+                        f"Previous benchmark run {run.get('id')} has no completed budget record; refusing to risk exceeding the cap."
+                    )
+
+                run_id = run.get("id")
+                artifacts_response = requests.get(
+                    f"{base_url}/runs/{run_id}/artifacts",
+                    headers=headers, params={"per_page": 100}, timeout=30,
+                )
+                artifacts_response.raise_for_status()
+                artifacts = artifacts_response.json().get("artifacts")
+                if not isinstance(artifacts, list):
+                    raise GeminiStop(f"Could not read artifacts for previous benchmark run {run_id}.")
+
+                artifact_name = f"rov-replay-benchmark-{run.get('run_number')}"
+                artifact = next((item for item in artifacts if item.get("name") == artifact_name), None)
+                if not artifact or artifact.get("expired"):
+                    raise GeminiStop(
+                        f"Previous benchmark run {run_id} has no readable budget artifact; stopping fail-closed."
+                    )
+
+                archive_response = requests.get(
+                    artifact["archive_download_url"], headers=headers, timeout=30,
+                )
+                archive_response.raise_for_status()
+                with zipfile.ZipFile(io.BytesIO(archive_response.content)) as archive:
+                    state_files = [
+                        name for name in archive.namelist()
+                        if name.endswith("gemini-request-budget.json")
+                    ]
+                    if len(state_files) != 1:
+                        raise GeminiStop(f"Budget artifact for run {run_id} is missing its ledger file.")
+                    state = json.loads(archive.read(state_files[0]).decode("utf-8"))
+
+                if state.get("period") != period:
+                    raise GeminiStop(
+                        f"Budget artifact for run {run_id} belongs to a different quota period; refusing to guess."
+                    )
+                count = state.get("daily_reserved")
+                if type(count) is not int or count < 0 or count > GEMINI_REQUEST_LIMIT:
+                    raise GeminiStop(f"Budget artifact for run {run_id} contains an invalid request count.")
+                daily_reserved = max(daily_reserved, count)
+
+            if len(runs) < 100:
+                break
+            page += 1
         else:
-            daily_reserved = 0
+            raise GeminiStop("Too many benchmark runs to verify the daily budget safely.")
 
-        if daily_reserved >= GEMINI_REQUEST_LIMIT:
-            write_budget_state(period, daily_reserved)
-            raise GeminiBudgetExceeded(
-                f"Daily Gemini development budget reached ({daily_reserved}/{GEMINI_REQUEST_LIMIT}); stopping before another request."
-            )
-
-        next_count = daily_reserved + 1
-        value = f"{period}:{next_count}"
-        if exists:
-            saved = requests.patch(
-                variable_url, headers=headers,
-                json={"name": GEMINI_BUDGET_VARIABLE, "value": value}, timeout=20,
-            )
-        else:
-            saved = requests.post(
-                f"{base_url}/variables", headers=headers,
-                json={"name": GEMINI_BUDGET_VARIABLE, "value": value}, timeout=20,
-            )
-        saved.raise_for_status()
-        returned = saved.json().get("value")
-        if returned != value:
-            raise GeminiStop("Gemini budget counter update was not confirmed; refusing to call Gemini.")
-
-        gemini_requests_reserved += 1
-        write_budget_state(period, next_count)
     except GeminiStop:
         raise
     except Exception as exc:
         raise GeminiStop(
-            f"Unable to reserve Gemini request budget; stopping without calling Gemini: {str(exc)[:250]}"
+            f"Unable to read the GitHub Actions budget ledger; refusing Gemini calls: {str(exc)[:250]}"
         ) from exc
 
-    print(f"::notice::Gemini GenerateContent request reserved: {next_count}/{GEMINI_REQUEST_LIMIT} for {period}")
-    return next_count
+    gemini_budget_period = period
+    gemini_daily_reserved = daily_reserved
+    write_budget_state(period, daily_reserved)
+    print(f"::notice::Loaded Gemini development budget: {daily_reserved}/{GEMINI_REQUEST_LIMIT} for {period}")
+    if daily_reserved >= GEMINI_REQUEST_LIMIT:
+        raise GeminiBudgetExceeded(
+            f"Daily Gemini development budget reached ({daily_reserved}/{GEMINI_REQUEST_LIMIT}); stopping before another request."
+        )
+    return daily_reserved
+
+
+def reserve_gemini_request():
+    """Reserve one GenerateContent request in the local run ledger before any Gemini file upload."""
+    global gemini_requests_reserved, gemini_daily_reserved
+    period = datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
+    if gemini_budget_period != period:
+        raise GeminiStop("Pacific quota day changed during this run; stopping before another Gemini request.")
+    if gemini_daily_reserved >= GEMINI_REQUEST_LIMIT:
+        write_budget_state(period, gemini_daily_reserved)
+        raise GeminiBudgetExceeded(
+            f"Daily Gemini development budget reached ({gemini_daily_reserved}/{GEMINI_REQUEST_LIMIT}); stopping before another request."
+        )
+
+    gemini_daily_reserved += 1
+    gemini_requests_reserved += 1
+    write_budget_state(period, gemini_daily_reserved)
+    print(f"::notice::Gemini GenerateContent request reserved: {gemini_daily_reserved}/{GEMINI_REQUEST_LIMIT} for {period}")
+    return gemini_daily_reserved
 
 
 def is_gemini_quota_error(exc):
@@ -1260,6 +1325,7 @@ def download_video():
 
 def main():
     global generation_seconds
+    initialize_gemini_budget()
     parsed_url = urlparse(VIDEO_URL)
     if parsed_url.scheme != "https" or not parsed_url.netloc or parsed_url.username or parsed_url.password:
         raise SystemExit("Only public HTTPS direct-file URLs are supported.")

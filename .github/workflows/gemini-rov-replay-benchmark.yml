@@ -9,7 +9,6 @@ on:
         type: choice
         options:
           - tests-only
-          - benchmark
         default: tests-only
       video_url:
         description: "Direct HTTPS URL to an MP4 replay file"
@@ -26,7 +25,7 @@ on:
 
 permissions:
   contents: read
-  actions: write
+  actions: read
 
 concurrency:
   group: rov-replay-benchmark
@@ -86,6 +85,8 @@ jobs:
           GEMINI_MODEL: ${{ inputs.model || 'gemini-3.5-flash-lite' }}
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GEMINI_BUDGET_LEDGER_START_AT: "2026-12-14T00:16:39Z"
         run: |
           python .github/scripts/rov_replay_benchmark.py
 
