@@ -1,2 +1,4 @@
 YOUTUBE_DIRECT_FULL_REPLAY_ANALYSIS
 Analyze the user-provided public RoV replay directly through Gemini Interactions API; reserve exactly one development request and keep 200 RPD reserved for users.
+
+Retry after shallow-checkout trigger detection fix.
