@@ -24,3 +24,4 @@ Retry with a stronger Gemini 3.8 Flash audit of unresolved high-FPS clips.
 Final benchmark: apply scoreboard-bounded aggregate reconciliation to the 9/6/6 replay.
 
 Final KDA oracle: 10/6/9; independently reject any conflicting post-match row.
+Benchmark #74: recheck final scoreboard against independent 10/6/9 oracle and preserve the last monotonic checkpoint when OCR regresses.
