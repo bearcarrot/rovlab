@@ -1,7 +1,8 @@
 import type { Pack } from "../t.ts";
 
 const pack: Pack = {
-  "ไปหน้าเข้าสู่ระบบ →": "Go to login →",  // follow / username (shared features)
+  "ไปหน้าเข้าสู่ระบบ →": "Go to login →",
+  // follow / username (shared features)
   "ติดตามไม่สำเร็จ": "Couldn't follow",
   "เลิกติดตามไม่สำเร็จ": "Couldn't unfollow",
   "กำลังติดตาม": "Following",
