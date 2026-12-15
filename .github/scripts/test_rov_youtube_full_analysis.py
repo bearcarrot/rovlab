@@ -6,13 +6,22 @@ from pathlib import Path
 
 SOURCE = Path(__file__).with_name("rov_youtube_full_analysis.py")
 TREE = ast.parse(SOURCE.read_text(encoding="utf-8"))
-NAMES = {"parse_json_response", "merge_additional_events", "dedupe_json_items", "parse_video_seconds", "build_checkpoint_gap_intervals", "apply_event_audit", "apply_event_verdicts", "validate_replay_analysis"}
+NAMES = {"build_video_input", "parse_json_response", "merge_additional_events", "dedupe_json_items", "parse_video_seconds", "build_checkpoint_gap_intervals", "apply_event_audit", "apply_event_verdicts", "validate_replay_analysis"}
 NODES = [node for node in TREE.body if isinstance(node, ast.FunctionDef) and node.name in NAMES]
 NAMESPACE = {"json": json, "re": re}
 exec(compile(ast.Module(body=NODES, type_ignores=[]), str(SOURCE), "exec"), NAMESPACE)
 
 
 class YouTubeReplayValidationTests(unittest.TestCase):
+    def test_direct_youtube_video_input_uses_static_two_fps(self):
+        video = NAMESPACE["build_video_input"]("https://youtu.be/example")
+        self.assertEqual(video["uri"], "https://youtu.be/example")
+        self.assertEqual(video["processing"], {"type": "static", "fps": 2.0})
+
+    def test_video_input_rejects_out_of_range_fps(self):
+        with self.assertRaises(ValueError):
+            NAMESPACE["build_video_input"]("https://youtu.be/example", 25)
+
     def test_parse_json_response_accepts_markdown_fenced_json(self):
         result = NAMESPACE["parse_json_response"]('```json\n{"additional_events": [], "limitations": []}\n```')
         self.assertEqual(result, {"additional_events": [], "limitations": []})
