@@ -135,7 +135,7 @@ class YouTubeReplayValidationTests(unittest.TestCase):
                 {"video_time": "15:14", "victim": "Volkath", "controlled_player_role": "VICTIM",
                  "attribution_status": "CONFIRMED"},
             ],
-            "limitations": ["All KDA increments for the controlled player are fully accounted for by the first-pass event log."],
+            "limitations": ["All KDA increments for the controlled player are fully accounted for by confirmed events in the first-pass event ledger."],
         }
         additions = NAMESPACE["reconcile_scoreboard_deltas"](data)
         validation = NAMESPACE["validate_replay_analysis"](data)
