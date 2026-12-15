@@ -1,4 +1,6 @@
 import ast
+import json
+import re
 import unittest
 from pathlib import Path
 
@@ -6,7 +8,7 @@ SOURCE = Path(__file__).with_name("rov_youtube_full_analysis.py")
 TREE = ast.parse(SOURCE.read_text(encoding="utf-8"))
 NAMES = {"parse_json_response", "merge_additional_events", "validate_replay_analysis"}
 NODES = [node for node in TREE.body if isinstance(node, ast.FunctionDef) and node.name in NAMES]
-NAMESPACE = {}
+NAMESPACE = {"json": json, "re": re}
 exec(compile(ast.Module(body=NODES, type_ignores=[]), str(SOURCE), "exec"), NAMESPACE)
 
 
