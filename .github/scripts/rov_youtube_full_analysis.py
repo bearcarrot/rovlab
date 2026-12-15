@@ -112,6 +112,17 @@ def merge_additional_events(existing, additional):
     return existing
 
 
+def dedupe_json_items(items):
+    seen = set()
+    result = []
+    for item in items or []:
+        key = json.dumps(item, ensure_ascii=False, sort_keys=True)
+        if key not in seen:
+            seen.add(key)
+            result.append(item)
+    return result
+
+
 def parse_video_seconds(value):
     if not isinstance(value, str):
         return None
@@ -335,7 +346,7 @@ Rules:
     if not isinstance(audit, dict) or not isinstance(audit.get("additional_events"), list):
         raise RuntimeError("Targeted audit response did not contain additional_events.")
     data["events"] = merge_additional_events(data["events"], audit["additional_events"])
-    data["limitations"] = list(dict.fromkeys((data.get("limitations") or []) + (audit.get("limitations") or [])))
+    data["limitations"] = dedupe_json_items((data.get("limitations") or []) + (audit.get("limitations") or []))
 
     # Third pass audits exact checkpoint intervals, including over-attributed events.
     interval_gaps = build_checkpoint_gap_intervals(data)
@@ -382,11 +393,10 @@ Rules:
         if not isinstance(interval_audit, dict) or not isinstance(interval_audit.get("additional_events"), list):
             raise RuntimeError("Checkpoint interval audit response did not contain additional_events.")
         data["events"] = apply_event_audit(data["events"], interval_audit)
-        data["limitations"] = list(dict.fromkeys(
-            (data.get("limitations") or []) + (interval_audit.get("limitations") or [])
-        ))
+        data["limitations"] = dedupe_json_items((data.get("limitations") or []) + (interval_audit.get("limitations") or []))
 
     data["validation"] = validate_replay_analysis(data)
+    data["analysis_status"] = "complete" if data["validation"]["status"] == "COMPLETE" else "partial"
 
     run_reserved = 3 if interval_gaps else 2
     result = {
