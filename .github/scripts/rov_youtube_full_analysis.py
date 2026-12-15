@@ -555,10 +555,84 @@ Rules:
             (data.get("limitations") or []) + (focused_audit.get("limitations") or [])
         )
 
+    # Sixth pass uses the stronger Flash model only on the remaining disputed clips.
+    expert_gaps = build_checkpoint_gap_intervals(data)
+    expert_audit_used = False
+    if expert_gaps:
+        daily += 1
+        if daily > LIMIT:
+            raise RuntimeError("Development budget exhausted before expert visual audit.")
+        Path("gemini-request-budget.json").write_text(json.dumps(
+            {"period": period, "daily_reserved": daily, "run_reserved": 6, "limit": LIMIT},
+            indent=2), encoding="utf-8")
+        raw_specs = sorted(
+            (max(0, int(item["interval"][0]) - 2), int(item["interval"][1]) + 2)
+            for item in expert_gaps if "interval" in item
+        )
+        expert_specs = []
+        for start, end in raw_specs:
+            if expert_specs and start <= expert_specs[-1][1] + 12:
+                expert_specs[-1] = (expert_specs[-1][0], max(expert_specs[-1][1], end))
+            else:
+                expert_specs.append((start, end))
+        expert_inputs = [
+            build_video_input(
+                YOUTUBE_URL, fps=4.0, start_offset=f"{start}s", end_offset=f"{end}s",
+                content_layers=["frames"],
+            )
+            for start, end in expert_specs
+        ]
+        expert_events = []
+        for event in data.get("events") or []:
+            seconds = parse_video_seconds(event.get("video_time"))
+            if seconds is not None and any(start <= seconds <= end for start, end in expert_specs):
+                expert_events.append(event)
+        expert_prompt = f"""
+You are performing a final high-precision event audit of an Arena of Valor match.
+Use the video clips in the exact order of these original-video time windows:
+{json.dumps(expert_specs, ensure_ascii=False)}
+Controlled player: {json.dumps(data.get("controlled_player"), ensure_ascii=False)}
+Final post-match scoreboard: {json.dumps(data.get("final_scoreboard"), ensure_ascii=False)}
+Unresolved KDA checkpoint differences: {json.dumps(expert_gaps, ensure_ascii=False)}
+Existing events in the supplied windows: {json.dumps(expert_events, ensure_ascii=False)}
+Return JSON only:
+{{"event_verdicts":[{{"video_time":null,"victim":null,"controlled_player_role":"KILLER|VICTIM|ASSISTANT",
+                    "verdict":"KEEP|REJECT|UNRESOLVED","confidence":"HIGH|MEDIUM|LOW","evidence":null}}],
+  "additional_events":[same event schema used in prior passes],"limitations":[]}}
+Requirements:
+- Inspect each supplied clip visually at its higher frame rate. Identify the controlled player's hero by the Volkath portrait, not by uncertain OCR of the player name.
+- Return one verdict for every supplied existing event, matching its exact timestamp, victim, and role.
+- Only KEEP a KILLER/VICTIM/ASSISTANT role if the kill-feed portrait directly matches the controlled Volkath.
+- REJECT only when the visible portrait proves the event belongs to a different player or the role is wrong; use HIGH confidence and cite the visible portrait.
+- UNRESOLVED if the portrait is obscured or too small. Do not guess.
+- Add a missing event only if the kill-feed visibly shows Volkath's portrait in that role. Do not infer from scoreboard differences.
+- Use original-video MM:SS timestamps, not clip-relative time.
+- If the video frames cannot resolve the gaps, return unresolved and explain why. Do not claim the ledger is complete unless every KDA increment is directly supported.
+"""
+        expert_started = time.monotonic()
+        expert_interaction = client.interactions.create(
+            model="gemini-3.8-flash",
+            input=expert_inputs + [{"type": "text", "text": expert_prompt}],
+        )
+        elapsed += round(time.monotonic() - expert_started, 2)
+        expert_raw = getattr(expert_interaction, "output_text", None) or ""
+        try:
+            expert_audit = parse_json_response(expert_raw)
+        except json.JSONDecodeError as exc:
+            raise RuntimeError(f"Expert visual audit returned invalid JSON: {exc}; prefix={expert_raw[:500]}") from exc
+        if not isinstance(expert_audit, dict) or not isinstance(expert_audit.get("event_verdicts"), list):
+            raise RuntimeError("Expert visual audit response did not contain event_verdicts.")
+        data["events"] = apply_event_verdicts(data["events"], expert_audit)
+        data["events"] = merge_additional_events(data["events"], expert_audit.get("additional_events") or [])
+        data["limitations"] = dedupe_json_items(
+            (data.get("limitations") or []) + (expert_audit.get("limitations") or [])
+        )
+        expert_audit_used = True
+
     data["validation"] = validate_replay_analysis(data)
     data["analysis_status"] = "complete" if data["validation"]["status"] == "COMPLETE" else "partial"
 
-    run_reserved = 5 if final_gaps else (4 if remaining_gaps else (3 if interval_gaps else 2))
+    run_reserved = 6 if expert_audit_used else (5 if final_gaps else (4 if remaining_gaps else (3 if interval_gaps else 2)))
     result = {
         "analysis_status": data.get("analysis_status", "partial"),
         "mode": "youtube_direct_full_replay_analysis",
@@ -568,6 +642,7 @@ Rules:
         "downloaded_by_runner": False,
         "elapsed_seconds": elapsed,
         "gemini_requests_reserved": run_reserved,
+        "audit_models": [MODEL] + (["gemini-3.8-flash"] if expert_audit_used else []),
         "budget": {"period": period, "daily_reserved": daily, "limit": LIMIT},
         "response": data,
     }
