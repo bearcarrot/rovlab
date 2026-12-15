@@ -108,7 +108,9 @@ class YouTubeReplayValidationTests(unittest.TestCase):
         NAMESPACE["reconcile_scoreboard_deltas"](data)
         self.assertEqual(data["events"][0]["attribution_status"], "UNKNOWN")
         overcount_validation = NAMESPACE["validate_replay_analysis"](data)
-        self.assertEqual(overcount_validation["status"], "COMPLETE")
+        self.assertEqual(overcount_validation["status"], "PARTIAL")
+        self.assertFalse(overcount_validation["event_ledger_complete"])
+        self.assertEqual(overcount_validation["unattributed_kda"]["kills"], -1)
         self.assertFalse(overcount_validation["event_details_complete"])
 
     def test_replay_final_kda_10_6_9_reconciles_with_checkpoint_aggregates(self):
