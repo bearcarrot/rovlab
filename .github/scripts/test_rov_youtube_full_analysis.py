@@ -6,7 +6,7 @@ from pathlib import Path
 
 SOURCE = Path(__file__).with_name("rov_youtube_full_analysis.py")
 TREE = ast.parse(SOURCE.read_text(encoding="utf-8"))
-NAMES = {"parse_json_response", "merge_additional_events", "validate_replay_analysis"}
+NAMES = {"parse_json_response", "merge_additional_events", "parse_video_seconds", "build_checkpoint_gap_intervals", "apply_event_audit", "validate_replay_analysis"}
 NODES = [node for node in TREE.body if isinstance(node, ast.FunctionDef) and node.name in NAMES]
 NAMESPACE = {"json": json, "re": re}
 exec(compile(ast.Module(body=NODES, type_ignores=[]), str(SOURCE), "exec"), NAMESPACE)
@@ -16,6 +16,42 @@ class YouTubeReplayValidationTests(unittest.TestCase):
     def test_parse_json_response_accepts_markdown_fenced_json(self):
         result = NAMESPACE["parse_json_response"]('```json\n{"additional_events": [], "limitations": []}\n```')
         self.assertEqual(result, {"additional_events": [], "limitations": []})
+
+    def test_checkpoint_interval_audit_finds_missing_and_overcounted_roles(self):
+        data = {
+            "final_scoreboard": {"video_time": "03:00", "kills": 1, "deaths": 0, "assists": 1},
+            "scoreboard_checkpoints": [
+                {"video_time": "01:00", "kills": 0, "deaths": 0, "assists": 1},
+                {"video_time": "02:00", "kills": 1, "deaths": 0, "assists": 1},
+            ],
+            "events": [
+                {"video_time": "01:30", "victim": "A", "controlled_player_role": "KILLER",
+                 "attribution_status": "CONFIRMED"},
+            ],
+        }
+        gaps = NAMESPACE["build_checkpoint_gap_intervals"](data)
+        self.assertEqual(len(gaps), 2)
+        self.assertEqual(gaps[0]["gap_positive_missing_negative_overcount"]["assists"], 1)
+        self.assertEqual(gaps[1]["gap_positive_missing_negative_overcount"]["kills"], 0)
+        self.assertEqual(gaps[1]["gap_positive_missing_negative_overcount"]["assists"], 0)
+
+    def test_audit_rejects_only_high_confidence_visual_misattribution(self):
+        existing = [
+            {"video_time": "01:00", "victim": "A", "controlled_player_role": "KILLER"},
+            {"video_time": "02:00", "victim": "B", "controlled_player_role": "ASSISTANT"},
+        ]
+        audit = {
+            "rejected_events": [
+                {"video_time": "01:00", "victim": "A", "controlled_player_role": "KILLER",
+                 "confidence": "HIGH", "evidence": "The killer portrait is another hero."},
+                {"video_time": "02:00", "victim": "B", "controlled_player_role": "ASSISTANT",
+                 "confidence": "LOW", "evidence": "Unclear portrait."},
+            ],
+            "additional_events": [],
+        }
+        kept = NAMESPACE["apply_event_audit"](existing, audit)
+        self.assertEqual(len(kept), 1)
+        self.assertEqual(kept[0]["victim"], "B")
 
     def test_complete_requires_post_match_checkpoint_and_all_event_roles(self):
         data = {
