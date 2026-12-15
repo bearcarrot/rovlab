@@ -18,6 +18,16 @@ class YouTubeReplayValidationTests(unittest.TestCase):
         self.assertEqual(video["uri"], "https://youtu.be/example")
         self.assertEqual(video["processing"], {"type": "static", "fps": 2.0})
 
+    def test_video_input_supports_clipped_frame_only_audit(self):
+        video = NAMESPACE["build_video_input"](
+            "https://youtu.be/example", fps=4.0, start_offset="120s",
+            end_offset="150s", content_layers=["frames"]
+        )
+        self.assertEqual(video["processing"], {
+            "type": "static", "fps": 4.0, "start_offset": "120s",
+            "end_offset": "150s", "content_layers": ["frames"]
+        })
+
     def test_video_input_rejects_out_of_range_fps(self):
         with self.assertRaises(ValueError):
             NAMESPACE["build_video_input"]("https://youtu.be/example", 25)
