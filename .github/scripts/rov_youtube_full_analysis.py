@@ -88,6 +88,15 @@ def load_budget(period, period_start):
     return total
 
 
+def parse_json_response(raw):
+    """Parse Gemini JSON whether returned bare or wrapped in a Markdown fence."""
+    text = (raw or "").strip()
+    fenced = re.fullmatch(r"```(?:json)?\\s*(.*?)\\s*```", text, flags=re.IGNORECASE | re.DOTALL)
+    if fenced:
+        text = fenced.group(1).strip()
+    return json.loads(text)
+
+
 def merge_additional_events(existing, additional):
     seen = {
         (str(e.get("video_time")), str(e.get("victim")), str(e.get("controlled_player_role")))
@@ -194,7 +203,7 @@ Rules:
     if not raw.strip():
         raise RuntimeError("Gemini returned no analysis text.")
     try:
-        data = json.loads(raw)
+        data = parse_json_response(raw)
     except json.JSONDecodeError as exc:
         raise RuntimeError(f"Gemini response was not valid JSON: {exc}; prefix={raw[:500]}") from exc
     if not isinstance(data, dict) or not isinstance(data.get("events"), list):
@@ -233,7 +242,7 @@ Rules:
     elapsed += round(time.monotonic() - audit_started, 2)
     audit_raw = getattr(audit_interaction, "output_text", None) or ""
     try:
-        audit = json.loads(audit_raw)
+        audit = parse_json_response(audit_raw)
     except json.JSONDecodeError as exc:
         raise RuntimeError(f"Targeted audit returned invalid JSON: {exc}; prefix={audit_raw[:500]}") from exc
     if not isinstance(audit, dict) or not isinstance(audit.get("additional_events"), list):
@@ -255,9 +264,10 @@ Rules:
         "response": data,
     }
     Path("rov-replay-benchmark-result.json").write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    final_scoreboard = data.get("final_scoreboard") or {}
     print(json.dumps({"analysis_status": result["analysis_status"], "elapsed_seconds": elapsed,
                       "daily_reserved": daily, "validation": data["validation"],
-                      "final_scoreboard": scoreboard, "events": len(data["events"]),
+                      "final_scoreboard": final_scoreboard, "events": len(data["events"]),
                       "limitations": data.get("limitations", [])}, ensure_ascii=False))
 
 
