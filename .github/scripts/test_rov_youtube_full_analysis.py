@@ -12,7 +12,7 @@ exec(compile(ast.Module(body=NODES, type_ignores=[]), str(SOURCE), "exec"), NAME
 
 class YouTubeReplayValidationTests(unittest.TestCase):
     def test_parse_json_response_accepts_markdown_fenced_json(self):
-        result = NAMESPACE["parse_json_response"]('```json\\n{"additional_events": [], "limitations": []}\\n```')
+        result = NAMESPACE["parse_json_response"]('```json\n{"additional_events": [], "limitations": []}\n```')
         self.assertEqual(result, {"additional_events": [], "limitations": []})
 
     def test_complete_requires_post_match_checkpoint_and_all_event_roles(self):
