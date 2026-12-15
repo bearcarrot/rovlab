@@ -1915,8 +1915,58 @@ def download_video():
     raise SystemExit(f"Could not download direct MP4 URL after {DOWNLOAD_ATTEMPTS} attempts: {last_error}")
 
 
+
+def run_youtube_smoke_test():
+    """Verify direct public YouTube URL ingestion with exactly one Gemini model request."""
+    global generation_seconds
+    initialize_gemini_budget()
+    youtube_url = os.environ.get("YOUTUBE_VIDEO_URL") or VIDEO_URL
+    parsed = urlparse(youtube_url)
+    if parsed.scheme != "https" or parsed.hostname not in ("youtu.be", "www.youtube.com", "youtube.com", "m.youtube.com"):
+        raise SystemExit("YouTube smoke test requires a public HTTPS YouTube URL.")
+    if not (parsed.path.startswith("/watch") or (parsed.hostname == "youtu.be" and parsed.path.strip("/"))):
+        raise SystemExit("YouTube URL must be a watch or youtu.be video URL.")
+
+    prompt = (
+        "This is a one-request access and visual-understanding smoke test for a RoV / Arena of Valor match replay. "
+        "Confirm whether you can actually inspect the gameplay video. Return concise JSON with keys: "
+        "video_accessible (boolean), game_identified (boolean), visible_gameplay_description (string), "
+        "visible_hud_elements (array of strings), approximate_video_content (string), limitations (array of strings). "
+        "Do not guess details that are not visually present. If the video cannot be accessed, say so clearly."
+    )
+    reserve_gemini_request()
+    started = time.monotonic()
+    interaction = client.interactions.create(
+        model=MODEL,
+        input=[{"type": "video", "uri": youtube_url}, {"type": "text", "text": prompt}],
+    )
+    generation_seconds = round(time.monotonic() - started, 2)
+    response_text = getattr(interaction, "output_text", None) or ""
+    if not response_text.strip():
+        raise RuntimeError("Gemini accepted the YouTube request but returned no output text.")
+
+    result = {
+        "analysis_status": "complete",
+        "mode": "youtube_direct_smoke_test",
+        "model": MODEL,
+        "video_url": youtube_url,
+        "ingestion_method": "Gemini Interactions API YouTube URI",
+        "downloaded_by_runner": False,
+        "elapsed_seconds": generation_seconds,
+        "gemini_requests_reserved": gemini_requests_reserved,
+        "response_text": response_text,
+    }
+    Path("rov-replay-benchmark-result.json").write_text(
+        json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    print(json.dumps(result, ensure_ascii=False))
+
+
 def main():
     global generation_seconds
+    if os.environ.get("YOUTUBE_SMOKE_TEST") == "1":
+        run_youtube_smoke_test()
+        return
     initialize_gemini_budget()
     parsed_url = urlparse(VIDEO_URL)
     if parsed_url.scheme != "https" or not parsed_url.netloc or parsed_url.username or parsed_url.password:
