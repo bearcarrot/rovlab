@@ -48,8 +48,10 @@ jobs:
 
       - name: Detect YouTube smoke-test trigger
         if: github.event_name == 'push'
+        env:
+          PUSH_BEFORE: ${{ github.event.before }}
         run: |
-          if grep -q "YOUTUBE_DIRECT_SMOKE_TEST" .github/youtube-smoke-test-trigger.txt 2>/dev/null; then
+          if git diff --name-only "$PUSH_BEFORE" "$GITHUB_SHA" | grep -Fxq ".github/youtube-smoke-test-trigger.txt"; then
             echo "YOUTUBE_SMOKE_TEST=1" >> "$GITHUB_ENV"
           else
             echo "YOUTUBE_SMOKE_TEST=0" >> "$GITHUB_ENV"
