@@ -7,15 +7,20 @@ import { compareVersions } from "../../src/features/whatsNew/decide.ts";
 // Run: node --experimental-strip-types --test tests/whatsNew/releases.test.ts
 
 const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version: string };
+const currentReleaseVersion = pkg.version.split(".").slice(0, 2).join(".") + ".0";
 
-test("the newest release note is the version being shipped (bumping package.json needs a RELEASES entry)", () => {
-  assert.equal(RELEASES[0]?.version, pkg.version);
+test("the newest release note matches the current MAJOR.MINOR release (patch releases need no entry)", () => {
+  assert.equal(RELEASES[0]?.version, currentReleaseVersion);
+});
+
+test("only MAJOR.MINOR.0 releases are listed", () => {
+  for (const r of RELEASES) assert.match(r.version, /^\\d+\\.\\d+\\.0$/);
 });
 
 test("versions and dates are valid and newest first", () => {
   for (const [i, r] of RELEASES.entries()) {
-    assert.match(r.version, /^\d+\.\d+\.\d+$/);
-    assert.match(r.date, /^\d{4}-\d{2}-\d{2}$/);
+    assert.match(r.version, /^\\d+\\.\\d+\\.\\d+$/);
+    assert.match(r.date, /^\\d{4}-\\d{2}-\\d{2}$/);
     assert.ok(!Number.isNaN(Date.parse(r.date)), r.date);
     const next = RELEASES[i + 1];
     if (next) {
@@ -30,7 +35,7 @@ test("items are short Thai sentences", () => {
     for (const item of r.items) {
       assert.equal(item.text, item.text.trim());
       assert.ok(item.text.length > 0 && item.text.length <= 160, `${r.version}: ${item.text.length} chars`);
-      assert.match(item.text, /[฀-๿]/, "Thai copy");
+      assert.match(item.text, /[\\u0E00-\\u0E7F]/, "Thai copy");
     }
 });
 
