@@ -18,3 +18,5 @@ Retry with per-event visual verdicts for unresolved checkpoint intervals.
 Retry with documented static video processing at 2 FPS for the direct YouTube URI.
 
 Retry with 4 FPS frame-only clips for remaining scoreboard intervals.
+
+Retry with a stronger Gemini 3.8 Flash audit of unresolved high-FPS clips.
