@@ -77,7 +77,6 @@ const pack: Pack = {  // Tier List (Task 10)
   "ร่างในเครื่องนี้": "Draft on this device",
   "ยังไม่ได้บันทึกการแก้ไข": "Unsaved changes",
   "รายการของฉัน": "My lists",
-  "ต้องเข้าสู่ระบบก่อนบันทึก Tier List หรือสร้างลิงก์แชร์ Tier List ที่กำลังจัดอยู่ยังเก็บไว้ในเครื่องนี้ ไม่หายเมื่อไปเข้าสู่ระบบ": "Log in to save a Tier List or make a share link. The Tier List you're making stays on this device while you log in.",
   "เข้าสู่ระบบเพื่อดู Tier List ของคุณ": "Log in to see your Tier Lists",
   "Tier List ที่กำลังจัดอยู่ยังเก็บไว้ในเครื่องนี้ ไม่หายเมื่อเข้าสู่ระบบ": "The Tier List you're making stays on this device when you log in",
   "ยังไม่มี Tier List ที่บันทึกไว้": "No saved Tier Lists yet",
