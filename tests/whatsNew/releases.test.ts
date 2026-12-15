@@ -14,18 +14,18 @@ test("the newest release note matches the current MAJOR.MINOR release (patch rel
 });
 
 test("only MAJOR.MINOR.0 releases are listed", () => {
-  for (const r of RELEASES) assert.match(r.version, /^\\d+\\.\\d+\\.0$/);
+  for (const r of RELEASES) assert.match(r.version, /^[0-9]+[.][0-9]+[.]0$/);
 });
 
 test("versions and dates are valid and newest first", () => {
   for (const [i, r] of RELEASES.entries()) {
-    assert.match(r.version, /^\\d+\\.\\d+\\.\\d+$/);
-    assert.match(r.date, /^\\d{4}-\\d{2}-\\d{2}$/);
+    assert.match(r.version, /^[0-9]+[.][0-9]+[.][0-9]+$/);
+    assert.match(r.date, /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/);
     assert.ok(!Number.isNaN(Date.parse(r.date)), r.date);
     const next = RELEASES[i + 1];
     if (next) {
-      assert.ok(compareVersions(r.version, next.version) > 0, `${r.version} before ${next.version}`);
-      assert.ok(r.date >= next.date, `${r.version} date`);
+      assert.ok(compareVersions(r.version, next.version) > 0);
+      assert.ok(r.date >= next.date);
     }
   }
 });
@@ -34,8 +34,8 @@ test("items are short Thai sentences", () => {
   for (const r of RELEASES)
     for (const item of r.items) {
       assert.equal(item.text, item.text.trim());
-      assert.ok(item.text.length > 0 && item.text.length <= 160, `${r.version}: ${item.text.length} chars`);
-      assert.match(item.text, /[\\u0E00-\\u0E7F]/, "Thai copy");
+      assert.ok(item.text.length > 0 && item.text.length <= 160);
+      assert.match(item.text, /[ก-๙]/, "Thai copy");
     }
 });
 
