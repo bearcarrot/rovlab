@@ -1,13 +1,12 @@
 import { useCallback, useState } from "react";
-import { Link } from "react-router-dom";
 import { Copy, FolderOpen, Globe, Lock, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
-import { withNext } from "@/features/auth/nav";
 import { useToast } from "@/components/ui/toast";
 import { useAsync } from "@/hooks/useAsync";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
+import { AuthRequiredCard } from "@/components/layout/AuthRequiredCard";
 import { timeAgo } from "@/features/community/format";
 import { confirmDialog } from "@/features/community/confirm";
 import { Switch } from "@/features/community/Switch";
@@ -107,19 +106,7 @@ export function MyDrafts({
 
   if (authLoading) return <Skeleton className="h-24" />;
   if (!user) {
-    return (
-      <div className="space-y-3">
-        <EmptyState
-          icon={FolderOpen}
-          title={t("เข้าสู่ระบบเพื่อดู Draft ของคุณ")}
-          description={t("Draft ที่กำลังทำอยู่จะยังอยู่ในหน้านี้ ไม่หายเมื่อเข้าสู่ระบบ")}
-        />
-        <div className="text-center">
-          <Link to={withNext("/login", "/draft?tab=my")} className="inline-block rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg">
-            {t("เข้าสู่ระบบ")}</Link>
-        </div>
-      </div>
-    );
+    return <AuthRequiredCard icon={FolderOpen} title={t("เข้าสู่ระบบเพื่อดู Draft ของคุณ")} description={t("Draft ที่กำลังทำอยู่จะยังอยู่ในหน้านี้ ไม่หายเมื่อเข้าสู่ระบบ")} loginTo="/draft?tab=my" />;
   }
   if (list.status === "loading") return <div className="space-y-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-24" />)}</div>;
   if (list.status === "error") return <ErrorState message={t("ไม่สามารถโหลด Draft ได้")} onRetry={list.refetch} />;
