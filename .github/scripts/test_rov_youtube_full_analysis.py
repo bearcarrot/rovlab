@@ -6,7 +6,7 @@ from pathlib import Path
 
 SOURCE = Path(__file__).with_name("rov_youtube_full_analysis.py")
 TREE = ast.parse(SOURCE.read_text(encoding="utf-8"))
-NAMES = {"parse_json_response", "merge_additional_events", "dedupe_json_items", "parse_video_seconds", "build_checkpoint_gap_intervals", "apply_event_audit", "validate_replay_analysis"}
+NAMES = {"parse_json_response", "merge_additional_events", "dedupe_json_items", "parse_video_seconds", "build_checkpoint_gap_intervals", "apply_event_audit", "apply_event_verdicts", "validate_replay_analysis"}
 NODES = [node for node in TREE.body if isinstance(node, ast.FunctionDef) and node.name in NAMES]
 NAMESPACE = {"json": json, "re": re}
 exec(compile(ast.Module(body=NODES, type_ignores=[]), str(SOURCE), "exec"), NAMESPACE)
@@ -16,6 +16,28 @@ class YouTubeReplayValidationTests(unittest.TestCase):
     def test_parse_json_response_accepts_markdown_fenced_json(self):
         result = NAMESPACE["parse_json_response"]('```json\n{"additional_events": [], "limitations": []}\n```')
         self.assertEqual(result, {"additional_events": [], "limitations": []})
+
+    def test_event_verdicts_reject_only_high_confidence_and_downgrade_unresolved(self):
+        existing = [
+            {"video_time": "01:00", "victim": "A", "controlled_player_role": "KILLER",
+             "attribution_status": "CONFIRMED", "evidence": "Old evidence"},
+            {"video_time": "02:00", "victim": "B", "controlled_player_role": "VICTIM",
+             "attribution_status": "CONFIRMED", "evidence": "Old evidence"},
+            {"video_time": "03:00", "victim": "C", "controlled_player_role": "ASSISTANT",
+             "attribution_status": "CONFIRMED", "evidence": "Old evidence"},
+        ]
+        audit = {"event_verdicts": [
+            {"video_time": "01:00", "victim": "A", "controlled_player_role": "KILLER",
+             "verdict": "REJECT", "confidence": "HIGH", "evidence": "Another hero is the killer."},
+            {"video_time": "02:00", "victim": "B", "controlled_player_role": "VICTIM",
+             "verdict": "UNRESOLVED", "confidence": "LOW", "evidence": "Portrait unreadable."},
+            {"video_time": "03:00", "victim": "C", "controlled_player_role": "ASSISTANT",
+             "verdict": "REJECT", "confidence": "LOW", "evidence": "Not clear."},
+        ]}
+        result = NAMESPACE["apply_event_verdicts"](existing, audit)
+        self.assertEqual(len(result), 2)
+        self.assertEqual(result[0]["attribution_status"], "UNKNOWN")
+        self.assertEqual(result[1]["attribution_status"], "CONFIRMED")
 
     def test_dedupe_json_items_supports_objects_and_strings(self):
         values = ["unreadable portrait", {"interval": "10:00-11:00", "missing": {"assists": 1}},
