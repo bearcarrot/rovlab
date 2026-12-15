@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { Handshake, Plus } from "lucide-react";
 import { SearchField } from "@/components/ui/search-field";
 import { Button } from "@/components/ui/button";
@@ -33,7 +33,6 @@ const COMMUNITY_SORTS: [CommunitySort, string][] = [
   ["liked", "ถูกใจมากที่สุด"],
 ];
 
-const CTA = "inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg hover:brightness-110";
 
 export function Combos() {
   const heroesQ = useAsync(() => getHeroes(), []);
