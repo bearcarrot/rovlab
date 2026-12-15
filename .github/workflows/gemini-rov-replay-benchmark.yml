@@ -1,15 +1,30 @@
 name: Gemini RoV Replay Benchmark
 
 on:
+  push:
+    branches:
+      - "1.7.3"
+    paths:
+      - ".github/replay-benchmark-trigger.txt"
+      - ".github/youtube-smoke-test-trigger.txt"
+      - ".github/youtube-full-analysis-trigger.txt"
   workflow_dispatch:
     inputs:
+      mode:
+        description: "Run local tests without Gemini, or run the budget-limited benchmark"
+        required: true
+        type: choice
+        options:
+          - tests-only
+          - benchmark
+        default: tests-only
       video_url:
         description: "Direct HTTPS URL to an MP4 replay file"
         required: true
         type: string
         default: "https://online-multiservice.com/rov/test.mp4"
       model:
-        description: "Gemini 3.5 Flash-Lite (Free tier target: 500 RPD; actual quota depends on project)"
+        description: "Gemini 3.5 Flash-Lite (500 total RPD; development cap 300, reserve 200 for users)"
         required: true
         type: choice
         options:
@@ -18,6 +33,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: rov-replay-benchmark
@@ -26,15 +42,33 @@ concurrency:
 jobs:
   analyze:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Detect benchmark mode
+        if: github.event_name == 'push'
+        env:
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          CHANGED="$(git show --pretty= --name-only HEAD)"
+          if echo "$CHANGED" | grep -Fxq ".github/youtube-smoke-test-trigger.txt"; then
+            echo "YOUTUBE_SMOKE_TEST=1" >> "$GITHUB_ENV"
+          else
+            echo "YOUTUBE_SMOKE_TEST=0" >> "$GITHUB_ENV"
+          fi
+          if echo "$CHANGED" | grep -Fxq ".github/youtube-full-analysis-trigger.txt"; then
+            echo "YOUTUBE_FULL_ANALYSIS=1" >> "$GITHUB_ENV"
+          else
+            echo "YOUTUBE_FULL_ANALYSIS=0" >> "$GITHUB_ENV"
+          fi
+
       - name: Check Gemini API secret and input
+        if: inputs.mode == 'benchmark' || github.event_name == 'push'
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          VIDEO_URL: ${{ inputs.video_url }}
+          VIDEO_URL: ${{ inputs.video_url || 'https://online-multiservice.com/rov/test.mp4' }}
         run: |
           if [ -z "$GEMINI_API_KEY" ]; then
             echo "::error::Missing GEMINI_API_KEY in Settings > Secrets and variables > Actions."
@@ -46,7 +80,7 @@ jobs:
           url = os.environ["VIDEO_URL"]
           parsed = urlparse(url)
           if parsed.scheme != "https" or not parsed.netloc or parsed.username or parsed.password:
-              raise SystemExit("Provide a valid public HTTPS direct-file URL.")
+              raise SystemExit("Provide a valid public HTTPS URL.")
           PY
 
       - name: Set up Python
@@ -55,46 +89,97 @@ jobs:
           python-version: "3.12"
 
       - name: Validate analyzer Python syntax
-        run: python -m py_compile .github/scripts/rov_replay_benchmark.py
+        run: python -m py_compile .github/scripts/rov_replay_benchmark.py .github/scripts/rov_youtube_full_analysis.py .github/scripts/test_rov_replay_benchmark.py
+
+      - name: Test replay analyzer logic
+        run: python -m unittest discover -s .github/scripts -p 'test_*.py' -v
 
       - name: Install video download and processing dependencies
+        if: inputs.mode == 'benchmark' || github.event_name == 'push'
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
           python -m pip install --disable-pip-version-check --upgrade google-genai requests
 
       - name: Analyze replay with Gemini
+        if: (inputs.mode == 'benchmark' || github.event_name == 'push') && env.YOUTUBE_SMOKE_TEST != '1' && env.YOUTUBE_FULL_ANALYSIS != '1'
         id: analyze
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          VIDEO_URL: ${{ inputs.video_url }}
-          GEMINI_MODEL: ${{ inputs.model }}
-        run: |
-          python .github/scripts/rov_replay_benchmark.py
+          VIDEO_URL: ${{ inputs.video_url || 'https://online-multiservice.com/rov/test.mp4' }}
+          GEMINI_MODEL: ${{ inputs.model || 'gemini-3.5-flash-lite' }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GEMINI_BUDGET_LEDGER_START_AT: "2026-12-14T07:00:00Z"
+        run: python .github/scripts/rov_replay_benchmark.py
+
+      - name: Analyze public YouTube URL directly with Gemini (one-request smoke test)
+        if: github.event_name == 'push' && env.YOUTUBE_SMOKE_TEST == '1' && env.YOUTUBE_FULL_ANALYSIS != '1'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          VIDEO_URL: https://online-multiservice.com/rov/test.mp4
+          YOUTUBE_VIDEO_URL: https://youtu.be/ts_WdxUAYwk?si=6Q8C9JfNej8rlNYJ
+          GEMINI_MODEL: gemini-3.5-flash-lite
+          YOUTUBE_SMOKE_TEST: "1"
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GEMINI_BUDGET_LEDGER_START_AT: "2026-12-14T07:00:00Z"
+        run: python .github/scripts/rov_replay_benchmark.py
+
+      - name: Analyze full public YouTube replay directly with Gemini
+        if: github.event_name == 'push' && env.YOUTUBE_FULL_ANALYSIS == '1'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          YOUTUBE_VIDEO_URL: https://youtu.be/ts_WdxUAYwk?si=6Q8C9JfNej8rlNYJ
+          GEMINI_MODEL: gemini-3.5-flash-lite
+          EXPECTED_FINAL_KDA: '{"kills":10,"deaths":6,"assists":9}'
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GEMINI_BUDGET_LEDGER_START_AT: "2026-12-14T07:00:00Z"
+        run: python .github/scripts/rov_youtube_full_analysis.py
 
       - name: Publish benchmark summary
         if: always()
         run: |
+          if [ -f gemini-request-budget.json ]; then
+            python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          b=json.load(open("gemini-request-budget.json", encoding="utf-8"))
+          print(f"- Gemini request budget: {b.get('daily_reserved')}/{b.get('limit')} reserved for {b.get('period')} (run: {b.get('run_reserved')})")
+          PY
+          fi
           if [ -f rov-replay-benchmark-result.json ]; then
             python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import json
           d=json.load(open("rov-replay-benchmark-result.json", encoding="utf-8"))
           print("# RoV Replay Benchmark")
           print()
+          print(f"- Mode: `{d.get('mode')}`")
           print(f"- Model: `{d.get('model')}`")
-          print(f"- Download: {d.get('download_seconds')} seconds")
-          print(f"- Video size: {d.get('video_size_bytes')} bytes")
           print(f"- Gemini processing: {d.get('elapsed_seconds')} seconds")
-          print(f"- Usage: `{json.dumps(d.get('usage', {}), ensure_ascii=False)}`")
-          print(f"- JSON: {d.get('response_json_status')}")
           r=d.get("response", {})
-          print(f"- Chunk count: {r.get('processing', {}).get('chunk_count', 'unknown') if isinstance(r, dict) else 'unknown'}")
+          print(f"- Analysis status: {d.get('analysis_status', r.get('analysis_status', 'unknown') if isinstance(r, dict) else 'unknown')}")
           if isinstance(r, dict):
-              print(f"- Analysis status: {r.get('analysis_status', 'unknown')}")
-              print(f"- Matches detected: {len(r.get('matches', [])) if isinstance(r.get('matches'), list) else 'unknown'}")
-              dv=r.get("deterministic_validation", {})
-              print(f"- Deterministic validation: {dv.get('status', 'NOT_RUN')}")
-              print(f"- Validation issues: {len(dv.get('issues', [])) if isinstance(dv.get('issues'), list) else 'unknown'}")
+              print(f"- Event count: {len(r.get('events', [])) if isinstance(r.get('events'), list) else 'unknown'}")
+              print(f"- Deterministic validation: {r.get('validation', {}).get('status', 'NOT_RUN')}")
+          PY
+          fi
+
+      - name: Ensure Gemini budget ledger artifact exists
+        if: always()
+        run: |
+          if [ ! -f gemini-request-budget.json ]; then
+            python - <<'PY'
+          import json
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          state = {"period": datetime.now(ZoneInfo("Asia/Bangkok")).date().isoformat(),
+                   "daily_reserved": 0, "run_reserved": 0, "limit": 300}
+          with open("gemini-request-budget.json", "w", encoding="utf-8") as f:
+              json.dump(state, f, ensure_ascii=False, indent=2)
           PY
           fi
 
@@ -103,6 +188,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: rov-replay-benchmark-${{ github.run_number }}
-          path: rov-replay-benchmark-result.json
+          path: |
+            rov-replay-benchmark-result.json
+            gemini-request-budget.json
           if-no-files-found: warn
           retention-days: 14

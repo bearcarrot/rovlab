@@ -70,7 +70,6 @@ const pack: Pack = {  // enchantment rules (lib/enchantmentRules)
   "อาจถูกลบ ซ่อน หรือเป็นบิลด์ส่วนตัวของคนอื่น": "It may be deleted, hidden, or someone else's private build",
   "ของคุณ": "Yours",
   "ถูกซ่อนโดยแอดมิน": "Hidden by an admin",
-  "เปลี่ยนเป็นส่วนตัวแล้ว": "Made private",
   "เผยแพร่เป็น Community Build": "Published as a community build",
   "เปิดการแสดงแล้ว": "Visible again",
   "ซ่อนบิลด์แล้ว": "Build hidden",

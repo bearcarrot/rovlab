@@ -19,5 +19,11 @@ jobs:
       - run: npm run typecheck
       # tests are plain node:test files (no extra deps); includes the CSP hash check for index.html
       - run: npm test
+      # Replay analyzer logic and the 300-request budget guard use only Python's standard library.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m py_compile .github/scripts/rov_replay_benchmark.py .github/scripts/test_rov_replay_benchmark.py
+      - run: python -m unittest discover -s .github/scripts -p 'test_*.py' -v
       # vite build only: the full `npm run build` also runs prerender-meta.mjs, which needs the live database
       - run: npx vite build

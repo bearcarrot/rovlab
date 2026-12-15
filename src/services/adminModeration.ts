@@ -154,3 +154,54 @@ export async function listPublishedBuilds(): Promise<ModerationBuild[]> {
     dislikes: stats.get(row.id)?.dislikes ?? 0,
   }));
 }
+
+export interface AdminCommunityMacro {
+  id: string; ownerId: string; title: string; description: string;
+  stepCount: number; version: number; hidden: boolean; publishedAt: string; author: PublicAuthor | null;
+}
+export interface AdminCommunityGuide {
+  id: string; slug: string; ownerId: string; title: string; excerpt: string;
+  hidden: boolean; publishedAt: string | null; updatedAt: string | null; author: PublicAuthor | null;
+}
+
+export async function listAdminCommunityMacros(q: string): Promise<AdminCommunityMacro[]> {
+  const { data, error } = await rpc("admin_list_community_macros", { p_q: q.trim() || null, p_limit: MODERATION_LIMIT });
+  if (error) throw new Error(error.message || t("โหลดรายการ Macro ไม่สำเร็จ"));
+  const rows = (data ?? []) as Record<string, unknown>[];
+  const authors = await getPublicAuthors(rows.map((r) => String(r.owner_id)));
+  const byId = new Map(authors.map((a) => [a.id, a]));
+  return rows.map((r) => ({
+    id: String(r.id), ownerId: String(r.owner_id), title: String(r.title ?? ""),
+    description: String(r.description ?? ""), stepCount: num(r.step_count), version: num(r.version),
+    hidden: r.hidden === true, publishedAt: String(r.published_at ?? ""), author: byId.get(String(r.owner_id)) ?? null,
+  }));
+}
+export async function setAdminMacroHidden(id: string, hidden: boolean): Promise<void> {
+  const { error } = await rpc("admin_set_community_macro_hidden", { p_id: id, p_hidden: hidden });
+  if (error) throw new Error(error.message || t("ทำรายการไม่สำเร็จ"));
+}
+export async function deleteAdminMacro(id: string): Promise<void> {
+  const { error } = await rpc("admin_delete_community_macro", { p_id: id });
+  if (error) throw new Error(error.message || t("ลบ Macro ไม่สำเร็จ"));
+}
+export async function listAdminCommunityGuides(q: string): Promise<AdminCommunityGuide[]> {
+  const { data, error } = await rpc("admin_list_community_guides", { p_q: q.trim() || null, p_limit: MODERATION_LIMIT });
+  if (error) throw new Error(error.message || t("โหลดรายการคู่มือไม่สำเร็จ"));
+  const rows = (data ?? []) as Record<string, unknown>[];
+  const authors = await getPublicAuthors(rows.map((r) => String(r.author_id)));
+  const byId = new Map(authors.map((a) => [a.id, a]));
+  return rows.map((r) => ({
+    id: String(r.id), slug: String(r.slug), ownerId: String(r.author_id), title: String(r.title ?? ""),
+    excerpt: String(r.excerpt ?? ""), hidden: r.status === "hidden",
+    publishedAt: r.published_at ? String(r.published_at) : null,
+    updatedAt: r.updated_at ? String(r.updated_at) : null, author: byId.get(String(r.author_id)) ?? null,
+  }));
+}
+export async function setAdminGuideHidden(id: string, hidden: boolean): Promise<void> {
+  const { error } = await rpc("admin_set_community_guide_hidden", { p_id: id, p_hidden: hidden });
+  if (error) throw new Error(error.message || t("ทำรายการไม่สำเร็จ"));
+}
+export async function deleteAdminGuide(id: string): Promise<void> {
+  const { error } = await rpc("admin_delete_community_guide", { p_id: id });
+  if (error) throw new Error(error.message || t("ลบคู่มือไม่สำเร็จ"));
+}

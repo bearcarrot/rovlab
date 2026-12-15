@@ -16,7 +16,6 @@ const pack: Pack = {
   "การตอบกลับทั้งหมดจะถูกลบไปด้วย และกู้คืนไม่ได้": "All replies will be deleted too, and this can't be undone",
   "เมื่อลบแล้วจะกู้คืนไม่ได้": "This can't be undone",
   "ลบความคิดเห็นแล้ว": "Comment deleted",
-  "ลบไม่สำเร็จ": "Couldn't delete",
   "บล็อก {name}?": "Block {name}?",
   "คุณจะไม่เห็นความคิดเห็นของผู้ใช้นี้อีก": "You won't see this user's comments any more",
   "บล็อก": "Block",

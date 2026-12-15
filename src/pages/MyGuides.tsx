@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { BookOpen, Plus, Trash2 } from "lucide-react";
+import { BookOpen, Eye, Pencil, Plus, Trash2 } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useAsync } from "@/hooks/useAsync";
 import { useToast } from "@/components/ui/toast";
@@ -19,7 +19,7 @@ const STATUS: Record<string, { label: string; className: string }> = {
   hidden: { label: "ถูกซ่อนโดยทีมงาน", className: "text-loss" },
 };
 
-export function MyGuides() {
+export function MyGuides({ embedded = false }: { embedded?: boolean }) {
   const { user } = useAuth();
   const toast = useToast();
   const query = useAsync(() => user ? getMyGuides(user.id) : Promise.resolve([]), [user?.id]);
@@ -44,11 +44,10 @@ export function MyGuides() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
       <div className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="font-display text-xl font-semibold sm:text-2xl">{t("คู่มือของฉัน")}</h1>
-        </div>
-        <Link to="/learn/create" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-accent-fg">
-          <Plus className="h-4 w-4" /> {" "}{t("เขียนคู่มือ")}</Link>
+        {!embedded && <h1 className="font-display text-xl font-semibold sm:text-2xl">{t("คู่มือของฉัน")}</h1>}
+        <Link to="/learn/create" className="ml-auto inline-flex min-h-10 items-center gap-2 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-accent-fg">
+          <Plus className="h-4 w-4" /> {t("เขียนคู่มือ")}
+        </Link>
       </div>
 
       {query.status === "loading" && <div className="space-y-3"><Skeleton className="h-20" /><Skeleton className="h-20" /></div>}
@@ -67,8 +66,8 @@ export function MyGuides() {
                   <p className={`mt-1 text-xs ${status.className}`}>{t("{label} · แก้ไข {timeAgo}", { label: t(status.label), timeAgo: timeAgo(guide.updated_at ?? guide.published_at ?? "") })}</p>
                   {guide.excerpt && <p className="mt-1 line-clamp-2 text-xs text-text-muted">{guide.excerpt}</p>}
                 </div>
-                {guide.status !== "hidden" && <Link to={`/learn/edit/${guide.id}`} className={ACTION}>{t("แก้ไข")}</Link>}
-                {guide.status === "published" && <Link to={`/learn/${guide.slug}`} className={ACTION}>{t("ดู")}</Link>}
+                {guide.status !== "hidden" && <Link to={`/learn/edit/${guide.id}`} aria-label={t("แก้ไข")} title={t("แก้ไข")} className={ACTION + " w-10 px-0"}><Pencil className="h-4 w-4" /></Link>}
+                {guide.status === "published" && <Link to={`/learn/${guide.slug}`} aria-label={t("ดู")} title={t("ดู")} className={ACTION + " w-10 px-0"}><Eye className="h-4 w-4" /></Link>}
                 <button type="button" aria-label={t("ลบคู่มือ")} onClick={() => void remove(guide.id, guide.title)} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-loss/40 bg-loss/10 text-loss transition hover:border-loss">
                   <Trash2 className="h-4 w-4" />
                 </button>

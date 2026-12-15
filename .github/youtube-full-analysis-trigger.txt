@@ -1,0 +1,27 @@
+YOUTUBE_DIRECT_FULL_REPLAY_ANALYSIS
+Analyze the user-provided public RoV replay directly through Gemini Interactions API; reserve exactly one development request and keep 200 RPD reserved for users.
+
+Retry after shallow-checkout trigger detection fix.
+
+Retry after empty-placeholder ledger handling fix.
+
+Run two-pass YouTube full replay analysis with deterministic KDA/event reconciliation and unit tests.
+
+Retry after Markdown-fenced JSON parser fix, parser regression test, and summary scoreboard variable fix.
+
+Retry with checkpoint-interval audit and strict event over-attribution checks.
+
+Retry after structured limitations deduplication fix; mark analysis partial unless deterministic validation completes.
+
+Retry with per-event visual verdicts for unresolved checkpoint intervals.
+
+Retry with documented static video processing at 2 FPS for the direct YouTube URI.
+
+Retry with 4 FPS frame-only clips for remaining scoreboard intervals.
+
+Retry with a stronger Gemini 3.8 Flash audit of unresolved high-FPS clips.
+
+Final benchmark: apply scoreboard-bounded aggregate reconciliation to the 9/6/6 replay.
+
+Final KDA oracle: 10/6/9; independently reject any conflicting post-match row.
+Benchmark #74: recheck final scoreboard against independent 10/6/9 oracle and preserve the last monotonic checkpoint when OCR regresses.

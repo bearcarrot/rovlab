@@ -1,0 +1,2 @@
+Run the explicitly requested RoV replay benchmark with the transient-retry fix for the 2026-12-14 14:00 Asia/Bangkok quota window.
+Run the explicitly requested RoV replay benchmark with 6-FPS assist role audits and stronger small-portrait inspection for the 2026-12-14 14:00 Asia/Bangkok quota window.
