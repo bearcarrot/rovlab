@@ -112,13 +112,15 @@ def parse_json_response(raw):
 
 def merge_additional_events(existing, additional):
     seen = {
-        (str(e.get("video_time")), str(e.get("victim")), str(e.get("controlled_player_role")))
+        (str(e.get("video_time")), str(e.get("victim")), str(e.get("controlled_player_role")),
+         str(e.get("event_type")), str(e.get("time_window")))
         for e in existing if isinstance(e, dict)
     }
     for event in additional:
         if not isinstance(event, dict):
             continue
-        key = (str(event.get("video_time")), str(event.get("victim")), str(event.get("controlled_player_role")))
+        key = (str(event.get("video_time")), str(event.get("victim")), str(event.get("controlled_player_role")),
+               str(event.get("event_type")), str(event.get("time_window")))
         if key not in seen:
             existing.append(event)
             seen.add(key)
@@ -166,7 +168,7 @@ def build_checkpoint_gap_intervals(data):
 
     events = []
     for event in data.get("events") or []:
-        if not isinstance(event, dict) or event.get("attribution_status") != "CONFIRMED":
+        if not isinstance(event, dict) or event.get("attribution_status") not in {"CONFIRMED", "SCOREBOARD_CONFIRMED"}:
             continue
         seconds = parse_video_seconds(event.get("video_time"))
         if seconds is not None:
@@ -187,7 +189,7 @@ def build_checkpoint_gap_intervals(data):
             previous_time, previous_kda = end_time, current_kda
             continue
         observed = {
-            key: sum(1 for event_time, event in events
+            key: sum(max(1, int(event.get("count", 1))) for event_time, event in events
                      if previous_time < event_time <= end_time
                      and event.get("controlled_player_role") == role)
             for key, role in roles.items()
@@ -244,17 +246,106 @@ def apply_event_verdicts(existing, audit):
     return result
 
 
+def reconcile_scoreboard_deltas(data):
+    """Represent unverified KDA changes as bounded scoreboard aggregates, never invented combat events."""
+    mismatches = build_checkpoint_gap_intervals(data)
+    additions = []
+    fields = {"kills": "KILLER", "deaths": "VICTIM", "assists": "ASSISTANT"}
+    events = data.setdefault("events", [])
+
+    for mismatch in mismatches:
+        if mismatch.get("issue") == "SCOREBOARD_REGRESSION" or "interval" not in mismatch:
+            continue
+        start_time, end_time = mismatch["interval"]
+        start_label, end_label = mismatch.get("video_interval", ["", ""])
+        expected = mismatch.get("expected_delta") or {}
+        observed = mismatch.get("observed_confirmed_events") or {}
+        gap = mismatch.get("gap_positive_missing_negative_overcount") or {}
+
+        for field, role in fields.items():
+            delta = expected.get(field, 0)
+            difference = gap.get(field, 0)
+            if delta < 0:
+                continue
+            if difference < 0:
+                # Do not guess which kill-feed attribution is wrong. Mark those details unresolved
+                # and replace their count with the scoreboard-confirmed interval aggregate.
+                for event in events:
+                    event_time = parse_video_seconds(event.get("video_time"))
+                    if (event_time is not None and start_time < event_time <= end_time
+                            and event.get("controlled_player_role") == role
+                            and event.get("attribution_status") == "CONFIRMED"):
+                        event["attribution_status"] = "UNKNOWN"
+                        event["evidence"] = (
+                            str(event.get("evidence") or "") +
+                            " | Role attribution unresolved because confirmed events exceed the scoreboard delta."
+                        )
+                aggregate_count = delta
+            else:
+                aggregate_count = difference
+
+            if aggregate_count <= 0:
+                continue
+            additions.append({
+                "video_time": end_label,
+                "time_window": [start_label, end_label],
+                "timestamp_precision": "SCOREBOARD_INTERVAL",
+                "event_type": "SCOREBOARD_KDA_DELTA",
+                "source": "SCOREBOARD_CHECKPOINT",
+                "count": aggregate_count,
+                "controlled_player_role": role,
+                "killer": None,
+                "victim": None,
+                "assistants": [],
+                "attribution_status": "SCOREBOARD_CONFIRMED",
+                "confidence": "HIGH",
+                "evidence": (
+                    f"Scoreboard KDA increased by {aggregate_count} {field} "
+                    f"within {start_label}-{end_label}. This confirms the controlled player's "
+                    "aggregate KDA change, but does not identify an exact kill-feed moment or opponent."
+                ),
+            })
+
+    if additions:
+        data["events"] = merge_additional_events(events, additions)
+        data["event_ledger_precision"] = "MIXED_EXACT_EVENTS_AND_SCOREBOARD_INTERVAL_DELTAS"
+        cleaned = []
+        misleading_phrases = (
+            "fully accounted for by confirmed events",
+            "all intervals reconciled successfully",
+            "no additional visual kill-feed entries could be confirmed",
+        )
+        for item in data.get("limitations") or []:
+            rendered = json.dumps(item, ensure_ascii=False).lower()
+            if not any(phrase in rendered for phrase in misleading_phrases):
+                cleaned.append(item)
+        cleaned.append(
+            f"{len(additions)} scoreboard-bounded aggregate KDA delta record(s) were added. "
+            "Their counts are confirmed by scoreboard checkpoints, but exact combat timestamps and opponents are unknown."
+        )
+        data["limitations"] = dedupe_json_items(cleaned)
+    else:
+        data["event_ledger_precision"] = "EXACT_EVENT_RECORDS"
+    return additions
+
+
 def validate_replay_analysis(data):
     events = data.get("events") or []
     scoreboard = data.get("final_scoreboard") or {}
     fields = ("kills", "deaths", "assists")
     valid_kda = all(type(scoreboard.get(key)) is int and scoreboard[key] >= 0 for key in fields)
     confirmed_post_match = valid_kda and scoreboard.get("evidence_type") == "POST_MATCH"
-    confirmed_events = [e for e in events if isinstance(e, dict) and e.get("attribution_status") == "CONFIRMED"]
+    confirmed_events = [
+        e for e in events if isinstance(e, dict)
+        and e.get("attribution_status") in {"CONFIRMED", "SCOREBOARD_CONFIRMED"}
+    ]
     role_counts = {
-        "kills": sum(e.get("controlled_player_role") == "KILLER" for e in confirmed_events),
-        "deaths": sum(e.get("controlled_player_role") == "VICTIM" for e in confirmed_events),
-        "assists": sum(e.get("controlled_player_role") == "ASSISTANT" for e in confirmed_events),
+        "kills": sum(max(1, int(e.get("count", 1))) for e in confirmed_events
+                     if e.get("controlled_player_role") == "KILLER"),
+        "deaths": sum(max(1, int(e.get("count", 1))) for e in confirmed_events
+                      if e.get("controlled_player_role") == "VICTIM"),
+        "assists": sum(max(1, int(e.get("count", 1))) for e in confirmed_events
+                       if e.get("controlled_player_role") == "ASSISTANT"),
     }
     event_gaps = {
         key: max(0, scoreboard[key] - role_counts[key]) if valid_kda else None
@@ -264,7 +355,14 @@ def validate_replay_analysis(data):
     last_checkpoint = checkpoints[-1] if checkpoints else {}
     checkpoint_matches_final = valid_kda and all(last_checkpoint.get(key) == scoreboard[key] for key in fields)
     interval_mismatches = build_checkpoint_gap_intervals(data)
-    ledger_complete = valid_kda and all(event_gaps[key] == 0 for key in fields) and not interval_mismatches
+    unresolved_event_count = sum(
+        1 for e in events if isinstance(e, dict)
+        and e.get("attribution_status") not in {"CONFIRMED", "SCOREBOARD_CONFIRMED"}
+    )
+    ledger_complete = (
+        valid_kda and all(event_gaps[key] == 0 for key in fields)
+        and not interval_mismatches and unresolved_event_count == 0
+    )
     fully_validated = confirmed_post_match and checkpoint_matches_final and ledger_complete
     notes = []
     if not confirmed_post_match:
@@ -282,8 +380,11 @@ def validate_replay_analysis(data):
         "event_ledger_complete": ledger_complete,
         "confirmed_event_counts": role_counts,
         "unattributed_kda": event_gaps,
-        "event_count": len(events),
-        "confirmed_event_count": len(confirmed_events),
+        "event_count": sum(max(1, int(e.get("count", 1))) for e in events if isinstance(e, dict)),
+        "event_record_count": len(events),
+        "confirmed_event_count": sum(max(1, int(e.get("count", 1))) for e in confirmed_events),
+        "unresolved_event_count": unresolved_event_count,
+        "event_ledger_precision": data.get("event_ledger_precision", "EXACT_EVENT_RECORDS"),
         "checkpoint_interval_mismatches": interval_mismatches,
         "notes": notes,
     }
@@ -629,6 +730,7 @@ Requirements:
         )
         expert_audit_used = True
 
+    reconcile_scoreboard_deltas(data)
     data["validation"] = validate_replay_analysis(data)
     data["analysis_status"] = "complete" if data["validation"]["status"] == "COMPLETE" else "partial"
 
