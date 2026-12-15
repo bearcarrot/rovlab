@@ -231,6 +231,27 @@ class YouTubeReplayValidationTests(unittest.TestCase):
         self.assertEqual(gaps[1]["gap_positive_missing_negative_overcount"]["kills"], -1)
         self.assertEqual(gaps[1]["gap_positive_missing_negative_overcount"]["assists"], 0)
 
+    def test_regressed_checkpoint_does_not_reset_reconciliation_baseline(self):
+        data = {
+            "final_scoreboard": {"video_time": "03:00", "kills": 5, "deaths": 3, "assists": 1},
+            "scoreboard_checkpoints": [
+                {"video_time": "01:00", "kills": 3, "deaths": 3, "assists": 1},
+                {"video_time": "02:00", "kills": 4, "deaths": 2, "assists": 1},
+                {"video_time": "03:00", "kills": 5, "deaths": 3, "assists": 1},
+            ],
+            "events": [
+                {"video_time": "02:30", "victim": "Volkath",
+                 "controlled_player_role": "VICTIM", "attribution_status": "CONFIRMED"},
+            ],
+        }
+        gaps = NAMESPACE["build_checkpoint_gap_intervals"](data)
+        regression = next(item for item in gaps if item.get("issue") == "SCOREBOARD_REGRESSION")
+        later = next(item for item in gaps if item.get("interval") == [60.0, 180.0])
+        self.assertEqual(regression["interval"], [60.0, 120.0])
+        self.assertEqual(later["expected_delta"], {"kills": 2, "deaths": 0, "assists": 0})
+        self.assertEqual(later["observed_confirmed_events"]["deaths"], 1)
+        self.assertEqual(later["gap_positive_missing_negative_overcount"]["deaths"], -1)
+
     def test_audit_rejects_only_high_confidence_visual_misattribution(self):
         existing = [
             {"video_time": "01:00", "victim": "A", "controlled_player_role": "KILLER"},
