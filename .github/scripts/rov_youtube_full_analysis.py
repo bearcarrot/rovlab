@@ -68,9 +68,17 @@ def load_budget(period, period_start):
                 if len(matches) != 1:
                     raise RuntimeError(f"Invalid budget artifact for run {run['id']}.")
                 state = json.loads(archive.read(matches[0]))
-            if state.get("period") != period or type(state.get("daily_reserved")) is not int:
-                raise RuntimeError(f"Invalid quota period/count in run {run['id']}.")
-            total = max(total, state["daily_reserved"])
+            count = state.get("daily_reserved")
+            run_count = state.get("run_reserved")
+            if type(count) is not int or type(run_count) is not int or count < 0 or run_count < 0 or count > LIMIT:
+                raise RuntimeError(f"Invalid quota count in run {run['id']}.")
+            if state.get("period") != period:
+                # Failed setup runs may upload a zero-use placeholder ledger using a different local date.
+                # It is safe to ignore only when both counters prove that no Gemini call was reserved.
+                if count == 0 and run_count == 0:
+                    continue
+                raise RuntimeError(f"Quota period mismatch in run {run['id']}; refusing to guess.")
+            total = max(total, count)
         if len(runs) < 100:
             break
     else:
