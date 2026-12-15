@@ -6,7 +6,7 @@ from pathlib import Path
 
 SOURCE = Path(__file__).with_name("rov_youtube_full_analysis.py")
 TREE = ast.parse(SOURCE.read_text(encoding="utf-8"))
-NAMES = {"parse_json_response", "merge_additional_events", "parse_video_seconds", "build_checkpoint_gap_intervals", "apply_event_audit", "validate_replay_analysis"}
+NAMES = {"parse_json_response", "merge_additional_events", "dedupe_json_items", "parse_video_seconds", "build_checkpoint_gap_intervals", "apply_event_audit", "validate_replay_analysis"}
 NODES = [node for node in TREE.body if isinstance(node, ast.FunctionDef) and node.name in NAMES]
 NAMESPACE = {"json": json, "re": re}
 exec(compile(ast.Module(body=NODES, type_ignores=[]), str(SOURCE), "exec"), NAMESPACE)
@@ -16,6 +16,12 @@ class YouTubeReplayValidationTests(unittest.TestCase):
     def test_parse_json_response_accepts_markdown_fenced_json(self):
         result = NAMESPACE["parse_json_response"]('```json\n{"additional_events": [], "limitations": []}\n```')
         self.assertEqual(result, {"additional_events": [], "limitations": []})
+
+    def test_dedupe_json_items_supports_objects_and_strings(self):
+        values = ["unreadable portrait", {"interval": "10:00-11:00", "missing": {"assists": 1}},
+                  "unreadable portrait", {"missing": {"assists": 1}, "interval": "10:00-11:00"}]
+        result = NAMESPACE["dedupe_json_items"](values)
+        self.assertEqual(len(result), 2)
 
     def test_checkpoint_interval_audit_finds_missing_and_overcounted_roles(self):
         data = {
