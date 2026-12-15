@@ -155,7 +155,8 @@ class YouTubeReplayValidationTests(unittest.TestCase):
         self.assertEqual(validation["unattributed_kda"], {"kills": 0, "deaths": 0, "assists": 0})
         self.assertEqual(validation["checkpoint_interval_mismatches"], [])
         self.assertEqual(validation["event_ledger_precision"], "MIXED_EXACT_EVENTS_AND_SCOREBOARD_INTERVAL_DELTAS")
-        self.assertEqual(validation["event_count"], 21)
+        self.assertEqual(validation["event_count"], 24)
+        self.assertEqual(validation["confirmed_event_count"], 21)
         self.assertTrue(any("scoreboard-bounded aggregate" in item for item in data["limitations"]))
 
     def test_dedupe_json_items_supports_objects_and_strings(self):
