@@ -373,6 +373,8 @@ def validate_replay_analysis(data):
         notes.append("Confirmed event ledger does not reconcile with scoreboard KDA: " + str(event_gaps))
     if interval_mismatches:
         notes.append("Checkpoint interval mismatches require visual review: " + str(len(interval_mismatches)))
+    if data.get("event_ledger_precision") == "MIXED_EXACT_EVENTS_AND_SCOREBOARD_INTERVAL_DELTAS":
+        notes.append("KDA totals reconcile using exact kill-feed events plus scoreboard-bounded aggregate deltas; aggregate records do not identify exact opponents or combat timestamps.")
     return {
         "status": "COMPLETE" if fully_validated else "PARTIAL",
         "final_post_match_kda_confirmed": confirmed_post_match,
