@@ -370,7 +370,7 @@ Rules:
     audit_started = time.monotonic()
     audit_interaction = client.interactions.create(
         model=MODEL,
-        input=[{"type": "video", "uri": YOUTUBE_URL}, {"type": "text", "text": audit_prompt}],
+        input=[build_video_input(YOUTUBE_URL), {"type": "text", "text": audit_prompt}],
     )
     elapsed += round(time.monotonic() - audit_started, 2)
     audit_raw = getattr(audit_interaction, "output_text", None) or ""
@@ -417,7 +417,7 @@ Rules:
         interval_started = time.monotonic()
         interval_interaction = client.interactions.create(
             model=MODEL,
-            input=[{"type": "video", "uri": YOUTUBE_URL}, {"type": "text", "text": interval_prompt}],
+            input=[build_video_input(YOUTUBE_URL), {"type": "text", "text": interval_prompt}],
         )
         elapsed += round(time.monotonic() - interval_started, 2)
         interval_raw = getattr(interval_interaction, "output_text", None) or ""
@@ -468,7 +468,7 @@ Rules:
         verdict_started = time.monotonic()
         verdict_interaction = client.interactions.create(
             model=MODEL,
-            input=[{"type": "video", "uri": YOUTUBE_URL}, {"type": "text", "text": verdict_prompt}],
+            input=[build_video_input(YOUTUBE_URL), {"type": "text", "text": verdict_prompt}],
         )
         elapsed += round(time.monotonic() - verdict_started, 2)
         verdict_raw = getattr(verdict_interaction, "output_text", None) or ""
