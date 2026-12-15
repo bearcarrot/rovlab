@@ -206,6 +206,31 @@ def apply_event_audit(existing, audit):
     return merge_additional_events(kept, audit.get("additional_events") or [])
 
 
+def apply_event_verdicts(existing, audit):
+    verdicts = {
+        (str(item.get("video_time")), str(item.get("victim")), str(item.get("controlled_player_role"))): item
+        for item in (audit.get("event_verdicts") or [])
+        if isinstance(item, dict)
+    }
+    result = []
+    for event in existing:
+        key = (str(event.get("video_time")), str(event.get("victim")), str(event.get("controlled_player_role")))
+        verdict = verdicts.get(key)
+        if not verdict:
+            result.append(event)
+            continue
+        evidence = verdict.get("evidence")
+        confidence = verdict.get("confidence")
+        if verdict.get("verdict") == "REJECT" and confidence == "HIGH" and evidence:
+            continue
+        updated = dict(event)
+        if verdict.get("verdict") == "UNRESOLVED":
+            updated["attribution_status"] = "UNKNOWN"
+            updated["evidence"] = f'{event.get("evidence", "")} | Audit unresolved: {evidence or "no direct visual proof"}'
+        result.append(updated)
+    return result
+
+
 def validate_replay_analysis(data):
     events = data.get("events") or []
     scoreboard = data.get("final_scoreboard") or {}
@@ -395,10 +420,64 @@ Rules:
         data["events"] = apply_event_audit(data["events"], interval_audit)
         data["limitations"] = dedupe_json_items((data.get("limitations") or []) + (interval_audit.get("limitations") or []))
 
+    # Fourth pass verifies each event in any still-mismatched interval.
+    remaining_gaps = build_checkpoint_gap_intervals(data)
+    if remaining_gaps:
+        daily += 1
+        if daily > LIMIT:
+            raise RuntimeError("Development budget exhausted before event-verdict audit.")
+        Path("gemini-request-budget.json").write_text(json.dumps(
+            {"period": period, "daily_reserved": daily, "run_reserved": 4, "limit": LIMIT},
+            indent=2), encoding="utf-8")
+        ranges = [(item["interval"][0], item["interval"][1]) for item in remaining_gaps if "interval" in item]
+        interval_events = []
+        for event in data.get("events") or []:
+            event_seconds = parse_video_seconds(event.get("video_time"))
+            if event_seconds is not None and any(start < event_seconds <= end for start, end in ranges):
+                interval_events.append(event)
+        verdict_prompt = f"""
+Perform an event-by-event visual verification of this Arena of Valor replay.
+Controlled player: {json.dumps(data.get("controlled_player"), ensure_ascii=False)}
+Final scoreboard: {json.dumps(data.get("final_scoreboard"), ensure_ascii=False)}
+Unreconciled checkpoint intervals: {json.dumps(remaining_gaps, ensure_ascii=False)}
+Events that fall inside those intervals: {json.dumps(interval_events, ensure_ascii=False)}
+Return JSON only:
+{{"event_verdicts":[{{"video_time":null,"victim":null,"controlled_player_role":"KILLER|VICTIM|ASSISTANT",
+                    "verdict":"KEEP|REJECT|UNRESOLVED","confidence":"HIGH|MEDIUM|LOW","evidence":null}}],
+  "additional_events":[same event schema as earlier passes],"limitations":[]}}
+Rules:
+- Return exactly one verdict for each supplied event, matching its exact video_time, victim, and controlled_player_role.
+- KEEP only when the visible game UI directly confirms that the controlled Volkath is in that exact role.
+- REJECT only when the visible game UI directly proves the event belongs to another player/hero or the role is wrong. Give HIGH confidence and specific visual evidence only when certain.
+- UNRESOLVED when the feed/portrait cannot be read confidently. Do not preserve a false CONFIRMED attribution merely to match KDA.
+- Separately inspect all kill-feed portraits: primary attacker = KILLER, victim = VICTIM, secondary portrait = ASSISTANT.
+- Find missing events only when directly visible. Do not infer event identities from scoreboard arithmetic.
+- Do not change event timestamps to make intervals fit. Use original-video MM:SS.
+- Include an explanation for every unresolved interval in limitations.
+"""
+        verdict_started = time.monotonic()
+        verdict_interaction = client.interactions.create(
+            model=MODEL,
+            input=[{"type": "video", "uri": YOUTUBE_URL}, {"type": "text", "text": verdict_prompt}],
+        )
+        elapsed += round(time.monotonic() - verdict_started, 2)
+        verdict_raw = getattr(verdict_interaction, "output_text", None) or ""
+        try:
+            verdict_audit = parse_json_response(verdict_raw)
+        except json.JSONDecodeError as exc:
+            raise RuntimeError(f"Event verdict audit returned invalid JSON: {exc}; prefix={verdict_raw[:500]}") from exc
+        if not isinstance(verdict_audit, dict) or not isinstance(verdict_audit.get("event_verdicts"), list):
+            raise RuntimeError("Event verdict audit response did not contain event_verdicts.")
+        data["events"] = apply_event_verdicts(data["events"], verdict_audit)
+        data["events"] = merge_additional_events(data["events"], verdict_audit.get("additional_events") or [])
+        data["limitations"] = dedupe_json_items(
+            (data.get("limitations") or []) + (verdict_audit.get("limitations") or [])
+        )
+
     data["validation"] = validate_replay_analysis(data)
     data["analysis_status"] = "complete" if data["validation"]["status"] == "COMPLETE" else "partial"
 
-    run_reserved = 3 if interval_gaps else 2
+    run_reserved = 4 if remaining_gaps else (3 if interval_gaps else 2)
     result = {
         "analysis_status": data.get("analysis_status", "partial"),
         "mode": "youtube_direct_full_replay_analysis",
