@@ -1,13 +1,12 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import { Copy, Eye, FolderOpen, Globe, Lock, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
-import { withNext } from "@/features/auth/nav";
 import { useToast } from "@/components/ui/toast";
 import { useAsync } from "@/hooks/useAsync";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
+import { AuthRequiredCard } from "@/components/layout/AuthRequiredCard";
 import { Modal } from "@/features/community/Modal";
 import { timeAgo } from "@/features/community/format";
 import { confirmDialog } from "@/features/community/confirm";
@@ -63,13 +62,12 @@ export function MyTierLists({
   if (authLoading) return <Skeleton className="h-24" />;
   if (!user) {
     return (
-      <div className="space-y-3">
-        <EmptyState icon={FolderOpen} title={t("เข้าสู่ระบบเพื่อดู Tier List ของคุณ")} description={t("Tier List ที่กำลังจัดอยู่ยังเก็บไว้ในเครื่องนี้ ไม่หายเมื่อเข้าสู่ระบบ")} />
-        <div className="text-center">
-          <Link to={withNext("/login", "/tier-list")} className="inline-block rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg">
-            {t("เข้าสู่ระบบ")}</Link>
-        </div>
-      </div>
+      <AuthRequiredCard
+        icon={FolderOpen}
+        title={t("เข้าสู่ระบบเพื่อดู Tier List ของคุณ")}
+        description={t("Tier List ที่กำลังจัดอยู่ยังเก็บไว้ในเครื่องนี้ ไม่หายเมื่อเข้าสู่ระบบ")}
+        loginTo="/tier-list"
+      />
     );
   }
   if (list.status === "loading") return <div className="space-y-2">{[0, 1].map((i) => <Skeleton key={i} className="h-32" />)}</div>;
