@@ -27,12 +27,14 @@ class YouTubeReplayValidationTests(unittest.TestCase):
             "events": [
                 {"video_time": "01:30", "victim": "A", "controlled_player_role": "KILLER",
                  "attribution_status": "CONFIRMED"},
+                {"video_time": "02:30", "victim": "C", "controlled_player_role": "KILLER",
+                 "attribution_status": "CONFIRMED"},
             ],
         }
         gaps = NAMESPACE["build_checkpoint_gap_intervals"](data)
         self.assertEqual(len(gaps), 2)
         self.assertEqual(gaps[0]["gap_positive_missing_negative_overcount"]["assists"], 1)
-        self.assertEqual(gaps[1]["gap_positive_missing_negative_overcount"]["kills"], 0)
+        self.assertEqual(gaps[1]["gap_positive_missing_negative_overcount"]["kills"], -1)
         self.assertEqual(gaps[1]["gap_positive_missing_negative_overcount"]["assists"], 0)
 
     def test_audit_rejects_only_high_confidence_visual_misattribution(self):
