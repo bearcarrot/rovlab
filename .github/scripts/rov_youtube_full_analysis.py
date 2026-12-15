@@ -329,7 +329,7 @@ def reconcile_scoreboard_deltas(data):
     return additions
 
 
-def validate_replay_analysis(data):
+def validate_replay_analysis(data, expected_final_kda=None):
     events = data.get("events") or []
     scoreboard = data.get("final_scoreboard") or {}
     fields = ("kills", "deaths", "assists")
@@ -367,8 +367,21 @@ def validate_replay_analysis(data):
         unresolved_event_count == 0
         and data.get("event_ledger_precision", "EXACT_EVENT_RECORDS") == "EXACT_EVENT_RECORDS"
     )
-    fully_validated = confirmed_post_match and checkpoint_matches_final and ledger_complete
+    expected_final_kda_matches = (
+        expected_final_kda is None
+        or (valid_kda and all(scoreboard[key] == expected_final_kda.get(key) for key in fields))
+    )
+    fully_validated = (
+        confirmed_post_match and checkpoint_matches_final and ledger_complete
+        and expected_final_kda_matches
+    )
     notes = []
+    if not expected_final_kda_matches:
+        notes.append(
+            "Detected final KDA does not match the independently supplied benchmark ground truth: "
+            + str({key: scoreboard.get(key) for key in fields})
+            + " != " + str({key: expected_final_kda.get(key) for key in fields})
+        )
     if not confirmed_post_match:
         notes.append("Final post-match scoreboard evidence is not explicitly marked POST_MATCH.")
     if not checkpoint_matches_final:
@@ -384,6 +397,8 @@ def validate_replay_analysis(data):
     return {
         "status": "COMPLETE" if fully_validated else "PARTIAL",
         "final_post_match_kda_confirmed": confirmed_post_match,
+        "expected_final_kda_matches": expected_final_kda_matches,
+        "expected_final_kda": expected_final_kda,
         "latest_checkpoint_matches_final": checkpoint_matches_final,
         "event_ledger_complete": ledger_complete,
         "event_details_complete": event_details_complete,
@@ -740,7 +755,9 @@ Requirements:
         expert_audit_used = True
 
     reconcile_scoreboard_deltas(data)
-    data["validation"] = validate_replay_analysis(data)
+    expected_final_kda_raw = os.environ.get("EXPECTED_FINAL_KDA")
+    expected_final_kda = json.loads(expected_final_kda_raw) if expected_final_kda_raw else None
+    data["validation"] = validate_replay_analysis(data, expected_final_kda)
     data["analysis_status"] = "complete" if data["validation"]["status"] == "COMPLETE" else "partial"
 
     run_reserved = 6 if expert_audit_used else (5 if final_gaps else (4 if remaining_gaps else (3 if interval_gaps else 2)))
