@@ -111,7 +111,6 @@ const pack: Pack = {  // enchantment rules (lib/enchantmentRules)
   "บิลด์ {v}": "{v} build",
   "บันทึกเมื่อ {toLocaleDateString}": "Saved {toLocaleDateString}",
   "เลือกฮีโร่ก่อนสร้างบิลด์": "Pick a hero before creating a build",
-  "เข้าสู่ระบบเพื่อสร้างและเก็บบิลด์ของคุณ": "Log in to create and keep your builds",
   "ยังไม่มีบิลด์": "No builds yet",
   "เลือกฮีโร่ด้านบน แล้วกดสร้างบิลด์": "Pick a hero above, then tap Create build",
   "บิลด์ {nameTh} — ไอเทม รูน สกิลชาเลนเจอร์ พลังแฝง RoV | RoV LAB": "{nameTh} build — items, arcana, summoner spells, enchantments | RoV LAB",
