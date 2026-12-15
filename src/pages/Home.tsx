@@ -1,4 +1,4 @@
-import { Suspense, lazy, useMemo, type ComponentType, type CSSProperties, type ReactNode } from "react";
+import { Suspense, lazy, useEffect, useMemo, useState, type ComponentType, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -36,6 +36,7 @@ import { SITE } from "@/lib/siteConfig";
 import type { HeroSummary, Tier } from "@/types/hero";
 import { locale } from "@/i18n";
 import { t as tr } from "@/i18n";
+import { readSeasonalEventsEnabled } from "@/features/settings/preferences";
 
 // ---------------------------------------------------------------------------
 // Every destination below exists in App.tsx. Do not add a link here before the
@@ -95,6 +96,13 @@ const MyMatchesCard = lazy(() => import("@/features/matches/MyMatchesCard").then
 
 export function Home() {
   const { user } = useAuth();
+  const [seasonalEventsEnabled, setSeasonalEventsEnabled] = useState(readSeasonalEventsEnabled);
+
+  useEffect(() => {
+    const syncPreference = () => setSeasonalEventsEnabled(readSeasonalEventsEnabled());
+    window.addEventListener("rovlab:settings-change", syncPreference);
+    return () => window.removeEventListener("rovlab:settings-change", syncPreference);
+  }, []);
   const heroes = useAsync(() => getHeroes(), []);
   const rank = useRank();
   // Tier ที่ทีมงานจัด (ลิสต์รวมทุกเลน) — ถ้ายังไม่มี/อ่านไม่ได้ ใช้ tier จากสถิติเหมือนหน้า Tier List
@@ -158,7 +166,7 @@ export function Home() {
       </div>
 
       {/* ดวง RoV วันนี้: เลือกไพ่ได้ทันที ไม่ต้องเข้าสู่ระบบ */}
-      <DailyFortune />
+      {seasonalEventsEnabled && <DailyFortune />}
 
       {/* 2. ทางลัดเครื่องมือ แบ่งหมวดเดียวกับ Sidebar */}
       <section aria-labelledby="tools-heading" className="space-y-6">
