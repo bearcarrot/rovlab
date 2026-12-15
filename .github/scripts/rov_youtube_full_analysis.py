@@ -88,6 +88,16 @@ def load_budget(period, period_start):
     return total
 
 
+def build_video_input(url, fps=2.0):
+    if not 0 < fps <= 24:
+        raise ValueError("Video FPS must be greater than 0 and at most 24.")
+    return {
+        "type": "video",
+        "uri": url,
+        "processing": {"type": "static", "fps": fps},
+    }
+
+
 def parse_json_response(raw):
     """Parse Gemini JSON whether returned bare or wrapped in a Markdown fence."""
     text = (raw or "").strip()
@@ -319,7 +329,7 @@ Rules:
     started = time.monotonic()
     interaction = client.interactions.create(
         model=MODEL,
-        input=[{"type": "video", "uri": YOUTUBE_URL}, {"type": "text", "text": prompt}],
+        input=[build_video_input(YOUTUBE_URL), {"type": "text", "text": prompt}],
     )
     elapsed = round(time.monotonic() - started, 2)
     raw = getattr(interaction, "output_text", None) or ""
