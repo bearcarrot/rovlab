@@ -36,6 +36,7 @@ FUNCTIONS = {
     "reserve_gemini_request",
     "is_gemini_quota_error",
     "is_transient_gemini_error",
+    "run_youtube_smoke_test",
 }
 CLASSES = {"GeminiStop", "GeminiBudgetExceeded", "GeminiQuotaExhausted"}
 NODES = [
@@ -499,6 +500,15 @@ class ReplayAnalyzerLogicTests(unittest.TestCase):
         issues = NAMESPACE["validate_checkpoint_sequence"](checkpoints, "Mc", "match_1")
         self.assertIn("CHECKPOINT_TIMESTAMP_ORDER", [issue["code"] for issue in issues])
 
+
+    def test_youtube_smoke_test_uses_direct_interactions_uri_and_one_reserved_request(self):
+        import inspect
+        body = inspect.getsource(NAMESPACE["run_youtube_smoke_test"])
+        self.assertIn("client.interactions.create(", body)
+        self.assertIn('{"type": "video", "uri": youtube_url}', body)
+        self.assertIn("reserve_gemini_request()", body)
+        self.assertNotIn("client.files.upload", body)
+        self.assertNotIn("download_video()", body)
 
     def test_analyzer_uses_minimal_thinking_and_reserves_each_generation_call(self):
         source = SOURCE.read_text(encoding="utf-8")
