@@ -108,7 +108,7 @@ Return JSON only, with exactly these top-level keys:
  "game":"Arena of Valor",
  "controlled_player":{"player_name":null,"hero":null,"team":null,"identity_evidence":null},
  "match":{"start_time":null,"end_time":null,"duration_estimate":null,"result":null},
- "final_scoreboard":{"video_time":null,"player_name":null,"hero":null,"kills":null,"deaths":null,"assists":null,"confidence":"HIGH|MEDIUM|LOW","evidence":null},
+ "final_scoreboard":{"video_time":null,"player_name":null,"hero":null,"kills":null,"deaths":null,"assists":null,"confidence":"HIGH|MEDIUM|LOW","evidence_type":"POST_MATCH|IN_GAME|UNKNOWN","evidence":null},
  "scoreboard_checkpoints":[{"video_time":null,"player_name":null,"kills":null,"deaths":null,"assists":null,"confidence":"HIGH|MEDIUM|LOW","evidence":null}],
  "events":[{"video_time":null,"event_type":"KILL|DEATH","killer":null,"victim":null,"assistants":[],"controlled_player_role":"KILLER|VICTIM|ASSISTANT|UNKNOWN","evidence_type":"KILL_FEED|HUD|DEATH_RECAP|OTHER","confidence":"HIGH|MEDIUM|LOW","attribution_status":"CONFIRMED|PROBABLE|UNKNOWN","evidence":null}],
  "objectives":[{"video_time":null,"objective":null,"team":null,"status":"TAKEN|CONTESTED|UNKNOWN","confidence":"HIGH|MEDIUM|LOW","evidence":null}],
@@ -117,13 +117,15 @@ Return JSON only, with exactly these top-level keys:
 }
 Rules:
 - Identify the controlled player only from readable player-name/hero-row evidence. Never confuse hero name with player name.
-- Read final post-match scoreboard, exact player row, and Kills / Deaths / Assists columns in that order. Never infer final KDA from an in-game checkpoint.
+- Read final post-match scoreboard, exact player row, and Kills / Deaths / Assists columns in that order. Set final_scoreboard.evidence_type to exactly POST_MATCH only when the final match-result scoreboard is visible after match end; otherwise use IN_GAME or UNKNOWN. Never infer final KDA from an in-game checkpoint.
 - Inspect the full video, including all visible kill-feed rows. Record every distinct controlled-player kill, death, and assist. Do not invent events to force KDA arithmetic.
 - In kill-feed rows, primary attacker is killer; victim is opposing main portrait/name; smaller participant portraits are assistants. If controlled hero appears only among secondary portraits, classify ASSISTANT, never KILLER.
 - Confirmed attribution requires direct readable game UI. AI inference or KDA delta alone is never CONFIRMED.
 - Do not count one victim event twice; do not confuse stream chat/overlays with game UI.
 - Timestamps must be relative to the original YouTube video in MM:SS. Do not fabricate timestamps or unreadable names.
 - If any section cannot be inspected reliably, mark analysis_status partial and explain the limitation.
+- Include every readable KDA checkpoint in chronological order. Checkpoints are the source of truth for locating missing event intervals; do not assume the kill feed list is complete.
+- Do not claim all events are captured merely because the final scoreboard is readable.
 - Include all available readable scoreboard checkpoints and objectives. Return valid JSON only, no markdown.
 """
     started = time.monotonic()
@@ -141,16 +143,96 @@ Rules:
         raise RuntimeError(f"Gemini response was not valid JSON: {exc}; prefix={raw[:500]}") from exc
     if not isinstance(data, dict) or not isinstance(data.get("events"), list):
         raise RuntimeError("Gemini response did not match the required replay-analysis schema.")
+
+    # A second, budget-reserved visual pass targets gaps between scoreboard checkpoints.
+    daily += 1
+    if daily > LIMIT:
+        raise RuntimeError("Development budget exhausted before targeted event audit.")
+    Path("gemini-request-budget.json").write_text(json.dumps(
+        {"period": period, "daily_reserved": daily, "run_reserved": 2, "limit": LIMIT},
+        indent=2), encoding="utf-8")
+    audit_prompt = f"""
+You are performing a targeted forensic audit of the SAME full Arena of Valor YouTube replay.
+The first pass returned this final scoreboard, checkpoints, and event ledger:
+{json.dumps({"controlled_player": data.get("controlled_player"), "match": data.get("match"),
+             "final_scoreboard": data.get("final_scoreboard"),
+             "scoreboard_checkpoints": data.get("scoreboard_checkpoints"),
+             "events": data.get("events")}, ensure_ascii=False)}
+Reinspect the video visually. The checkpoint sequence is authoritative for KDA changes, but never invent event identities.
+Find any missing controlled-player kills, deaths, or assists between checkpoints, including events that occur close to a checkpoint timestamp.
+Return JSON only: {{"additional_events":[same event object schema as first pass],"limitations":[]}}.
+Rules:
+- Review every interval where the controlled player's K/D/A increases but the first-pass event list does not contain the matching confirmed role.
+- Check the primary killer slot, victim portrait/name, and all secondary assistant portraits separately.
+- If the controlled hero appears only as a secondary portrait, report ASSISTANT, never KILLER.
+- Do not duplicate any first-pass event. Match on event time, victim, and controlled-player role.
+- Use timestamps from the original YouTube video. Do not infer timestamps from scoreboard changes.
+- If an event is not directly readable, do not mark it CONFIRMED; report the unresolved gap in limitations.
+"""
+    audit_started = time.monotonic()
+    audit_interaction = client.interactions.create(
+        model=MODEL,
+        input=[{"type": "video", "uri": YOUTUBE_URL}, {"type": "text", "text": audit_prompt}],
+    )
+    elapsed += round(time.monotonic() - audit_started, 2)
+    audit_raw = getattr(audit_interaction, "output_text", None) or ""
+    try:
+        audit = json.loads(audit_raw)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError(f"Targeted audit returned invalid JSON: {exc}; prefix={audit_raw[:500]}") from exc
+    if not isinstance(audit, dict) or not isinstance(audit.get("additional_events"), list):
+        raise RuntimeError("Targeted audit response did not contain additional_events.")
+    existing = data["events"]
+    seen = {
+        (str(e.get("video_time")), str(e.get("victim")), str(e.get("controlled_player_role")))
+        for e in existing if isinstance(e, dict)
+    }
+    for event in audit["additional_events"]:
+        if not isinstance(event, dict):
+            continue
+        key = (str(event.get("video_time")), str(event.get("victim")), str(event.get("controlled_player_role")))
+        if key not in seen:
+            existing.append(event)
+            seen.add(key)
+    data["limitations"] = list(dict.fromkeys((data.get("limitations") or []) + (audit.get("limitations") or [])))
+
     scoreboard = data.get("final_scoreboard") or {}
     kda_fields = ("kills", "deaths", "assists")
     valid_kda = all(type(scoreboard.get(k)) is int and scoreboard[k] >= 0 for k in kda_fields)
-    confirmed_post_match = valid_kda and str(scoreboard.get("evidence") or "").upper() == "POST_MATCH"
+    confirmed_post_match = valid_kda and scoreboard.get("evidence_type") == "POST_MATCH"
+    confirmed_events = [e for e in existing if isinstance(e, dict) and e.get("attribution_status") == "CONFIRMED"]
+    role_counts = {
+        "kills": sum(e.get("controlled_player_role") == "KILLER" for e in confirmed_events),
+        "deaths": sum(e.get("controlled_player_role") == "VICTIM" for e in confirmed_events),
+        "assists": sum(e.get("controlled_player_role") == "ASSISTANT" for e in confirmed_events),
+    }
+    event_gaps = {
+        key: max(0, scoreboard[key] - role_counts[key]) if valid_kda else None
+        for key in kda_fields
+    }
+    checkpoints = data.get("scoreboard_checkpoints") or []
+    last_checkpoint = checkpoints[-1] if checkpoints else {}
+    last_kda = {key: last_checkpoint.get(key) for key in kda_fields}
+    checkpoint_matches_final = valid_kda and all(last_kda[key] == scoreboard[key] for key in kda_fields)
+    ledger_complete = valid_kda and all(event_gaps[key] == 0 for key in kda_fields)
+    fully_validated = confirmed_post_match and checkpoint_matches_final and ledger_complete
+    validation_notes = []
+    if not confirmed_post_match:
+        validation_notes.append("Final post-match scoreboard evidence is not explicitly marked POST_MATCH.")
+    if not checkpoint_matches_final:
+        validation_notes.append("Latest scoreboard checkpoint does not match the final post-match KDA.")
+    if not ledger_complete:
+        validation_notes.append(f"Confirmed event ledger is short of scoreboard KDA: {event_gaps}.")
     data["validation"] = {
-        "status": "PARTIAL" if confirmed_post_match else "BLOCKED",
+        "status": "COMPLETE" if fully_validated else "PARTIAL",
         "final_post_match_kda_confirmed": confirmed_post_match,
-        "event_count": len(data["events"]),
-        "confirmed_event_count": sum(1 for e in data["events"] if isinstance(e, dict) and e.get("attribution_status") == "CONFIRMED"),
-        "notes": [] if confirmed_post_match else ["No independently confirmed final post-match KDA was returned; do not treat event ledger as complete."],
+        "latest_checkpoint_matches_final": checkpoint_matches_final,
+        "event_ledger_complete": ledger_complete,
+        "confirmed_event_counts": role_counts,
+        "unattributed_kda": event_gaps,
+        "event_count": len(existing),
+        "confirmed_event_count": len(confirmed_events),
+        "notes": validation_notes,
     }
     result = {
         "analysis_status": data.get("analysis_status", "partial"),
@@ -160,7 +242,7 @@ Rules:
         "ingestion_method": "Gemini Interactions API YouTube URI",
         "downloaded_by_runner": False,
         "elapsed_seconds": elapsed,
-        "gemini_requests_reserved": 1,
+        "gemini_requests_reserved": 2,
         "budget": {"period": period, "daily_reserved": daily, "limit": LIMIT},
         "response": data,
     }
