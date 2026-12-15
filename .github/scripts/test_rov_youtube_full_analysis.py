@@ -108,10 +108,27 @@ class YouTubeReplayValidationTests(unittest.TestCase):
         NAMESPACE["reconcile_scoreboard_deltas"](data)
         self.assertEqual(data["events"][0]["attribution_status"], "UNKNOWN")
         overcount_validation = NAMESPACE["validate_replay_analysis"](data)
-        self.assertEqual(overcount_validation["status"], "PARTIAL")
-        self.assertFalse(overcount_validation["event_ledger_complete"])
-        self.assertEqual(overcount_validation["unattributed_kda"]["kills"], -1)
+        self.assertEqual(overcount_validation["status"], "COMPLETE")
         self.assertFalse(overcount_validation["event_details_complete"])
+
+    def test_validator_rejects_confirmed_event_overcount(self):
+        data = {
+            "final_scoreboard": {
+                "video_time": "02:00", "kills": 0, "deaths": 0, "assists": 0,
+                "evidence_type": "POST_MATCH",
+            },
+            "scoreboard_checkpoints": [
+                {"video_time": "02:00", "kills": 0, "deaths": 0, "assists": 0},
+            ],
+            "events": [
+                {"video_time": "01:00", "controlled_player_role": "KILLER",
+                 "attribution_status": "CONFIRMED"},
+            ],
+        }
+        result = NAMESPACE["validate_replay_analysis"](data)
+        self.assertEqual(result["status"], "PARTIAL")
+        self.assertFalse(result["event_ledger_complete"])
+        self.assertEqual(result["unattributed_kda"]["kills"], -1)
 
     def test_replay_final_kda_10_6_9_reconciles_with_checkpoint_aggregates(self):
         data = {
