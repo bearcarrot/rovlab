@@ -14,3 +14,5 @@ Retry with checkpoint-interval audit and strict event over-attribution checks.
 Retry after structured limitations deduplication fix; mark analysis partial unless deterministic validation completes.
 
 Retry with per-event visual verdicts for unresolved checkpoint intervals.
+
+Retry with documented static video processing at 2 FPS for the direct YouTube URI.
