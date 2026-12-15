@@ -88,14 +88,17 @@ def load_budget(period, period_start):
     return total
 
 
-def build_video_input(url, fps=2.0):
+def build_video_input(url, fps=2.0, start_offset=None, end_offset=None, content_layers=None):
     if not 0 < fps <= 24:
         raise ValueError("Video FPS must be greater than 0 and at most 24.")
-    return {
-        "type": "video",
-        "uri": url,
-        "processing": {"type": "static", "fps": fps},
-    }
+    processing = {"type": "static", "fps": fps}
+    if start_offset is not None:
+        processing["start_offset"] = start_offset
+    if end_offset is not None:
+        processing["end_offset"] = end_offset
+    if content_layers is not None:
+        processing["content_layers"] = content_layers
+    return {"type": "video", "uri": url, "processing": processing}
 
 
 def parse_json_response(raw):
@@ -484,10 +487,78 @@ Rules:
             (data.get("limitations") or []) + (verdict_audit.get("limitations") or [])
         )
 
+    # Fifth pass uses high-FPS, frame-only clips for the remaining exact gaps.
+    final_gaps = build_checkpoint_gap_intervals(data)
+    if final_gaps:
+        daily += 1
+        if daily > LIMIT:
+            raise RuntimeError("Development budget exhausted before focused clip audit.")
+        Path("gemini-request-budget.json").write_text(json.dumps(
+            {"period": period, "daily_reserved": daily, "run_reserved": 5, "limit": LIMIT},
+            indent=2), encoding="utf-8")
+        clip_specs = []
+        for gap in final_gaps:
+            if "interval" not in gap:
+                continue
+            start_seconds, end_seconds = gap["interval"]
+            clip_specs.append((max(0, int(start_seconds) - 2), int(end_seconds) + 2))
+        clip_inputs = [
+            build_video_input(
+                YOUTUBE_URL, fps=4.0, start_offset=f"{start}s", end_offset=f"{end}s",
+                content_layers=["frames"],
+            )
+            for start, end in clip_specs
+        ]
+        focused_events = []
+        for event in data.get("events") or []:
+            event_seconds = parse_video_seconds(event.get("video_time"))
+            if event_seconds is not None and any(start <= event_seconds <= end for start, end in clip_specs):
+                focused_events.append(event)
+        focused_prompt = f"""
+Audit these short high-frame-rate clips from the original public Arena of Valor replay.
+The video inputs are supplied in the same order as these original-video windows:
+{json.dumps(clip_specs, ensure_ascii=False)}
+Controlled player: {json.dumps(data.get("controlled_player"), ensure_ascii=False)}
+Final scoreboard: {json.dumps(data.get("final_scoreboard"), ensure_ascii=False)}
+Scoreboard checkpoints: {json.dumps(data.get("scoreboard_checkpoints"), ensure_ascii=False)}
+Current nearby events: {json.dumps(focused_events, ensure_ascii=False)}
+Exact KDA interval discrepancies:
+{json.dumps(final_gaps, ensure_ascii=False)}
+Return JSON only:
+{{"additional_events":[same event schema as previous passes],
+  "rejected_events":[{{"video_time":null,"victim":null,"controlled_player_role":"KILLER|VICTIM|ASSISTANT",
+                      "confidence":"HIGH|MEDIUM|LOW","evidence":null}}],
+  "limitations":[]}}
+Rules:
+- Each video input is a separate clip window; map it to its matching original-video window by its position in the list above.
+- Focus only on visible kill-feed events and player portraits in these clips. Use the scoreboard deltas to identify which roles need inspection, not to invent event identities.
+- For each positive KDA gap, add only events directly confirmed by visible UI. For negative gaps, reject an existing event only if the clip visually proves it is misattributed.
+- Keep original-video timestamps, not timestamps relative to the start of a clipped window.
+- A secondary portrait is ASSISTANT, never KILLER. Primary attacker is KILLER; victim portrait is VICTIM.
+- Keep event names and roles grounded in visible portraits. If unreadable, leave unresolved and explain in limitations.
+"""
+        focused_started = time.monotonic()
+        focused_interaction = client.interactions.create(
+            model=MODEL,
+            input=clip_inputs + [{"type": "text", "text": focused_prompt}],
+        )
+        elapsed += round(time.monotonic() - focused_started, 2)
+        focused_raw = getattr(focused_interaction, "output_text", None) or ""
+        try:
+            focused_audit = parse_json_response(focused_raw)
+        except json.JSONDecodeError as exc:
+            raise RuntimeError(f"Focused clip audit returned invalid JSON: {exc}; prefix={focused_raw[:500]}") from exc
+        if not isinstance(focused_audit, dict) or not isinstance(focused_audit.get("additional_events"), list):
+            raise RuntimeError("Focused clip audit response did not contain additional_events.")
+        data["events"] = apply_event_audit(data["events"], focused_audit)
+        data["limitations"] = dedupe_json_items(
+            (data.get("limitations") or []) + (focused_audit.get("limitations") or [])
+        )
+
     data["validation"] = validate_replay_analysis(data)
     data["analysis_status"] = "complete" if data["validation"]["status"] == "COMPLETE" else "partial"
 
-    run_reserved = 4 if remaining_gaps else (3 if interval_gaps else 2)
+    run_reserved = 5 if final_gaps else (4 if remaining_gaps else (3 if interval_gaps else 2))
     result = {
         "analysis_status": data.get("analysis_status", "partial"),
         "mode": "youtube_direct_full_replay_analysis",
