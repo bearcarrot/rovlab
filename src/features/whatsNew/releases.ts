@@ -1,7 +1,8 @@
-// "มีอะไรใหม่" release notes, newest first. Shown once per version (src/features/whatsNew/decide.ts) and from the menu.
+// "มีอะไรใหม่" release notes, newest first. Shown once per major/minor release and from the menu.
+// Only versions ending in .0 are announced; patch releases do not get separate entries.
 //
-// Every release PR: bump package.json and add an entry at the top, in the same PR as CHANGELOG.md
-// (tests/whatsNew/releases.test.ts fails if the newest entry is not the package.json version).
+// Add a dated entry when a new MAJOR.MINOR.0 release ships, in the same PR as CHANGELOG.md.
+// (tests/whatsNew/releases.test.ts verifies that every entry ends in .0 and the newest matches package.json's MAJOR.MINOR.)
 // - Write for players, in Thai, one short sentence per item (docs/Design.md §8). Only what they can see or use.
 // - Nothing to announce (internal-only release): add the entry with `items: []`; no popup appears.
 // - Anything about donating needs `hideInAndroidApp: true` (Google Play payments policy; the donation buttons are hidden there too).
@@ -11,21 +12,6 @@ export type ReleaseItem = { text: string; hideInAndroidApp?: true };
 export type Release = { version: string; date: string; items: ReleaseItem[] };
 
 export const RELEASES: Release[] = [
-  {
-    version: "1.7.4",
-    date: "2026-12-13",
-    items: [{ text: "เผยแพร่แผน Macro Planner เป็นลิงก์ แชร์ให้เพื่อนเปิดดูและนำเข้าไปแก้ไขต่อได้" }], // i18n-ignore: player-facing release notes are intentionally Thai-only
-  },
-  {
-    version: "1.7.2",
-    date: "2026-12-12",
-    items: [],
-  },
-  {
-    version: "1.7.1",
-    date: "2026-12-12",
-    items: [],
-  },
   {
     version: "1.7.0",
     date: "2026-12-12",
