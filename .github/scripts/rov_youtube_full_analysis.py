@@ -361,7 +361,11 @@ def validate_replay_analysis(data):
     )
     ledger_complete = (
         valid_kda and all(event_gaps[key] == 0 for key in fields)
-        and not interval_mismatches and unresolved_event_count == 0
+        and not interval_mismatches
+    )
+    event_details_complete = (
+        unresolved_event_count == 0
+        and data.get("event_ledger_precision", "EXACT_EVENT_RECORDS") == "EXACT_EVENT_RECORDS"
     )
     fully_validated = confirmed_post_match and checkpoint_matches_final and ledger_complete
     notes = []
@@ -375,11 +379,14 @@ def validate_replay_analysis(data):
         notes.append("Checkpoint interval mismatches require visual review: " + str(len(interval_mismatches)))
     if data.get("event_ledger_precision") == "MIXED_EXACT_EVENTS_AND_SCOREBOARD_INTERVAL_DELTAS":
         notes.append("KDA totals reconcile using exact kill-feed events plus scoreboard-bounded aggregate deltas; aggregate records do not identify exact opponents or combat timestamps.")
+    if unresolved_event_count:
+        notes.append(str(unresolved_event_count) + " individual event record(s) remain unresolved; KDA totals are reconciled independently.")
     return {
         "status": "COMPLETE" if fully_validated else "PARTIAL",
         "final_post_match_kda_confirmed": confirmed_post_match,
         "latest_checkpoint_matches_final": checkpoint_matches_final,
         "event_ledger_complete": ledger_complete,
+        "event_details_complete": event_details_complete,
         "confirmed_event_counts": role_counts,
         "unattributed_kda": event_gaps,
         "event_count": sum(max(1, int(e.get("count", 1))) for e in events if isinstance(e, dict)),
