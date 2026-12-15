@@ -16,3 +16,5 @@ Retry after structured limitations deduplication fix; mark analysis partial unle
 Retry with per-event visual verdicts for unresolved checkpoint intervals.
 
 Retry with documented static video processing at 2 FPS for the direct YouTube URI.
+
+Retry with 4 FPS frame-only clips for remaining scoreboard intervals.
