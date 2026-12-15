@@ -347,8 +347,9 @@ def validate_replay_analysis(data, expected_final_kda=None):
         "assists": sum(max(1, int(e.get("count", 1))) for e in confirmed_events
                        if e.get("controlled_player_role") == "ASSISTANT"),
     }
+    # Preserve signed differences: an overcount is a validation failure, not a zero-sized gap.
     event_gaps = {
-        key: max(0, scoreboard[key] - role_counts[key]) if valid_kda else None
+        key: scoreboard[key] - role_counts[key] if valid_kda else None
         for key in fields
     }
     checkpoints = data.get("scoreboard_checkpoints") or []
@@ -360,7 +361,7 @@ def validate_replay_analysis(data, expected_final_kda=None):
         and e.get("attribution_status") not in {"CONFIRMED", "SCOREBOARD_CONFIRMED"}
     )
     ledger_complete = (
-        valid_kda and all(event_gaps[key] == 0 for key in fields)
+        valid_kda and all(role_counts[key] == scoreboard[key] for key in fields)
         and not interval_mismatches
     )
     event_details_complete = (
