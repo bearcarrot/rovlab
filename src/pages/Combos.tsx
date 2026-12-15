@@ -199,7 +199,7 @@ export function Combos() {
           icon={Handshake}
           title={tr("เข้าสู่ระบบเพื่อดู Combo ของฉัน")}
           description={tr("เข้าสู่ระบบเพื่อสร้าง จัดเก็บ และจัดการ Combo ของคุณ")}
-          loginTo="/combos?tab=mine"
+          loginTo="/combo?tab=mine"
         />
       )}
 
