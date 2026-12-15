@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Handshake, LogIn, Plus } from "lucide-react";
+import { Handshake, Plus } from "lucide-react";
 import { SearchField } from "@/components/ui/search-field";
 import { Button } from "@/components/ui/button";
 import { getHeroes } from "@/services/heroes";
@@ -11,6 +11,7 @@ import { useToast } from "@/components/ui/toast";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
+import { AuthRequiredCard } from "@/components/layout/AuthRequiredCard";
 import { Chip } from "@/features/heroes/HeroFilters";
 import { ComboCard } from "@/features/combo/ComboCard";
 import { ComboEditor } from "@/features/combo/ComboEditor";
@@ -181,11 +182,7 @@ export function Combos() {
           <Button type="button" variant="primary" disabled={heroesQ.status !== "success"} onClick={() => setEditor({ combo: null })}>
             <Plus className="h-4 w-4" />
             {tr("สร้าง")}</Button>
-        ) : (
-          <Link to="/login" className={CTA}>
-            <LogIn className="h-4 w-4" />
-            {tr("เข้าสู่ระบบ")}</Link>
-        )}
+        ) : null}
       </section>
 
       {tab === "community" && (
@@ -199,10 +196,12 @@ export function Combos() {
       {heroesQ.status === "error" && <ErrorState message={heroesQ.message} onRetry={heroesQ.refetch} />}
 
       {guestOnMine && (
-        <div className="space-y-3">
-          <EmptyState icon={LogIn} title={tr("ต้องเข้าสู่ระบบก่อน")} description={tr("เข้าสู่ระบบเพื่อสร้างและเก็บ Combo ของคุณ")} />
-          <Link to="/login" className="block text-center text-sm text-accent">{tr("ไปหน้าเข้าสู่ระบบ →")}</Link>
-        </div>
+        <AuthRequiredCard
+          icon={Handshake}
+          title={tr("เข้าสู่ระบบเพื่อดู Combo ของฉัน")}
+          description={tr("เข้าสู่ระบบเพื่อสร้าง จัดเก็บ และจัดการ Combo ของคุณ")}
+          loginTo="/combos?tab=mine"
+        />
       )}
 
       {!guestOnMine && (q.status === "loading" || heroesQ.status === "loading" || (tab === "mine" && authLoading)) && (
