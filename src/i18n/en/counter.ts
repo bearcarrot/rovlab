@@ -15,7 +15,6 @@ const pack: Pack = {  // Counter Pick (Task 11)
   "ลบ Counter นี้?": "Delete this counter?",
   "{counter} สู้ {enemy} จะถูกลบถาวร": "{counter} vs {enemy} will be deleted permanently",
   "เข้าสู่ระบบเพื่อบันทึก Counter ของคุณเอง ไม่มีใครอื่นเห็น": "Log in to save your own counters. Nobody else can see them.",
-  "เข้าสู่ระบบ →": "Log in →",
   "เห็นเฉพาะคุณ · ใช้ใน Draft Assistant ได้เมื่อเลือกข้อมูล Counter “ของฉัน”": "Only you can see these · Use them in Draft Assistant by choosing “Mine” as counter data",
   "กด “เพิ่ม Counter” เพื่อเลือกฮีโร่ศัตรูและฮีโร่ที่สู้ได้": "Tap “Add counter” to pick an enemy hero and its counters",
   "เจอ {nameTh} ต้องเล่นยังไง": "How to play against {nameTh}",
