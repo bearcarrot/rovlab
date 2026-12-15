@@ -109,6 +109,45 @@ class YouTubeReplayValidationTests(unittest.TestCase):
         self.assertEqual(data["events"][0]["attribution_status"], "UNKNOWN")
         self.assertEqual(NAMESPACE["validate_replay_analysis"](data)["status"], "PARTIAL")
 
+    def test_real_replay_kda_9_6_6_reconciles_with_checkpoint_aggregates(self):
+        data = {
+            "final_scoreboard": {
+                "video_time": "17:30", "kills": 9, "deaths": 6, "assists": 6,
+                "evidence_type": "POST_MATCH",
+            },
+            "scoreboard_checkpoints": [
+                {"video_time": "10:12", "kills": 5, "deaths": 3, "assists": 1},
+                {"video_time": "12:06", "kills": 7, "deaths": 4, "assists": 1},
+                {"video_time": "12:50", "kills": 8, "deaths": 5, "assists": 3},
+                {"video_time": "13:30", "kills": 8, "deaths": 5, "assists": 3},
+                {"video_time": "14:04", "kills": 8, "deaths": 5, "assists": 6},
+                {"video_time": "15:29", "kills": 9, "deaths": 6, "assists": 6},
+            ],
+            "events": [
+                {"video_time": "11:38", "victim": "Yorn", "controlled_player_role": "KILLER",
+                 "attribution_status": "CONFIRMED"},
+                {"video_time": "11:42", "victim": "Edras", "controlled_player_role": "KILLER",
+                 "attribution_status": "CONFIRMED"},
+                {"video_time": "12:49", "victim": "Volkath", "controlled_player_role": "VICTIM",
+                 "attribution_status": "CONFIRMED"},
+                {"video_time": "15:13", "victim": "Edras", "controlled_player_role": "KILLER",
+                 "attribution_status": "CONFIRMED"},
+                {"video_time": "15:14", "victim": "Volkath", "controlled_player_role": "VICTIM",
+                 "attribution_status": "CONFIRMED"},
+            ],
+            "limitations": ["All KDA increments for the controlled player are fully accounted for by the first-pass event log."],
+        }
+        additions = NAMESPACE["reconcile_scoreboard_deltas"](data)
+        validation = NAMESPACE["validate_replay_analysis"](data)
+        self.assertGreater(len(additions), 0)
+        self.assertEqual(validation["status"], "COMPLETE")
+        self.assertEqual(validation["confirmed_event_counts"], {"kills": 9, "deaths": 6, "assists": 6})
+        self.assertEqual(validation["unattributed_kda"], {"kills": 0, "deaths": 0, "assists": 0})
+        self.assertEqual(validation["checkpoint_interval_mismatches"], [])
+        self.assertEqual(validation["event_ledger_precision"], "MIXED_EXACT_EVENTS_AND_SCOREBOARD_INTERVAL_DELTAS")
+        self.assertEqual(validation["event_count"], 21)
+        self.assertTrue(any("scoreboard-bounded aggregate" in item for item in data["limitations"]))
+
     def test_dedupe_json_items_supports_objects_and_strings(self):
         values = ["unreadable portrait", {"interval": "10:00-11:00", "missing": {"assists": 1}},
                   "unreadable portrait", {"missing": {"assists": 1}, "interval": "10:00-11:00"}]
