@@ -4,13 +4,17 @@ from pathlib import Path
 
 SOURCE = Path(__file__).with_name("rov_youtube_full_analysis.py")
 TREE = ast.parse(SOURCE.read_text(encoding="utf-8"))
-NAMES = {"merge_additional_events", "validate_replay_analysis"}
+NAMES = {"parse_json_response", "merge_additional_events", "validate_replay_analysis"}
 NODES = [node for node in TREE.body if isinstance(node, ast.FunctionDef) and node.name in NAMES]
 NAMESPACE = {}
 exec(compile(ast.Module(body=NODES, type_ignores=[]), str(SOURCE), "exec"), NAMESPACE)
 
 
 class YouTubeReplayValidationTests(unittest.TestCase):
+    def test_parse_json_response_accepts_markdown_fenced_json(self):
+        result = NAMESPACE["parse_json_response"]('```json\\n{"additional_events": [], "limitations": []}\\n```')
+        self.assertEqual(result, {"additional_events": [], "limitations": []})
+
     def test_complete_requires_post_match_checkpoint_and_all_event_roles(self):
         data = {
             "final_scoreboard": {
