@@ -6,7 +6,7 @@ from pathlib import Path
 
 SOURCE = Path(__file__).with_name("rov_youtube_full_analysis.py")
 TREE = ast.parse(SOURCE.read_text(encoding="utf-8"))
-NAMES = {"build_video_input", "parse_json_response", "merge_additional_events", "dedupe_json_items", "parse_video_seconds", "build_checkpoint_gap_intervals", "apply_event_audit", "apply_event_verdicts", "validate_replay_analysis"}
+NAMES = {"build_video_input", "parse_json_response", "merge_additional_events", "dedupe_json_items", "parse_video_seconds", "build_checkpoint_gap_intervals", "reconcile_scoreboard_deltas", "apply_event_audit", "apply_event_verdicts", "validate_replay_analysis"}
 NODES = [node for node in TREE.body if isinstance(node, ast.FunctionDef) and node.name in NAMES]
 NAMESPACE = {"json": json, "re": re}
 exec(compile(ast.Module(body=NODES, type_ignores=[]), str(SOURCE), "exec"), NAMESPACE)
@@ -57,6 +57,57 @@ class YouTubeReplayValidationTests(unittest.TestCase):
         self.assertEqual(len(result), 2)
         self.assertEqual(result[0]["attribution_status"], "UNKNOWN")
         self.assertEqual(result[1]["attribution_status"], "CONFIRMED")
+
+    def test_scoreboard_deltas_complete_ledger_without_inventing_opponents(self):
+        data = {
+            "analysis_status": "partial",
+            "final_scoreboard": {
+                "video_time": "04:00", "kills": 2, "deaths": 1, "assists": 2,
+                "evidence_type": "POST_MATCH",
+            },
+            "scoreboard_checkpoints": [
+                {"video_time": "01:00", "kills": 1, "deaths": 0, "assists": 0},
+                {"video_time": "02:00", "kills": 2, "deaths": 1, "assists": 2},
+            ],
+            "events": [
+                {"video_time": "00:50", "victim": "A", "controlled_player_role": "KILLER",
+                 "attribution_status": "CONFIRMED"},
+                {"video_time": "01:30", "victim": "B", "controlled_player_role": "KILLER",
+                 "attribution_status": "CONFIRMED"},
+                {"video_time": "01:45", "victim": "Volkath", "controlled_player_role": "VICTIM",
+                 "attribution_status": "CONFIRMED"},
+            ],
+            "limitations": ["All intervals reconciled successfully."],
+        }
+        added = NAMESPACE["reconcile_scoreboard_deltas"](data)
+        self.assertEqual(len(added), 1)
+        self.assertEqual(added[0]["count"], 2)
+        self.assertEqual(added[0]["controlled_player_role"], "ASSISTANT")
+        self.assertIsNone(added[0]["victim"])
+        self.assertEqual(added[0]["time_window"], ["01:00", "02:00"])
+        self.assertNotIn("All intervals reconciled successfully.", data["limitations"])
+        validation = NAMESPACE["validate_replay_analysis"](data)
+        self.assertEqual(validation["status"], "COMPLETE")
+        self.assertEqual(validation["confirmed_event_counts"], {"kills": 2, "deaths": 1, "assists": 2})
+        self.assertEqual(validation["checkpoint_interval_mismatches"], [])
+
+    def test_scoreboard_delta_downgrades_overcount_without_deleting_detail(self):
+        data = {
+            "final_scoreboard": {
+                "video_time": "02:00", "kills": 0, "deaths": 0, "assists": 0,
+                "evidence_type": "POST_MATCH",
+            },
+            "scoreboard_checkpoints": [
+                {"video_time": "01:00", "kills": 0, "deaths": 0, "assists": 0},
+            ],
+            "events": [
+                {"video_time": "00:30", "victim": "A", "controlled_player_role": "KILLER",
+                 "attribution_status": "CONFIRMED"},
+            ],
+        }
+        NAMESPACE["reconcile_scoreboard_deltas"](data)
+        self.assertEqual(data["events"][0]["attribution_status"], "UNKNOWN")
+        self.assertEqual(NAMESPACE["validate_replay_analysis"](data)["status"], "PARTIAL")
 
     def test_dedupe_json_items_supports_objects_and_strings(self):
         values = ["unreadable portrait", {"interval": "10:00-11:00", "missing": {"assists": 1}},
