@@ -1,6 +1,9 @@
 import type { Pack } from "../t.ts";
 
-const pack: Pack = {  // enchantment rules (lib/enchantmentRules)
+const pack: Pack = {
+  "เข้าสู่ระบบเพื่อดู Build ของฉัน": "Log in to see your builds",
+  "เข้าสู่ระบบเพื่อสร้าง จัดเก็บ และจัดการบิลด์ของคุณ": "Log in to create, save and manage your builds",
+  // enchantment rules (lib/enchantmentRules)
   "สายหลักเลือกได้ไม่เกิน {PRIMARY_SLOTS} ช่อง": "The main tree allows at most {PRIMARY_SLOTS} slots",
   "สายรองเลือกได้ไม่เกิน {SECONDARY_SLOTS} ช่อง": "The secondary tree allows at most {SECONDARY_SLOTS} slots",
   "มีสองรายการอยู่ในช่องเดียวกัน": "Two entries are in the same slot",
