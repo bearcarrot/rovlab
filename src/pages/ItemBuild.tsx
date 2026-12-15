@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Hammer, LogIn, Plus } from "lucide-react";
+import { Hammer, Plus } from "lucide-react";
 import { SearchField } from "@/components/ui/search-field";
 import { getHeroes } from "@/services/heroes";
 import { getBuildForHero, getBuildsForHero, getItems } from "@/services/items";
@@ -12,6 +12,7 @@ import { useDocumentMeta } from "@/hooks/useDocumentMeta";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
+import { AuthRequiredCard } from "@/components/layout/AuthRequiredCard";
 import { HeroIcon } from "@/components/HeroIcon";
 import { HeroFilterBar, useHeroFilters } from "@/features/heroes/HeroFilterBar";
 import { Chip } from "@/features/heroes/HeroFilters";
@@ -253,10 +254,12 @@ function Mine({ hero }: { hero: HeroSummary | null }) {
   if (loading) return <Skeleton className="h-32" />;
   if (!user) {
     return (
-      <div className="space-y-3">
-        <EmptyState icon={LogIn} title={tr("ต้องเข้าสู่ระบบก่อน")} description={tr("เข้าสู่ระบบเพื่อสร้างและเก็บบิลด์ของคุณ")} />
-        <Link to="/login" className="block text-center text-sm text-accent">{tr("ไปหน้าเข้าสู่ระบบ →")}</Link>
-      </div>
+      <AuthRequiredCard
+        icon={Hammer}
+        title={tr("เข้าสู่ระบบเพื่อดู Build ของฉัน")}
+        description={tr("เข้าสู่ระบบเพื่อสร้าง จัดเก็บ และจัดการบิลด์ของคุณ")}
+        loginTo="/build?tab=mine"
+      />
     );
   }
   return (

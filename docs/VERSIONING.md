@@ -18,7 +18,7 @@ RoV LAB uses Semantic Versioning for release branches and the application packag
 
 For each release, update `package.json` and add a dated entry to `CHANGELOG.md` listing the Issues included.
 
-Also add the player-facing notes (Thai, one short sentence per item) at the top of `src/features/whatsNew/releases.ts`. They appear once in the "มีอะไรใหม่" popup after the release is deployed. Use `items: []` for a release with nothing to announce. `tests/whatsNew/releases.test.ts` fails when the newest entry is not the `package.json` version.
+Add player-facing notes (Thai, one short sentence per item) to `src/features/whatsNew/releases.ts` only for versions ending in `.0` (for example, `1.7.0`). PATCH releases such as `1.7.1` or `1.7.4` do not get separate "มีอะไรใหม่" entries. The newest note must match the current `MAJOR.MINOR.0` release; use `items: []` if that release has nothing to announce. The menu shows the available major/minor release notes, while the automatic popup appears once when a new announced version is available.
 
 ## Current release
 

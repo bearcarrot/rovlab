@@ -4,6 +4,7 @@ import { useAuth } from "@/features/auth/AuthContext";
 import { useAsync } from "@/hooks/useAsync";
 import { useToast } from "@/components/ui/toast";
 import { EmptyState } from "@/components/layout/EmptyState";
+import { AuthRequiredCard } from "@/components/layout/AuthRequiredCard";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { confirmDialog } from "@/features/community/confirm";
@@ -20,7 +21,7 @@ const STATUS: Record<string, { label: string; className: string }> = {
 };
 
 export function MyGuides({ embedded = false }: { embedded?: boolean }) {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const toast = useToast();
   const query = useAsync(() => user ? getMyGuides(user.id) : Promise.resolve([]), [user?.id]);
 
@@ -40,6 +41,9 @@ export function MyGuides({ embedded = false }: { embedded?: boolean }) {
       toast.error(e instanceof Error ? e.message : t("ลบคู่มือไม่สำเร็จ"));
     }
   }
+
+  if (authLoading) return <Skeleton className="h-24" />;
+  if (!user) return <AuthRequiredCard icon={BookOpen} title={t("เข้าสู่ระบบเพื่อดูคู่มือของคุณ")} description={t("เข้าสู่ระบบเพื่อจัดการ แก้ไข และเผยแพร่คู่มือที่คุณเขียน")} loginTo="/learn?tab=mine" />;
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">

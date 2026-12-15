@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { BookOpen, Clock } from "lucide-react";
-import { useAuth } from "@/features/auth/AuthContext";
 import { getOfficialGuides, getGuideCategories, getCommunityGuidesPage } from "@/services/guides";
 import { useAsync } from "@/hooks/useAsync";
 import { Skeleton } from "@/components/layout/Skeleton";
@@ -28,7 +27,6 @@ const DIFFICULTY_ORDER: Record<string, number> = { easy: 0, medium: 1, hard: 2 }
 const difficultyRank = (d: string | null) => (d ? (DIFFICULTY_ORDER[d] ?? 3) : 3);
 
 export function Learn() {
-  const { user } = useAuth();
   const toast = useToast();
   const [searchParams] = useSearchParams();
   // Official tab only: Community guides are paged separately below, so they are not fetched here.
@@ -64,7 +62,7 @@ export function Learn() {
 
       <div className="flex flex-wrap gap-2" role="tablist" aria-label={t("คู่มือ")}>
         <Chip active={tab === "official"} onClick={() => setTab("official")} label={t("คู่มือแนะนำ")} />
-        {user && <Chip active={tab === "mine"} onClick={() => { setShowMine(true); setTab("mine"); }} label={t("คู่มือของฉัน")} />}
+        <Chip active={tab === "mine"} onClick={() => { setShowMine(true); setTab("mine"); }} label={t("คู่มือของฉัน")} />
         <Chip active={tab === "community"} onClick={() => setTab("community")} label="Community" />
       </div>
 
