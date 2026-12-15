@@ -88,6 +88,62 @@ def load_budget(period, period_start):
     return total
 
 
+def merge_additional_events(existing, additional):
+    seen = {
+        (str(e.get("video_time")), str(e.get("victim")), str(e.get("controlled_player_role")))
+        for e in existing if isinstance(e, dict)
+    }
+    for event in additional:
+        if not isinstance(event, dict):
+            continue
+        key = (str(event.get("video_time")), str(event.get("victim")), str(event.get("controlled_player_role")))
+        if key not in seen:
+            existing.append(event)
+            seen.add(key)
+    return existing
+
+
+def validate_replay_analysis(data):
+    events = data.get("events") or []
+    scoreboard = data.get("final_scoreboard") or {}
+    fields = ("kills", "deaths", "assists")
+    valid_kda = all(type(scoreboard.get(key)) is int and scoreboard[key] >= 0 for key in fields)
+    confirmed_post_match = valid_kda and scoreboard.get("evidence_type") == "POST_MATCH"
+    confirmed_events = [e for e in events if isinstance(e, dict) and e.get("attribution_status") == "CONFIRMED"]
+    role_counts = {
+        "kills": sum(e.get("controlled_player_role") == "KILLER" for e in confirmed_events),
+        "deaths": sum(e.get("controlled_player_role") == "VICTIM" for e in confirmed_events),
+        "assists": sum(e.get("controlled_player_role") == "ASSISTANT" for e in confirmed_events),
+    }
+    event_gaps = {
+        key: max(0, scoreboard[key] - role_counts[key]) if valid_kda else None
+        for key in fields
+    }
+    checkpoints = data.get("scoreboard_checkpoints") or []
+    last_checkpoint = checkpoints[-1] if checkpoints else {}
+    checkpoint_matches_final = valid_kda and all(last_checkpoint.get(key) == scoreboard[key] for key in fields)
+    ledger_complete = valid_kda and all(event_gaps[key] == 0 for key in fields)
+    fully_validated = confirmed_post_match and checkpoint_matches_final and ledger_complete
+    notes = []
+    if not confirmed_post_match:
+        notes.append("Final post-match scoreboard evidence is not explicitly marked POST_MATCH.")
+    if not checkpoint_matches_final:
+        notes.append("Latest scoreboard checkpoint does not match the final post-match KDA.")
+    if not ledger_complete:
+        notes.append("Confirmed event ledger is short of scoreboard KDA: " + str(event_gaps))
+    return {
+        "status": "COMPLETE" if fully_validated else "PARTIAL",
+        "final_post_match_kda_confirmed": confirmed_post_match,
+        "latest_checkpoint_matches_final": checkpoint_matches_final,
+        "event_ledger_complete": ledger_complete,
+        "confirmed_event_counts": role_counts,
+        "unattributed_kda": event_gaps,
+        "event_count": len(events),
+        "confirmed_event_count": len(confirmed_events),
+        "notes": notes,
+    }
+
+
 def main():
     parsed = urlparse(YOUTUBE_URL)
     if parsed.scheme != "https" or parsed.hostname not in ("youtu.be", "youtube.com", "www.youtube.com", "m.youtube.com"):
@@ -182,58 +238,10 @@ Rules:
         raise RuntimeError(f"Targeted audit returned invalid JSON: {exc}; prefix={audit_raw[:500]}") from exc
     if not isinstance(audit, dict) or not isinstance(audit.get("additional_events"), list):
         raise RuntimeError("Targeted audit response did not contain additional_events.")
-    existing = data["events"]
-    seen = {
-        (str(e.get("video_time")), str(e.get("victim")), str(e.get("controlled_player_role")))
-        for e in existing if isinstance(e, dict)
-    }
-    for event in audit["additional_events"]:
-        if not isinstance(event, dict):
-            continue
-        key = (str(event.get("video_time")), str(event.get("victim")), str(event.get("controlled_player_role")))
-        if key not in seen:
-            existing.append(event)
-            seen.add(key)
+    data["events"] = merge_additional_events(data["events"], audit["additional_events"])
     data["limitations"] = list(dict.fromkeys((data.get("limitations") or []) + (audit.get("limitations") or [])))
+    data["validation"] = validate_replay_analysis(data)
 
-    scoreboard = data.get("final_scoreboard") or {}
-    kda_fields = ("kills", "deaths", "assists")
-    valid_kda = all(type(scoreboard.get(k)) is int and scoreboard[k] >= 0 for k in kda_fields)
-    confirmed_post_match = valid_kda and scoreboard.get("evidence_type") == "POST_MATCH"
-    confirmed_events = [e for e in existing if isinstance(e, dict) and e.get("attribution_status") == "CONFIRMED"]
-    role_counts = {
-        "kills": sum(e.get("controlled_player_role") == "KILLER" for e in confirmed_events),
-        "deaths": sum(e.get("controlled_player_role") == "VICTIM" for e in confirmed_events),
-        "assists": sum(e.get("controlled_player_role") == "ASSISTANT" for e in confirmed_events),
-    }
-    event_gaps = {
-        key: max(0, scoreboard[key] - role_counts[key]) if valid_kda else None
-        for key in kda_fields
-    }
-    checkpoints = data.get("scoreboard_checkpoints") or []
-    last_checkpoint = checkpoints[-1] if checkpoints else {}
-    last_kda = {key: last_checkpoint.get(key) for key in kda_fields}
-    checkpoint_matches_final = valid_kda and all(last_kda[key] == scoreboard[key] for key in kda_fields)
-    ledger_complete = valid_kda and all(event_gaps[key] == 0 for key in kda_fields)
-    fully_validated = confirmed_post_match and checkpoint_matches_final and ledger_complete
-    validation_notes = []
-    if not confirmed_post_match:
-        validation_notes.append("Final post-match scoreboard evidence is not explicitly marked POST_MATCH.")
-    if not checkpoint_matches_final:
-        validation_notes.append("Latest scoreboard checkpoint does not match the final post-match KDA.")
-    if not ledger_complete:
-        validation_notes.append(f"Confirmed event ledger is short of scoreboard KDA: {event_gaps}.")
-    data["validation"] = {
-        "status": "COMPLETE" if fully_validated else "PARTIAL",
-        "final_post_match_kda_confirmed": confirmed_post_match,
-        "latest_checkpoint_matches_final": checkpoint_matches_final,
-        "event_ledger_complete": ledger_complete,
-        "confirmed_event_counts": role_counts,
-        "unattributed_kda": event_gaps,
-        "event_count": len(existing),
-        "confirmed_event_count": len(confirmed_events),
-        "notes": validation_notes,
-    }
     result = {
         "analysis_status": data.get("analysis_status", "partial"),
         "mode": "youtube_direct_full_replay_analysis",
