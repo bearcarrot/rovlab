@@ -261,7 +261,6 @@ const pack: Pack = {
   "ค้นหาฮีโร่...": "Search heroes...",
   "กำลังบันทึก...": "Saving...",
   "ฮีโร่ศัตรู": "Enemy hero",
-  "ไปหน้าเข้าสู่ระบบ →": "Go to login →",
   "รายชื่อฮีโร่": "Hero list",
   "เลือกฮีโร่": "Pick a hero",
   "ส่งอีกครั้งได้ใน {remaining} วินาที": "You can resend in {remaining} s",
