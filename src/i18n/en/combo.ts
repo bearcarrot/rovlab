@@ -30,7 +30,6 @@ const pack: Pack = {  // Combo (Task 11)
   "ค้นหาฮีโร่ใน Combo": "Search heroes in combos",
   "สร้าง": "Create",
   "เรียงลำดับ Combo": "Sort combos",
-  "เข้าสู่ระบบเพื่อสร้างและเก็บ Combo ของคุณ": "Log in to create and keep your combos",
   "ยังไม่มี Combo ของคุณ": "You have no combos yet",
   "ยังไม่มี Combo จาก Community": "No community combos yet",
   "ยังไม่มี Combo แนะนำ": "No recommended combos yet",
