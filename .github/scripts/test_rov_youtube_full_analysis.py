@@ -147,8 +147,9 @@ class YouTubeReplayValidationTests(unittest.TestCase):
             "limitations": ["All KDA increments for the controlled player are fully accounted for by confirmed events in the first-pass event ledger."],
         }
         additions = NAMESPACE["reconcile_scoreboard_deltas"](data)
-        validation = NAMESPACE["validate_replay_analysis"](data)
+        validation = NAMESPACE["validate_replay_analysis"](data, {"kills": 10, "deaths": 6, "assists": 9})
         self.assertGreater(len(additions), 0)
+        self.assertTrue(validation["expected_final_kda_matches"])
         self.assertEqual(validation["status"], "COMPLETE")
         self.assertFalse(validation["event_details_complete"])
         self.assertEqual(validation["unresolved_event_count"], 3)
@@ -159,6 +160,31 @@ class YouTubeReplayValidationTests(unittest.TestCase):
         self.assertEqual(validation["event_count"], 28)
         self.assertEqual(validation["confirmed_event_count"], 25)
         self.assertTrue(any("scoreboard-bounded aggregate" in item for item in data["limitations"]))
+
+    def test_independent_ground_truth_blocks_wrong_final_scoreboard(self):
+        data = {
+            "final_scoreboard": {
+                "video_time": "17:30", "kills": 9, "deaths": 6, "assists": 6,
+                "evidence_type": "POST_MATCH",
+            },
+            "scoreboard_checkpoints": [
+                {"video_time": "17:30", "kills": 9, "deaths": 6, "assists": 6},
+            ],
+            "events": [
+                {"video_time": "01:00", "controlled_player_role": "KILLER", "count": 9,
+                 "attribution_status": "SCOREBOARD_CONFIRMED"},
+                {"video_time": "01:00", "controlled_player_role": "VICTIM", "count": 6,
+                 "attribution_status": "SCOREBOARD_CONFIRMED"},
+                {"video_time": "01:00", "controlled_player_role": "ASSISTANT", "count": 6,
+                 "attribution_status": "SCOREBOARD_CONFIRMED"},
+            ],
+        }
+        result = NAMESPACE["validate_replay_analysis"](
+            data, {"kills": 10, "deaths": 6, "assists": 9}
+        )
+        self.assertEqual(result["status"], "PARTIAL")
+        self.assertFalse(result["expected_final_kda_matches"])
+        self.assertIn("independently supplied benchmark ground truth", result["notes"][0])
 
     def test_dedupe_json_items_supports_objects_and_strings(self):
         values = ["unreadable portrait", {"interval": "10:00-11:00", "missing": {"assists": 1}},
