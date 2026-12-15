@@ -209,13 +209,45 @@ jobs:
 
           // Bubblewrap/Gradle versions differ in whether they use exec or execFile.
           childProcess.exec = wrapExec(childProcess.exec, 1);
-          childProcess.execFile = wrapExec(childProcess.execFile, 2);
+
+          const originalExecFile = childProcess.execFile;
+          function execFileWithLargeBuffer(file, args, options, callback) {
+            if (!Array.isArray(args)) {
+              callback = typeof options === "function" ? options : callback;
+              options = args || {};
+              args = [];
+            } else if (typeof options === "function") {
+              callback = options;
+              options = {};
+            }
+            return originalExecFile.call(
+              childProcess, file, args, { ...(options || {}), maxBuffer }, callback,
+            );
+          }
+          const originalExecFilePromisified = originalExecFile[promisify.custom];
+          if (originalExecFilePromisified) {
+            Object.defineProperty(execFileWithLargeBuffer, promisify.custom, {
+              value: (file, args = [], options = {}) =>
+                originalExecFilePromisified.call(
+                  childProcess, file, args, { ...(options || {}), maxBuffer },
+                ),
+            });
+          }
+          childProcess.execFile = execFileWithLargeBuffer;
+
           const originalExecSync = childProcess.execSync;
           childProcess.execSync = (command, options = {}) =>
             originalExecSync.call(childProcess, command, { ...(options || {}), maxBuffer });
           const originalExecFileSync = childProcess.execFileSync;
-          childProcess.execFileSync = (file, args, options) =>
-            originalExecFileSync.call(childProcess, file, args, { ...(options || {}), maxBuffer });
+          childProcess.execFileSync = (file, args, options) => {
+            if (!Array.isArray(args)) {
+              options = args || {};
+              args = [];
+            }
+            return originalExecFileSync.call(
+              childProcess, file, args, { ...(options || {}), maxBuffer },
+            );
+          };
           JS
           export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--require=$RUNNER_TEMP/bubblewrap-max-buffer.cjs"
           bubblewrap build --skipPwaValidation
