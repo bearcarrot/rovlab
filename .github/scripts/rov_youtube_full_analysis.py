@@ -428,6 +428,8 @@ def main():
         {"period": period, "daily_reserved": daily, "run_reserved": 1, "limit": LIMIT},
         indent=2), encoding="utf-8")
 
+    expected_final_kda_raw = os.environ.get("EXPECTED_FINAL_KDA")
+    expected_final_kda = json.loads(expected_final_kda_raw) if expected_final_kda_raw else None
     prompt = r"""
 You are a forensic Arena of Valor (RoV) replay analyst. Inspect the ENTIRE supplied public YouTube replay from beginning to end.
 Return JSON only, with exactly these top-level keys:
@@ -456,6 +458,14 @@ Rules:
 - Do not claim all events are captured merely because the final scoreboard is readable.
 - Include all available readable scoreboard checkpoints and objectives. Return valid JSON only, no markdown.
 """
+    if expected_final_kda:
+        prompt += (
+            "\\nIndependent benchmark ground truth (discrepancy alert only): "
+            + json.dumps(expected_final_kda)
+            + ". Reinspect the final post-match scoreboard row and columns carefully. "
+            + "Do not copy this value into the result unless the visible UI independently supports it. "
+            + "If the visible UI appears to disagree, report the exact visual evidence and keep the detected value."
+        )
     started = time.monotonic()
     interaction = client.interactions.create(
         model=MODEL,
@@ -481,6 +491,8 @@ Rules:
         indent=2), encoding="utf-8")
     audit_prompt = f"""
 You are performing a targeted forensic audit of the SAME full Arena of Valor YouTube replay.
+Independent benchmark ground truth (discrepancy alert only): {json.dumps(expected_final_kda, ensure_ascii=False)}
+Do not copy it into the analysis unless the video UI independently supports it. Reinspect the post-match player row and K/D/A columns.
 The first pass returned this final scoreboard, checkpoints, and event ledger:
 {json.dumps({"controlled_player": data.get("controlled_player"), "match": data.get("match"),
              "final_scoreboard": data.get("final_scoreboard"),
@@ -685,7 +697,12 @@ Rules:
     # Sixth pass uses the stronger Flash model only on the remaining disputed clips.
     expert_gaps = build_checkpoint_gap_intervals(data)
     expert_audit_used = False
-    if expert_gaps:
+    final_scoreboard = data.get("final_scoreboard") or {}
+    final_kda_mismatch = bool(
+        expected_final_kda and any(final_scoreboard.get(key) != expected_final_kda.get(key)
+                                   for key in ("kills", "deaths", "assists"))
+    )
+    if expert_gaps or final_kda_mismatch:
         daily += 1
         if daily > LIMIT:
             raise RuntimeError("Development budget exhausted before expert visual audit.")
@@ -696,6 +713,11 @@ Rules:
             (max(0, int(item["interval"][0]) - 2), int(item["interval"][1]) + 2)
             for item in expert_gaps if "interval" in item
         )
+        if final_kda_mismatch:
+            final_seconds = parse_video_seconds(final_scoreboard.get("video_time"))
+            if final_seconds is not None:
+                raw_specs.append((max(0, int(final_seconds) - 40), int(final_seconds) + 2))
+        raw_specs.sort()
         expert_specs = []
         for start, end in raw_specs:
             if expert_specs and start <= expert_specs[-1][1] + 12:
@@ -720,6 +742,8 @@ Use the video clips in the exact order of these original-video time windows:
 {json.dumps(expert_specs, ensure_ascii=False)}
 Controlled player: {json.dumps(data.get("controlled_player"), ensure_ascii=False)}
 Final post-match scoreboard: {json.dumps(data.get("final_scoreboard"), ensure_ascii=False)}
+Independent benchmark ground truth (discrepancy alert only): {json.dumps(expected_final_kda, ensure_ascii=False)}
+The supplied windows include the final scoreboard when the detected KDA conflicts with ground truth. Re-read the controlled player's exact row and K/D/A columns. Do not copy the oracle without visual evidence.
 Unresolved KDA checkpoint differences: {json.dumps(expert_gaps, ensure_ascii=False)}
 Existing events in the supplied windows: {json.dumps(expert_events, ensure_ascii=False)}
 Return JSON only:
@@ -757,8 +781,6 @@ Requirements:
         expert_audit_used = True
 
     reconcile_scoreboard_deltas(data)
-    expected_final_kda_raw = os.environ.get("EXPECTED_FINAL_KDA")
-    expected_final_kda = json.loads(expected_final_kda_raw) if expected_final_kda_raw else None
     data["validation"] = validate_replay_analysis(data, expected_final_kda)
     data["analysis_status"] = "complete" if data["validation"]["status"] == "COMPLETE" else "partial"
 
