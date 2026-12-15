@@ -460,7 +460,7 @@ Rules:
 """
     if expected_final_kda:
         prompt += (
-            "\\nIndependent benchmark ground truth (discrepancy alert only): "
+            "\nIndependent benchmark ground truth (discrepancy alert only): "
             + json.dumps(expected_final_kda)
             + ". Reinspect the final post-match scoreboard row and columns carefully. "
             + "Do not copy this value into the result unless the visible UI independently supports it. "
