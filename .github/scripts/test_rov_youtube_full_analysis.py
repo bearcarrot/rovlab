@@ -1,0 +1,69 @@
+import ast
+import unittest
+from pathlib import Path
+
+SOURCE = Path(__file__).with_name("rov_youtube_full_analysis.py")
+TREE = ast.parse(SOURCE.read_text(encoding="utf-8"))
+NAMES = {"merge_additional_events", "validate_replay_analysis"}
+NODES = [node for node in TREE.body if isinstance(node, ast.FunctionDef) and node.name in NAMES]
+NAMESPACE = {}
+exec(compile(ast.Module(body=NODES, type_ignores=[]), str(SOURCE), "exec"), NAMESPACE)
+
+
+class YouTubeReplayValidationTests(unittest.TestCase):
+    def test_complete_requires_post_match_checkpoint_and_all_event_roles(self):
+        data = {
+            "final_scoreboard": {
+                "kills": 2, "deaths": 1, "assists": 1, "evidence_type": "POST_MATCH"
+            },
+            "scoreboard_checkpoints": [{"kills": 2, "deaths": 1, "assists": 1}],
+            "events": [
+                {"controlled_player_role": "KILLER", "attribution_status": "CONFIRMED"},
+                {"controlled_player_role": "KILLER", "attribution_status": "CONFIRMED"},
+                {"controlled_player_role": "VICTIM", "attribution_status": "CONFIRMED"},
+                {"controlled_player_role": "ASSISTANT", "attribution_status": "CONFIRMED"},
+            ],
+        }
+        result = NAMESPACE["validate_replay_analysis"](data)
+        self.assertEqual(result["status"], "COMPLETE")
+        self.assertEqual(result["unattributed_kda"], {"kills": 0, "deaths": 0, "assists": 0})
+
+    def test_missing_event_roles_keep_ledger_partial(self):
+        data = {
+            "final_scoreboard": {
+                "kills": 3, "deaths": 2, "assists": 4, "evidence_type": "POST_MATCH"
+            },
+            "scoreboard_checkpoints": [{"kills": 3, "deaths": 2, "assists": 4}],
+            "events": [
+                {"controlled_player_role": "KILLER", "attribution_status": "CONFIRMED"},
+                {"controlled_player_role": "VICTIM", "attribution_status": "CONFIRMED"},
+                {"controlled_player_role": "ASSISTANT", "attribution_status": "CONFIRMED"},
+            ],
+        }
+        result = NAMESPACE["validate_replay_analysis"](data)
+        self.assertEqual(result["status"], "PARTIAL")
+        self.assertEqual(result["unattributed_kda"], {"kills": 2, "deaths": 1, "assists": 3})
+
+    def test_post_match_evidence_must_be_explicit(self):
+        data = {
+            "final_scoreboard": {"kills": 0, "deaths": 0, "assists": 0, "evidence": "Final scoreboard"},
+            "scoreboard_checkpoints": [{"kills": 0, "deaths": 0, "assists": 0}],
+            "events": [],
+        }
+        result = NAMESPACE["validate_replay_analysis"](data)
+        self.assertEqual(result["status"], "PARTIAL")
+        self.assertFalse(result["final_post_match_kda_confirmed"])
+
+    def test_merge_deduplicates_first_pass_events(self):
+        first = [{"video_time": "01:00", "victim": "Yue", "controlled_player_role": "KILLER"}]
+        extra = [
+            {"video_time": "01:00", "victim": "Yue", "controlled_player_role": "KILLER"},
+            {"video_time": "02:00", "victim": "Yorn", "controlled_player_role": "ASSISTANT"},
+        ]
+        merged = NAMESPACE["merge_additional_events"](first, extra)
+        self.assertEqual(len(merged), 2)
+        self.assertEqual(merged[1]["victim"], "Yorn")
+
+
+if __name__ == "__main__":
+    unittest.main()
