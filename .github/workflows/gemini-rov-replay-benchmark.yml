@@ -134,6 +134,7 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           YOUTUBE_VIDEO_URL: https://youtu.be/ts_WdxUAYwk?si=6Q8C9JfNej8rlNYJ
           GEMINI_MODEL: gemini-3.5-flash-lite
+          EXPECTED_FINAL_KDA: '{"kills":10,"deaths":6,"assists":9}'
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_RUN_ID: ${{ github.run_id }}
