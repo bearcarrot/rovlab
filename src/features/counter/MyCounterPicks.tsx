@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { GitCompareArrows, LogIn, Pencil, Plus, Trash2, X } from "lucide-react";
+import { GitCompareArrows, Pencil, Plus, Trash2, X } from "lucide-react";
 import { getHeroes } from "@/services/heroes";
 import {
   counterPickError,
@@ -20,6 +20,7 @@ import { useToast } from "@/components/ui/toast";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
+import { AuthRequiredCard } from "@/components/layout/AuthRequiredCard";
 import { HeroIcon } from "@/components/HeroIcon";
 import { Modal } from "@/features/community/Modal";
 import { confirmDialog } from "@/features/community/confirm";
@@ -317,10 +318,12 @@ export function MyCounterPicks() {
 
   if (!authLoading && !user) {
     return (
-      <div className="space-y-3">
-        <EmptyState icon={LogIn} title={t("เข้าสู่ระบบเพื่อใช้ข้อมูลของฉัน")} description={t("เข้าสู่ระบบเพื่อบันทึก Counter ของคุณเอง ไม่มีใครอื่นเห็น")} />
-        <Link to={withNext("/login", "/counter-pick?tab=mine")} className="block text-center text-sm text-accent">{t("เข้าสู่ระบบ →")}</Link>
-      </div>
+      <AuthRequiredCard
+        icon={GitCompareArrows}
+        title={t("เข้าสู่ระบบเพื่อใช้ข้อมูลของฉัน")}
+        description={t("เข้าสู่ระบบเพื่อบันทึก Counter ของคุณเอง ไม่มีใครอื่นเห็น")}
+        loginTo="/counter-pick?tab=mine"
+      />
     );
   }
 
