@@ -182,30 +182,40 @@ jobs:
           cat > "$RUNNER_TEMP/bubblewrap-max-buffer.cjs" <<'JS'
           const childProcess = require("node:child_process");
           const { promisify } = require("node:util");
-          const originalExec = childProcess.exec;
-          const maxBuffer = 64 * 1024 * 1024;
+          const maxBuffer = 256 * 1024 * 1024;
 
-          function execWithLargeBuffer(command, options, callback) {
-            if (typeof options === "function") {
-              callback = options;
-              options = {};
+          function wrapExec(original, optionsIndex) {
+            function execWithLargeBuffer(...args) {
+              if (typeof args[optionsIndex] === "function") {
+                args.splice(optionsIndex, 0, { maxBuffer });
+              } else {
+                args[optionsIndex] = { ...(args[optionsIndex] || {}), maxBuffer };
+              }
+              return original.apply(childProcess, args);
             }
-            return originalExec.call(
-              childProcess,
-              command,
-              { ...(options || {}), maxBuffer },
-              callback,
-            );
+
+            const originalPromisified = original[promisify.custom];
+            if (originalPromisified) {
+              Object.defineProperty(execWithLargeBuffer, promisify.custom, {
+                value: (...args) => {
+                  const index = optionsIndex;
+                  args[index] = { ...(args[index] || {}), maxBuffer };
+                  return originalPromisified.apply(childProcess, args);
+                },
+              });
+            }
+            return execWithLargeBuffer;
           }
 
-          const originalPromisified = originalExec[promisify.custom];
-          if (originalPromisified) {
-            Object.defineProperty(execWithLargeBuffer, promisify.custom, {
-              value: (command, options = {}) =>
-                originalPromisified.call(childProcess, command, { ...(options || {}), maxBuffer }),
-            });
-          }
-          childProcess.exec = execWithLargeBuffer;
+          // Bubblewrap/Gradle versions differ in whether they use exec or execFile.
+          childProcess.exec = wrapExec(childProcess.exec, 1);
+          childProcess.execFile = wrapExec(childProcess.execFile, 2);
+          const originalExecSync = childProcess.execSync;
+          childProcess.execSync = (command, options = {}) =>
+            originalExecSync.call(childProcess, command, { ...(options || {}), maxBuffer });
+          const originalExecFileSync = childProcess.execFileSync;
+          childProcess.execFileSync = (file, args, options) =>
+            originalExecFileSync.call(childProcess, file, args, { ...(options || {}), maxBuffer });
           JS
           export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--require=$RUNNER_TEMP/bubblewrap-max-buffer.cjs"
           bubblewrap build --skipPwaValidation
