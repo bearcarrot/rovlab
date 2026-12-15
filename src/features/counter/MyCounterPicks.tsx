@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import { GitCompareArrows, Pencil, Plus, Trash2, X } from "lucide-react";
 import { getHeroes } from "@/services/heroes";
 import {
@@ -14,7 +13,6 @@ import {
 import type { CounterStrength } from "@/services/draft";
 import type { HeroSummary } from "@/types/hero";
 import { useAuth } from "@/features/auth/AuthContext";
-import { withNext } from "@/features/auth/nav";
 import { useAsync } from "@/hooks/useAsync";
 import { useToast } from "@/components/ui/toast";
 import { Skeleton } from "@/components/layout/Skeleton";
