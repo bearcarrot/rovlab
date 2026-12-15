@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { Copy, EyeOff, Globe, Lock, Pencil, RefreshCw, Trash2 } from "lucide-react";
-import { Link } from "react-router-dom";
 import { EmptyState } from "@/components/layout/EmptyState";
+import { AuthRequiredCard } from "@/components/layout/AuthRequiredCard";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { useAuth } from "@/features/auth/AuthContext";
-import { withNext } from "@/features/auth/nav";
 import { confirmDialog } from "@/features/community/confirm";
 import { Switch } from "@/features/community/Switch";
 import { timeAgo } from "@/features/community/format";
@@ -271,18 +270,12 @@ function CloudMacros({ store, currentScenario, onLoad }: MyMacrosProps) {
   if (authLoading) return <Skeleton className="h-24" />;
   if (!user) {
     return (
-      <div className="space-y-3">
-        <EmptyState
-          icon={Lock}
-          title={t("เข้าสู่ระบบเพื่อดู Macro ของฉัน")}
-          description={t("Macro ที่บันทึกบน Cloud จะผูกกับบัญชีและเปิดใช้ได้จากอุปกรณ์อื่น")}
-        />
-        <div className="text-center">
-          <Link to={withNext("/login", "/macro")} className="inline-block rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg">
-            {t("เข้าสู่ระบบ")}
-          </Link>
-        </div>
-      </div>
+      <AuthRequiredCard
+        icon={Lock}
+        title={t("เข้าสู่ระบบเพื่อดู Macro ของฉัน")}
+        description={t("Macro ที่บันทึกบน Cloud จะผูกกับบัญชีและเปิดใช้ได้จากอุปกรณ์อื่น")}
+        loginTo="/macro"
+      />
     );
   }
 
