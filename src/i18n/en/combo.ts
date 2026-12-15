@@ -1,6 +1,9 @@
 import type { Pack } from "../t.ts";
 
-const pack: Pack = {  // Combo (Task 11)
+const pack: Pack = {
+  "เข้าสู่ระบบเพื่อดู Combo ของฉัน": "Log in to see your combos",
+  "เข้าสู่ระบบเพื่อสร้าง จัดเก็บ และจัดการ Combo ของคุณ": "Log in to create, save and manage your combos",
+  // Combo (Task 11)
   "เลือกได้สูงสุด {MAX_HEROES} ตัว": "Pick up to {MAX_HEROES} heroes",
   "เลือกฮีโร่อย่างน้อย {MIN_HEROES} ตัว": "Pick at least {MIN_HEROES} heroes",
   "ใส่ชื่อ Combo ก่อน": "Name the combo first",
