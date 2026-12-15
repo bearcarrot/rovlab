@@ -6,7 +6,6 @@ import { HeroIcon } from "@/components/HeroIcon";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/toast";
 import { Input } from "@/components/ui/input";
-import { Select } from "@/components/ui/select";
 import { RoleFilterRow, LaneFilterRow, Chip } from "@/features/heroes/HeroFilters";
 import { DraftOnboarding, useDraftOnboarding, type Step as OnboardingStep } from "@/features/draft/DraftOnboarding";
 import { EmptyState } from "@/components/layout/EmptyState";
@@ -15,19 +14,20 @@ import { Skeleton } from "@/components/layout/Skeleton";
 import { confirmDialog } from "@/features/community/confirm";
 import { Modal } from "@/features/community/Modal";
 import { MAP_URL, MAP_ASPECT_FALLBACK, DEFAULT_VIEW, mapRect, mapToScreen, screenToMap, zoomAt, panBy, type Point, type View } from "@/features/macro/coords";
-import { exportScenarioJson, parseScenarioJson } from "@/features/macro/scenarioJson";
 import { pinchFactor, touchCenter, touchDistance } from "@/features/macro/pinch";
 import { shortcutFor } from "@/features/macro/shortcuts";
 import { arrowBarbs, finishStroke, pathLength } from "@/features/macro/path";
 import { addMark, addPath, addStep, canPlaceHero, commit, createHistory, createScenario, deleteStep, duplicateStep, interpolateHeroes, moveHero, moveMark, placeHero, removeHero, removeMark, removePath, replaceHero, resizeMark, reorderStep, renameScenario, renameStep, undo, redo, playbackFrame, touch, canUndo, canRedo, NAME_MAX, PATH_COLORS, type History, type PathColor, type Scenario, type Team } from "@/features/macro/scenario";
 
-import { openScenarioStore, type ScenarioStore, type ScenarioSummary } from "@/features/macro/store";
+import { openScenarioStore, type ScenarioStore } from "@/features/macro/store";
 import { downloadBlob, makeFilename, renderImage, shareImage } from "@/lib/share-image";
 import { ShareImageButtons } from "@/features/share/ShareImageButtons";
 import { macroTemplate } from "@/lib/share-image/templates/macro";
 import { heroLanes, heroRoles } from "@/lib/heroPositions";
 import { MacroShareButton } from "@/features/macro/MacroShareButton";
+import { MacroCloudSaveButton } from "@/features/macro/MacroCloudSaveButton";
 import { MacroCommunity } from "@/pages/MacroCommunity";
+import { MacroMyMacros } from "@/pages/MacroMyMacros";
 import type { HeroLane, HeroRole } from "@/types/hero";
 
 const uid = () => crypto.randomUUID().replace(/-/g, "");
@@ -39,7 +39,7 @@ const withKey = (label: string, key: string) => `${label} (${key})`;
 
 export function MacroPlanner() {
   const toast = useToast();
-  const [tab, setTab] = useState<"planner" | "community">("planner");
+  const [tab, setTab] = useState<"planner" | "community" | "mine">("planner");
   const [heroes, setHeroes] = useState<MacroHero[]>([]);
   const [heroError, setHeroError] = useState("");
   const [heroLoading, setHeroLoading] = useState(true);
@@ -48,7 +48,6 @@ export function MacroPlanner() {
   const [history, setHistory] = useState<History<Scenario> | null>(null);
   const [stepId, setStepId] = useState("");
   const [store, setStore] = useState<ScenarioStore | null>(null);
-  const [savedScenarios, setSavedScenarios] = useState<ScenarioSummary[]>([]);
   const [persistent, setPersistent] = useState(true);
   const [pendingPng, setPendingPng] = useState<Blob | null>(null);
   const [pngFilename, setPngFilename] = useState("");
@@ -189,7 +188,6 @@ export function MacroPlanner() {
       setStore(s); setPersistent(p);
       void s.list().then(async (list) => {
         if (!active) return;
-        setSavedScenarios(list);
         const first = list[0] ? await s.get(list[0].id) : null;
         const initial = first ?? createScenario(uid(), "Macro Scenario", uid(), Date.now());
         setHistory(createHistory(initial)); setStepId(initial.steps[0]?.id ?? "");
@@ -260,7 +258,7 @@ export function MacroPlanner() {
     if (!store || !scenario || dragRef.current) return;
     let active = true;
     const id = window.setTimeout(() => {
-      void store.put(scenario).then(async () => { if (active) { setSavedScenarios(await store.list()); } }).catch(() => { if (active) setNotice(t("บันทึกในเครื่องไม่สำเร็จ")); });
+      void store.put(scenario).catch(() => { if (active) setNotice(t("บันทึกในเครื่องไม่สำเร็จ")); });
     }, 350);
     return () => { active = false; window.clearTimeout(id); };
   }, [store, scenario]);
@@ -433,36 +431,23 @@ export function MacroPlanner() {
   const persistCurrent = async () => {
     if (!store || !scenario) return;
     await store.put(scenario);
-    setSavedScenarios(await store.list());
   };
   const createNewScenario = async () => {
     await persistCurrent();
     const next = createScenario(uid(), "Macro Scenario", uid(), Date.now());
     setHistory(createHistory(next)); setStepId(next.steps[0]?.id ?? ""); setPlayElapsed(0); setPlaying(false);
   };
-  const duplicateScenario = async () => {
-    if (!scenario) return;
-    await persistCurrent();
-    const parsed = parseScenarioJson(exportScenarioJson(scenario), uid, Date.now());
-    if (parsed.ok) { setHistory(createHistory(parsed.scenario)); setStepId(parsed.scenario.steps[0]?.id ?? ""); setPlayElapsed(0); setPlaying(false); }
-  };
-  const loadScenario = async (id: string) => {
+  const loadCloudScenario = async (next: Scenario, copied = false) => {
     if (!store) return;
     await persistCurrent();
-    const next = await store.get(id);
-    if (next) { setHistory(createHistory(next)); setStepId(next.steps[0]?.id ?? ""); setPlayElapsed(0); setPlaying(false); }
+    await store.put(next);
+    setHistory(createHistory(next));
+    setStepId(next.steps[0]?.id ?? "");
+    setPlayElapsed(0);
+    setPlaying(false);
+    setTab("planner");
+    toast.success(copied ? t("คัดลอก Macro แล้ว") : t("โหลด Macro จาก Cloud แล้ว"));
   };
-  const deleteScenario = async () => {
-    if (!store || !scenario) return;
-    const confirmed = await confirmDialog({ title: t("ลบ Scenario นี้?"), danger: true });
-    if (!confirmed) return;
-    await store.remove(scenario.id);
-    const list = await store.list(); setSavedScenarios(list);
-    const next = list[0] ? await store.get(list[0].id) : null;
-    const initial = next ?? createScenario(uid(), "Macro Scenario", uid(), Date.now());
-    setHistory(createHistory(initial)); setStepId(initial.steps[0]?.id ?? "");
-  };
-
   const addNewStep = () => {
     if (!scenario) return;
     const id = uid(); edit(addStep(scenario, id)); setStepId(id);
@@ -538,28 +523,34 @@ export function MacroPlanner() {
       </header>
       <div className="flex flex-wrap gap-2" role="tablist" aria-label={t("โหมด Macro Planner")}>
         <Chip active={tab === "planner"} onClick={() => setTab("planner")} label={t("วางแผน")} />
+        <Chip active={tab === "mine"} onClick={() => setTab("mine")} label={t("Macro ของฉัน")} />
         <Chip active={tab === "community"} onClick={() => setTab("community")} label="Community" />
       </div>
       {tab === "planner" && <>
-        <div className="flex flex-wrap items-center gap-2 rounded-card border border-border bg-bg-surface p-3 sm:p-4">
-          <div className="flex min-w-0 flex-1 basis-full items-center gap-2 sm:basis-auto">
-            <Select value={scenario.id} onChange={(e) => void loadScenario(e.target.value)} className="min-w-0 flex-1 text-sm" aria-label={t("เลือก Scenario")}>
-              {savedScenarios.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-              {!savedScenarios.some((item) => item.id === scenario.id) && <option value={scenario.id}>{scenario.name}</option>}
-            </Select>
-            <div className="flex shrink-0 items-center gap-2">
-              <Button size="icon" variant="outline" onClick={createNewScenario} className="rounded-lg border border-border" title={t("ใหม่")} aria-label={t("ใหม่")}><FilePlus2 size={16}/></Button>
-              <Button size="icon" variant="outline" onClick={duplicateScenario} className="rounded-lg border border-border" title={t("ทำสำเนา")} aria-label={t("ทำสำเนา")}><Copy size={16}/></Button>
-              <Button size="icon" variant="outline" onClick={() => void deleteScenario()} className="rounded-lg border border-loss/40 text-loss" title={t("ลบ")} aria-label={t("ลบ")}><Trash2 size={16}/></Button>
+        <div className="space-y-4">
+          <section className="flex flex-wrap items-center gap-2 rounded-card border border-border bg-bg-surface p-3 sm:p-4" aria-label={t("จัดการ Macro")}>
+            <Input
+              value={scenario.name}
+              onChange={(e) => edit(renameScenario(scenario, e.target.value))}
+              aria-label={t("ชื่อ Macro")}
+              className="min-w-0 flex-1 basis-full rounded-lg border border-border bg-bg px-3 py-2 text-base font-medium sm:basis-auto sm:text-sm"
+            />
+            <MacroCloudSaveButton scenario={scenario} />
+            <Button size="sm" variant="outline" onClick={() => void createNewScenario()} className="min-h-10 gap-1.5 rounded-lg border border-border px-3" title={t("สร้างใหม่")} aria-label={t("สร้างใหม่")}>
+              <FilePlus2 size={16}/>{t("สร้างใหม่")}
+            </Button>
+            <span className="hidden h-8 w-px bg-border sm:block" aria-hidden="true"/>
+            <div className="flex items-center gap-2">
+              <Button size="icon" variant="outline" onClick={undoEdit} disabled={!canUndo(history!)} className="rounded-lg border border-border p-2 disabled:opacity-40" aria-label={t("ย้อนกลับ")}>
+                <Undo2 size={16}/>
+              </Button>
+              <Button size="icon" variant="outline" onClick={redoEdit} disabled={!canRedo(history!)} className="rounded-lg border border-border p-2 disabled:opacity-40" aria-label={t("ทำซ้ำ")}>
+                <Redo2 size={16}/>
+              </Button>
             </div>
-          </div>
-          <span className="hidden h-8 w-px bg-border sm:block" aria-hidden="true"/>
-          <div className="flex items-center gap-2">
-            <Button size="icon" variant="outline" onClick={undoEdit} disabled={!canUndo(history!)} className="rounded-lg border border-border p-2 disabled:opacity-40" aria-label={t("ย้อนกลับ")}><Undo2 size={16}/></Button>
-            <Button size="icon" variant="outline" onClick={redoEdit} disabled={!canRedo(history!)} className="rounded-lg border border-border p-2 disabled:opacity-40" aria-label={t("ทำซ้ำ")}><Redo2 size={16}/></Button>
-          </div>
-          <span className="h-8 w-px bg-border" aria-hidden="true"/>
-          <div className="w-full sm:w-auto" data-tour="macro-export-png">
+            {!persistent && <p className="basis-full text-xs text-warn">{t("โหมดชั่วคราว: รีเฟรชแล้วข้อมูลหาย")}</p>}
+          </section>
+          <section data-tour="macro-export-png" className="space-y-2 rounded-card border border-border bg-bg-surface p-3 sm:p-4" aria-label={t("แชร์ Macro")}>
             <ShareImageButtons
               busy={exporting || sharingPng}
               pending={false}
@@ -568,8 +559,7 @@ export function MacroPlanner() {
               onDownload={downloadPng}
               extra={<MacroShareButton scenario={scenario} />}
             />
-          </div>
-          {!persistent && <p className="basis-full text-xs text-warn">{t("โหมดชั่วคราว: รีเฟรชแล้วข้อมูลหาย")}</p>}
+          </section>
         </div>
       {notice && <div role="status" className="flex items-center justify-between rounded-lg border border-border bg-bg-surface px-3 py-2 text-xs">{notice}<Button size="icon" variant="outline" onClick={() => setNotice("")} aria-label={t("ปิด")}><X size={14}/></Button></div>}
 
@@ -598,7 +588,7 @@ export function MacroPlanner() {
 
         <section className="order-1 min-w-0 space-y-2 md:order-1">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Input value={scenario.name} onChange={(e) => edit(renameScenario(scenario, e.target.value))} aria-label={t("ชื่อ Scenario")} className="min-w-0 flex-1 rounded-lg border border-border bg-bg-surface px-3 py-2 text-base font-medium sm:text-sm"/>
+            
             <div className="flex items-center gap-1">
               <Button size="icon" variant="outline" onClick={() => setView((v) => zoomAt(v, 1 / 1.25, { x: 500, y: mapViewport.height / 2 }, mapViewport, mapAspect))} className="rounded-lg border border-border" aria-label={t("ซูมออก")}><Minus size={16}/></Button>
               <span className="min-w-12 text-center text-xs tabular-nums">{Math.round(view.zoom * 100)}%</span>
@@ -669,7 +659,9 @@ export function MacroPlanner() {
         </section>
       </div>
       </>}
-      {tab === "community" && <MacroCommunity embedded />}
+      {tab === "community" && <MacroCommunity embedded onLoad={(next) => loadCloudScenario(next, true)} />}
+      {tab === "mine" && store && <MacroMyMacros store={store} currentScenario={scenario} onLoad={loadCloudScenario} />}
+      {tab === "mine" && !store && <Skeleton className="h-48" />}
       {tab === "planner" && editingHeroMarkerId && (() => {
         const marker = step.heroes.find((item) => item.id === editingHeroMarkerId);
         if (!marker) return null;

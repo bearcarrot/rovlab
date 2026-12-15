@@ -6,6 +6,12 @@ import {
   deleteCommunityContent,
   listCommunityContent,
   listPublishedBuilds,
+  listAdminCommunityMacros,
+  listAdminCommunityGuides,
+  setAdminMacroHidden,
+  deleteAdminMacro,
+  setAdminGuideHidden,
+  deleteAdminGuide,
   MODERATION_LIMIT,
   RATIO_MIN_VOTES,
   setCommunityHidden,
@@ -28,27 +34,32 @@ import { confirmDialog } from "@/features/community/confirm";
 import { useDebounced } from "@/features/community/useDebounced";
 import { timeAgo } from "@/features/community/format";
 import { AdminCombos } from "@/pages/AdminCombos";
+import { uuidToShortId } from "@/features/share/shareId";
 
 // แท็บที่ใช้ตารางรายการร่วมกัน (ซ่อน/ลบ) — Combo มีหน้าจอของตัวเอง (AdminCombos) จึงแยกเป็นชนิดของชิปด้านนอกอย่างเดียว
-type Tab = ModerationKind | "build";
+type Tab = ModerationKind | "build" | "macro" | "guide";
 export type CommunityTab = Tab | "combo";
 const TABS: [CommunityTab, string][] = [
   ["draft", "Draft"],
   ["tier_list", "Tier List"],
   ["build", "Item Build"],
   ["combo", "Combo"],
+  ["macro", "Macro"],
+  ["guide", "คู่มือ"],
 ];
 const SORTS: [ModerationSort, string][] = [
   ["newest", "ล่าสุด"],
   ["dislikes", "ไม่ถูกใจมากสุด"],
   ["ratio", "สัดส่วนไม่ถูกใจสูงสุด"],
 ];
-const NOUN: Record<Tab, string> = { draft: "Draft", tier_list: "Tier List", build: "บิลด์" };
-const HREF: Record<Tab, string> = { draft: "/draft/", tier_list: "/tier-list/", build: "/build/view/" };
+const NOUN: Record<Tab, string> = { draft: "Draft", tier_list: "Tier List", build: "บิลด์", macro: "Macro", guide: "คู่มือ" };
+const HREF: Record<Tab, string> = { draft: "/draft/", tier_list: "/tier-list/", build: "/build/view/", macro: "/macro/", guide: "/learn/" };
 const DELETE_NOTE: Record<Tab, string> = {
   draft: "จะถูกลบออกจาก Community ถาวร (รวมถึงคะแนนถูกใจ/ไม่ถูกใจ) เจ้าของยังมีต้นฉบับส่วนตัวอยู่",
   tier_list: "จะถูกลบออกจาก Community ถาวร (รวมถึงคะแนนถูกใจ/ไม่ถูกใจ) เจ้าของยังมีต้นฉบับส่วนตัวอยู่",
   build: "จะถูกลบถาวรจากบัญชีของเจ้าของด้วย (รวมถึงคะแนนถูกใจ/ไม่ถูกใจ) กู้คืนไม่ได้",
+  macro: "จะถูกนำออกจาก Community และลบออกจาก Cloud ของเจ้าของ กู้คืนไม่ได้",
+  guide: "จะถูกลบถาวรจาก Community และบัญชีของผู้เขียน กู้คืนไม่ได้",
 };
 
 const ICON_BTN = "inline-flex h-9 w-9 shrink-0 items-center justify-center p-0 rounded-lg border border-border text-text-muted hover:text-text disabled:opacity-60";
@@ -61,11 +72,20 @@ interface Row {
   hidden: boolean;
   /** แสดงเฉพาะเมื่อมีคนโหวตอย่างน้อย 1 ครั้ง (draft / tier list / item build) */
   votes?: { likes: number; dislikes: number };
+  href?: string;
 }
 
 const KIND_DETAIL: Record<string, string> = { single: "เกมเดียว", bo3: "BO3", bo5: "BO5", bo7: "BO7" };
 
 async function loadRows(tab: Tab, search: string, sort: ModerationSort): Promise<{ rows: Row[]; capped: boolean }> {
+  if (tab === "macro") {
+    const list = await listAdminCommunityMacros(search);
+    return { rows: list.map((m) => ({ id: m.id, title: m.title, author: m.author, sub: [`${m.stepCount} Steps`, `v${m.version}`, `เผยแพร่ ${timeAgo(m.publishedAt)}`].join(" · "), hidden: m.hidden, href: `/macro/${uuidToShortId(m.id)}` })), capped: list.length >= MODERATION_LIMIT };
+  }
+  if (tab === "guide") {
+    const list = await listAdminCommunityGuides(search);
+    return { rows: list.map((g) => ({ id: g.id, title: g.title, author: g.author, sub: [g.excerpt, g.publishedAt ? `เผยแพร่ ${timeAgo(g.publishedAt)}` : ""].filter(Boolean).join(" · "), hidden: g.hidden, href: `/learn/${g.slug}` })), capped: list.length >= MODERATION_LIMIT };
+  }
   if (tab === "build") {
     const needle = search.trim().toLowerCase();
     const list = await listPublishedBuilds();
@@ -154,6 +174,8 @@ function ModerationPanel({ tab }: { tab: Tab }) {
     setBusyId(r.id);
     try {
       if (tab === "build") await setBuildHidden(r.id, hidden);
+      else if (tab === "macro") await setAdminMacroHidden(r.id, hidden);
+      else if (tab === "guide") await setAdminGuideHidden(r.id, hidden);
       else await setCommunityHidden(tab, r.id, hidden);
       toast.success(hidden ? "ซ่อนแล้ว" : "เลิกซ่อนแล้ว");
     } catch (e) {
@@ -170,6 +192,8 @@ function ModerationPanel({ tab }: { tab: Tab }) {
     setBusyId(r.id);
     try {
       if (tab === "build") await deleteBuild(r.id);
+      else if (tab === "macro") await deleteAdminMacro(r.id);
+      else if (tab === "guide") await deleteAdminGuide(r.id);
       else await deleteCommunityContent(tab, r.id);
       toast.success("ลบแล้ว");
       q.refetch();
@@ -202,7 +226,7 @@ function ModerationPanel({ tab }: { tab: Tab }) {
         <FilterChip active={onlyHidden} onClick={() => setOnlyHidden(!onlyHidden)} label="ซ่อนอยู่" />
       </div>
 
-      <div>
+      {tab !== "macro" && tab !== "guide" && <div>
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0" role="group" aria-label="เรียงตาม">
           {SORTS.map(([k, label]) => (
             <FilterChip key={k} active={sort === k} onClick={() => setSort(k)} label={label} />
@@ -211,7 +235,7 @@ function ModerationPanel({ tab }: { tab: Tab }) {
         {sort === "ratio" && (
           <p className="mt-1.5 text-xs text-text-faint">นับเฉพาะรายการที่มีโหวตอย่างน้อย {RATIO_MIN_VOTES} ครั้ง</p>
         )}
-      </div>
+      </div>}
 
       {q.status === "loading" && (
         <div className="space-y-2">
@@ -234,7 +258,7 @@ function ModerationPanel({ tab }: { tab: Tab }) {
                 <li key={r.id} className="rounded-2xl border border-border bg-bg-surface p-4 shadow-[0_8px_24px_rgba(0,0,0,0.08)]">
                   <div className="flex items-start gap-2">
                     <div className="min-w-0 flex-1">
-                      <a href={`${HREF[tab]}${r.id}`} target="_blank" rel="noreferrer" className="inline-block break-words font-medium text-text hover:text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm" aria-label={`เปิดดู ${NOUN[tab]}: ${r.title} (แท็บใหม่)`}>{r.title}</a>
+                      <a href={r.href ?? `${HREF[tab]}${r.id}`} target="_blank" rel="noreferrer" className="inline-block break-words font-medium text-text hover:text-accent hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-sm" aria-label={`เปิดดู ${NOUN[tab]}: ${r.title} (แท็บใหม่)`}>{r.title}</a>
                       {r.author && <CreatorIdentity userId={r.author.id} handle={r.author.handle} name={r.author.displayName} avatarUrl={r.author.avatarUrl} verifiedCategory={r.author.verifiedCategory} isSupporter={r.author.isSupporter} verifiedRank={r.author.verifiedRank} rankCode={r.author.rankCode} compact className="mt-1" />}
                       <p className="mt-0.5 break-words text-xs text-text-muted">{r.sub}</p>
                       {r.votes && (
@@ -263,7 +287,7 @@ function ModerationPanel({ tab }: { tab: Tab }) {
                     />
                     <div className="ml-auto flex gap-1.5">
                       <a
-                        href={`${HREF[tab]}${r.id}`}
+                        href={r.href ?? `${HREF[tab]}${r.id}`}
                         target="_blank"
                         rel="noreferrer"
                         aria-label={`เปิดดู ${NOUN[tab]} (แท็บใหม่)`}

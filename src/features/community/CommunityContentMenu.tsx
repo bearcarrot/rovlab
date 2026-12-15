@@ -11,7 +11,14 @@ import { useIsAdmin } from "@/features/auth/useIsAdmin";
 import { useToast } from "@/components/ui/toast";
 import { ContentReportButton } from "@/features/community/ContentReportButton";
 import { confirmDialog } from "@/features/community/confirm";
-import { deleteCommunityContent, setCommunityHidden } from "@/services/adminModeration";
+import {
+  deleteAdminGuide,
+  deleteAdminMacro,
+  deleteCommunityContent,
+  setAdminGuideHidden,
+  setAdminMacroHidden,
+  setCommunityHidden,
+} from "@/services/adminModeration";
 import { deleteBuild, setBuildHidden } from "@/services/userBuilds";
 import { deleteCombo, setComboFlags } from "@/services/combos";
 import type { ContentReportKind } from "@/services/contentReports";
@@ -45,6 +52,8 @@ export function CommunityContentMenu({
     try {
       if (kind === "draft" || kind === "tier_list") await setCommunityHidden(kind, contentId, true);
       else if (kind === "build") await setBuildHidden(contentId, true);
+      else if (kind === "macro") await setAdminMacroHidden(contentId, true);
+      else if (kind === "guide") await setAdminGuideHidden(contentId, true);
       else await setComboFlags(contentId, { hidden: true });
       toast.success(t("ซ่อนเนื้อหาจาก Community แล้ว"));
       onModerated ? onModerated() : window.location.reload();
@@ -69,6 +78,8 @@ export function CommunityContentMenu({
     try {
       if (kind === "draft" || kind === "tier_list") await deleteCommunityContent(kind, contentId);
       else if (kind === "build") await deleteBuild(contentId);
+      else if (kind === "macro") await deleteAdminMacro(contentId);
+      else if (kind === "guide") await deleteAdminGuide(contentId);
       else await deleteCombo(contentId);
       toast.success(t("ลบเนื้อหาแล้ว"));
       onModerated ? onModerated() : window.location.reload();
