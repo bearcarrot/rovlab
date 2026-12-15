@@ -4,3 +4,5 @@ Analyze the user-provided public RoV replay directly through Gemini Interactions
 Retry after shallow-checkout trigger detection fix.
 
 Retry after empty-placeholder ledger handling fix.
+
+Run two-pass YouTube full replay analysis with deterministic KDA/event reconciliation and unit tests.
