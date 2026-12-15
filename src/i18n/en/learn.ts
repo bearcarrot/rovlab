@@ -1,6 +1,9 @@
 import type { Pack } from "../t.ts";
 
-const pack: Pack = {  // guide validation (services)
+const pack: Pack = {
+  "เข้าสู่ระบบเพื่อดูคู่มือของคุณ": "Log in to see your guides",
+  "เข้าสู่ระบบเพื่อจัดการ แก้ไข และเผยแพร่คู่มือที่คุณเขียน": "Log in to manage, edit and publish the guides you've written",
+  // guide validation (services)
   "ชื่อคู่มือต้องยาว 4–100 ตัวอักษร": "Guide title must be 4–100 characters",
   "คำโปรยต้องไม่เกิน 240 ตัวอักษร": "The summary can be at most 240 characters",
   "กรุณาเพิ่มเนื้อหาคู่มือ": "Add some guide content",
