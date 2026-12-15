@@ -112,6 +112,89 @@ def merge_additional_events(existing, additional):
     return existing
 
 
+def parse_video_seconds(value):
+    if not isinstance(value, str):
+        return None
+    parts = value.strip().split(":")
+    try:
+        if len(parts) == 2:
+            return int(parts[0]) * 60 + float(parts[1])
+        if len(parts) == 3:
+            return int(parts[0]) * 3600 + int(parts[1]) * 60 + float(parts[2])
+    except ValueError:
+        return None
+    return None
+
+
+def build_checkpoint_gap_intervals(data):
+    fields = ("kills", "deaths", "assists")
+    roles = {"kills": "KILLER", "deaths": "VICTIM", "assists": "ASSISTANT"}
+    checkpoints = []
+    for checkpoint in data.get("scoreboard_checkpoints") or []:
+        seconds = parse_video_seconds(checkpoint.get("video_time"))
+        if seconds is not None and all(type(checkpoint.get(k)) is int for k in fields):
+            checkpoints.append((seconds, checkpoint))
+    scoreboard = data.get("final_scoreboard") or {}
+    final_seconds = parse_video_seconds(scoreboard.get("video_time"))
+    if final_seconds is not None and all(type(scoreboard.get(k)) is int for k in fields):
+        checkpoints.append((final_seconds, scoreboard))
+    checkpoints.sort(key=lambda item: item[0])
+
+    events = []
+    for event in data.get("events") or []:
+        if not isinstance(event, dict) or event.get("attribution_status") != "CONFIRMED":
+            continue
+        seconds = parse_video_seconds(event.get("video_time"))
+        if seconds is not None:
+            events.append((seconds, event))
+
+    previous_time = 0.0
+    previous_kda = {key: 0 for key in fields}
+    mismatches = []
+    for end_time, checkpoint in checkpoints:
+        current_kda = {key: checkpoint[key] for key in fields}
+        expected = {key: current_kda[key] - previous_kda[key] for key in fields}
+        if any(value < 0 for value in expected.values()):
+            mismatches.append({
+                "interval": [previous_time, end_time],
+                "issue": "SCOREBOARD_REGRESSION",
+                "expected_delta": expected,
+            })
+            previous_time, previous_kda = end_time, current_kda
+            continue
+        observed = {
+            key: sum(1 for event_time, event in events
+                     if previous_time < event_time <= end_time
+                     and event.get("controlled_player_role") == role)
+            for key, role in roles.items()
+        }
+        gap = {key: expected[key] - observed[key] for key in fields}
+        if any(value != 0 for value in gap.values()):
+            mismatches.append({
+                "interval": [previous_time, end_time],
+                "video_interval": [f"{int(previous_time // 60):02d}:{int(previous_time % 60):02d}",
+                                   f"{int(end_time // 60):02d}:{int(end_time % 60):02d}"],
+                "expected_delta": expected,
+                "observed_confirmed_events": observed,
+                "gap_positive_missing_negative_overcount": gap,
+            })
+        previous_time, previous_kda = end_time, current_kda
+    return mismatches
+
+
+def apply_event_audit(existing, audit):
+    rejected = {
+        (str(item.get("video_time")), str(item.get("victim")), str(item.get("controlled_player_role")))
+        for item in (audit.get("rejected_events") or [])
+        if isinstance(item, dict) and item.get("confidence") == "HIGH" and item.get("evidence")
+    }
+    kept = [
+        event for event in existing
+        if (str(event.get("video_time")), str(event.get("victim")), str(event.get("controlled_player_role"))) not in rejected
+    ]
+    return merge_additional_events(kept, audit.get("additional_events") or [])
+
+
 def validate_replay_analysis(data):
     events = data.get("events") or []
     scoreboard = data.get("final_scoreboard") or {}
@@ -131,7 +214,8 @@ def validate_replay_analysis(data):
     checkpoints = data.get("scoreboard_checkpoints") or []
     last_checkpoint = checkpoints[-1] if checkpoints else {}
     checkpoint_matches_final = valid_kda and all(last_checkpoint.get(key) == scoreboard[key] for key in fields)
-    ledger_complete = valid_kda and all(event_gaps[key] == 0 for key in fields)
+    interval_mismatches = build_checkpoint_gap_intervals(data)
+    ledger_complete = valid_kda and all(event_gaps[key] == 0 for key in fields) and not interval_mismatches
     fully_validated = confirmed_post_match and checkpoint_matches_final and ledger_complete
     notes = []
     if not confirmed_post_match:
@@ -139,7 +223,9 @@ def validate_replay_analysis(data):
     if not checkpoint_matches_final:
         notes.append("Latest scoreboard checkpoint does not match the final post-match KDA.")
     if not ledger_complete:
-        notes.append("Confirmed event ledger is short of scoreboard KDA: " + str(event_gaps))
+        notes.append("Confirmed event ledger does not reconcile with scoreboard KDA: " + str(event_gaps))
+    if interval_mismatches:
+        notes.append("Checkpoint interval mismatches require visual review: " + str(len(interval_mismatches)))
     return {
         "status": "COMPLETE" if fully_validated else "PARTIAL",
         "final_post_match_kda_confirmed": confirmed_post_match,
@@ -149,6 +235,7 @@ def validate_replay_analysis(data):
         "unattributed_kda": event_gaps,
         "event_count": len(events),
         "confirmed_event_count": len(confirmed_events),
+        "checkpoint_interval_mismatches": interval_mismatches,
         "notes": notes,
     }
 
@@ -249,8 +336,59 @@ Rules:
         raise RuntimeError("Targeted audit response did not contain additional_events.")
     data["events"] = merge_additional_events(data["events"], audit["additional_events"])
     data["limitations"] = list(dict.fromkeys((data.get("limitations") or []) + (audit.get("limitations") or [])))
+
+    # Third pass audits exact checkpoint intervals, including over-attributed events.
+    interval_gaps = build_checkpoint_gap_intervals(data)
+    if interval_gaps:
+        daily += 1
+        if daily > LIMIT:
+            raise RuntimeError("Development budget exhausted before checkpoint-interval audit.")
+        Path("gemini-request-budget.json").write_text(json.dumps(
+            {"period": period, "daily_reserved": daily, "run_reserved": 3, "limit": LIMIT},
+            indent=2), encoding="utf-8")
+        interval_prompt = f"""
+Perform a strict visual audit of the same public Arena of Valor replay.
+Controlled player: {json.dumps(data.get("controlled_player"), ensure_ascii=False)}
+Final scoreboard: {json.dumps(data.get("final_scoreboard"), ensure_ascii=False)}
+Scoreboard checkpoints: {json.dumps(data.get("scoreboard_checkpoints"), ensure_ascii=False)}
+Current events: {json.dumps(data.get("events"), ensure_ascii=False)}
+These exact checkpoint intervals do not reconcile:
+{json.dumps(interval_gaps, ensure_ascii=False)}
+Return JSON only:
+{{"additional_events":[same event schema as previous passes],
+  "rejected_events":[{{"video_time":null,"victim":null,"controlled_player_role":"KILLER|VICTIM|ASSISTANT",
+                      "confidence":"HIGH|MEDIUM|LOW","evidence":null}}],
+  "limitations":[]}}
+Rules:
+- Inspect each listed interval directly in the video, including all kill-feed portraits and scoreboard changes.
+- For each positive gap, find only directly visible missing controlled-player roles. Never infer an event from KDA arithmetic alone.
+- For negative gaps, identify which existing event is wrongly attributed to the controlled player only when the visual UI proves it. Return its exact timestamp, victim, role, HIGH confidence, and visual evidence in rejected_events. Never remove an event just to make counts match.
+- Distinguish primary killer, victim, and secondary assistant portraits. Secondary portrait means ASSISTANT only.
+- Include the controlled player's own hero/player identity as established in the replay.
+- Timestamps must be relative to the original video in MM:SS. Do not invent or shift times.
+- If any interval cannot be resolved visually, leave it unresolved and explain in limitations.
+"""
+        interval_started = time.monotonic()
+        interval_interaction = client.interactions.create(
+            model=MODEL,
+            input=[{"type": "video", "uri": YOUTUBE_URL}, {"type": "text", "text": interval_prompt}],
+        )
+        elapsed += round(time.monotonic() - interval_started, 2)
+        interval_raw = getattr(interval_interaction, "output_text", None) or ""
+        try:
+            interval_audit = parse_json_response(interval_raw)
+        except json.JSONDecodeError as exc:
+            raise RuntimeError(f"Checkpoint interval audit returned invalid JSON: {exc}; prefix={interval_raw[:500]}") from exc
+        if not isinstance(interval_audit, dict) or not isinstance(interval_audit.get("additional_events"), list):
+            raise RuntimeError("Checkpoint interval audit response did not contain additional_events.")
+        data["events"] = apply_event_audit(data["events"], interval_audit)
+        data["limitations"] = list(dict.fromkeys(
+            (data.get("limitations") or []) + (interval_audit.get("limitations") or [])
+        ))
+
     data["validation"] = validate_replay_analysis(data)
 
+    run_reserved = 3 if interval_gaps else 2
     result = {
         "analysis_status": data.get("analysis_status", "partial"),
         "mode": "youtube_direct_full_replay_analysis",
@@ -259,7 +397,7 @@ Rules:
         "ingestion_method": "Gemini Interactions API YouTube URI",
         "downloaded_by_runner": False,
         "elapsed_seconds": elapsed,
-        "gemini_requests_reserved": 2,
+        "gemini_requests_reserved": run_reserved,
         "budget": {"period": period, "daily_reserved": daily, "limit": LIMIT},
         "response": data,
     }
