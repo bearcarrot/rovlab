@@ -91,7 +91,7 @@ def load_budget(period, period_start):
 def parse_json_response(raw):
     """Parse Gemini JSON whether returned bare or wrapped in a Markdown fence."""
     text = (raw or "").strip()
-    fenced = re.fullmatch(r"```(?:json)?\\s*(.*?)\\s*```", text, flags=re.IGNORECASE | re.DOTALL)
+    fenced = re.fullmatch(r"```(?:json)?\s*(.*?)\s*```", text, flags=re.IGNORECASE | re.DOTALL)
     if fenced:
         text = fenced.group(1).strip()
     return json.loads(text)
