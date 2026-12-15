@@ -111,10 +111,10 @@ class YouTubeReplayValidationTests(unittest.TestCase):
         self.assertEqual(overcount_validation["status"], "COMPLETE")
         self.assertFalse(overcount_validation["event_details_complete"])
 
-    def test_real_replay_kda_9_6_6_reconciles_with_checkpoint_aggregates(self):
+    def test_replay_final_kda_10_6_9_reconciles_with_checkpoint_aggregates(self):
         data = {
             "final_scoreboard": {
-                "video_time": "17:30", "kills": 9, "deaths": 6, "assists": 6,
+                "video_time": "17:30", "kills": 10, "deaths": 6, "assists": 9,
                 "evidence_type": "POST_MATCH",
             },
             "scoreboard_checkpoints": [
@@ -124,6 +124,7 @@ class YouTubeReplayValidationTests(unittest.TestCase):
                 {"video_time": "13:30", "kills": 8, "deaths": 5, "assists": 3},
                 {"video_time": "14:04", "kills": 8, "deaths": 5, "assists": 6},
                 {"video_time": "15:29", "kills": 9, "deaths": 6, "assists": 6},
+                {"video_time": "17:30", "kills": 10, "deaths": 6, "assists": 9},
             ],
             "events": [
                 {"video_time": "11:20", "victim": "Unknown A", "controlled_player_role": "ASSISTANT",
@@ -151,12 +152,12 @@ class YouTubeReplayValidationTests(unittest.TestCase):
         self.assertEqual(validation["status"], "COMPLETE")
         self.assertFalse(validation["event_details_complete"])
         self.assertEqual(validation["unresolved_event_count"], 3)
-        self.assertEqual(validation["confirmed_event_counts"], {"kills": 9, "deaths": 6, "assists": 6})
+        self.assertEqual(validation["confirmed_event_counts"], {"kills": 10, "deaths": 6, "assists": 9})
         self.assertEqual(validation["unattributed_kda"], {"kills": 0, "deaths": 0, "assists": 0})
         self.assertEqual(validation["checkpoint_interval_mismatches"], [])
         self.assertEqual(validation["event_ledger_precision"], "MIXED_EXACT_EVENTS_AND_SCOREBOARD_INTERVAL_DELTAS")
-        self.assertEqual(validation["event_count"], 24)
-        self.assertEqual(validation["confirmed_event_count"], 21)
+        self.assertEqual(validation["event_count"], 28)
+        self.assertEqual(validation["confirmed_event_count"], 25)
         self.assertTrue(any("scoreboard-bounded aggregate" in item for item in data["limitations"]))
 
     def test_dedupe_json_items_supports_objects_and_strings(self):
