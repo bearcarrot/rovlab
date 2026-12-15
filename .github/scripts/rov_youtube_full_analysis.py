@@ -186,7 +186,8 @@ def build_checkpoint_gap_intervals(data):
                 "issue": "SCOREBOARD_REGRESSION",
                 "expected_delta": expected,
             })
-            previous_time, previous_kda = end_time, current_kda
+            # A regressed/incorrect OCR checkpoint must not become the next baseline.
+            # Keep the last monotonic checkpoint so later valid readings expose the full gap.
             continue
         observed = {
             key: sum(max(1, int(event.get("count", 1))) for event_time, event in events
