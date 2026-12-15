@@ -12,3 +12,5 @@ Retry after Markdown-fenced JSON parser fix, parser regression test, and summary
 Retry with checkpoint-interval audit and strict event over-attribution checks.
 
 Retry after structured limitations deduplication fix; mark analysis partial unless deterministic validation completes.
+
+Retry with per-event visual verdicts for unresolved checkpoint intervals.
