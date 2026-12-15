@@ -107,7 +107,9 @@ class YouTubeReplayValidationTests(unittest.TestCase):
         }
         NAMESPACE["reconcile_scoreboard_deltas"](data)
         self.assertEqual(data["events"][0]["attribution_status"], "UNKNOWN")
-        self.assertEqual(NAMESPACE["validate_replay_analysis"](data)["status"], "PARTIAL")
+        overcount_validation = NAMESPACE["validate_replay_analysis"](data)
+        self.assertEqual(overcount_validation["status"], "COMPLETE")
+        self.assertFalse(overcount_validation["event_details_complete"])
 
     def test_real_replay_kda_9_6_6_reconciles_with_checkpoint_aggregates(self):
         data = {
@@ -124,6 +126,12 @@ class YouTubeReplayValidationTests(unittest.TestCase):
                 {"video_time": "15:29", "kills": 9, "deaths": 6, "assists": 6},
             ],
             "events": [
+                {"video_time": "11:20", "victim": "Unknown A", "controlled_player_role": "ASSISTANT",
+                 "attribution_status": "UNKNOWN"},
+                {"video_time": "11:25", "victim": "Unknown B", "controlled_player_role": "KILLER",
+                 "attribution_status": "UNKNOWN"},
+                {"video_time": "11:30", "victim": "Unknown C", "controlled_player_role": "VICTIM",
+                 "attribution_status": "UNKNOWN"},
                 {"video_time": "11:38", "victim": "Yorn", "controlled_player_role": "KILLER",
                  "attribution_status": "CONFIRMED"},
                 {"video_time": "11:42", "victim": "Edras", "controlled_player_role": "KILLER",
@@ -141,6 +149,8 @@ class YouTubeReplayValidationTests(unittest.TestCase):
         validation = NAMESPACE["validate_replay_analysis"](data)
         self.assertGreater(len(additions), 0)
         self.assertEqual(validation["status"], "COMPLETE")
+        self.assertFalse(validation["event_details_complete"])
+        self.assertEqual(validation["unresolved_event_count"], 3)
         self.assertEqual(validation["confirmed_event_counts"], {"kills": 9, "deaths": 6, "assists": 6})
         self.assertEqual(validation["unattributed_kda"], {"kills": 0, "deaths": 0, "assists": 0})
         self.assertEqual(validation["checkpoint_interval_mismatches"], [])
