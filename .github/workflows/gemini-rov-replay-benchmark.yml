@@ -6,6 +6,7 @@ on:
       - "1.7.3"
     paths:
       - ".github/replay-benchmark-trigger.txt"
+      - ".github/youtube-smoke-test-trigger.txt"
   workflow_dispatch:
     inputs:
       mode:
@@ -44,6 +45,15 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+
+      - name: Detect YouTube smoke-test trigger
+        if: github.event_name == 'push'
+        run: |
+          if grep -q "YOUTUBE_DIRECT_SMOKE_TEST" .github/youtube-smoke-test-trigger.txt 2>/dev/null; then
+            echo "YOUTUBE_SMOKE_TEST=1" >> "$GITHUB_ENV"
+          else
+            echo "YOUTUBE_SMOKE_TEST=0" >> "$GITHUB_ENV"
+          fi
 
       - name: Check Gemini API secret and input
         if: inputs.mode == 'benchmark' || github.event_name == 'push'
@@ -84,7 +94,7 @@ jobs:
 
       # Budgeted rerun after roster identity, victim deduplication, and high-FPS role-audit fixes.
       - name: Analyze replay with Gemini
-        if: inputs.mode == 'benchmark' || github.event_name == 'push'
+        if: (inputs.mode == 'benchmark' || github.event_name == 'push') && env.YOUTUBE_SMOKE_TEST != '1'
         id: analyze
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -96,6 +106,20 @@ jobs:
           GEMINI_BUDGET_LEDGER_START_AT: "2026-12-14T07:00:00Z"
         run: |
           python .github/scripts/rov_replay_benchmark.py
+
+      - name: Analyze public YouTube URL directly with Gemini (one request)
+        if: github.event_name == 'push' && env.YOUTUBE_SMOKE_TEST == '1'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          VIDEO_URL: https://online-multiservice.com/rov/test.mp4
+          YOUTUBE_VIDEO_URL: https://youtu.be/ts_WdxUAYwk?si=6Q8C9JfNej8rlNYJ
+          GEMINI_MODEL: gemini-3.5-flash-lite
+          YOUTUBE_SMOKE_TEST: "1"
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+          GEMINI_BUDGET_LEDGER_START_AT: "2026-12-14T07:00:00Z"
+        run: python .github/scripts/rov_replay_benchmark.py
 
       - name: Publish benchmark summary
         if: always()
