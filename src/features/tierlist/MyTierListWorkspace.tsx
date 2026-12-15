@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
 import { Bookmark, FilePlus2, FolderOpen, LayoutGrid } from "lucide-react";
 import { useAuth } from "@/features/auth/AuthContext";
-import { withNext } from "@/features/auth/nav";
 import { useToast } from "@/components/ui/toast";
 import { usePersistedState } from "@/hooks/usePersistedState";
 import { Modal } from "@/features/community/Modal";
+import { AuthRequiredCard } from "@/components/layout/AuthRequiredCard";
 import { Switch } from "@/features/community/Switch";
 import { confirmDialog } from "@/features/community/confirm";
 import { saveTierList, type MyTierList } from "@/services/userTierLists";
@@ -260,13 +259,17 @@ export function MyTierListWorkspace({
       )}
       {loginNotice && (
         <Modal title={t("เข้าสู่ระบบก่อนบันทึกหรือแชร์ลิงก์")} onClose={() => setLoginNotice(false)}>
-          <div className="space-y-3 text-sm">
-            <p className="text-text-muted">{t("ต้องเข้าสู่ระบบก่อนบันทึก Tier List หรือสร้างลิงก์แชร์ Tier List ที่กำลังจัดอยู่ยังเก็บไว้ในเครื่องนี้ ไม่หายเมื่อไปเข้าสู่ระบบ")}</p>
-            <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setLoginNotice(false)} className="rounded-lg border border-border px-3 py-2 text-text-muted hover:text-text">
-                {t("ยกเลิก")}</button>
-              <Link to={withNext("/login", "/tier-list")} className="rounded-lg bg-accent px-4 py-2 font-semibold text-accent-fg">
-                {t("เข้าสู่ระบบ")}</Link>
+          <div className="space-y-3">
+            <AuthRequiredCard
+              icon={Bookmark}
+              title={t("เข้าสู่ระบบเพื่อบันทึก Tier List")}
+              description={t("ต้องเข้าสู่ระบบก่อนบันทึก Tier List หรือสร้างลิงก์แชร์ โดย Tier List ที่กำลังจัดอยู่ยังเก็บไว้ในเครื่องนี้ ไม่หายเมื่อไปเข้าสู่ระบบ")}
+              loginTo="/tier-list"
+            />
+            <div className="flex justify-end">
+              <button type="button" onClick={() => setLoginNotice(false)} className="rounded-lg border border-border px-3 py-2 text-sm text-text-muted hover:text-text">
+                {t("ยกเลิก")}
+              </button>
             </div>
           </div>
         </Modal>
