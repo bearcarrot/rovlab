@@ -1,0 +1,2 @@
+YOUTUBE_DIRECT_SMOKE_TEST
+Run a single-request Gemini direct YouTube URL smoke test for the user-provided public RoV replay. Keep the existing MP4 benchmark path unchanged.
