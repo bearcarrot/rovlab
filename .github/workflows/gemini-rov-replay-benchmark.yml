@@ -52,7 +52,7 @@ jobs:
         env:
           PUSH_BEFORE: ${{ github.event.before }}
         run: |
-          CHANGED="$(git diff --name-only "$PUSH_BEFORE" "$GITHUB_SHA")"
+          CHANGED="$(git show --pretty= --name-only HEAD)"
           if echo "$CHANGED" | grep -Fxq ".github/youtube-smoke-test-trigger.txt"; then
             echo "YOUTUBE_SMOKE_TEST=1" >> "$GITHUB_ENV"
           else
