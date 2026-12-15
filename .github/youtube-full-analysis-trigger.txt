@@ -20,3 +20,5 @@ Retry with documented static video processing at 2 FPS for the direct YouTube UR
 Retry with 4 FPS frame-only clips for remaining scoreboard intervals.
 
 Retry with a stronger Gemini 3.8 Flash audit of unresolved high-FPS clips.
+
+Final benchmark: apply scoreboard-bounded aggregate reconciliation to the 9/6/6 replay.
