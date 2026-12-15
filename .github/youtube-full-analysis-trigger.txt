@@ -8,3 +8,5 @@ Retry after empty-placeholder ledger handling fix.
 Run two-pass YouTube full replay analysis with deterministic KDA/event reconciliation and unit tests.
 
 Retry after Markdown-fenced JSON parser fix, parser regression test, and summary scoreboard variable fix.
+
+Retry with checkpoint-interval audit and strict event over-attribution checks.
