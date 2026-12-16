@@ -51,7 +51,6 @@ export function MacroPlanner() {
   const [persistent, setPersistent] = useState(true);
   const [pendingPng, setPendingPng] = useState<Blob | null>(null);
   const [pngFilename, setPngFilename] = useState("");
-  const [exporting, setExporting] = useState(false);
   const [sharingPng, setSharingPng] = useState(false);
   const [view, setView] = useState<View>(DEFAULT_VIEW);
   const mapAspect = MAP_ASPECT_FALLBACK;
@@ -203,12 +202,9 @@ export function MacroPlanner() {
     const renderId = ++pngRenderIdRef.current;
     if (!scenario || !step || heroLoading) {
       setPendingPng(null);
-      setExporting(false);
       return;
     }
 
-    setPendingPng(null);
-    setExporting(true);
     const timer = window.setTimeout(() => {
       const data = {
         scenarioName: scenario.name,
@@ -228,7 +224,6 @@ export function MacroPlanner() {
           if (active && renderId === pngRenderIdRef.current) toast.error(t("สร้าง PNG ไม่สำเร็จ"));
         })
         .finally(() => {
-          if (active && renderId === pngRenderIdRef.current) setExporting(false);
         });
     }, 250);
 
@@ -456,7 +451,7 @@ export function MacroPlanner() {
   const redoEdit = () => setHistory((h) => { if (!h) return h; const next = redo(h); return next === h ? h : { ...next, present: touch(next.present, Date.now()) }; });
 
   const exportPng = async () => {
-    if (!pendingPng || !scenario || !step || exporting || sharingPng) return;
+    if (!pendingPng || !scenario || !step || sharingPng) return;
     setSharingPng(true);
     try {
       const outcome = await shareImage(pendingPng, pngFilename, {
@@ -473,7 +468,7 @@ export function MacroPlanner() {
   };
 
   const downloadPng = () => {
-    if (!pendingPng || exporting || sharingPng) return;
+    if (!pendingPng || sharingPng) return;
     downloadBlob(pendingPng, pngFilename);
     toast.success(t("ดาวน์โหลดรูปแล้ว"));
   };
@@ -552,7 +547,7 @@ export function MacroPlanner() {
           </section>
           <section data-tour="macro-export-png" className="space-y-2 rounded-card border border-border bg-bg-surface p-3 sm:p-4" aria-label={t("แชร์ Macro")}>
             <ShareImageButtons
-              busy={exporting || sharingPng}
+              busy={sharingPng}
               pending={false}
               disabled={!pendingPng}
               onShare={() => void exportPng()}
