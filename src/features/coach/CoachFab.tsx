@@ -224,8 +224,8 @@ export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = fal
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
         <Dialog.Content
-          className="fixed inset-x-0 bottom-0 z-50 flex h-[var(--coach-panel-height)] max-h-[100dvh] flex-col rounded-t-2xl border border-b-0 border-border bg-bg-surface shadow-card outline-none data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:slide-out-to-bottom-8 data-[state=open]:slide-in-from-bottom-8 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:h-[560px] sm:max-h-[80dvh] sm:w-[380px] sm:rounded-2xl sm:border-b"
-          style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)", "--coach-panel-height": `${Math.max(240, Math.round(visualViewportHeight * 0.7))}px` } as React.CSSProperties}
+          className="fixed inset-x-0 bottom-0 z-50 flex h-[var(--coach-panel-height)] max-h-[100dvh] flex-col rounded-none border border-b-0 border-border bg-bg-surface shadow-card outline-none data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:slide-out-to-bottom-8 data-[state=open]:slide-in-from-bottom-8 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:h-[560px] sm:max-h-[80dvh] sm:w-[380px] sm:rounded-2xl sm:border-b"
+          style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)", "--coach-panel-height": `${Math.max(240, Math.round(visualViewportHeight))}px` } as React.CSSProperties}
         >
           <div className="flex shrink-0 items-center gap-2 border-b border-border px-4 py-3">
             <Mascot className="h-9 w-9" />
@@ -364,23 +364,16 @@ export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = fal
                 <p className="mt-2 text-[11px] text-text-faint">{t("* คำแนะนำจาก AI สร้างจากข้อมูลบนหน้านี้ อาจคลาดเคลื่อน")}</p>
               </>
             ) : (
-              <div className="shrink-0 border-t border-border bg-bg px-4 py-4">
-                <div className="mx-auto flex max-w-md items-center gap-3 rounded-2xl border border-accent/30 bg-bg-surface p-3 shadow-card">
-                  <Mascot className="h-14 w-14 rounded-xl bg-bg-raised p-1" />
-                  <div className="min-w-0 flex-1">
-                    <p className="font-display text-sm font-semibold text-text">{t("อยากปรึกษา Coach AI?")}</p>
-                    <p className="mt-0.5 text-xs leading-relaxed text-text-muted">{t("เข้าสู่ระบบเพื่อถามคำถามและรับคำแนะนำจากข้อมูล RoV")}</p>
-                    <Link
-                      to={withNext("/login", pathname + search)}
-                      onClick={() => updateOpen(false)}
-                      className="mt-2 inline-flex min-h-10 items-center justify-center rounded-lg bg-accent px-4 text-sm font-semibold text-accent-fg transition hover:brightness-105"
-                    >
-                      {t("เข้าสู่ระบบ")}
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            )}
+              <p className="px-4 py-4 text-center text-sm text-text-muted">
+                <Link
+                  to={withNext("/login", pathname + search)}
+                  onClick={() => updateOpen(false)}
+                  className="text-accent underline"
+                >
+                  {t("เข้าสู่ระบบ")}
+                </Link>{" "}
+                {t("เพื่อถาม Coach AI")}
+              </p>           )}
           </div>
         </Dialog.Content>
       </Dialog.Portal>
