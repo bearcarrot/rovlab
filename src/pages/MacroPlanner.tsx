@@ -223,8 +223,6 @@ export function MacroPlanner() {
         .catch(() => {
           if (active && renderId === pngRenderIdRef.current) toast.error(t("สร้าง PNG ไม่สำเร็จ"));
         })
-        .finally(() => {
-        });
     }, 250);
 
     return () => {

@@ -20,6 +20,8 @@ const pack: Pack = {
   "เบราว์เซอร์ไม่รองรับ Canvas": "Your browser doesn't support Canvas",
   "ค่าประเมินจาก Role และข้อมูลในระบบ ไม่ใช่สถิติผลการแข่งขันจริง": "Estimated from roles and RoV LAB data, not real match stats",
   "ชนะทาง": "Counter",
+  "อยากปรึกษา Coach AI?": "Want to ask Coach AI?",
+  "เข้าสู่ระบบเพื่อถามคำถามและรับคำแนะนำจากข้อมูล RoV": "Log in to ask questions and get advice based on RoV data.",
   "คอมโบ": "Combo",
   "ช่อง {v}": "Slot {v}",
   "ทีมของคุณ": "Your team",
