@@ -16,6 +16,7 @@ import { EllipsisJump } from "@/components/EllipsisJump";
 import { cn } from "@/lib/utils";
 import { Textarea } from "@/components/ui/textarea";
 import { t } from "@/i18n";
+import { primaryBtnCls } from "@/features/auth/styles";
 
 // q = Quick Chat ที่ทำให้เกิดคำตอบนี้ (มีเฉพาะคำตอบจริงของ Coach AI) ใช้ส่งรีวิว Like/Dislike พร้อมคำถามและข้อมูลที่ส่งให้ AI
 type CoachRequest = { prompt: string; context: unknown; actionId: string; onAnswer?: (text: string) => void };
@@ -364,16 +365,15 @@ export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = fal
                 <p className="mt-2 text-[11px] text-text-faint">{t("* คำแนะนำจาก AI สร้างจากข้อมูลบนหน้านี้ อาจคลาดเคลื่อน")}</p>
               </>
             ) : (
-              <p className="px-4 py-4 text-center text-sm text-text-muted">
+              <div className="w-full px-4 py-4">
                 <Link
                   to={withNext("/login", pathname + search)}
                   onClick={() => updateOpen(false)}
-                  className="text-accent underline"
+                  className={primaryBtnCls}
                 >
-                  {t("เข้าสู่ระบบ")}
-                </Link>{" "}
-                {t("เพื่อถาม Coach AI")}
-              </p>
+                  {t("เข้าสู่ระบบเพื่อถาม")}
+                </Link>
+              </div>
             )}
           </div>
         </Dialog.Content>
