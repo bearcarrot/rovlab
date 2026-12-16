@@ -3,6 +3,9 @@ import type { Pack } from "../t.ts";
 const plural = (n: unknown, one: string, many: string) => (Number(n) === 1 ? one : many.replace("{n}", String(n)));
 
 const pack: Pack = {
+  "เข้าสู่ระบบเพื่อถาม Coach AI": "Log in to ask Coach AI",
+  "อยากปรึกษา Coach AI?": "Want to ask Coach AI?",
+  "เข้าสู่ระบบเพื่อถามคำถามและรับคำแนะนำจากข้อมูล RoV": "Log in to ask questions and get advice based on RoV data.",
   "เลือกได้ครั้งละไม่เกิน 3 รูป": "Select no more than 3 images at a time",
   "ลบคู่มือไม่สำเร็จ": "Couldn't delete the guide",
   "โหลดรายการ Macro ไม่สำเร็จ": "Could not load Community Macros.",
