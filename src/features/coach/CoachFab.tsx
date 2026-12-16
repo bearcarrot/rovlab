@@ -373,7 +373,8 @@ export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = fal
                   {t("เข้าสู่ระบบ")}
                 </Link>{" "}
                 {t("เพื่อถาม Coach AI")}
-              </p>           )}
+              </p>
+            )}
           </div>
         </Dialog.Content>
       </Dialog.Portal>
