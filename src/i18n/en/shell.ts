@@ -3,6 +3,7 @@ import type { Pack } from "../t.ts";
 const plural = (n: unknown, one: string, many: string) => (Number(n) === 1 ? one : many.replace("{n}", String(n)));
 
 const pack: Pack = {
+  "เข้าสู่ระบบเพื่อถาม Coach AI": "Log in to ask Coach AI",
   "เลือกได้ครั้งละไม่เกิน 3 รูป": "Select no more than 3 images at a time",
   "ลบคู่มือไม่สำเร็จ": "Couldn't delete the guide",
   "โหลดรายการ Macro ไม่สำเร็จ": "Could not load Community Macros.",
@@ -421,7 +422,6 @@ const pack: Pack = {
   "ส่งข้อความ": "Send message",
   "ส่ง": "Send",
   "* คำแนะนำจาก AI สร้างจากข้อมูลบนหน้านี้ อาจคลาดเคลื่อน": "* AI suggestions are based on this page's data and may be wrong",
-  "เพื่อถาม Coach AI": "to ask Coach AI",
   "เปิดแชท Coach AI — กดค้างแล้วลากเพื่อย้ายตำแหน่ง": "Open Coach AI chat — press and drag to move it",
   "Build ของ {nameTh}": "{nameTh} build",
   "อธิบายบิลด์ของ {nameTh} จากข้อมูล RoV LAB ที่ให้ ระบุไอเทม รูน สกิลชาเลนเจอร์ พลังแฝง และเหตุผล หากไม่มีบิลด์ที่บันทึกไว้ให้บอกตรงๆ ห้ามสร้างรายการไอเทมขึ้นเอง": "Explain the {nameTh} build from the RoV LAB data given: items, arcana, summoner spell, enchantments and reasons. If there's no saved build, say so. Don't invent items.",

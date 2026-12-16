@@ -87,8 +87,13 @@ export function Stats() {
 
   const activeStat = heroesQ.status === "success" ? heroesQ.data.find((h) => h.stat.hasStats)?.stat : undefined;
   const patchLabel = activeStat?.patch ?? "—";
-  const gameUpdatedAtLabel = activeStat?.gameUpdatedAt
-    ? new Date(`${activeStat.gameUpdatedAt}T00:00:00`).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" })
+  const gameUpdatedAtDate = activeStat?.gameUpdatedAt
+    ? rank === "pro"
+      ? new Date(activeStat.gameUpdatedAt)
+      : new Date(`${activeStat.gameUpdatedAt}T00:00:00`)
+    : null;
+  const gameUpdatedAtLabel = gameUpdatedAtDate && !Number.isNaN(gameUpdatedAtDate.getTime())
+    ? gameUpdatedAtDate.toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" })
     : null;
 
   // Coach receives the same filtered and ranked rows as the visible page; no additional data request.

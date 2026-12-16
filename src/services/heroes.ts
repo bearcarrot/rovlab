@@ -9,6 +9,7 @@ import { relationsForHero } from "@/lib/heroRelations";
 import { peekDraftRelations } from "@/services/draft";
 import { getLatestPatch } from "@/services/meta";
 import { ALL_LANES, getCuratedTierLists, type CuratedTierLists } from "@/services/tierlist";
+import { getProSources } from "@/services/proSources";
 import { t as tr } from "../i18n/t.ts";
 
 // Live Supabase data. hero_stats is read for the latest patch (patches.released_at)
@@ -96,9 +97,15 @@ function toSummary(row: DbHeroListRow, statByHeroId: Map<string, HeroSummary["st
 async function fetchStatsByHeroId(heroIds: string[] | null, rank: RankBucket, strict = false): Promise<Map<string, HeroSummary["stat"]>> {
   const map = new Map<string, HeroSummary["stat"]>();
   if (heroIds && heroIds.length === 0) return map;
-  const patch = await getLatestPatch();
+  const [patch, proSources] = await Promise.all([
+    getLatestPatch(),
+    rank === "pro" ? getProSources() : Promise.resolve([]),
+  ]);
   if (strict && !patch) throw new Error(tr("โหลดสถิติฮีโร่ไม่สำเร็จ"));
   const sourceKey = rank === "pro" ? getProSource() : "ranked";
+  const proUpdatedAt = rank === "pro"
+    ? proSources.find((source) => source.sourceKey === sourceKey)?.updatedAt ?? null
+    : null;
   // Keep the legacy rank_tier='pro' rows exclusive to RPL so older app versions still read RPL safely.
   const dbRank = rank === "pro" ? proDbRank(sourceKey) : rank;
   let query = supabase
@@ -114,7 +121,7 @@ async function fetchStatsByHeroId(heroIds: string[] | null, rank: RankBucket, st
   for (const row of data) {
     map.set(row.hero_id, {
       patch: patch?.code ?? "N/A",
-      gameUpdatedAt: rank === "all" ? patch?.gameUpdatedAtAll ?? null : rank === "high" ? patch?.gameUpdatedAtHigh ?? null : null,
+      gameUpdatedAt: rank === "all" ? patch?.gameUpdatedAtAll ?? null : rank === "high" ? patch?.gameUpdatedAtHigh ?? null : proUpdatedAt,
       rankTier: rank,
       winRate: Number(row.win_rate),
       pickRate: Number(row.pick_rate),
