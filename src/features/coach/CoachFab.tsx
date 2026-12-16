@@ -371,7 +371,7 @@ export function CoachFab({ open: controlledOpen, onOpenChange, hideTrigger = fal
                   onClick={() => updateOpen(false)}
                   className={primaryBtnCls}
                 >
-                  {t("เข้าสู่ระบบเพื่อถาม")}
+                  {t("เข้าสู่ระบบเพื่อถาม Coach AI")}
                 </Link>
               </div>
             )}
