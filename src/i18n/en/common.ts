@@ -274,6 +274,7 @@ const pack: Pack = {
 "ทีมฟ้า": "Blue team",
 "ทีมแดง": "Red team",
 "ทำซ้ำ": "Redo",
+  "อัปเดตล่าสุด: {gameUpdatedAtLabel}": "Last updated: {gameUpdatedAtLabel}",
 };
 
 export default pack;

@@ -9,6 +9,7 @@ import { relationsForHero } from "@/lib/heroRelations";
 import { peekDraftRelations } from "@/services/draft";
 import { getLatestPatch } from "@/services/meta";
 import { ALL_LANES, getCuratedTierLists, type CuratedTierLists } from "@/services/tierlist";
+import { getProSources } from "@/services/proSources";
 import { t as tr } from "../i18n/t.ts";
 
 // Live Supabase data. hero_stats is read for the latest patch (patches.released_at)
