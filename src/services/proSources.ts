@@ -6,7 +6,7 @@ export interface ProSource {
   sourceKey: string;
   displayName: string;
   liquipediaPage: string;
-  updatedAt: string;
+  updatedAt?: string;
 }
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
