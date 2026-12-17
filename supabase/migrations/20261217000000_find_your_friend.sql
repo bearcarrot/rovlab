@@ -204,12 +204,14 @@ declare
   v_uid uuid := auth.uid();
   v_rank text;
   v_lanes text[];
+  v_heroes uuid[];
   v_pref public.friend_preferences%rowtype;
 begin
   if v_uid is null then raise exception 'LOGIN_REQUIRED'; end if;
   select case when p.verified_rank_expires_at > now() then coalesce(p.verified_rank, p.rank_code) else p.rank_code end,
-         coalesce(p.preferred_lanes, '{}')
-    into v_rank, v_lanes
+         coalesce(p.preferred_lanes, '{}'),
+         coalesce(p.preferred_heroes, '{}')
+    into v_rank, v_lanes, v_heroes
     from public.profiles p where p.id = v_uid and p.account_status = 'active';
   if not found then raise exception 'PROFILE_UNAVAILABLE'; end if;
   select * into v_pref from public.friend_preferences f where f.user_id = v_uid;
@@ -228,7 +230,7 @@ begin
         (case when cardinality(v_lanes) > 0 and coalesce(p.preferred_lanes, '{}') && v_lanes then 30 else 0 end) +
         (case when cardinality(v_pref.play_times) > 0 and coalesce(f.play_times, '{}') && v_pref.play_times then 20 else 0 end) +
         (case when cardinality(v_pref.play_styles) > 0 and coalesce(f.play_styles, '{}') && v_pref.play_styles then 15 else 0 end) +
-        (case when cardinality(v_pref.preferred_lanes) > 0 and coalesce(p.preferred_lanes, '{}') && v_pref.preferred_lanes then 5 else 0 end)
+        (case when cardinality(v_heroes) > 0 and coalesce(p.preferred_heroes, '{}') && v_heroes then 5 else 0 end)
       )::integer as score
     from public.profiles p
     join public.friend_preferences f on f.user_id = p.id and f.is_discoverable
