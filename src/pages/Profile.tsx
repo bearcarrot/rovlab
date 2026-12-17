@@ -6,7 +6,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useAsync } from "@/hooks/useAsync";
 import { getHeroes } from "@/services/heroes";
-import { getMySupporterStatus, getProfile, removeAvatar, updateProfile, uploadAvatar } from "@/services/profile";
+import { getMySupporterStatus, getProfile, getProfileFriendPreferences, removeAvatar, saveProfileFriendPreferences, updateProfile, uploadAvatar, type ProfileFriendPreferences } from "@/services/profile";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
@@ -16,7 +16,6 @@ import { VerifiedRankRequestCard } from "@/features/profile/VerifiedRankRequestC
 import { FavoriteHeroesPicker } from "@/features/profile/FavoriteHeroesPicker";
 import { ContactLinksEditor } from "@/features/profile/ContactLinksEditor";
 import { LaneMultiSelect } from "@/features/profile/LaneChips";
-import { getFriendPreferences, saveFriendPreferences, type FriendPreferences } from "@/services/friends";
 import { ProfileHeroHeader } from "@/features/profile/ProfileHeroHeader";
 import { fileToAvatarBase64 } from "@/lib/image";
 import { cn } from "@/lib/utils";
@@ -28,7 +27,6 @@ import { t } from "@/i18n";
 
 const PLAY_STYLES = [["casual", "เล่นสบาย ๆ"], ["competitive", "เล่นจริงจัง / ไต่แรงก์"], ["learning", "เล่นเพื่อฝึกฝน / เรียนรู้"]] as const;
 const PLAY_TIMES = [["morning", "ช่วงเช้า"], ["afternoon", "ช่วงบ่าย"], ["evening", "ช่วงเย็น"], ["late_night", "ช่วงดึก"]] as const;
-type EditableFriendPreferences = Omit<FriendPreferences, "user_id" | "updated_at">;
 
 const INPUT_CLASS =
   "w-full rounded-lg border border-border bg-bg px-3 py-2.5 text-base outline-none placeholder:text-text-faint focus:border-accent/60 sm:py-2 sm:text-sm";
@@ -88,14 +86,14 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
   const [avatarUrl, setAvatarUrl] = useState<string | null>(profile.avatarUrl);
   const [rankCode, setRankCode] = useState<string | null>(profile.rankCode ?? null);
   // Reuse the same friend-preference record as Find Your Friend; do not duplicate profile fields in profiles.
-  const [friendPrefs, setFriendPrefs] = useState<EditableFriendPreferences | null>(null);
+  const [friendPrefs, setFriendPrefs] = useState<ProfileFriendPreferences | null>(null);
   const [friendPrefsReady, setFriendPrefsReady] = useState(false);
   const [playStyles, setPlayStyles] = useState<string[]>([]);
   const [playTimes, setPlayTimes] = useState<string[]>([]);
 
   useEffect(() => {
     let active = true;
-    getFriendPreferences().then((data) => {
+    getProfileFriendPreferences().then((data) => {
       if (!active) return;
       setFriendPrefs(data ? {
         is_discoverable: data.is_discoverable,
@@ -116,7 +114,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
       setPlayTimes(data?.play_times ?? []);
       setFriendPrefsReady(true);
     }).catch(() => {
-      if (active) toast.error(t("โหลดการตั้งค่าหาเพื่อนไม่สำเร็จ"));
+      if (active) toast.error(t("โหลดข้อมูลการหาเพื่อนไม่สำเร็จ"));
     });
     return () => { active = false; };
   }, [profile.id, toast]);
@@ -171,7 +169,11 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
     }
     setSaving(true);
     try {
-      await saveFriendPreferences({ ...friendPrefs, play_styles: playStyles, play_times: playTimes });
+      try {
+        await saveProfileFriendPreferences({ ...friendPrefs, play_styles: playStyles, play_times: playTimes });
+      } catch {
+        throw new Error(t("บันทึกโปรไฟล์ไม่สำเร็จ"));
+      }
       await updateProfile(profile.id, {
         displayName,
         bio,
@@ -364,7 +366,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
             disabled={saving || nameIncomplete || !friendPrefsReady}
             className="w-full rounded-lg bg-accent py-2.5 text-sm font-medium text-accent-fg disabled:opacity-50"
           >
-            {saving ? t("กำลังบันทึก...") : !friendPrefsReady ? t("กำลังโหลด...") : t("บันทึกโปรไฟล์")}
+            {saving ? t("กำลังบันทึก...") : !friendPrefsReady ? t("กำลังโหลดข้อมูลการหาเพื่อน...") : t("บันทึกโปรไฟล์")}
           </button>
           {nameIncomplete && (
             <p className="text-xs text-text-faint">
