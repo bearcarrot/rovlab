@@ -101,7 +101,7 @@ function MatchCard({ match, onRefresh }: { match: FriendMatch; onRefresh: () => 
       <div className="mt-4 flex flex-wrap justify-end gap-2">
         <button type="button" disabled={busy} onClick={report} className="min-h-10 rounded-lg border border-border px-3 text-xs text-text-muted disabled:opacity-50">{t("รายงาน")}</button>
         <button type="button" disabled={busy} onClick={endMatch} className="min-h-10 rounded-lg border border-border px-3 text-xs text-text-muted disabled:opacity-50">{t("ยกเลิก Match")}</button>
-        <button type="button" disabled={busy} onClick={block} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-loss/40 px-3 text-xs text-loss disabled:opacity-50"><Ban className="h-3.5 w-3.5" />{t("บล็อก")}</button>
+        <button type="button" disabled={busy} onClick={block} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-loss/40 px-3 text-xs text-loss disabled:opacity-50"><Ban className="h-3.5 w-3.5" />{t("บล็อกผู้เล่น")}</button>
       </div>
     </article>
   );
