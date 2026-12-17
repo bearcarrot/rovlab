@@ -109,6 +109,8 @@ const pack: Pack = {
   "Lane ที่ถนัด": "Main lanes",
   "สไตล์การเล่นที่ชอบ": "Preferred play style",
   "ช่วงเวลาที่สะดวกเล่น": "Usual play times",
+  "โหลดข้อมูลการหาเพื่อนไม่สำเร็จ": "Could not load your Find Your Friend preferences.",
+  "กำลังโหลดข้อมูลการหาเพื่อน...": "Loading Find Your Friend preferences...",
   "เล่นสบาย ๆ": "Casual",
   "เล่นจริงจัง / ไต่แรงก์": "Competitive / ranked",
   "เล่นเพื่อฝึกฝน / เรียนรู้": "Practising / learning",
