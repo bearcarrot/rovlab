@@ -311,8 +311,8 @@ begin
     p.game_name, coalesce(p.contact_links, '[]'::jsonb),
     coalesce(f.play_styles, '{}'), coalesce(f.play_times, '{}'), coalesce(f.voice_preference, 'any')
   from public.friend_matches m
-  left join public.friend_preferences f on f.user_id = p.id
   join public.profiles p on p.id = case when m.user_low = v_uid then m.user_high else m.user_low end
+  left join public.friend_preferences f on f.user_id = p.id
   where (m.user_low = v_uid or m.user_high = v_uid) and m.status = 'active'
     and p.account_status = 'active'
     and not exists (select 1 from public.friend_blocks b where (b.blocker_id = v_uid and b.blocked_id = p.id) or (b.blocker_id = p.id and b.blocked_id = v_uid))
