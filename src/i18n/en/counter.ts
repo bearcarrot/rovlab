@@ -36,6 +36,7 @@ const pack: Pack = {  // Counter Pick (Task 11)
   "เลน Abyssal": "Abyssal Lane",
   "เลน Roaming": "Roaming",
   "ยังไม่มีฮีโร่ Counter สำหรับเลนนี้": "No counter heroes are currently listed for this lane",
+  "ไม่พบฮีโร่ Counter ที่ตรงกับตัวกรอง": "No counter heroes match these filters",
 };
 
 export default pack;
