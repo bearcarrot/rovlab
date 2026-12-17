@@ -31,6 +31,8 @@ create table if not exists public.friend_swipes (
   constraint friend_swipes_not_self check (actor_id <> target_id),
   constraint friend_swipes_unique_pair unique (actor_id, target_id)
 );
+create index if not exists friend_preferences_discoverable_idx on public.friend_preferences(updated_at desc) where is_discoverable;
+
 create index if not exists friend_swipes_actor_created_idx
   on public.friend_swipes(actor_id, created_at desc);
 create index if not exists friend_swipes_target_action_idx
@@ -189,7 +191,8 @@ create or replace function private.get_friend_candidates(
 returns table (
   user_id uuid, handle text, display_name text, avatar_url text, bio text,
   preferred_lanes text[], preferred_heroes uuid[], rank_code text,
-  verified_rank text, verified_rank_expires_at timestamptz, compatibility_score integer
+  verified_rank text, verified_rank_expires_at timestamptz,
+  play_styles text[], play_times text[], voice_preference text, compatibility_score integer
 )
 language plpgsql stable security definer set search_path = ''
 as $$
@@ -212,6 +215,7 @@ begin
   with ranked as (
     select p.id, p.handle, p.display_name, p.avatar_url, p.bio,
       coalesce(p.preferred_lanes, '{}') as lanes, coalesce(p.preferred_heroes, '{}') as heroes,
+      coalesce(f.play_styles, '{}') as styles, coalesce(f.play_times, '{}') as times, f.voice_preference as voice_value,
       case when p.verified_rank_expires_at > now() then coalesce(p.verified_rank, p.rank_code) else p.rank_code end as rank_value,
       case when p.verified_rank_expires_at > now() then p.verified_rank else null end as verified_value,
       p.verified_rank_expires_at as verified_expires,
@@ -238,7 +242,7 @@ begin
       and (v_pref.voice_preference = 'any' or f.voice_preference = 'any' or f.voice_preference = v_pref.voice_preference)
   )
   select r.id, r.handle, r.display_name, r.avatar_url, r.bio, r.lanes, r.heroes,
-         r.rank_value, r.verified_value, r.verified_expires, r.score
+         r.rank_value, r.verified_value, r.verified_expires, r.styles, r.times, r.voice_value, r.score
   from ranked r
   where (p_after_score is null or r.score < p_after_score or (r.score = p_after_score and r.id > p_after_id))
   order by r.score desc, r.id asc
@@ -260,6 +264,9 @@ begin
   if p_target_id is null or p_target_id = v_uid or p_action not in ('like', 'pass') then raise exception 'INVALID_SWIPE'; end if;
   v_low := least(v_uid, p_target_id); v_high := greatest(v_uid, p_target_id);
   perform pg_advisory_xact_lock(hashtextextended(v_low::text || ':' || v_high::text, 0));
+  if (select count(*) from public.friend_swipes s where s.actor_id = v_uid and s.created_at > now() - interval '24 hours') >= 120 then
+    raise exception 'SWIPE_RATE_LIMITED';
+  end if;
   if not exists (select 1 from public.profiles p where p.id = v_uid and p.account_status = 'active')
     or not exists (select 1 from public.profiles p join public.friend_preferences f on f.user_id = p.id
       where p.id = p_target_id and p.account_status = 'active' and f.is_discoverable)
@@ -294,6 +301,7 @@ as $$
 declare v_uid uuid := auth.uid();
 begin
   if v_uid is null then raise exception 'LOGIN_REQUIRED'; end if;
+  if not exists (select 1 from public.profiles p where p.id = v_uid and p.account_status = 'active') then raise exception 'PROFILE_UNAVAILABLE'; end if;
   return query
   select m.id, m.matched_at, p.id, p.handle, p.display_name, p.avatar_url,
     case when p.verified_rank_expires_at > now() then coalesce(p.verified_rank, p.rank_code) else p.rank_code end,
@@ -345,6 +353,7 @@ begin
   if p_target_id is null or p_target_id = v_uid or p_reason not in ('spam','harassment','inappropriate','scam','other')
     or char_length(coalesce(p_detail,'')) > 500 then raise exception 'INVALID_REPORT'; end if;
   if not exists (select 1 from public.profiles p where p.id = p_target_id) then raise exception 'TARGET_NOT_FOUND'; end if;
+  if (select count(*) from public.friend_reports r where r.reporter_id = v_uid and r.created_at > now() - interval '24 hours') >= 5 then raise exception 'REPORT_RATE_LIMITED'; end if;
   insert into public.friend_reports(reporter_id, reported_user_id, reason, detail)
     values (v_uid, p_target_id, p_reason, nullif(btrim(coalesce(p_detail,'')), ''))
     returning id into v_id;
@@ -369,7 +378,7 @@ create or replace function public.set_friend_preferences(p_is_discoverable boole
 returns void language sql security invoker set search_path = ''
 as $$ select private.set_friend_preferences($1,$2,$3,$4,$5,$6) $$;
 create or replace function public.get_friend_candidates(p_limit integer default 10,p_after_score integer default null,p_after_id uuid default null)
-returns table(user_id uuid,handle text,display_name text,avatar_url text,bio text,preferred_lanes text[],preferred_heroes uuid[],rank_code text,verified_rank text,verified_rank_expires_at timestamptz,compatibility_score integer)
+returns table(user_id uuid,handle text,display_name text,avatar_url text,bio text,preferred_lanes text[],preferred_heroes uuid[],rank_code text,verified_rank text,verified_rank_expires_at timestamptz,play_styles text[],play_times text[],voice_preference text,compatibility_score integer)
 language sql stable security invoker set search_path = ''
 as $$ select * from private.get_friend_candidates($1,$2,$3) $$;
 create or replace function public.submit_friend_swipe(p_target_id uuid,p_action text)
