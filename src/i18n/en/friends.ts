@@ -68,5 +68,15 @@ const pack: Pack = {
   "บ่าย": "Afternoon",
   "เย็น": "Evening",
   "ดึก": "Late night",
+  "กรุณาเข้าสู่ระบบก่อนใช้งาน": "Log in to use Find Your Friend.",
+  "บัญชีนี้ไม่พร้อมใช้งาน": "This account is not available.",
+  "กรุณาตั้งชื่อโปรไฟล์ก่อนเปิดการค้นหา": "Add a profile name before turning on discovery.",
+  "เปิดการค้นหาในตั้งค่าก่อน": "Turn on discovery in Preferences first.",
+  "ค่าการตั้งค่าไม่ถูกต้อง": "Some preference values are invalid.",
+  "วันนี้คุณเลือกผู้เล่นครบจำนวนแล้ว ลองใหม่ภายหลัง": "You have reached today's swipe limit. Try again later.",
+  "ผู้เล่นนี้ไม่พร้อมให้จับคู่แล้ว": "This player is no longer available to match.",
+  "คุณเคยเลือกผู้เล่นนี้แล้ว": "You have already chosen this player.",
+  "ส่งรายงานบ่อยเกินไป ลองใหม่ภายหลัง": "You have reached the report limit. Try again later.",
+  "คุณรายงานผู้เล่นนี้แล้ว": "You have already reported this player.",
 };
 export default pack;
