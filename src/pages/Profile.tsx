@@ -87,6 +87,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
   );
   const [avatarUrl, setAvatarUrl] = useState<string | null>(profile.avatarUrl);
   const [rankCode, setRankCode] = useState<string | null>(profile.rankCode ?? null);
+  // Reuse the same friend-preference record as Find Your Friend; do not duplicate profile fields in profiles.
   const [friendPrefs, setFriendPrefs] = useState<EditableFriendPreferences | null>(null);
   const [friendPrefsReady, setFriendPrefsReady] = useState(false);
   const [playStyles, setPlayStyles] = useState<string[]>([]);
