@@ -133,9 +133,14 @@ select zz_friend_test.ok(
   'anon cannot access the private implementation schema'
 );
 select zz_friend_test.ok(
-  not has_function_privilege('anon', 'private.get_friend_preferences()', 'EXECUTE')
-    and not has_function_privilege('anon', 'private.get_friend_candidates(integer,integer,uuid)', 'EXECUTE')
-    and not has_function_privilege('anon', 'private.submit_friend_swipe(uuid,text)', 'EXECUTE'),
+  not exists (
+    select 1
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'private'
+      and p.proname in ('get_friend_preferences', 'get_friend_candidates', 'submit_friend_swipe')
+      and has_function_privilege('anon', p.oid, 'EXECUTE')
+  ),
   'anon has no execute privilege on private friend functions'
 );
 select zz_friend_test.expect_error(
