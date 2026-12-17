@@ -66,6 +66,7 @@ export type ProfileFriendPreferences = {
 };
 
 // Profile editor shares the same private preferences record used by Find Your Friend.
+// Keep these helpers in the profile service so profile i18n remains independent from the friends page pack.
 export async function getProfileFriendPreferences(): Promise<ProfileFriendPreferences | null> {
   const { data, error } = await supabase.rpc("get_friend_preferences");
   if (error) throw new Error(error.message);
