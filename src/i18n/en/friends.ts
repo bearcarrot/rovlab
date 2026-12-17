@@ -1,10 +1,13 @@
 import type { Pack } from "../t.ts";
 
 const pack: Pack = {
+  "เปิดลิงก์ {label}": "Open {label} link",
+  "คุณกำลังจะออกจาก RoV LAB": "You are about to leave RoV LAB",
+  "ลิงก์นี้พาไปยังเว็บไซต์ภายนอกที่ RoV LAB ไม่ได้ควบคุม ตรวจสอบที่อยู่ลิงก์ก่อนตัดสินใจเปิด": "This link goes to an external website that RoV LAB does not control. Check the address before opening it.",
+  "ลิงก์นี้ผ่านการตรวจว่าเป็นโดเมนทางการของ {label} แต่ปลายทางเป็นเนื้อหาที่ผู้ใช้ตั้งเอง อย่ากรอกรหัสผ่านหรือรหัส OTP และอย่าโอนเงินให้ใครที่ทักมาจากลิงก์นี้": "This is an official {label} domain, but the destination is user-controlled. Never enter a password or OTP, or send money to anyone who contacts you through it.",
   "พบผู้เล่นที่เข้ากับสไตล์ของคุณ แล้ว Match เพื่อแลกช่องทางติดต่อ": "Find players who fit your play style and match to exchange contact details.",
   "เมนูหาเพื่อน": "Find friends navigation",
   "ค้นหา": "Discover",
-  "Match": "Matches",
   "เปิดการค้นหาเพื่อเริ่มหาเพื่อน": "Turn on discovery to start finding friends",
   "โปรไฟล์ของคุณจะแสดงต่อผู้เล่นที่ตรงเงื่อนไขการค้นหาเท่านั้น": "Your profile is shown only to players who meet your discovery criteria.",
   "ตั้งค่าการค้นหา": "Set preferences",
@@ -16,8 +19,6 @@ const pack: Pack = {
   "ยืนยันแรงก์แล้ว": "Rank verified",
   "สไตล์และเวลาที่เล่น": "Play style and times",
   "ปัดขวาเพื่อ Like · ปัดซ้ายเพื่อ Pass หรือใช้ปุ่มด้านล่าง": "Swipe right to Like or left to Pass, or use the buttons below.",
-  "Pass": "Pass",
-  "Like": "Like",
   "รายงานโปรไฟล์นี้": "Report profile",
   "รายงานโปรไฟล์นี้ให้ทีมงานตรวจสอบ?": "Report this profile to the team?",
   "ยังไม่มี Match": "No matches yet",
@@ -73,6 +74,8 @@ const pack: Pack = {
   "รายงานผู้เล่นนี้ให้ทีมงานตรวจสอบ?": "Report this player to the team?",
   "รายงาน": "Report",
   "บล็อกผู้เล่น": "Block player",
+  "ยกเลิก Match ไม่สำเร็จ": "Could not unmatch this player.",
+  "บล็อกผู้เล่นไม่สำเร็จ": "Could not block this player.",
   "เหตุผลในการรายงาน": "Report reason",
   "คุกคาม / รบกวน": "Harassment",
   "หลอกลวง": "Scam",
