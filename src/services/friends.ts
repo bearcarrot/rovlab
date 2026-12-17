@@ -24,6 +24,9 @@ export type FriendCandidate = {
   rank_code: string | null;
   verified_rank: string | null;
   verified_rank_expires_at: string | null;
+  play_styles: string[];
+  play_times: string[];
+  voice_preference: "any" | "voice" | "no_voice";
   compatibility_score: number;
 };
 
