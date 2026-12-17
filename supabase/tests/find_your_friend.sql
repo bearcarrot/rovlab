@@ -132,6 +132,12 @@ select zz_friend_test.ok(
   not has_schema_privilege('anon', 'private', 'USAGE'),
   'anon cannot access the private implementation schema'
 );
+select zz_friend_test.ok(
+  not has_function_privilege('anon', 'private.get_friend_preferences()', 'EXECUTE')
+    and not has_function_privilege('anon', 'private.get_friend_candidates(integer,integer,uuid)', 'EXECUTE')
+    and not has_function_privilege('anon', 'private.submit_friend_swipe(uuid,text)', 'EXECUTE'),
+  'anon has no execute privilege on private friend functions'
+);
 select zz_friend_test.expect_error(
   'select * from public.friend_preferences',
   '42501',
