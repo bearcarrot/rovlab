@@ -45,6 +45,7 @@ export function Calendar({
   );
   const min = minDate ? startOfDay(minDate).getTime() : Number.NEGATIVE_INFINITY;
   const max = maxDate ? startOfDay(maxDate).getTime() : Number.POSITIVE_INFINITY;
+  const today = startOfDay(new Date()).getTime();
   const start = rangeStart ? startOfDay(rangeStart).getTime() : null;
   const end = rangeEnd ? startOfDay(rangeEnd).getTime() : null;
   const rangeLow = start !== null && end !== null ? Math.min(start, end) : null;
@@ -68,6 +69,7 @@ export function Calendar({
           const inMonth = date.getMonth() === visibleMonth.getMonth();
           const disabled = time < min || time > max;
           const isSelected = selected ? sameDay(date, selected) : false;
+          const isToday = time === today;
           const inRange = rangeLow !== null && rangeHigh !== null && time >= rangeLow && time <= rangeHigh;
           const isRangeStart = inRange && time === rangeLow;
           const isRangeEnd = inRange && time === rangeHigh;
@@ -87,6 +89,7 @@ export function Calendar({
                 type="button"
                 aria-label={new Intl.DateTimeFormat(locale, { dateStyle: "full" }).format(date)}
                 aria-pressed={isSelected}
+                aria-current={isToday ? "date" : undefined}
                 disabled={disabled}
                 onClick={() => onSelect(date)}
                 className={cn(
@@ -94,6 +97,7 @@ export function Calendar({
                   !inMonth && "text-text-faint/50",
                   inMonth && "text-text-muted hover:bg-bg-raised hover:text-text",
                   inRange && !isRangeEdge && "text-text",
+                  isToday && !isSelected && !isRangeEdge && "border border-accent bg-accent/10 font-semibold text-accent",
                   isRangeEdge && "bg-accent font-semibold text-accent-fg hover:bg-accent",
                   isSelected && !isRangeEdge && "bg-accent font-semibold text-accent-fg hover:bg-accent",
                   disabled && "pointer-events-none opacity-25"
