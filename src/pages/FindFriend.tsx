@@ -305,9 +305,9 @@ export function FindFriend() {
             </div>
             <div className="space-y-4 p-5">
               {current.bio && <p className="whitespace-pre-wrap break-words text-sm leading-6 text-text">{current.bio}</p>}
-              {current.preferred_lanes.length > 0 && <div><p className="mb-2 text-xs font-semibold text-text-muted">{t("LANE ที่ถนัด")}</p><LaneBadges lanes={current.preferred_lanes} /></div>}
+              {current.preferred_lanes.length > 0 && <div><p className="mb-2 text-xs font-semibold text-text-muted">{t("เลนหลักของผู้เล่น")}</p><LaneBadges lanes={current.preferred_lanes} /></div>}
               {(current.play_styles.length > 0 || current.play_times.length > 0) && <div><p className="mb-2 text-xs font-semibold text-text-muted">{t("สไตล์และเวลาที่เล่น")}</p><div className="flex flex-wrap gap-1.5">{current.play_styles.map((style) => <span key={style} className="rounded-full border border-border bg-bg-raised px-2.5 py-1 text-xs">{t(style === "casual" ? "สบาย ๆ" : style === "competitive" ? "จริงจัง / ไต่แรงก์" : "ฝึกฝน / เรียนรู้")}</span>)}{current.play_times.map((time) => <span key={time} className="rounded-full border border-border bg-bg-raised px-2.5 py-1 text-xs">{t(time === "morning" ? "เช้า" : time === "afternoon" ? "บ่าย" : time === "evening" ? "เย็น" : "ดึก")}</span>)}</div></div>}
-              {heroChips.length > 0 && <div><p className="mb-2 text-xs font-semibold text-text-muted">{t("ฮีโร่ที่ถนัด")}</p><div className="flex flex-wrap gap-2">{heroChips.map((hero) => <div key={hero.id} className="flex items-center gap-2 rounded-lg border border-border bg-bg-raised px-2 py-1.5"><HeroIcon icon={hero.icon} name={hero.name} className="h-8 w-8 rounded-md" /><span className="text-xs">{hero.name}</span></div>)}</div></div>}
+              {heroChips.length > 0 && <div><p className="mb-2 text-xs font-semibold text-text-muted">{t("ฮีโร่ที่เล่นบ่อย")}</p><div className="flex flex-wrap gap-2">{heroChips.map((hero) => <div key={hero.id} className="flex items-center gap-2 rounded-lg border border-border bg-bg-raised px-2 py-1.5"><HeroIcon icon={hero.icon} name={hero.name} className="h-8 w-8 rounded-md" /><span className="text-xs">{hero.name}</span></div>)}</div></div>}
               <p className="text-xs text-text-faint">{t("ปัดขวาเพื่อ Like · ปัดซ้ายเพื่อ Pass หรือใช้ปุ่มด้านล่าง")}</p>
               <div className="grid grid-cols-2 gap-3 pt-1">
                 <button type="button" disabled={acting} onClick={() => void choose("pass")} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border text-sm font-semibold text-text-muted disabled:opacity-50"><X className="h-5 w-5" />{t("Pass")}</button>
@@ -351,7 +351,7 @@ export function FindFriend() {
           </div>
           <div><h3 className="mb-2 text-sm font-semibold">{t("เลนที่ต้องการ")}</h3><LaneMultiSelect value={prefs.preferred_lanes} onToggle={(lane) => setPrefs((p) => ({ ...p, preferred_lanes: toggle(p.preferred_lanes, lane) }))} /></div>
           <div>
-            <h3 className="mb-2 text-sm font-semibold">{t("สไตล์การเล่น")}</h3>
+            <h3 className="mb-2 text-sm font-semibold">{t("แนวการเล่น")}</h3>
             <div className="flex flex-wrap gap-2">{STYLES.map(([value, label]) => <label key={value} className="flex min-h-10 items-center gap-2 rounded-lg border border-border px-3 text-sm"><input type="checkbox" checked={prefs.play_styles.includes(value)} onChange={() => setPrefs((p) => ({ ...p, play_styles: toggle(p.play_styles, value) }))} />{t(label)}</label>)}</div>
           </div>
           <div>
