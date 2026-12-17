@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { Heart, X, UsersRound, SlidersHorizontal, ShieldAlert, Ban, Copy, Loader2, RefreshCw } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { UserAvatar } from "@/components/UserAvatar";
@@ -109,7 +109,7 @@ export function FindFriend() {
   const [acting, setActing] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [hasMore, setHasMore] = useState(false);
-  const cursor = useRef<Pick<FriendCandidate, "compatibility_score" | "user_id"> | undefined>();
+  const cursor = useRef<Pick<FriendCandidate, "compatibility_score" | "user_id"> | undefined>(undefined);
   const loadingMore = useRef(false);
   const pointerStart = useRef<number | null>(null);
 
@@ -213,7 +213,7 @@ export function FindFriend() {
     catch (error) { toast.error(error instanceof Error ? error.message : t("ส่งรายงานไม่สำเร็จ")); }
   }
 
-  function handlePointerUp(event: React.PointerEvent<HTMLElement>) {
+  function handlePointerUp(event: PointerEvent<HTMLElement>) {
     if (pointerStart.current === null) return;
     const delta = event.clientX - pointerStart.current;
     pointerStart.current = null;
