@@ -1,6 +1,8 @@
 import type { Pack } from "../t.ts";
 
 const pack: Pack = {
+  "ไม่พบผู้เล่นที่ต้องการรายงาน": "The player you want to report could not be found.",
+  "ข้อมูลรายงานไม่ถูกต้อง": "The report details are invalid.",
   "เปิดลิงก์ {label}": "Open {label} link",
   "คุณกำลังจะออกจาก RoV LAB": "You are about to leave RoV LAB",
   "ลิงก์นี้พาไปยังเว็บไซต์ภายนอกที่ RoV LAB ไม่ได้ควบคุม ตรวจสอบที่อยู่ลิงก์ก่อนตัดสินใจเปิด": "This link goes to an external website that RoV LAB does not control. Check the address before opening it.",
