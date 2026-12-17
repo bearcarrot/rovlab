@@ -1,6 +1,9 @@
 import type { Pack } from "../t.ts";
 
 const pack: Pack = {
+  "สไตล์การเล่น": "Play style",
+  "LANE ที่ถนัด": "Preferred lanes",
+  "ฮีโร่ที่ถนัด": "Favourite heroes",
   "ไปหน้าเข้าสู่ระบบ →": "Go to login →",
   // follow / username (shared features)
   "ติดตามไม่สำเร็จ": "Couldn't follow",
