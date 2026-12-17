@@ -125,8 +125,8 @@ export async function removeAvatar(): Promise<void> {
   setMyAvatar(null);
 }
 
-// Public view of any user's profile (RPC: profiles RLS only lets you read your own row).
-// gameName / contactLinks come back empty unless the caller is signed in.
+// Public profile RPCs intentionally omit gameName/contactLinks for every viewer.
+// Those private fields are available only through the active mutual-match RPC.
 export async function getPublicProfile(id: string): Promise<PublicProfile | null> {
   if (!isSupabaseConfigured) return null;
   const { data, error } = await supabase.rpc("get_public_profile_v2", { p_id: id });
