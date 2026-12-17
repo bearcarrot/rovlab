@@ -77,6 +77,7 @@ create table if not exists public.friend_reports (
   constraint friend_reports_unique_pair unique (reporter_id, reported_user_id)
 );
 create index if not exists friend_reports_status_created_idx on public.friend_reports(status, created_at desc);
+create index if not exists friend_reports_reporter_created_idx on public.friend_reports(reporter_id, created_at desc);
 
 alter table public.friend_preferences enable row level security;
 alter table public.friend_swipes enable row level security;
