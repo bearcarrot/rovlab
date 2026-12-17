@@ -13,6 +13,15 @@ export type Release = { version: string; date: string; items: ReleaseItem[] };
 
 export const RELEASES: Release[] = [
   {
+    version: "1.8.0",
+    date: "2026-12-17",
+    items: [
+      { text: "เพิ่ม Find Your Friend ค้นหาเพื่อนจากแรงก์ เลน และเวลาที่เล่น พร้อมปัดหรือกด Like/Pass" }, // i18n-ignore: player-facing release notes are intentionally Thai-only
+      { text: "เปิดเผยชื่อในเกมและช่องทางติดต่อเฉพาะเมื่อ Match กัน และบล็อกหรือยกเลิก Match เพื่อปิดการเข้าถึงได้" }, // i18n-ignore: player-facing release notes are intentionally Thai-only
+      { text: "เพิ่มระบบรายงานโปรไฟล์ผู้เล่นให้ทีมงานตรวจสอบ" }, // i18n-ignore: player-facing release notes are intentionally Thai-only
+    ], // i18n-ignore: player-facing release notes are intentionally Thai-only
+  },
+  {
     version: "1.7.0",
     date: "2026-12-12",
     items: [

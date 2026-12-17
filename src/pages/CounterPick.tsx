@@ -12,10 +12,13 @@ import { buildCoachAbilities } from "@/features/heroes/coachSkills";
 import { CounterList } from "@/features/heroes/CounterList";
 import { StarLegend } from "@/features/heroes/MatchupStars";
 import { HeroFilterBar, useHeroFilters } from "@/features/heroes/HeroFilterBar";
+import { LaneFilterRow, RoleFilterRow } from "@/features/heroes/HeroFilters";
 import { HeroBalanceBadge } from "@/features/balance/HeroBalanceBadge";
 import { Chip } from "@/features/heroes/HeroFilters";
 import { MyCounterPicks } from "@/features/counter/MyCounterPicks";
 import { heroMatchesQuery, sortHeroesByQueryMatch } from "@/lib/heroSearch";
+import { heroLanes, heroRoles } from "@/lib/heroPositions";
+import type { HeroLane, HeroRole } from "@/types/hero";
 import { cn } from "@/lib/utils";
 import { t as tr } from "@/i18n";
 
@@ -48,6 +51,8 @@ export function CounterPick() {
     );
   const [editing, setEditing] = useState(false);
   const filters = useHeroFilters();
+  const [counterRole, setCounterRole] = useState<HeroRole | null>(null);
+  const [counterLane, setCounterLane] = useState<HeroLane | null>(null);
   const resultRef = useRef<HTMLDivElement>(null);
 
   // ผลลัพธ์อยู่ใต้ตารางฮีโร่ทั้งหมด: เลื่อนไปหาเมื่อเลือกฮีโร่ ไม่งั้นบนมือถือจะดูเหมือนกดแล้วไม่มีอะไรเกิดขึ้น
@@ -75,6 +80,21 @@ export function CounterPick() {
   // พับกริดเมื่อเลือกแล้ว (เหมือน showGrid ใน Matchup) ฮีโร่ที่เลือกยังอยู่ระหว่างกดเปลี่ยน
   const showGrid = !selectedHero || editing;
   const counters = detailQ.status === "success" && detailQ.data ? detailQ.data.counteredBy : [];
+
+  // Filter existing counter candidates using shared role/lane chips and the already-loaded hero list.
+  const filteredCounters = useMemo(() => {
+    if (!counterRole && !counterLane) return counters;
+    if (heroes.status !== "success") return [];
+    const heroBySlug = new Map(heroes.data.map((hero) => [hero.slug, hero]));
+    return counters.filter((entry) => {
+      const hero = heroBySlug.get(entry.heroSlug);
+      if (!hero) return false;
+      return (
+        (!counterRole || heroRoles(hero).includes(counterRole)) &&
+        (!counterLane || heroLanes(hero).includes(counterLane))
+      );
+    });
+  }, [counters, counterRole, counterLane, heroes]);
 
   // FAB Coach AI: ถามได้เมื่อเลือกศัตรูแล้วและข้อมูลของตัวที่เลือกโหลดครบ (ตรวจ slug กันข้อมูลของตัวก่อนหน้าค้าง)
   const coachReady =
@@ -229,10 +249,25 @@ export function CounterPick() {
           {detailQ.status === "loading" && <Skeleton className="h-40" />}
           {detailQ.status === "error" && <ErrorState message={detailQ.message} onRetry={detailQ.refetch} />}
           {detailQ.status === "success" && counters.length > 0 && (
-            <>
-              <StarLegend />
-              <CounterList stars entries={counters} emptyText="" icons={iconBySlug} grid />
-            </>
+            <div className="space-y-3">
+              <div className="space-y-1.5">
+                <RoleFilterRow value={counterRole} onChange={setCounterRole} />
+                <LaneFilterRow value={counterLane} onChange={setCounterLane} />
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <StarLegend />
+                <span className="shrink-0 text-xs tabular-nums text-text-faint">
+                  {tr("{length} ตัว", { length: filteredCounters.length })}
+                </span>
+              </div>
+              {filteredCounters.length > 0 ? (
+                <CounterList stars entries={filteredCounters} emptyText="" icons={iconBySlug} grid />
+              ) : (
+                <p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-sm text-text-faint">
+                  {tr("ไม่พบฮีโร่ Counter ที่ตรงกับตัวกรอง")}
+                </p>
+              )}
+            </div>
           )}
           {detailQ.status === "success" && counters.length === 0 && (
             <EmptyState

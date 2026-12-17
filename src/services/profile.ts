@@ -17,7 +17,7 @@ type ProfileRow = {
   preferred_lanes?: string[] | null;
   preferred_heroes: string[] | null;
   bio: string | null;
-  game_name: string | null;
+  game_name?: string | null;
   contact?: string | null;
   contact_links?: unknown;
   created_at?: string;
@@ -37,7 +37,7 @@ function toProfile(row: ProfileRow): Profile {
     preferredLanes: row.preferred_lanes ?? legacyRolesToLanes(row.preferred_roles),
     preferredHeroes: row.preferred_heroes ?? [],
     bio: row.bio,
-    gameName: row.game_name,
+    gameName: row.game_name ?? null,
     contact: row.contact ?? null,
     contactLinks: parseContactLinks(row.contact_links),
     verifiedCategory: row.verified_category ?? null,
@@ -54,6 +54,35 @@ export async function getProfile(userId: string): Promise<Profile | null> {
   if (error) throw error;
   if (!data) return null;
   return toProfile(data as ProfileRow);
+}
+
+export type ProfileFriendPreferences = {
+  is_discoverable: boolean;
+  preferred_ranks: string[];
+  preferred_lanes: string[];
+  play_styles: string[];
+  play_times: string[];
+  voice_preference: "any" | "voice" | "no_voice";
+};
+
+// Profile editor shares the same private preferences record used by Find Your Friend.
+// Keep these helpers in the profile service so profile i18n remains independent from the friends page pack.
+export async function getProfileFriendPreferences(): Promise<ProfileFriendPreferences | null> {
+  const { data, error } = await supabase.rpc("get_friend_preferences");
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as ProfileFriendPreferences[])[0] ?? null;
+}
+
+export async function saveProfileFriendPreferences(value: ProfileFriendPreferences): Promise<void> {
+  const { error } = await supabase.rpc("set_friend_preferences", {
+    p_is_discoverable: value.is_discoverable,
+    p_preferred_ranks: value.preferred_ranks,
+    p_preferred_lanes: value.preferred_lanes,
+    p_play_styles: value.play_styles,
+    p_play_times: value.play_times,
+    p_voice_preference: value.voice_preference,
+  });
+  if (error) throw new Error(error.message);
 }
 
 export async function updateDisplayName(userId: string, displayName: string) {
@@ -125,8 +154,8 @@ export async function removeAvatar(): Promise<void> {
   setMyAvatar(null);
 }
 
-// Public view of any user's profile (RPC: profiles RLS only lets you read your own row).
-// gameName / contactLinks come back empty unless the caller is signed in.
+// Public profile RPCs intentionally omit gameName/contactLinks for every viewer.
+// Those private fields are available only through the active mutual-match RPC.
 export async function getPublicProfile(id: string): Promise<PublicProfile | null> {
   if (!isSupabaseConfigured) return null;
   const { data, error } = await supabase.rpc("get_public_profile_v2", { p_id: id });

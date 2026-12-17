@@ -32,7 +32,7 @@ export const EASYDONATE_LOGO_URL = "https://nozomi.easydonate.app/ezdn-asset/ima
 export const SPONSORS_ENABLED = false as boolean;
 
 // Date the legal pages were last revised (update when the text changes).
-export const LEGAL_UPDATED = "2026-10-23";
+export const LEGAL_UPDATED = "2026-12-17";
 
 export interface FooterLink {
   to: string;

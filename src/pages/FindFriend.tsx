@@ -1,0 +1,391 @@
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
+import { Heart, X, UsersRound, SlidersHorizontal, ShieldAlert, Ban, Copy, Loader2, RefreshCw } from "lucide-react";
+import { useToast } from "@/components/ui/toast";
+import { confirmDialog } from "@/features/community/confirm";
+import { UserAvatar } from "@/components/UserAvatar";
+import { RankBadge } from "@/components/RankBadge";
+import { HeroIcon } from "@/components/HeroIcon";
+import { LaneBadges, LaneMultiSelect } from "@/features/profile/LaneChips";
+import { ContactLinksView } from "@/features/profile/ContactLinksView";
+import { getHeroChipsByIds } from "@/services/heroes";
+import {
+  blockFriend, getFriendCandidates, getFriendMatches, getFriendPreferences,
+  reportFriend, saveFriendPreferences, submitFriendSwipe, unmatchFriend,
+  type FriendCandidate, type FriendMatch, type FriendPreferences,
+} from "@/services/friends";
+import { Select } from "@/components/ui/select";
+import { t } from "@/i18n";
+
+type Tab = "discover" | "matches" | "preferences";
+type LoadState = "loading" | "ready" | "error";
+type FriendHeroChip = { id: string; slug: string; name: string; icon: string };
+
+const RANKS = [
+  ["bronze", "Bronze"], ["sliver", "Sliver"], ["gold", "Gold"], ["platinum", "Platinum"],
+  ["diamond", "Diamond"], ["commander", "Commander"], ["conqueror", "Conqueror"],
+  ["overlord_conqueror", "Overlord Conqueror"], ["supreme", "Supreme Conqueror"],
+  ["immortal", "Immortal Conqueror"], ["glorious_ruler", "Glorious Ruler"],
+] as const;
+const STYLES = [["casual", "สบาย ๆ"], ["competitive", "จริงจัง / ไต่แรงก์"], ["learning", "ฝึกฝน / เรียนรู้"]] as const;
+const TIMES = [["morning", "เช้า"], ["afternoon", "บ่าย"], ["evening", "เย็น"], ["late_night", "ดึก"]] as const;
+
+const EMPTY_PREFS: Omit<FriendPreferences, "user_id" | "updated_at"> = {
+  is_discoverable: false, preferred_ranks: [], preferred_lanes: [],
+  play_styles: [], play_times: [], voice_preference: "any",
+};
+
+function toggle(values: string[], value: string): string[] {
+  return values.includes(value) ? values.filter((item) => item !== value) : [...values, value];
+}
+
+function MatchCard({ match, onRefresh }: { match: FriendMatch; onRefresh: () => void }) {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+
+  async function copyUid() {
+    if (!match.game_name) return;
+    try {
+      await navigator.clipboard.writeText(match.game_name);
+      toast.success(t("คัดลอกชื่อในเกมแล้ว"));
+    } catch {
+      toast.error(t("คัดลอกไม่สำเร็จ"));
+    }
+  }
+
+  async function endMatch() {
+    if (!(await confirmDialog({ title: t("ยกเลิก Match กับผู้เล่นคนนี้? ช่องทางติดต่อจะถูกปิดทันที"), confirmLabel: t("ยกเลิก Match"), danger: true }))) return;
+    setBusy(true);
+    try { await unmatchFriend(match.match_id); onRefresh(); toast.success(t("ยกเลิก Match แล้ว")); }
+    catch (error) { toast.error(error instanceof Error ? error.message : t("ทำรายการไม่สำเร็จ")); }
+    finally { setBusy(false); }
+  }
+
+  async function report() {
+    if (!(await confirmDialog({ title: t("รายงานผู้เล่นนี้ให้ทีมงานตรวจสอบ?"), confirmLabel: t("รายงาน"), danger: true }))) return;
+    setBusy(true);
+    try { await reportFriend(match.user_id, "other"); onRefresh(); toast.success(t("ส่งรายงานให้ทีมงานแล้ว")); }
+    catch (error) { toast.error(error instanceof Error ? error.message : t("ส่งรายงานไม่สำเร็จ")); }
+    finally { setBusy(false); }
+  }
+
+  async function block() {
+    if (!(await confirmDialog({ title: t("บล็อกผู้เล่นคนนี้? จะยกเลิก Match และซ่อนโปรไฟล์ทั้งสองฝ่าย"), confirmLabel: t("บล็อกผู้เล่น"), danger: true }))) return;
+    setBusy(true);
+    try { await blockFriend(match.user_id); onRefresh(); toast.success(t("บล็อกผู้เล่นแล้ว")); }
+    catch (error) { toast.error(error instanceof Error ? error.message : t("ทำรายการไม่สำเร็จ")); }
+    finally { setBusy(false); }
+  }
+
+  return (
+    <article className="rounded-2xl border border-border bg-bg-surface p-4">
+      <div className="flex items-start gap-3">
+        <UserAvatar name={match.display_name} url={match.avatar_url} className="h-14 w-14 text-lg" />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="font-semibold">{match.display_name}</h3>
+            <RankBadge rank={match.rank_code} showName />
+          </div>
+          {match.handle && <p className="text-xs text-text-faint">@{match.handle}</p>}
+          {match.preferred_lanes.length > 0 && <div className="mt-2"><LaneBadges lanes={match.preferred_lanes} /></div>}
+          {match.rank_code && <p className={`mt-1 text-[11px] font-medium ${match.verified_rank ? "text-accent" : "text-text-faint"}`}>{match.verified_rank ? t("ยืนยันแรงก์แล้ว") : t("แรงก์ที่ผู้เล่นระบุ")}</p>}
+        </div>
+      </div>
+      {(match.play_styles.length > 0 || match.play_times.length > 0) && <div className="mt-3 flex flex-wrap gap-1.5">{match.play_styles.map((style) => <span key={style} className="rounded-full bg-bg-raised px-2.5 py-1 text-[11px] text-text-muted">{t(style === "casual" ? "สบาย ๆ" : style === "competitive" ? "จริงจัง / ไต่แรงก์" : "ฝึกฝน / เรียนรู้")}</span>)}{match.play_times.map((time) => <span key={time} className="rounded-full bg-bg-raised px-2.5 py-1 text-[11px] text-text-muted">{t(time === "morning" ? "เช้า" : time === "afternoon" ? "บ่าย" : time === "evening" ? "เย็น" : "ดึก")}</span>)}</div>}
+      <div className="mt-4 space-y-3 border-t border-border pt-3">
+        <p className="text-xs font-semibold text-text-muted">{t("ช่องทางติดต่อ · เปิดเผยหลัง Match")}</p>
+        {match.game_name ? (
+          <button type="button" onClick={copyUid} className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-border bg-bg-raised px-3 text-left text-sm">
+            <span className="min-w-0 flex-1"><span className="block text-[11px] text-text-faint">{t("ชื่อในเกม / UID")}</span><span className="block truncate font-medium">{match.game_name}</span></span>
+            <Copy className="h-4 w-4 shrink-0 text-text-muted" />
+          </button>
+        ) : <p className="text-sm text-text-faint">{t("ผู้เล่นยังไม่ได้เพิ่มชื่อในเกม")}</p>}
+        {match.contact_links.length > 0 ? <ContactLinksView links={match.contact_links} /> : <p className="text-sm text-text-faint">{t("ยังไม่มีช่องทางติดต่อภายนอก")}</p>}
+      </div>
+      <div className="mt-4 flex flex-wrap justify-end gap-2">
+        <button type="button" disabled={busy} onClick={report} className="min-h-10 rounded-lg border border-border px-3 text-xs text-text-muted disabled:opacity-50">{t("รายงาน")}</button>
+        <button type="button" disabled={busy} onClick={endMatch} className="min-h-10 rounded-lg border border-border px-3 text-xs text-text-muted disabled:opacity-50">{t("ยกเลิก Match")}</button>
+        <button type="button" disabled={busy} onClick={block} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-loss/40 px-3 text-xs text-loss disabled:opacity-50"><Ban className="h-3.5 w-3.5" />{t("บล็อกผู้เล่น")}</button>
+      </div>
+    </article>
+  );
+}
+
+export function FindFriend() {
+  const toast = useToast();
+  const [tab, setTab] = useState<Tab>("discover");
+  const [prefs, setPrefs] = useState<Omit<FriendPreferences, "user_id" | "updated_at">>(EMPTY_PREFS);
+  const [prefsState, setPrefsState] = useState<LoadState>("loading");
+  const [saving, setSaving] = useState(false);
+  const [candidates, setCandidates] = useState<FriendCandidate[]>([]);
+  const [heroMap, setHeroMap] = useState<Map<string, FriendHeroChip>>(() => new Map());
+  const [candidateState, setCandidateState] = useState<LoadState>("loading");
+  const [matches, setMatches] = useState<FriendMatch[]>([]);
+  const [matchesState, setMatchesState] = useState<LoadState>("ready");
+  const [acting, setActing] = useState(false);
+  const [reportReason, setReportReason] = useState<"spam" | "harassment" | "inappropriate" | "scam" | "other">("other");
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [hasMore, setHasMore] = useState(false);
+  const cursor = useRef<Pick<FriendCandidate, "compatibility_score" | "user_id"> | undefined>(undefined);
+  const loadingMore = useRef(false);
+  const pointerStart = useRef<number | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    getFriendPreferences().then((data) => {
+      if (!alive) return;
+      setPrefs(data ? {
+        is_discoverable: data.is_discoverable,
+        preferred_ranks: data.preferred_ranks ?? [],
+        preferred_lanes: data.preferred_lanes ?? [],
+        play_styles: data.play_styles ?? [],
+        play_times: data.play_times ?? [],
+        voice_preference: data.voice_preference ?? "any",
+      } : EMPTY_PREFS);
+      setPrefsState("ready");
+    }).catch(() => { if (alive) setPrefsState("error"); });
+    return () => { alive = false; };
+  }, []);
+
+  const loadCandidates = useCallback(async (reset = false) => {
+    if (loadingMore.current || !prefs.is_discoverable) return;
+    loadingMore.current = true;
+    setCandidateState(reset ? "loading" : "ready");
+    try {
+      const rows = await getFriendCandidates(reset ? undefined : cursor.current);
+      const heroIds = [...new Set(rows.flatMap((row) => row.preferred_heroes ?? []))];
+      if (heroIds.length > 0) {
+        void getHeroChipsByIds(heroIds).then((chips) => {
+          setHeroMap((previous) => {
+            const next = new Map(previous);
+            chips.forEach((chip) => next.set(chip.id, chip));
+            return next;
+          });
+        }).catch(() => undefined);
+      }
+      if (reset) setCandidates(rows);
+      else setCandidates((current) => [...current, ...rows]);
+      const last = rows[rows.length - 1];
+      cursor.current = last ? { compatibility_score: last.compatibility_score, user_id: last.user_id } : cursor.current;
+      setHasMore(rows.length === 10);
+      setCandidateState("ready");
+    } catch {
+      setCandidateState("error");
+    } finally {
+      loadingMore.current = false;
+    }
+  }, [prefs.is_discoverable]);
+
+  useEffect(() => {
+    if (prefsState !== "ready") return;
+    cursor.current = undefined;
+    setCandidates([]);
+    if (prefs.is_discoverable) void loadCandidates(true);
+    else setCandidateState("ready");
+  }, [prefsState, prefs.is_discoverable, refreshKey, loadCandidates]);
+
+  const current = candidates[0];
+  const heroChips = current
+    ? current.preferred_heroes.map((id) => heroMap.get(id)).filter((hero): hero is FriendHeroChip => Boolean(hero))
+    : [];
+
+  const refreshMatches = useCallback(async () => {
+    setMatchesState("loading");
+    try { setMatches(await getFriendMatches()); setMatchesState("ready"); }
+    catch { setMatchesState("error"); }
+  }, []);
+
+  useEffect(() => {
+    if (tab !== "matches") return;
+    void refreshMatches();
+    const onFocus = () => void refreshMatches();
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") void refreshMatches();
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [tab, refreshMatches]);
+
+  async function choose(action: "like" | "pass") {
+    if (!current || acting) return;
+    setActing(true);
+    try {
+      const result = await submitFriendSwipe(current.user_id, action);
+      setCandidates((rows) => rows.slice(1));
+      if (result.matched) {
+        toast.success(t("Match แล้ว! ตอนนี้ดูช่องทางติดต่อได้"));
+        setTab("matches");
+      }
+      if (candidates.length <= 3 && hasMore) void loadCandidates(false);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t("บันทึกการเลือกไม่สำเร็จ"));
+      setRefreshKey((value) => value + 1);
+    } finally { setActing(false); }
+  }
+
+  async function savePreferences() {
+    setSaving(true);
+    try {
+      await saveFriendPreferences(prefs);
+      toast.success(t("บันทึกการตั้งค่าแล้ว"));
+      setPrefsState("ready");
+      setRefreshKey((value) => value + 1);
+      setTab("discover");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t("บันทึกการตั้งค่าไม่สำเร็จ"));
+    } finally { setSaving(false); }
+  }
+
+  async function reportCurrent() {
+    if (!current || !(await confirmDialog({ title: t("รายงานโปรไฟล์นี้ให้ทีมงานตรวจสอบ?"), confirmLabel: t("รายงาน"), danger: true }))) return;
+    try { await reportFriend(current.user_id, reportReason); toast.success(t("ส่งรายงานให้ทีมงานแล้ว")); }
+    catch (error) { toast.error(error instanceof Error ? error.message : t("ส่งรายงานไม่สำเร็จ")); }
+  }
+
+  function handlePointerUp(event: PointerEvent<HTMLElement>) {
+    if (pointerStart.current === null) return;
+    const delta = event.clientX - pointerStart.current;
+    pointerStart.current = null;
+    if (Math.abs(delta) < 90 || acting) return;
+    void choose(delta > 0 ? "like" : "pass");
+  }
+
+  if (prefsState === "loading") return <div className="mx-auto max-w-2xl animate-pulse space-y-4"><div className="h-12 rounded-xl bg-bg-raised" /><div className="h-[28rem] rounded-3xl bg-bg-raised" /></div>;
+  if (prefsState === "error") return <div className="rounded-xl border border-loss/30 p-4 text-sm text-loss">{t("โหลดการตั้งค่าหาเพื่อนไม่สำเร็จ")}</div>;
+
+  return (
+    <div className="mx-auto w-full max-w-3xl space-y-5 pb-8">
+      <header>
+        <div className="min-w-0">
+          <h1 className="font-display text-2xl font-bold">{t("หาเพื่อนเล่น")}</h1>
+          <p className="text-sm text-text-muted">{t("พบผู้เล่นที่เข้ากับสไตล์ของคุณ แล้ว Match เพื่อแลกช่องทางติดต่อ")}</p>
+        </div>
+      </header>
+
+      <div className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-bg-surface p-1" role="tablist" aria-label={t("เมนูหาเพื่อน")}>
+        {([
+          ["discover", t("ค้นหา"), Heart],
+          ["matches", "Match", UsersRound],
+          ["preferences", t("ตั้งค่า"), SlidersHorizontal],
+        ] as const).map(([key, label, Icon]) => (
+          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium transition-colors sm:text-sm ${tab === key ? "bg-accent/10 text-accent" : "text-text-muted hover:bg-bg-raised"}`}>
+            <Icon className="h-4 w-4" />{label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "discover" && (
+        !prefs.is_discoverable ? (
+          <section className="rounded-2xl border border-dashed border-border bg-bg-surface p-6 text-center">
+            <SlidersHorizontal className="mx-auto h-8 w-8 text-accent" />
+            <h2 className="mt-3 font-semibold">{t("เปิดการค้นหาเพื่อเริ่มหาเพื่อน")}</h2>
+            <p className="mt-1 text-sm text-text-muted">{t("โปรไฟล์ของคุณจะแสดงต่อผู้เล่นที่ตรงเงื่อนไขการค้นหาเท่านั้น")}</p>
+            <button type="button" onClick={() => setTab("preferences")} className="mt-4 min-h-11 rounded-xl bg-accent px-5 text-sm font-semibold text-accent-fg">{t("ตั้งค่าการค้นหา")}</button>
+          </section>
+        ) : candidateState === "loading" ? (
+          <div className="h-[30rem] animate-pulse rounded-3xl bg-bg-raised" />
+        ) : candidateState === "error" ? (
+          <section className="rounded-2xl border border-loss/30 p-5 text-center">
+            <p className="text-sm text-loss">{t("โหลดรายชื่อผู้เล่นไม่สำเร็จ")}</p>
+            <button type="button" onClick={() => { cursor.current = undefined; void loadCandidates(true); }} className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm"><RefreshCw className="h-4 w-4" />{t("ลองอีกครั้ง")}</button>
+          </section>
+        ) : !current ? (
+          <section className="rounded-2xl border border-dashed border-border bg-bg-surface p-7 text-center">
+            <UsersRound className="mx-auto h-9 w-9 text-text-faint" />
+            <h2 className="mt-3 font-semibold">{t("ยังไม่พบผู้เล่นที่ตรงเงื่อนไข")}</h2>
+            <p className="mt-1 text-sm text-text-muted">{t("ลองปรับแรงก์ เลน หรือช่วงเวลาที่ต้องการเล่น")}</p>
+            {hasMore && <button type="button" onClick={() => void loadCandidates(false)} className="mt-4 min-h-10 rounded-lg border border-border px-4 text-sm">{t("โหลดเพิ่ม")}</button>}
+            <button type="button" onClick={() => setTab("preferences")} className="mt-4 ml-2 min-h-10 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-fg">{t("ปรับตัวกรอง")}</button>
+          </section>
+        ) : (
+          <article
+            onPointerDown={(event) => {
+              const target = event.target as HTMLElement;
+              if (target.closest("button,a")) return;
+              pointerStart.current = event.clientX;
+            }}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={() => { pointerStart.current = null; }}
+            className="touch-pan-y overflow-hidden rounded-3xl border border-border bg-bg-surface shadow-[0_16px_48px_rgba(0,0,0,0.18)]"
+          >
+            <div className="relative flex min-h-52 items-end bg-bg-raised p-5">
+              <div className="flex w-full items-end gap-4">
+                <UserAvatar name={current.display_name} url={current.avatar_url} className="h-24 w-24 border-4 border-bg-surface text-3xl" eager />
+                <div className="min-w-0 flex-1 pb-1">
+                  <h2 className="break-words font-display text-2xl font-bold text-text">{current.display_name}</h2>
+                  {current.handle && <p className="text-sm text-text-muted">@{current.handle}</p>}
+                  <div className="mt-2 flex flex-wrap items-center gap-2"><RankBadge rank={current.rank_code} showName />{current.rank_code && <span className={`text-[11px] font-medium ${current.verified_rank ? "text-accent" : "text-text-faint"}`}>{current.verified_rank ? t("ยืนยันแรงก์แล้ว") : t("แรงก์ที่ผู้เล่นระบุ")}</span>}</div>
+                </div>
+              </div>
+              <span className="absolute right-4 top-4 rounded-full border border-border bg-bg-surface/80 px-3 py-1 text-xs text-text-muted">{t("เข้ากัน {score}%", { score: current.compatibility_score })}</span>
+            </div>
+            <div className="space-y-4 p-5">
+              {current.bio && <p className="whitespace-pre-wrap break-words text-sm leading-6 text-text">{current.bio}</p>}
+              {current.preferred_lanes.length > 0 && <div><p className="mb-2 text-xs font-semibold text-text-muted">{t("เลนหลักของผู้เล่น")}</p><LaneBadges lanes={current.preferred_lanes} /></div>}
+              {(current.play_styles.length > 0 || current.play_times.length > 0) && <div><p className="mb-2 text-xs font-semibold text-text-muted">{t("สไตล์และเวลาที่เล่น")}</p><div className="flex flex-wrap gap-1.5">{current.play_styles.map((style) => <span key={style} className="rounded-full border border-border bg-bg-raised px-2.5 py-1 text-xs">{t(style === "casual" ? "สบาย ๆ" : style === "competitive" ? "จริงจัง / ไต่แรงก์" : "ฝึกฝน / เรียนรู้")}</span>)}{current.play_times.map((time) => <span key={time} className="rounded-full border border-border bg-bg-raised px-2.5 py-1 text-xs">{t(time === "morning" ? "เช้า" : time === "afternoon" ? "บ่าย" : time === "evening" ? "เย็น" : "ดึก")}</span>)}</div></div>}
+              {heroChips.length > 0 && <div><p className="mb-2 text-xs font-semibold text-text-muted">{t("ฮีโร่ที่เล่นบ่อย")}</p><div className="flex flex-wrap gap-2">{heroChips.map((hero) => <div key={hero.id} className="flex items-center gap-2 rounded-lg border border-border bg-bg-raised px-2 py-1.5"><HeroIcon icon={hero.icon} name={hero.name} className="h-8 w-8 rounded-md" /><span className="text-xs">{hero.name}</span></div>)}</div></div>}
+              <p className="text-xs text-text-faint">{t("ปัดขวาเพื่อ Like · ปัดซ้ายเพื่อ Pass หรือใช้ปุ่มด้านล่าง")}</p>
+              <div className="grid grid-cols-2 gap-3 pt-1">
+                <button type="button" disabled={acting} onClick={() => void choose("pass")} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border text-sm font-semibold text-text-muted disabled:opacity-50"><X className="h-5 w-5" />Pass</button>
+                <button type="button" disabled={acting} onClick={() => void choose("like")} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent text-sm font-semibold text-accent-fg disabled:opacity-50">{acting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Heart className="h-5 w-5" />}Like</button>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <label className="sr-only" htmlFor="friend-report-reason">{t("เหตุผลในการรายงาน")}</label>
+                <Select id="friend-report-reason" value={reportReason} onChange={(event) => setReportReason(event.target.value as typeof reportReason)} className="h-9 min-h-9 w-auto min-w-36 text-xs">
+                  <option value="spam">{t("สแปม / โฆษณา")}</option><option value="harassment">{t("คุกคาม / รบกวน")}</option>
+                  <option value="inappropriate">{t("เนื้อหาไม่เหมาะสม")}</option><option value="scam">{t("หลอกลวง")}</option><option value="other">{t("อื่น ๆ")}</option>
+                </Select>
+                <button type="button" onClick={() => void reportCurrent()} className="flex min-h-10 items-center gap-1.5 text-xs text-text-faint hover:text-loss"><ShieldAlert className="h-4 w-4" />{t("รายงานโปรไฟล์นี้")}</button>
+              </div>
+            </div>
+          </article>
+        )
+      )}
+
+      {tab === "matches" && (
+        matchesState === "loading" ? <div className="h-40 animate-pulse rounded-2xl bg-bg-raised" /> :
+        matchesState === "error" ? <div className="rounded-xl border border-loss/30 p-4 text-sm text-loss">{t("โหลดรายการ Match ไม่สำเร็จ")} <button type="button" onClick={() => void refreshMatches()} className="ml-2 underline">{t("ลองอีกครั้ง")}</button></div> :
+        matches.length === 0 ? <section className="rounded-2xl border border-dashed border-border p-7 text-center"><UsersRound className="mx-auto h-8 w-8 text-text-faint" /><h2 className="mt-3 font-semibold">{t("ยังไม่มี Match")}</h2><p className="mt-1 text-sm text-text-muted">{t("เมื่อคุณและผู้เล่นอีกคนกด Like ให้กัน จะปรากฏที่นี่")}</p><button type="button" onClick={() => setTab("discover")} className="mt-4 min-h-10 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-fg">{t("ค้นหาเพื่อน")}</button></section> :
+        <div className="space-y-3">{matches.map((match) => <MatchCard key={match.match_id} match={match} onRefresh={() => void refreshMatches()} />)}</div>
+      )}
+
+      {tab === "preferences" && (
+        <section className="space-y-5 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
+          <div>
+            <h2 className="font-semibold">{t("การมองเห็นโปรไฟล์")}</h2>
+            <label className="mt-3 flex min-h-12 items-center gap-3 rounded-xl border border-border bg-bg-raised px-3">
+              <input type="checkbox" checked={prefs.is_discoverable} onChange={(event) => setPrefs((p) => ({ ...p, is_discoverable: event.target.checked }))} className="h-4 w-4 accent-accent" />
+              <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{t("เปิดให้ค้นหาเจอ")}</span><span className="block text-xs text-text-faint">{t("ทุกคนที่ตรงเงื่อนไขค้นหา")}</span></span>
+            </label>
+          </div>
+          <div>
+            <h3 className="mb-2 text-sm font-semibold">{t("แรงก์ที่ต้องการเล่นด้วย")}</h3>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {RANKS.map(([value, label]) => <label key={value} className="flex min-h-10 items-center gap-2 rounded-lg border border-border px-2 text-xs"><input type="checkbox" checked={prefs.preferred_ranks.includes(value)} onChange={() => setPrefs((p) => ({ ...p, preferred_ranks: toggle(p.preferred_ranks, value) }))} />{label}</label>)}
+            </div>
+            <p className="mt-1 text-[11px] text-text-faint">{t("ไม่เลือก = ไม่จำกัดแรงก์")}</p>
+          </div>
+          <div><h3 className="mb-2 text-sm font-semibold">{t("เลนที่ต้องการ")}</h3><LaneMultiSelect value={prefs.preferred_lanes} onToggle={(lane) => setPrefs((p) => ({ ...p, preferred_lanes: toggle(p.preferred_lanes, lane) }))} /></div>
+          <div>
+            <h3 className="mb-2 text-sm font-semibold">{t("แนวการเล่น")}</h3>
+            <div className="flex flex-wrap gap-2">{STYLES.map(([value, label]) => <label key={value} className="flex min-h-10 items-center gap-2 rounded-lg border border-border px-3 text-sm"><input type="checkbox" checked={prefs.play_styles.includes(value)} onChange={() => setPrefs((p) => ({ ...p, play_styles: toggle(p.play_styles, value) }))} />{t(label)}</label>)}</div>
+          </div>
+          <div>
+            <h3 className="mb-2 text-sm font-semibold">{t("ช่วงเวลาที่เล่น")}</h3>
+            <div className="grid grid-cols-2 gap-2">{TIMES.map(([value, label]) => <label key={value} className="flex min-h-10 items-center gap-2 rounded-lg border border-border px-3 text-sm"><input type="checkbox" checked={prefs.play_times.includes(value)} onChange={() => setPrefs((p) => ({ ...p, play_times: toggle(p.play_times, value) }))} />{t(label)}</label>)}</div>
+          </div>
+          <div>
+            <h3 className="mb-2 text-sm font-semibold">{t("การใช้เสียง")}</h3>
+            <Select value={prefs.voice_preference} onChange={(event) => setPrefs((p) => ({ ...p, voice_preference: event.target.value as FriendPreferences["voice_preference"] }))}>
+              <option value="any">{t("ได้ทั้งสองแบบ")}</option><option value="voice">{t("ต้องการคุยด้วยเสียง")}</option><option value="no_voice">{t("ไม่ใช้เสียง")}</option>
+            </Select>
+          </div>
+          <button type="button" disabled={saving} onClick={() => void savePreferences()} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent text-sm font-semibold text-accent-fg disabled:opacity-50">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}{t("บันทึกการตั้งค่า")}</button>
+        </section>
+      )}
+    </div>
+  );
+}

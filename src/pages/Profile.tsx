@@ -6,7 +6,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useAsync } from "@/hooks/useAsync";
 import { getHeroes } from "@/services/heroes";
-import { getMySupporterStatus, getProfile, removeAvatar, updateProfile, uploadAvatar } from "@/services/profile";
+import { getMySupporterStatus, getProfile, getProfileFriendPreferences, removeAvatar, saveProfileFriendPreferences, updateProfile, uploadAvatar, type ProfileFriendPreferences } from "@/services/profile";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
@@ -24,6 +24,9 @@ import { PROFILE_LIMITS } from "@/types/profile";
 import type { ContactLink, Profile as ProfileData } from "@/types/profile";
 import type { HeroSummary } from "@/types/hero";
 import { t } from "@/i18n";
+
+const PLAY_STYLES = [["casual", "เล่นสบาย ๆ"], ["competitive", "เล่นจริงจัง / ไต่แรงก์"], ["learning", "เล่นเพื่อฝึกฝน / เรียนรู้"]] as const;
+const PLAY_TIMES = [["morning", "ช่วงเช้า"], ["afternoon", "ช่วงบ่าย"], ["evening", "ช่วงเย็น"], ["late_night", "ช่วงดึก"]] as const;
 
 const INPUT_CLASS =
   "w-full rounded-lg border border-border bg-bg px-3 py-2.5 text-base outline-none placeholder:text-text-faint focus:border-accent/60 sm:py-2 sm:text-sm";
@@ -82,6 +85,40 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
   );
   const [avatarUrl, setAvatarUrl] = useState<string | null>(profile.avatarUrl);
   const [rankCode, setRankCode] = useState<string | null>(profile.rankCode ?? null);
+  // Reuse the same friend-preference record as Find Your Friend; do not duplicate profile fields in profiles.
+  // Load once on entry and preserve discovery/rank/lane/voice preferences when saving play style and time.
+  const [friendPrefs, setFriendPrefs] = useState<ProfileFriendPreferences | null>(null);
+  const [friendPrefsReady, setFriendPrefsReady] = useState(false);
+  const [playStyles, setPlayStyles] = useState<string[]>([]);
+  const [playTimes, setPlayTimes] = useState<string[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    getProfileFriendPreferences().then((data) => {
+      if (!active) return;
+      setFriendPrefs(data ? {
+        is_discoverable: data.is_discoverable,
+        preferred_ranks: data.preferred_ranks ?? [],
+        preferred_lanes: data.preferred_lanes ?? [],
+        play_styles: data.play_styles ?? [],
+        play_times: data.play_times ?? [],
+        voice_preference: data.voice_preference ?? "any",
+      } : {
+        is_discoverable: false,
+        preferred_ranks: [],
+        preferred_lanes: [],
+        play_styles: [],
+        play_times: [],
+        voice_preference: "any",
+      });
+      setPlayStyles(data?.play_styles ?? []);
+      setPlayTimes(data?.play_times ?? []);
+      setFriendPrefsReady(true);
+    }).catch(() => {
+      if (active) toast.error(t("โหลดข้อมูลการหาเพื่อนไม่สำเร็จ"));
+    });
+    return () => { active = false; };
+  }, [profile.id, toast]);
 
   const [saving, setSaving] = useState(false);
   const [avatarBusy, setAvatarBusy] = useState<"upload" | "remove" | null>(null);
@@ -127,8 +164,17 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
   }
 
   async function save() {
+    if (!friendPrefsReady || !friendPrefs) {
+      toast.error(t("โหลดข้อมูลการหาเพื่อนไม่สำเร็จ"));
+      return;
+    }
     setSaving(true);
     try {
+      try {
+        await saveProfileFriendPreferences({ ...friendPrefs, play_styles: playStyles, play_times: playTimes });
+      } catch {
+        throw new Error(t("บันทึกโปรไฟล์ไม่สำเร็จ"));
+      }
       await updateProfile(profile.id, {
         displayName,
         bio,
@@ -265,13 +311,35 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
 
         <section className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
           <header className="space-y-1"><h2 className="font-display text-base font-semibold">{t("ข้อมูลเกม")}</h2><p className="text-xs text-text-faint">{t("ข้อมูลในเกม ตำแหน่ง และฮีโร่ที่คุณถนัด")}</p></header>
-          <Field label={t("ชื่อในเกม (RoV)")} counter={`${gameName.length}/${PROFILE_LIMITS.gameName}`}>
+          <Field label={t("ชื่อในเกม (RoV)")} hint={t("ชื่อในเกมและช่องทางติดต่อจะเปิดเผยหลัง Match กันเท่านั้น")} counter={`${gameName.length}/${PROFILE_LIMITS.gameName}`}>
             <Input value={gameName} onChange={(e) => setGameName(e.target.value)} maxLength={PROFILE_LIMITS.gameName} className={INPUT_CLASS} />
           </Field>
           <VerifiedRankRequestCard onRankChange={setRankCode} />
           <div>
             <p className="mb-2 text-sm font-medium">{t("Lane ที่ถนัด")}</p>
             <LaneMultiSelect value={lanes} onToggle={toggleLane} />
+          </div>
+          <div>
+            <p className="mb-2 text-sm font-medium">{t("สไตล์การเล่นที่ชอบ")}</p>
+            <div className="flex flex-wrap gap-2">
+              {PLAY_STYLES.map(([value, label]) => (
+                <label key={value} className="flex min-h-10 items-center gap-2 rounded-lg border border-border px-3 text-sm">
+                  <input type="checkbox" checked={playStyles.includes(value)} onChange={() => setPlayStyles((current) => current.includes(value) ? current.filter((item) => item !== value) : [...current, value])} className="accent-accent" />
+                  {t(label)}
+                </label>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="mb-2 text-sm font-medium">{t("ช่วงเวลาที่สะดวกเล่น")}</p>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {PLAY_TIMES.map(([value, label]) => (
+                <label key={value} className="flex min-h-10 items-center gap-2 rounded-lg border border-border px-3 text-sm">
+                  <input type="checkbox" checked={playTimes.includes(value)} onChange={() => setPlayTimes((current) => current.includes(value) ? current.filter((item) => item !== value) : [...current, value])} className="accent-accent" />
+                  {t(label)}
+                </label>
+              ))}
+            </div>
           </div>
           <div>
             <p className="mb-2 text-sm font-medium">
@@ -285,7 +353,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
           <header className="space-y-1"><h2 className="font-display text-base font-semibold">{t("ช่องทางติดต่อ")}</h2><p className="text-xs text-text-faint">{t("เลือกช่องทางที่ต้องการให้ผู้อื่นใช้ติดต่อคุณ")}</p></header>
           <Field
             label={t("ช่องทางติดต่อ")}
-            hint={t("แสดงเฉพาะผู้ที่เข้าสู่ระบบเท่านั้น รับเฉพาะลิงก์ทางการของแอปที่เลือก และคนที่กดจะเห็นคำเตือนก่อนเปิดลิงก์")}
+            hint={t("แสดงเฉพาะผู้เล่นที่ Match กับคุณและยัง active เท่านั้น รับเฉพาะลิงก์ทางการของแอปที่เลือก และคนที่กดจะเห็นคำเตือนก่อนเปิดลิงก์")}
           >
             <ContactLinksEditor value={contactLinks} onChange={setContactLinks} />
           </Field>
@@ -296,10 +364,10 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
           <button
             type="button"
             onClick={save}
-            disabled={saving || nameIncomplete}
+            disabled={saving || nameIncomplete || !friendPrefsReady}
             className="w-full rounded-lg bg-accent py-2.5 text-sm font-medium text-accent-fg disabled:opacity-50"
           >
-            {saving ? t("กำลังบันทึก...") : t("บันทึกโปรไฟล์")}
+            {saving ? t("กำลังบันทึก...") : !friendPrefsReady ? t("กำลังโหลดข้อมูลการหาเพื่อน...") : t("บันทึกโปรไฟล์")}
           </button>
           {nameIncomplete && (
             <p className="text-xs text-text-faint">
