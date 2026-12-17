@@ -37,7 +37,7 @@ function toProfile(row: ProfileRow): Profile {
     preferredLanes: row.preferred_lanes ?? legacyRolesToLanes(row.preferred_roles),
     preferredHeroes: row.preferred_heroes ?? [],
     bio: row.bio,
-    gameName: row.game_name,
+    gameName: row.game_name ?? null,
     contact: row.contact ?? null,
     contactLinks: parseContactLinks(row.contact_links),
     verifiedCategory: row.verified_category ?? null,
