@@ -86,6 +86,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
   const [avatarUrl, setAvatarUrl] = useState<string | null>(profile.avatarUrl);
   const [rankCode, setRankCode] = useState<string | null>(profile.rankCode ?? null);
   // Reuse the same friend-preference record as Find Your Friend; do not duplicate profile fields in profiles.
+  // Load once on entry and preserve discovery/rank/lane/voice preferences when saving play style and time.
   const [friendPrefs, setFriendPrefs] = useState<ProfileFriendPreferences | null>(null);
   const [friendPrefsReady, setFriendPrefsReady] = useState(false);
   const [playStyles, setPlayStyles] = useState<string[]>([]);
@@ -164,7 +165,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
 
   async function save() {
     if (!friendPrefsReady || !friendPrefs) {
-      toast.error(t("โหลดการตั้งค่าหาเพื่อนไม่สำเร็จ"));
+      toast.error(t("โหลดข้อมูลการหาเพื่อนไม่สำเร็จ"));
       return;
     }
     setSaving(true);
