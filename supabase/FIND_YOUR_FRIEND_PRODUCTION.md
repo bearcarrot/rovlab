@@ -33,6 +33,7 @@ The test file is designed for one complete execution as a single SQL batch using
 - It creates a synthetic admin row only for the generated test account.
 - It exercises anonymous restrictions, authenticated table restrictions, mutual Like, contact access, unmatch, block revocation, report privacy, and admin moderation.
 - It ends with an explicit `ROLLBACK`, so test accounts, trigger-created profiles, admin rows, friend rows, and helper objects are not committed.
+- It is a transactional smoke/security test, not a load test; rate-limit saturation, concurrent swipe races, and real-device UI behavior still require separate controlled validation.
 - If an assertion errors, the transaction is aborted. Run `ROLLBACK;` in that SQL session before retrying.
 - Do not run the test as a separate sequence of independently committed statements.
 
