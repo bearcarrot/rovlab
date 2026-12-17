@@ -84,7 +84,7 @@ export async function submitFriendSwipe(targetId: string, action: "like" | "pass
 export async function getFriendMatches(): Promise<FriendMatch[]> {
   const { data, error } = await supabase.rpc("get_friend_matches");
   fail(error, "โหลดรายการ Match ไม่สำเร็จ");
-  return ((data ?? []) as Omit<FriendMatch, "contact_links">[] & { contact_links: unknown }[]).map((row) => ({
+  return ((data ?? []) as Array<Omit<FriendMatch, "contact_links"> & { contact_links: unknown }>).map((row) => ({
     ...row,
     contact_links: parseContactLinks(row.contact_links),
   }));
