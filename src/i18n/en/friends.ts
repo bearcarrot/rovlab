@@ -78,5 +78,13 @@ const pack: Pack = {
   "คุณเคยเลือกผู้เล่นนี้แล้ว": "You have already chosen this player.",
   "ส่งรายงานบ่อยเกินไป ลองใหม่ภายหลัง": "You have reached the report limit. Try again later.",
   "คุณรายงานผู้เล่นนี้แล้ว": "You have already reported this player.",
+  "รายงานผู้เล่นนี้ให้ทีมงานตรวจสอบ?": "Report this player to the team?",
+  "รายงาน": "Report",
+  "เหตุผลในการรายงาน": "Report reason",
+  "สแปม / โฆษณา": "Spam / advertising",
+  "คุกคาม / รบกวน": "Harassment",
+  "เนื้อหาไม่เหมาะสม": "Inappropriate behaviour",
+  "หลอกลวง": "Scam",
+  "อื่น ๆ": "Other",
 };
 export default pack;
