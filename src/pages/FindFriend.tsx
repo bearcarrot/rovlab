@@ -13,6 +13,7 @@ import {
   reportFriend, saveFriendPreferences, submitFriendSwipe, unmatchFriend,
   type FriendCandidate, type FriendMatch, type FriendPreferences,
 } from "@/services/friends";
+import { Select } from "@/components/ui/select";
 import { t } from "@/i18n";
 
 type Tab = "discover" | "matches" | "preferences";
@@ -257,9 +258,8 @@ export function FindFriend() {
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-5 pb-8">
-      <header className="flex items-center gap-3">
-        <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-accent/25 bg-accent/10 text-accent"><UsersRound className="h-5 w-5" /></div>
-        <div className="min-w-0 flex-1">
+      <header>
+        <div className="min-w-0">
           <h1 className="font-display text-2xl font-bold">{t("หาเพื่อนเล่น")}</h1>
           <p className="text-sm text-text-muted">{t("พบผู้เล่นที่เข้ากับสไตล์ของคุณ แล้ว Match เพื่อแลกช่องทางติดต่อ")}</p>
         </div>
@@ -334,10 +334,10 @@ export function FindFriend() {
               </div>
               <div className="flex flex-wrap items-center justify-center gap-2">
                 <label className="sr-only" htmlFor="friend-report-reason">{t("เหตุผลในการรายงาน")}</label>
-                <select id="friend-report-reason" value={reportReason} onChange={(event) => setReportReason(event.target.value as typeof reportReason)} className="min-h-9 rounded-lg border border-border bg-bg px-2 text-xs">
+                <Select id="friend-report-reason" value={reportReason} onChange={(event) => setReportReason(event.target.value as typeof reportReason)} className="h-9 min-h-9 w-auto min-w-36 text-xs">
                   <option value="spam">{t("สแปม / โฆษณา")}</option><option value="harassment">{t("คุกคาม / รบกวน")}</option>
                   <option value="inappropriate">{t("เนื้อหาไม่เหมาะสม")}</option><option value="scam">{t("หลอกลวง")}</option><option value="other">{t("อื่น ๆ")}</option>
-                </select>
+                </Select>
                 <button type="button" onClick={() => void reportCurrent()} className="flex min-h-10 items-center gap-1.5 text-xs text-text-faint hover:text-loss"><ShieldAlert className="h-4 w-4" />{t("รายงานโปรไฟล์นี้")}</button>
               </div>
             </div>
@@ -379,9 +379,9 @@ export function FindFriend() {
           </div>
           <div>
             <h3 className="mb-2 text-sm font-semibold">{t("การใช้เสียง")}</h3>
-            <select value={prefs.voice_preference} onChange={(event) => setPrefs((p) => ({ ...p, voice_preference: event.target.value as FriendPreferences["voice_preference"] }))} className="min-h-11 w-full rounded-xl border border-border bg-bg px-3 text-sm">
+            <Select value={prefs.voice_preference} onChange={(event) => setPrefs((p) => ({ ...p, voice_preference: event.target.value as FriendPreferences["voice_preference"] }))}>
               <option value="any">{t("ได้ทั้งสองแบบ")}</option><option value="voice">{t("ต้องการคุยด้วยเสียง")}</option><option value="no_voice">{t("ไม่ใช้เสียง")}</option>
-            </select>
+            </Select>
           </div>
           <button type="button" disabled={saving} onClick={() => void savePreferences()} className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent text-sm font-semibold text-accent-fg disabled:opacity-50">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}{t("บันทึกการตั้งค่า")}</button>
         </section>
