@@ -1,6 +1,7 @@
 import { supabase } from "@/lib/supabase";
 import type { ContactLink } from "@/types/profile";
 import { parseContactLinks } from "@/features/profile/contactApps";
+import { t } from "@/i18n";
 
 export type FriendPreferences = {
   user_id: string;
@@ -48,8 +49,22 @@ export type FriendMatch = {
   voice_preference: "any" | "voice" | "no_voice";
 };
 
+const RPC_MESSAGES: Record<string, string> = {
+  LOGIN_REQUIRED: t("กรุณาเข้าสู่ระบบก่อนใช้งาน"),
+  PROFILE_UNAVAILABLE: t("บัญชีนี้ไม่พร้อมใช้งาน"),
+  PROFILE_INCOMPLETE: t("กรุณาตั้งชื่อโปรไฟล์ก่อนเปิดการค้นหา"),
+  DISCOVERY_DISABLED: t("เปิดการค้นหาในตั้งค่าก่อน"),
+  INVALID_PREFERENCES: t("ค่าการตั้งค่าไม่ถูกต้อง"),
+  SWIPE_RATE_LIMITED: t("วันนี้คุณเลือกผู้เล่นครบจำนวนแล้ว ลองใหม่ภายหลัง"),
+  TARGET_UNAVAILABLE: t("ผู้เล่นนี้ไม่พร้อมให้จับคู่แล้ว"),
+  ALREADY_SWIPED: t("คุณเคยเลือกผู้เล่นนี้แล้ว"),
+  REPORT_RATE_LIMITED: t("ส่งรายงานบ่อยเกินไป ลองใหม่ภายหลัง"),
+  ALREADY_REPORTED: t("คุณรายงานผู้เล่นนี้แล้ว"),
+};
+
 function fail(error: { message: string } | null, fallback: string): void {
-  if (error) throw new Error(error.message || fallback);
+  if (!error) return;
+  throw new Error(RPC_MESSAGES[error.message] ?? error.message ?? fallback);
 }
 
 export async function getFriendPreferences(): Promise<FriendPreferences | null> {
