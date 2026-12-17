@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { Heart, X, UsersRound, SlidersHorizontal, ShieldAlert, Ban, Copy, Loader2, RefreshCw } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
+import { confirmDialog } from "@/features/community/confirm";
 import { UserAvatar } from "@/components/UserAvatar";
 import { RankBadge } from "@/components/RankBadge";
 import { HeroIcon } from "@/components/HeroIcon";
@@ -50,7 +51,7 @@ function MatchCard({ match, onRefresh }: { match: FriendMatch; onRefresh: () => 
   }
 
   async function endMatch() {
-    if (!window.confirm(t("ยกเลิก Match กับผู้เล่นคนนี้? ช่องทางติดต่อจะถูกปิดทันที"))) return;
+    if (!(await confirmDialog({ title: t("ยกเลิก Match กับผู้เล่นคนนี้? ช่องทางติดต่อจะถูกปิดทันที"), confirmLabel: t("ยกเลิก Match"), danger: true }))) return;
     setBusy(true);
     try { await unmatchFriend(match.match_id); onRefresh(); toast.success(t("ยกเลิก Match แล้ว")); }
     catch (error) { toast.error(error instanceof Error ? error.message : t("ทำรายการไม่สำเร็จ")); }
@@ -58,7 +59,7 @@ function MatchCard({ match, onRefresh }: { match: FriendMatch; onRefresh: () => 
   }
 
   async function report() {
-    if (!window.confirm(t("รายงานผู้เล่นนี้ให้ทีมงานตรวจสอบ?"))) return;
+    if (!(await confirmDialog({ title: t("รายงานผู้เล่นนี้ให้ทีมงานตรวจสอบ?"), confirmLabel: t("รายงาน"), danger: true }))) return;
     setBusy(true);
     try { await reportFriend(match.user_id, "other"); onRefresh(); toast.success(t("ส่งรายงานให้ทีมงานแล้ว")); }
     catch (error) { toast.error(error instanceof Error ? error.message : t("ส่งรายงานไม่สำเร็จ")); }
@@ -66,7 +67,7 @@ function MatchCard({ match, onRefresh }: { match: FriendMatch; onRefresh: () => 
   }
 
   async function block() {
-    if (!window.confirm(t("บล็อกผู้เล่นคนนี้? จะยกเลิก Match และซ่อนโปรไฟล์ทั้งสองฝ่าย"))) return;
+    if (!(await confirmDialog({ title: t("บล็อกผู้เล่นคนนี้? จะยกเลิก Match และซ่อนโปรไฟล์ทั้งสองฝ่าย"), confirmLabel: t("บล็อกผู้เล่น"), danger: true }))) return;
     setBusy(true);
     try { await blockFriend(match.user_id); onRefresh(); toast.success(t("บล็อกผู้เล่นแล้ว")); }
     catch (error) { toast.error(error instanceof Error ? error.message : t("ทำรายการไม่สำเร็จ")); }
@@ -249,7 +250,7 @@ export function FindFriend() {
       <div className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-bg-surface p-1" role="tablist" aria-label={t("เมนูหาเพื่อน")}>
         {([
           ["discover", t("ค้นหา"), Heart],
-          ["matches", t("Match"), UsersRound],
+          ["matches", "Match", UsersRound],
           ["preferences", t("ตั้งค่า"), SlidersHorizontal],
         ] as const).map(([key, label, Icon]) => (
           <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium transition-colors sm:text-sm ${tab === key ? "bg-accent/10 text-accent" : "text-text-muted hover:bg-bg-raised"}`}>
@@ -292,16 +293,16 @@ export function FindFriend() {
             onPointerCancel={() => { pointerStart.current = null; }}
             className="touch-pan-y overflow-hidden rounded-3xl border border-border bg-bg-surface shadow-[0_16px_48px_rgba(0,0,0,0.18)]"
           >
-            <div className="relative flex min-h-52 items-end bg-[radial-gradient(ellipse_at_80%_10%,rgba(232,163,61,0.22),transparent_55%),linear-gradient(145deg,#17191f,#242832)] p-5">
+            <div className="relative flex min-h-52 items-end bg-bg-raised p-5">
               <div className="flex w-full items-end gap-4">
                 <UserAvatar name={current.display_name} url={current.avatar_url} className="h-24 w-24 border-4 border-bg-surface text-3xl" eager />
                 <div className="min-w-0 flex-1 pb-1">
-                  <h2 className="break-words font-display text-2xl font-bold text-white">{current.display_name}</h2>
-                  {current.handle && <p className="text-sm text-white/60">@{current.handle}</p>}
+                  <h2 className="break-words font-display text-2xl font-bold text-text">{current.display_name}</h2>
+                  {current.handle && <p className="text-sm text-text-muted">@{current.handle}</p>}
                   <div className="mt-2 flex flex-wrap items-center gap-2"><RankBadge rank={current.rank_code} showName />{current.verified_rank && <span className="text-[11px] font-medium text-accent">{t("ยืนยันแรงก์แล้ว")}</span>}</div>
                 </div>
               </div>
-              <span className="absolute right-4 top-4 rounded-full border border-white/15 bg-black/25 px-3 py-1 text-xs text-white/80">{t("เข้ากัน {score}%", { score: current.compatibility_score })}</span>
+              <span className="absolute right-4 top-4 rounded-full border border-border bg-bg-surface/80 px-3 py-1 text-xs text-text-muted">{t("เข้ากัน {score}%", { score: current.compatibility_score })}</span>
             </div>
             <div className="space-y-4 p-5">
               {current.bio && <p className="whitespace-pre-wrap break-words text-sm leading-6 text-text">{current.bio}</p>}
@@ -310,8 +311,8 @@ export function FindFriend() {
               {heroChips.length > 0 && <div><p className="mb-2 text-xs font-semibold text-text-muted">{t("ฮีโร่ที่เล่นบ่อย")}</p><div className="flex flex-wrap gap-2">{heroChips.map((hero) => <div key={hero.id} className="flex items-center gap-2 rounded-lg border border-border bg-bg-raised px-2 py-1.5"><HeroIcon icon={hero.icon} name={hero.name} className="h-8 w-8 rounded-md" /><span className="text-xs">{hero.name}</span></div>)}</div></div>}
               <p className="text-xs text-text-faint">{t("ปัดขวาเพื่อ Like · ปัดซ้ายเพื่อ Pass หรือใช้ปุ่มด้านล่าง")}</p>
               <div className="grid grid-cols-2 gap-3 pt-1">
-                <button type="button" disabled={acting} onClick={() => void choose("pass")} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border text-sm font-semibold text-text-muted disabled:opacity-50"><X className="h-5 w-5" />{t("Pass")}</button>
-                <button type="button" disabled={acting} onClick={() => void choose("like")} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent text-sm font-semibold text-accent-fg disabled:opacity-50">{acting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Heart className="h-5 w-5" />}{t("Like")}</button>
+                <button type="button" disabled={acting} onClick={() => void choose("pass")} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border text-sm font-semibold text-text-muted disabled:opacity-50"><X className="h-5 w-5" />Pass</button>
+                <button type="button" disabled={acting} onClick={() => void choose("like")} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent text-sm font-semibold text-accent-fg disabled:opacity-50">{acting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Heart className="h-5 w-5" />}Like</button>
               </div>
               <div className="flex flex-wrap items-center justify-center gap-2">
                 <label className="sr-only" htmlFor="friend-report-reason">{t("เหตุผลในการรายงาน")}</label>
@@ -338,7 +339,7 @@ export function FindFriend() {
           <div>
             <h2 className="font-semibold">{t("การมองเห็นโปรไฟล์")}</h2>
             <label className="mt-3 flex min-h-12 items-center gap-3 rounded-xl border border-border bg-bg-raised px-3">
-              <input type="checkbox" checked={prefs.is_discoverable} onChange={(event) => setPrefs((p) => ({ ...p, is_discoverable: event.target.checked }))} className="h-4 w-4 accent-[var(--accent)]" />
+              <input type="checkbox" checked={prefs.is_discoverable} onChange={(event) => setPrefs((p) => ({ ...p, is_discoverable: event.target.checked }))} className="h-4 w-4 accent-accent" />
               <span className="min-w-0 flex-1"><span className="block text-sm font-medium">{t("เปิดให้ค้นหาเจอ")}</span><span className="block text-xs text-text-faint">{t("ทุกคนที่ตรงเงื่อนไขค้นหา")}</span></span>
             </label>
           </div>
