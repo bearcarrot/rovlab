@@ -26,8 +26,8 @@ import type { ContactLink, Profile as ProfileData } from "@/types/profile";
 import type { HeroSummary } from "@/types/hero";
 import { t } from "@/i18n";
 
-const PLAY_STYLES = [["casual", "สบาย ๆ"], ["competitive", "จริงจัง / ไต่แรงก์"], ["learning", "ฝึกฝน / เรียนรู้"]] as const;
-const PLAY_TIMES = [["morning", "เช้า"], ["afternoon", "บ่าย"], ["evening", "เย็น"], ["late_night", "ดึก"]] as const;
+const PLAY_STYLES = [["casual", "เล่นสบาย ๆ"], ["competitive", "เล่นจริงจัง / ไต่แรงก์"], ["learning", "เล่นเพื่อฝึกฝน / เรียนรู้"]] as const;
+const PLAY_TIMES = [["morning", "ช่วงเช้า"], ["afternoon", "ช่วงบ่าย"], ["evening", "ช่วงเย็น"], ["late_night", "ช่วงดึก"]] as const;
 type EditableFriendPreferences = Omit<FriendPreferences, "user_id" | "updated_at">;
 
 const INPUT_CLASS =
@@ -316,7 +316,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
             <LaneMultiSelect value={lanes} onToggle={toggleLane} />
           </div>
           <div>
-            <p className="mb-2 text-sm font-medium">{t("แนวการเล่น")}</p>
+            <p className="mb-2 text-sm font-medium">{t("สไตล์การเล่นที่ชอบ")}</p>
             <div className="flex flex-wrap gap-2">
               {PLAY_STYLES.map(([value, label]) => (
                 <label key={value} className="flex min-h-10 items-center gap-2 rounded-lg border border-border px-3 text-sm">
@@ -327,7 +327,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
             </div>
           </div>
           <div>
-            <p className="mb-2 text-sm font-medium">{t("ช่วงเวลาที่เล่น")}</p>
+            <p className="mb-2 text-sm font-medium">{t("ช่วงเวลาที่สะดวกเล่น")}</p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               {PLAY_TIMES.map(([value, label]) => (
                 <label key={value} className="flex min-h-10 items-center gap-2 rounded-lg border border-border px-3 text-sm">
