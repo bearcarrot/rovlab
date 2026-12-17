@@ -86,7 +86,7 @@ function MatchCard({ match, onRefresh }: { match: FriendMatch; onRefresh: () => 
           </div>
           {match.handle && <p className="text-xs text-text-faint">@{match.handle}</p>}
           {match.preferred_lanes.length > 0 && <div className="mt-2"><LaneBadges lanes={match.preferred_lanes} /></div>}
-          {match.verified_rank && <p className="mt-1 text-[11px] font-medium text-accent">{t("ยืนยันแรงก์แล้ว")}</p>}
+          {match.rank_code && <p className={`mt-1 text-[11px] font-medium ${match.verified_rank ? "text-accent" : "text-text-faint"}`}>{match.verified_rank ? t("ยืนยันแรงก์แล้ว") : t("แรงก์ที่ผู้เล่นระบุ")}</p>}
         </div>
       </div>
       {(match.play_styles.length > 0 || match.play_times.length > 0) && <div className="mt-3 flex flex-wrap gap-1.5">{match.play_styles.map((style) => <span key={style} className="rounded-full bg-bg-raised px-2.5 py-1 text-[11px] text-text-muted">{t(style === "casual" ? "สบาย ๆ" : style === "competitive" ? "จริงจัง / ไต่แรงก์" : "ฝึกฝน / เรียนรู้")}</span>)}{match.play_times.map((time) => <span key={time} className="rounded-full bg-bg-raised px-2.5 py-1 text-[11px] text-text-muted">{t(time === "morning" ? "เช้า" : time === "afternoon" ? "บ่าย" : time === "evening" ? "เย็น" : "ดึก")}</span>)}</div>}
@@ -194,7 +194,18 @@ export function FindFriend() {
   }, []);
 
   useEffect(() => {
-    if (tab === "matches") void refreshMatches();
+    if (tab !== "matches") return;
+    void refreshMatches();
+    const onFocus = () => void refreshMatches();
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") void refreshMatches();
+    };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
   }, [tab, refreshMatches]);
 
   async function choose(action: "like" | "pass") {
@@ -306,7 +317,7 @@ export function FindFriend() {
                 <div className="min-w-0 flex-1 pb-1">
                   <h2 className="break-words font-display text-2xl font-bold text-text">{current.display_name}</h2>
                   {current.handle && <p className="text-sm text-text-muted">@{current.handle}</p>}
-                  <div className="mt-2 flex flex-wrap items-center gap-2"><RankBadge rank={current.rank_code} showName />{current.verified_rank && <span className="text-[11px] font-medium text-accent">{t("ยืนยันแรงก์แล้ว")}</span>}</div>
+                  <div className="mt-2 flex flex-wrap items-center gap-2"><RankBadge rank={current.rank_code} showName />{current.rank_code && <span className={`text-[11px] font-medium ${current.verified_rank ? "text-accent" : "text-text-faint"}`}>{current.verified_rank ? t("ยืนยันแรงก์แล้ว") : t("แรงก์ที่ผู้เล่นระบุ")}</span>}</div>
                 </div>
               </div>
               <span className="absolute right-4 top-4 rounded-full border border-border bg-bg-surface/80 px-3 py-1 text-xs text-text-muted">{t("เข้ากัน {score}%", { score: current.compatibility_score })}</span>
