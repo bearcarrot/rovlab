@@ -2,12 +2,9 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   BookOpen,
-  Check,
-  Copy,
   FolderOpen,
   Hammer,
   Link2,
-  LogIn,
   Handshake,
   ListOrdered,
   MessageCircle,
@@ -29,7 +26,6 @@ import { ErrorState } from "@/components/layout/ErrorState";
 import { HeroIcon } from "@/components/HeroIcon";
 import { useToast } from "@/components/ui/toast";
 import { FollowButton } from "@/features/community/FollowButton";
-import { ContactLinksView } from "@/features/profile/ContactLinksView";
 import { ProfileHeroHeader } from "@/features/profile/ProfileHeroHeader";
 import { uuidToShortId } from "@/features/share/shareId";
 import { LaneBadges } from "@/features/profile/LaneChips";
@@ -54,37 +50,6 @@ function formatPublishedDate(value: string | null | undefined): string {
   return Number.isNaN(date.getTime())
     ? ""
     : date.toLocaleDateString(locale, { day: "numeric", month: "short", year: "2-digit" });
-}
-
-function CopyRow({ label, value }: { label: string; value: string }) {
-  const toast = useToast();
-  const [copied, setCopied] = useState(false);
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-      toast.success(t("คัดลอก{label}แล้ว", { label }));
-    } catch {
-      toast.error(t("คัดลอกไม่สำเร็จ"));
-    }
-  }
-  return (
-    <div className="flex items-center gap-2 rounded-xl border border-border bg-bg-raised/70 px-3 py-2">
-      <div className="min-w-0 flex-1">
-        <p className="text-xs text-text-faint">{label}</p>
-        <p className="break-words text-sm font-medium">{value}</p>
-      </div>
-      <button
-        type="button"
-        onClick={copy}
-        aria-label={t("คัดลอก{label}", { label })}
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-text-faint transition-colors hover:bg-bg-surface hover:text-accent"
-      >
-        {copied ? <Check className="h-4 w-4 text-win" /> : <Copy className="h-4 w-4" />}
-      </button>
-    </div>
-  );
 }
 
 function SectionHeading({
@@ -470,23 +435,12 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
       {activeTab === "contact" && (
         <section className="rounded-2xl border border-border bg-bg-surface p-4 sm:p-5" role="tabpanel">
           <SectionHeading eyebrow="CONTACT" title={t("ช่องทางติดต่อ")} icon={MessageCircle} />
-          {!user ? (
-            <div className="flex flex-col gap-3 rounded-xl border border-border bg-bg-raised/60 p-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="flex items-start gap-2 text-sm leading-5 text-text-muted">
-                <LogIn className="mt-0.5 h-4 w-4 shrink-0 text-accent" />
-                {t("เข้าสู่ระบบเพื่อดูชื่อในเกมและช่องทางติดต่อ")}</p>
-              <Link to="/login" className="inline-flex min-h-10 shrink-0 items-center justify-center rounded-lg bg-accent px-4 text-sm font-semibold text-accent-fg">
-                {t("เข้าสู่ระบบ")}</Link>
-            </div>
-          ) : !p.gameName && p.contactLinks.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-border px-4 py-5 text-center text-sm text-text-faint">
-              {t("ผู้เล่นยังไม่ได้ระบุชื่อในเกมหรือช่องทางติดต่อ")}</p>
-          ) : (
-            <div className="space-y-3">
-              {p.gameName && <CopyRow label={t("ชื่อในเกม RoV")} value={p.gameName} />}
-              <ContactLinksView links={p.contactLinks} />
-            </div>
-          )}
+          <div className="rounded-xl border border-dashed border-border bg-bg-raised/50 p-5 text-center">
+            <MessageCircle className="mx-auto h-7 w-7 text-accent" />
+            <p className="mt-3 text-sm font-medium">{t("ช่องทางติดต่อจะแสดงหลังจาก Match กันเท่านั้น")}</p>
+            <p className="mt-1 text-xs text-text-muted">{t("กด Like ให้กันก่อน แล้วจึงแลกชื่อในเกมและช่องทางติดต่อได้")}</p>
+            {!mine && <Link to="/find-friend" className="mt-4 inline-flex min-h-10 items-center justify-center rounded-lg bg-accent px-4 text-sm font-semibold text-accent-fg">{t("หาเพื่อนเล่น")}</Link>}
+          </div>
         </section>
       )}
 
