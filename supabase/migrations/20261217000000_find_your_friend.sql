@@ -268,12 +268,13 @@ declare
   v_match_id uuid;
 begin
   if v_uid is null then raise exception 'LOGIN_REQUIRED'; end if;
-  if p_target_id is null or p_target_id = v_uid or p_action not in ('like', 'pass') then raise exception 'INVALID_SWIPE'; end if;
-  v_low := least(v_uid, p_target_id); v_high := greatest(v_uid, p_target_id);
-  perform pg_advisory_xact_lock(hashtextextended(v_low::text || ':' || v_high::text, 0));
+  if p_target_id is null or p_target_id = v_uid or p_action is null or p_action not in ('like', 'pass') then raise exception 'INVALID_SWIPE'; end if;
+  perform pg_advisory_xact_lock(hashtextextended(v_uid::text || ':friend-swipe-limit', 0));
   if (select count(*) from public.friend_swipes s where s.actor_id = v_uid and s.created_at > now() - interval '24 hours') >= 120 then
     raise exception 'SWIPE_RATE_LIMITED';
   end if;
+  v_low := least(v_uid, p_target_id); v_high := greatest(v_uid, p_target_id);
+  perform pg_advisory_xact_lock(hashtextextended(v_low::text || ':' || v_high::text, 0));
   if not exists (select 1 from public.profiles p where p.id = v_uid and p.account_status = 'active')
     or not exists (select 1 from public.profiles p join public.friend_preferences f on f.user_id = p.id
       where p.id = p_target_id and p.account_status = 'active' and f.is_discoverable)
@@ -360,8 +361,9 @@ as $$
 declare v_uid uuid := auth.uid(); v_id uuid;
 begin
   if v_uid is null then raise exception 'LOGIN_REQUIRED'; end if;
-  if p_target_id is null or p_target_id = v_uid or p_reason not in ('spam','harassment','inappropriate','scam','other')
+  if p_target_id is null or p_target_id = v_uid or p_reason is null or p_reason not in ('spam','harassment','inappropriate','scam','other')
     or char_length(coalesce(p_detail,'')) > 500 then raise exception 'INVALID_REPORT'; end if;
+  perform pg_advisory_xact_lock(hashtextextended(v_uid::text || ':friend-report-limit', 0));
   if not exists (select 1 from public.profiles p where p.id = p_target_id) then raise exception 'TARGET_NOT_FOUND'; end if;
   if (select count(*) from public.friend_reports r where r.reporter_id = v_uid and r.created_at > now() - interval '24 hours') >= 5 then raise exception 'REPORT_RATE_LIMITED'; end if;
   insert into public.friend_reports(reporter_id, reported_user_id, reason, detail)
