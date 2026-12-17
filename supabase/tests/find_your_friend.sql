@@ -24,6 +24,7 @@ create function zz_friend_test.as_anon() returns void language plpgsql as $f$
 begin perform set_config('request.jwt.claims', '', true); set local role anon; end $f$;
 create function zz_friend_test.as_user(uid uuid) returns void language plpgsql as $f$
 begin
+  reset role;
   perform set_config('request.jwt.claims', json_build_object('sub', uid, 'role', 'authenticated')::text, true);
   set local role authenticated;
 end $f$;
