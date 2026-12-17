@@ -57,6 +57,14 @@ function MatchCard({ match, onRefresh }: { match: FriendMatch; onRefresh: () => 
     finally { setBusy(false); }
   }
 
+  async function report() {
+    if (!window.confirm(t("รายงานผู้เล่นนี้ให้ทีมงานตรวจสอบ?"))) return;
+    setBusy(true);
+    try { await reportFriend(match.user_id, "other"); onRefresh(); toast.success(t("ส่งรายงานให้ทีมงานแล้ว")); }
+    catch (error) { toast.error(error instanceof Error ? error.message : t("ส่งรายงานไม่สำเร็จ")); }
+    finally { setBusy(false); }
+  }
+
   async function block() {
     if (!window.confirm(t("บล็อกผู้เล่นคนนี้? จะยกเลิก Match และซ่อนโปรไฟล์ทั้งสองฝ่าย"))) return;
     setBusy(true);
@@ -91,6 +99,7 @@ function MatchCard({ match, onRefresh }: { match: FriendMatch; onRefresh: () => 
         {match.contact_links.length > 0 ? <ContactLinksView links={match.contact_links} /> : <p className="text-sm text-text-faint">{t("ยังไม่มีช่องทางติดต่อภายนอก")}</p>}
       </div>
       <div className="mt-4 flex flex-wrap justify-end gap-2">
+        <button type="button" disabled={busy} onClick={report} className="min-h-10 rounded-lg border border-border px-3 text-xs text-text-muted disabled:opacity-50">{t("รายงาน")}</button>
         <button type="button" disabled={busy} onClick={endMatch} className="min-h-10 rounded-lg border border-border px-3 text-xs text-text-muted disabled:opacity-50">{t("ยกเลิก Match")}</button>
         <button type="button" disabled={busy} onClick={block} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-loss/40 px-3 text-xs text-loss disabled:opacity-50"><Ban className="h-3.5 w-3.5" />{t("บล็อก")}</button>
       </div>
@@ -109,6 +118,7 @@ export function FindFriend() {
   const [matches, setMatches] = useState<FriendMatch[]>([]);
   const [matchesState, setMatchesState] = useState<LoadState>("ready");
   const [acting, setActing] = useState(false);
+  const [reportReason, setReportReason] = useState<"spam" | "harassment" | "inappropriate" | "scam" | "other">("other");
   const [refreshKey, setRefreshKey] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const cursor = useRef<Pick<FriendCandidate, "compatibility_score" | "user_id"> | undefined>(undefined);
@@ -211,7 +221,7 @@ export function FindFriend() {
 
   async function reportCurrent() {
     if (!current || !window.confirm(t("รายงานโปรไฟล์นี้ให้ทีมงานตรวจสอบ?"))) return;
-    try { await reportFriend(current.user_id, "other"); toast.success(t("ส่งรายงานให้ทีมงานแล้ว")); }
+    try { await reportFriend(current.user_id, reportReason); toast.success(t("ส่งรายงานให้ทีมงานแล้ว")); }
     catch (error) { toast.error(error instanceof Error ? error.message : t("ส่งรายงานไม่สำเร็จ")); }
   }
 
@@ -303,7 +313,14 @@ export function FindFriend() {
                 <button type="button" disabled={acting} onClick={() => void choose("pass")} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border text-sm font-semibold text-text-muted disabled:opacity-50"><X className="h-5 w-5" />{t("Pass")}</button>
                 <button type="button" disabled={acting} onClick={() => void choose("like")} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent text-sm font-semibold text-accent-fg disabled:opacity-50">{acting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Heart className="h-5 w-5" />}{t("Like")}</button>
               </div>
-              <button type="button" onClick={() => void reportCurrent()} className="mx-auto flex min-h-10 items-center gap-1.5 text-xs text-text-faint hover:text-loss"><ShieldAlert className="h-4 w-4" />{t("รายงานโปรไฟล์นี้")}</button>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <label className="sr-only" htmlFor="friend-report-reason">{t("เหตุผลในการรายงาน")}</label>
+                <select id="friend-report-reason" value={reportReason} onChange={(event) => setReportReason(event.target.value as typeof reportReason)} className="min-h-9 rounded-lg border border-border bg-bg px-2 text-xs">
+                  <option value="spam">{t("สแปม / โฆษณา")}</option><option value="harassment">{t("คุกคาม / รบกวน")}</option>
+                  <option value="inappropriate">{t("เนื้อหาไม่เหมาะสม")}</option><option value="scam">{t("หลอกลวง")}</option><option value="other">{t("อื่น ๆ")}</option>
+                </select>
+                <button type="button" onClick={() => void reportCurrent()} className="flex min-h-10 items-center gap-1.5 text-xs text-text-faint hover:text-loss"><ShieldAlert className="h-4 w-4" />{t("รายงานโปรไฟล์นี้")}</button>
+              </div>
             </div>
           </article>
         )
