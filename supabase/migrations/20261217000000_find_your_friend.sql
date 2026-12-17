@@ -19,7 +19,11 @@ create table if not exists public.friend_preferences (
   check (cardinality(preferred_ranks) <= 12),
   check (cardinality(preferred_lanes) <= 5),
   check (cardinality(play_styles) <= 6),
-  check (cardinality(play_times) <= 6)
+  check (cardinality(play_times) <= 6),
+  check (preferred_ranks <@ array['bronze','sliver','gold','platinum','diamond','commander','conqueror','overlord_conqueror','supreme','immortal','glorious_ruler']::text[]),
+  check (preferred_lanes <@ array['slayer','jungle','mid','abyssal','roaming']::text[]),
+  check (play_styles <@ array['casual','competitive','learning']::text[]),
+  check (play_times <@ array['morning','afternoon','evening','late_night']::text[])
 );
 
 create table if not exists public.friend_swipes (
@@ -409,3 +413,44 @@ grant execute on function public.get_friend_preferences(), public.set_friend_pre
   public.get_friend_candidates(integer,integer,uuid), public.submit_friend_swipe(uuid,text),
   public.get_friend_matches(), public.unmatch_friend(uuid), public.block_friend(uuid),
   public.report_friend(uuid,text,text) to authenticated;
+
+
+-- Admin moderation for player reports, reusing the existing admin authorization pattern.
+create or replace function public.admin_list_friend_reports(p_status text default 'new', p_limit integer default 100)
+returns table (
+  id uuid, reporter_id uuid, reporter_name text, reported_user_id uuid,
+  reported_name text, reason text, detail text, status text, created_at timestamptz
+)
+language plpgsql stable security definer set search_path = ''
+as $$
+begin
+  if not public.is_admin() then raise exception 'FORBIDDEN'; end if;
+  if p_status is not null and p_status not in ('new','reviewed','dismissed','actioned','all') then raise exception 'INVALID_STATUS'; end if;
+  return query
+  select r.id, r.reporter_id, coalesce(a.display_name, a.handle, 'ผู้ใช้'),
+    r.reported_user_id, coalesce(b.display_name, b.handle, 'ผู้ใช้'),
+    r.reason, r.detail, r.status, r.created_at
+  from public.friend_reports r
+  left join public.profiles a on a.id = r.reporter_id
+  left join public.profiles b on b.id = r.reported_user_id
+  where coalesce(p_status, 'new') = 'all' or r.status = coalesce(p_status, 'new')
+  order by r.created_at desc
+  limit least(greatest(coalesce(p_limit, 100), 1), 100);
+end;
+$$;
+
+create or replace function public.admin_update_friend_report(p_id uuid, p_status text)
+returns void language plpgsql security definer set search_path = ''
+as $$
+begin
+  if not public.is_admin() then raise exception 'FORBIDDEN'; end if;
+  if p_status not in ('reviewed','dismissed','actioned') then raise exception 'INVALID_STATUS'; end if;
+  update public.friend_reports set status = p_status, updated_at = now() where id = p_id;
+  if not found then raise exception 'REPORT_NOT_FOUND'; end if;
+end;
+$$;
+
+revoke all on function public.admin_list_friend_reports(text,integer), public.admin_update_friend_report(uuid,text) from public, anon;
+grant execute on function public.admin_list_friend_reports(text,integer), public.admin_update_friend_report(uuid,text) to authenticated;
+
+notify pgrst, 'reload schema';
