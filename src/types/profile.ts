@@ -22,9 +22,9 @@ export interface Profile {
   preferredLanes: string[];
   preferredHeroes: string[]; // hero ids (uuid), at most PROFILE_LIMITS.favoriteHeroes
   bio: string | null;
-  gameName: string | null; // in-game name (RoV) — shown to signed-in users only
+  gameName: string | null; // in-game name (RoV) — revealed only to an active mutual match
   contact: string | null; // legacy free-text contact: no longer shown or editable (replaced by contactLinks)
-  contactLinks: ContactLink[]; // official social links — shown to signed-in users only
+  contactLinks: ContactLink[]; // official social links — revealed only to an active mutual match
   verifiedCategory?: string | null; // Verified Creator category (set by admins only; independent of system role)
   verifiedRank?: string | null; // Active RoV rank verification (separate from Verified Creator)
   rankCode?: string | null; // Public selected rank shown in profile and Community
