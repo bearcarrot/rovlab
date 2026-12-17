@@ -43,6 +43,9 @@ export type FriendMatch = {
   preferred_heroes: string[];
   game_name: string | null;
   contact_links: ContactLink[];
+  play_styles: string[];
+  play_times: string[];
+  voice_preference: "any" | "voice" | "no_voice";
 };
 
 function fail(error: { message: string } | null, fallback: string): void {
