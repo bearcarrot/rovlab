@@ -76,8 +76,10 @@ function MatchCard({ match, onRefresh }: { match: FriendMatch; onRefresh: () => 
           </div>
           {match.handle && <p className="text-xs text-text-faint">@{match.handle}</p>}
           {match.preferred_lanes.length > 0 && <div className="mt-2"><LaneBadges lanes={match.preferred_lanes} /></div>}
+          {match.verified_rank && <p className="mt-1 text-[11px] font-medium text-accent">{t("ยืนยันแรงก์แล้ว")}</p>}
         </div>
       </div>
+      {(match.play_styles.length > 0 || match.play_times.length > 0) && <div className="mt-3 flex flex-wrap gap-1.5">{match.play_styles.map((style) => <span key={style} className="rounded-full bg-bg-raised px-2.5 py-1 text-[11px] text-text-muted">{t(style === "casual" ? "สบาย ๆ" : style === "competitive" ? "จริงจัง / ไต่แรงก์" : "ฝึกฝน / เรียนรู้")}</span>)}{match.play_times.map((time) => <span key={time} className="rounded-full bg-bg-raised px-2.5 py-1 text-[11px] text-text-muted">{t(time === "morning" ? "เช้า" : time === "afternoon" ? "บ่าย" : time === "evening" ? "เย็น" : "ดึก")}</span>)}</div>}
       <div className="mt-4 space-y-3 border-t border-border pt-3">
         <p className="text-xs font-semibold text-text-muted">{t("ช่องทางติดต่อ · เปิดเผยหลัง Match")}</p>
         {match.game_name ? (
@@ -138,7 +140,7 @@ export function FindFriend() {
       const rows = await getFriendCandidates(reset ? undefined : cursor.current);
       if (reset) setCandidates(rows);
       else setCandidates((current) => [...current, ...rows]);
-      const last = rows.at(-1);
+      const last = rows[rows.length - 1];
       cursor.current = last ? { compatibility_score: last.compatibility_score, user_id: last.user_id } : cursor.current;
       setHasMore(rows.length === 10);
       setCandidateState("ready");
@@ -286,7 +288,7 @@ export function FindFriend() {
                 <div className="min-w-0 flex-1 pb-1">
                   <h2 className="break-words font-display text-2xl font-bold text-white">{current.display_name}</h2>
                   {current.handle && <p className="text-sm text-white/60">@{current.handle}</p>}
-                  <div className="mt-2"><RankBadge rank={current.rank_code} showName /></div>
+                  <div className="mt-2 flex flex-wrap items-center gap-2"><RankBadge rank={current.rank_code} showName />{current.verified_rank && <span className="text-[11px] font-medium text-accent">{t("ยืนยันแรงก์แล้ว")}</span>}</div>
                 </div>
               </div>
               <span className="absolute right-4 top-4 rounded-full border border-white/15 bg-black/25 px-3 py-1 text-xs text-white/80">{t("เข้ากัน {score}%", { score: current.compatibility_score })}</span>
@@ -294,6 +296,7 @@ export function FindFriend() {
             <div className="space-y-4 p-5">
               {current.bio && <p className="whitespace-pre-wrap break-words text-sm leading-6 text-text">{current.bio}</p>}
               {current.preferred_lanes.length > 0 && <div><p className="mb-2 text-xs font-semibold text-text-muted">{t("LANE ที่ถนัด")}</p><LaneBadges lanes={current.preferred_lanes} /></div>}
+              {(current.play_styles.length > 0 || current.play_times.length > 0) && <div><p className="mb-2 text-xs font-semibold text-text-muted">{t("สไตล์และเวลาที่เล่น")}</p><div className="flex flex-wrap gap-1.5">{current.play_styles.map((style) => <span key={style} className="rounded-full border border-border bg-bg-raised px-2.5 py-1 text-xs">{t(style === "casual" ? "สบาย ๆ" : style === "competitive" ? "จริงจัง / ไต่แรงก์" : "ฝึกฝน / เรียนรู้")}</span>)}{current.play_times.map((time) => <span key={time} className="rounded-full border border-border bg-bg-raised px-2.5 py-1 text-xs">{t(time === "morning" ? "เช้า" : time === "afternoon" ? "บ่าย" : time === "evening" ? "เย็น" : "ดึก")}</span>)}</div></div>}
               {heroChips.length > 0 && <div><p className="mb-2 text-xs font-semibold text-text-muted">{t("ฮีโร่ที่ถนัด")}</p><div className="flex flex-wrap gap-2">{heroChips.map((hero) => <div key={hero.id} className="flex items-center gap-2 rounded-lg border border-border bg-bg-raised px-2 py-1.5"><HeroIcon icon={hero.icon} name={hero.name} className="h-8 w-8 rounded-md" /><span className="text-xs">{hero.name}</span></div>)}</div></div>}
               <p className="text-xs text-text-faint">{t("ปัดขวาเพื่อ Like · ปัดซ้ายเพื่อ Pass หรือใช้ปุ่มด้านล่าง")}</p>
               <div className="grid grid-cols-2 gap-3 pt-1">
