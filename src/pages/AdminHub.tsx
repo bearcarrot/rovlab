@@ -6,6 +6,7 @@ import { AdminCoachFeedback } from "@/pages/AdminCoachFeedback";
 import { AdminCommunity, type CommunityTab } from "@/pages/AdminCommunity";
 import { AdminContact } from "@/pages/AdminContact";
 import { AdminContentReports } from "@/pages/AdminContentReports";
+import { AdminFriendReports } from "@/pages/AdminFriendReports";
 import { AdminDashboard, type DashboardTarget } from "@/pages/AdminDashboard";
 import { AdminGameData } from "@/pages/AdminGameData";
 import { AdminImportData } from "@/pages/AdminImportData";
@@ -21,7 +22,7 @@ import { usePersistedState } from "@/hooks/usePersistedState";
 import { useToast } from "@/components/ui/toast";
 import { onEdgePurgeProblem } from "@/services/edgeCache";
 
-type Mode = "dashboard" | "users" | "coach" | "contact" | "reports" | "settings" | "game" | "community" | "edit" | "import" | "rank";
+type Mode = "dashboard" | "users" | "coach" | "contact" | "reports" | "friendReports" | "settings" | "game" | "community" | "edit" | "import" | "rank";
 type SettingsTab = "announce" | "sponsors" | "maintenance";
 const SETTINGS_TABS: [SettingsTab, string][] = [
   ["announce", "ประกาศ"],
@@ -37,7 +38,7 @@ const TAB_BADGE: Partial<Record<Mode, [keyof AdminMenuCounts, string]>> = {
 };
 // /admin?tab=… from an Admin Alert push (docs/WEB_PUSH.md, #542). Only these queue tabs; anything else is ignored.
 // This only picks the tab: the page still shows <Admin /> to non-admins and every query is checked by RLS/RPCs.
-const PUSH_TABS: Record<string, Mode> = { reports: "reports", rank: "rank", contact: "contact" };
+const PUSH_TABS: Record<string, Mode> = { reports: "reports", friendReports: "friendReports", rank: "rank", contact: "contact" };
 const MODES: [Mode, string][] = [
   ["dashboard", "Dashboard"],
   ["users", "ผู้ใช้"],
@@ -45,6 +46,7 @@ const MODES: [Mode, string][] = [
   ["coach", "รีวิว Coach AI"],
   ["contact", "ข้อความติดต่อ"],
   ["reports", "รายงาน Community"],
+  ["friendReports", "รายงานผู้เล่น"],
   ["community", "Community"],
   ["game", "ฐานข้อมูลเกม"],
   ["edit", "แก้ไขข้อมูล"],
@@ -191,6 +193,8 @@ export function AdminHub() {
       </div>
       {mode === "reports" ? (
         <AdminContentReports />
+      ) : mode === "friendReports" ? (
+        <AdminFriendReports />
       ) : mode === "dashboard" ? (
         <AdminDashboard onOpen={openFromDashboard} onOpenUser={openActivityUser} />
       ) : mode === "users" ? (
