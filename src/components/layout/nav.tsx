@@ -14,7 +14,6 @@ import {
   Library,
   ScrollText,
   ShieldCheck,
-  UsersRound,
   Settings as SettingsIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -66,14 +65,12 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    label: "ชุมชนผู้เล่น",
-    showLabel: true,
-    items: [{ to: "/find-friend", label: "หาเพื่อนเล่น", icon: UsersRound }],
-  },
-  {
     label: "ของฉัน",
     showLabel: false,
-    items: [{ to: "/favorites", label: "รายการโปรด", icon: Heart }],
+    items: [
+      { to: "/find-friend", label: "หาเพื่อนเล่น", icon: Heart },
+      { to: "/favorites", label: "รายการโปรด", icon: Heart },
+    ],
   },
 ];
 
