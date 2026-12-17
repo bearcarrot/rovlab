@@ -38,7 +38,7 @@ const TAB_BADGE: Partial<Record<Mode, [keyof AdminMenuCounts, string]>> = {
 };
 // /admin?tab=… from an Admin Alert push (docs/WEB_PUSH.md, #542). Only these queue tabs; anything else is ignored.
 // This only picks the tab: the page still shows <Admin /> to non-admins and every query is checked by RLS/RPCs.
-const PUSH_TABS: Record<string, Mode> = { reports: "reports", friendReports: "friendReports", rank: "rank", contact: "contact" };
+const PUSH_TABS: Record<string, Mode> = { reports: "reports", rank: "rank", contact: "contact" };
 const MODES: [Mode, string][] = [
   ["dashboard", "Dashboard"],
   ["users", "ผู้ใช้"],
