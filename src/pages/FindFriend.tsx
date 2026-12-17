@@ -17,6 +17,7 @@ import { t } from "@/i18n";
 
 type Tab = "discover" | "matches" | "preferences";
 type LoadState = "loading" | "ready" | "error";
+type FriendHeroChip = { id: string; slug: string; name: string; icon: string };
 
 const RANKS = [
   ["bronze", "Bronze"], ["sliver", "Sliver"], ["gold", "Gold"], ["platinum", "Platinum"],
@@ -149,6 +150,16 @@ export function FindFriend() {
     setCandidateState(reset ? "loading" : "ready");
     try {
       const rows = await getFriendCandidates(reset ? undefined : cursor.current);
+      const heroIds = [...new Set(rows.flatMap((row) => row.preferred_heroes ?? []))];
+      if (heroIds.length > 0) {
+        void getHeroChipsByIds(heroIds).then((chips) => {
+          setHeroMap((previous) => {
+            const next = new Map(previous);
+            chips.forEach((chip) => next.set(chip.id, chip));
+            return next;
+          });
+        }).catch(() => undefined);
+      }
       if (reset) setCandidates(rows);
       else setCandidates((current) => [...current, ...rows]);
       const last = rows[rows.length - 1];
@@ -171,14 +182,9 @@ export function FindFriend() {
   }, [prefsState, prefs.is_discoverable, refreshKey, loadCandidates]);
 
   const current = candidates[0];
-  const heroIdsKey = current?.preferred_heroes.join(",") ?? "";
-  const [heroChips, setHeroChips] = useState<{ id: string; slug: string; name: string; icon: string }[]>([]);
-  useEffect(() => {
-    let alive = true;
-    if (!heroIdsKey) { setHeroChips([]); return; }
-    void getHeroChipsByIds(heroIdsKey.split(",")).then((rows) => { if (alive) setHeroChips(rows); }).catch(() => { if (alive) setHeroChips([]); });
-    return () => { alive = false; };
-  }, [heroIdsKey]);
+  const heroChips = current
+    ? current.preferred_heroes.map((id) => heroMap.get(id)).filter((hero): hero is FriendHeroChip => Boolean(hero))
+    : [];
 
   const refreshMatches = useCallback(async () => {
     setMatchesState("loading");
