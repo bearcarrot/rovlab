@@ -17,6 +17,7 @@ const pack: Pack = {
   "ปรับตัวกรอง": "Adjust filters",
   "เข้ากัน {score}%": "{score}% compatible",
   "ยืนยันแรงก์แล้ว": "Rank verified",
+  "แรงก์ที่ผู้เล่นระบุ": "Self-reported rank",
   "สไตล์และเวลาที่เล่น": "Play style and times",
   "ปัดขวาเพื่อ Like · ปัดซ้ายเพื่อ Pass หรือใช้ปุ่มด้านล่าง": "Swipe right to Like or left to Pass, or use the buttons below.",
   "รายงานโปรไฟล์นี้": "Report profile",
