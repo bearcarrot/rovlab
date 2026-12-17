@@ -16,6 +16,8 @@ import { HeroBalanceBadge } from "@/features/balance/HeroBalanceBadge";
 import { Chip } from "@/features/heroes/HeroFilters";
 import { MyCounterPicks } from "@/features/counter/MyCounterPicks";
 import { heroMatchesQuery, sortHeroesByQueryMatch } from "@/lib/heroSearch";
+import { heroLanes } from "@/lib/heroPositions";
+import type { HeroLane } from "@/types/hero";
 import { cn } from "@/lib/utils";
 import { t as tr } from "@/i18n";
 
@@ -75,6 +77,35 @@ export function CounterPick() {
   // พับกริดเมื่อเลือกแล้ว (เหมือน showGrid ใน Matchup) ฮีโร่ที่เลือกยังอยู่ระหว่างกดเปลี่ยน
   const showGrid = !selectedHero || editing;
   const counters = detailQ.status === "success" && detailQ.data ? detailQ.data.counteredBy : [];
+
+  // จัด Counter ที่มีอยู่แล้วตามทุกเลนที่ฮีโร่ Counter เล่นได้ โดย join กับ heroes ที่โหลดอยู่ในหน่วยความจำ
+  // ไม่เพิ่ม query/table และไม่สร้างข้อมูล Counter ขึ้นเอง
+  const countersByLane = useMemo<Record<HeroLane, typeof counters>>(() => {
+    const grouped: Record<HeroLane, typeof counters> = {
+      slayer: [],
+      jungle: [],
+      mid: [],
+      abyssal: [],
+      roaming: [],
+    };
+    if (heroes.status !== "success") return grouped;
+
+    const heroBySlug = new Map(heroes.data.map((hero) => [hero.slug, hero]));
+    const seen = new Map<HeroLane, Set<string>>();
+
+    for (const entry of counters) {
+      const counterHero = heroBySlug.get(entry.heroSlug);
+      if (!counterHero) continue;
+      for (const lane of heroLanes(counterHero)) {
+        const laneSeen = seen.get(lane) ?? new Set<string>();
+        if (laneSeen.has(entry.heroSlug)) continue;
+        laneSeen.add(entry.heroSlug);
+        seen.set(lane, laneSeen);
+        grouped[lane].push(entry);
+      }
+    }
+    return grouped;
+  }, [counters, heroes]);
 
   // FAB Coach AI: ถามได้เมื่อเลือกศัตรูแล้วและข้อมูลของตัวที่เลือกโหลดครบ (ตรวจ slug กันข้อมูลของตัวก่อนหน้าค้าง)
   const coachReady =
@@ -231,7 +262,29 @@ export function CounterPick() {
           {detailQ.status === "success" && counters.length > 0 && (
             <>
               <StarLegend />
-              <CounterList stars entries={counters} emptyText="" icons={iconBySlug} grid />
+              <div className="space-y-5">
+                {([
+                  ["slayer", "เลน Slayer"],
+                  ["jungle", "เลน Jungle"],
+                  ["mid", "เลน Mid"],
+                  ["abyssal", "เลน Abyssal"],
+                  ["roaming", "เลน Roaming"],
+                ] as const).map(([lane, label]) => (
+                  <section key={lane} aria-labelledby={`counter-lane-${lane}`} className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 id={`counter-lane-${lane}`} className="text-sm font-semibold">{tr(label)}</h3>
+                      <span className="text-xs tabular-nums text-text-faint">{countersByLane[lane].length}</span>
+                    </div>
+                    {countersByLane[lane].length > 0 ? (
+                      <CounterList stars entries={countersByLane[lane]} emptyText="" icons={iconBySlug} grid />
+                    ) : (
+                      <p className="rounded-lg border border-dashed border-border px-3 py-3 text-sm text-text-faint">
+                        {tr("ยังไม่มีฮีโร่ Counter สำหรับเลนนี้")}
+                      </p>
+                    )}
+                  </section>
+                ))}
+              </div>
             </>
           )}
           {detailQ.status === "success" && counters.length === 0 && (
