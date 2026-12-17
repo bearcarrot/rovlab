@@ -373,6 +373,18 @@ begin
 exception when unique_violation then raise exception 'ALREADY_REPORTED'; end;
 $$;
 
+-- Defense in depth: private functions must not inherit PostgreSQL's default PUBLIC EXECUTE.
+-- Authenticated receives explicit access because the public invoker wrappers call these functions.
+revoke all on function private.get_friend_preferences(),
+  private.set_friend_preferences(boolean,text[],text[],text[],text[],text),
+  private.get_friend_candidates(integer,integer,uuid),
+  private.submit_friend_swipe(uuid,text),
+  private.get_friend_matches(),
+  private.unmatch_friend(uuid),
+  private.block_friend(uuid),
+  private.report_friend(uuid,text,text)
+from public, anon;
+
 -- Public RPC surface: authenticated only; implementations stay in the non-exposed private schema.
 grant execute on function private.get_friend_preferences() to authenticated;
 grant execute on function private.set_friend_preferences(boolean,text[],text[],text[],text[],text) to authenticated;
