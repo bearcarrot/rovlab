@@ -214,6 +214,7 @@ begin
       coalesce(p.preferred_lanes, '{}') as lanes, coalesce(p.preferred_heroes, '{}') as heroes,
       case when p.verified_rank_expires_at > now() then coalesce(p.verified_rank, p.rank_code) else p.rank_code end as rank_value,
       case when p.verified_rank_expires_at > now() then p.verified_rank else null end as verified_value,
+      p.verified_rank_expires_at as verified_expires,
       (
         (case when v_rank is not null and v_rank = case when p.verified_rank_expires_at > now() then coalesce(p.verified_rank, p.rank_code) else p.rank_code end then 30 else 0 end) +
         (case when cardinality(v_lanes) > 0 and coalesce(p.preferred_lanes, '{}') && v_lanes then 30 else 0 end) +
@@ -237,7 +238,7 @@ begin
       and (v_pref.voice_preference = 'any' or f.voice_preference = 'any' or f.voice_preference = v_pref.voice_preference)
   )
   select r.id, r.handle, r.display_name, r.avatar_url, r.bio, r.lanes, r.heroes,
-         r.rank_value, r.verified_value, r.verified_value, r.score
+         r.rank_value, r.verified_value, r.verified_expires, r.score
   from ranked r
   where (p_after_score is null or r.score < p_after_score or (r.score = p_after_score and r.id > p_after_id))
   order by r.score desc, r.id asc
