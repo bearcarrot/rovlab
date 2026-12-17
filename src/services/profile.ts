@@ -17,7 +17,7 @@ type ProfileRow = {
   preferred_lanes?: string[] | null;
   preferred_heroes: string[] | null;
   bio: string | null;
-  game_name: string | null;
+  game_name?: string | null;
   contact?: string | null;
   contact_links?: unknown;
   created_at?: string;
