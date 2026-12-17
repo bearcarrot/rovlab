@@ -14,7 +14,6 @@ const pack: Pack = {
   "3–20 ตัว ใช้ได้เฉพาะ A–Z, 0–9 และ _ — ใช้เป็นชื่อผู้ใช้และลิงก์โปรไฟล์ของคุณ": "3–20 characters, A–Z, 0–9 and _ only — used as your username and profile link",
   "ช่องทางติดต่อจะแสดงหลังจาก Match กันเท่านั้น": "Contact details are shown only after a mutual match.",
   "กด Like ให้กันก่อน แล้วจึงแลกชื่อในเกมและช่องทางติดต่อได้": "Like each other first, then exchange in-game names and contact details.",
-  "หาเพื่อนเล่น": "Find Your Friend",
   // Profile, player profile, favorites, contact links, rank (Task 12)
   "เลือกแอปก่อน": "Choose an app first",
   "ลบ {label}": "Remove {label}",
