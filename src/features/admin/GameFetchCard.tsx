@@ -68,7 +68,7 @@ export function GameFetchCard({
 }) {
   const toast = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
-  const [mode, setMode] = useState<Mode>("paste");
+  const [mode, setMode] = useState<Mode>("url");
   const [rankKey, setRankKey] = useState<RankKey>("high");
   const [paste, setPaste] = useState("");
   const [pasteItop, setPasteItop] = useState("");
@@ -237,7 +237,7 @@ export function GameFetchCard({
 
   return (
     <section className={card}>
-      <h2 className="font-display text-base font-semibold">ดึงจากเกมโดยตรง (ทางเลือก)</h2>
+      <h2 className="font-display text-base font-semibold">ดึงจากเกมโดยตรง</h2>
       <p className="text-xs text-text-muted">
         เซิร์ฟเวอร์เป็นคนยิงไปหาเกมให้ ผลที่ได้เข้าขั้นตอนพรีวิว/ยืนยันเดียวกับการเลือกไฟล์ · Encodeparam และ Msdk-Itopencodeparam ส่งเป็น header เท่านั้น ไม่ถูกเก็บฝั่งเซิร์ฟเวอร์
       </p>
