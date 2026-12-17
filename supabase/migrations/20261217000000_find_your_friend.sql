@@ -294,7 +294,8 @@ create or replace function private.get_friend_matches()
 returns table (
   match_id uuid, matched_at timestamptz, user_id uuid, handle text,
   display_name text, avatar_url text, rank_code text, verified_rank text,
-  preferred_lanes text[], preferred_heroes uuid[], game_name text, contact_links jsonb
+  preferred_lanes text[], preferred_heroes uuid[], game_name text, contact_links jsonb,
+  play_styles text[], play_times text[], voice_preference text
 )
 language plpgsql stable security definer set search_path = ''
 as $$
@@ -307,8 +308,10 @@ begin
     case when p.verified_rank_expires_at > now() then coalesce(p.verified_rank, p.rank_code) else p.rank_code end,
     case when p.verified_rank_expires_at > now() then p.verified_rank else null end,
     coalesce(p.preferred_lanes, '{}'), coalesce(p.preferred_heroes, '{}'),
-    p.game_name, coalesce(p.contact_links, '[]'::jsonb)
+    p.game_name, coalesce(p.contact_links, '[]'::jsonb),
+    coalesce(f.play_styles, '{}'), coalesce(f.play_times, '{}'), coalesce(f.voice_preference, 'any')
   from public.friend_matches m
+  left join public.friend_preferences f on f.user_id = p.id
   join public.profiles p on p.id = case when m.user_low = v_uid then m.user_high else m.user_low end
   where (m.user_low = v_uid or m.user_high = v_uid) and m.status = 'active'
     and p.account_status = 'active'
@@ -385,7 +388,7 @@ create or replace function public.submit_friend_swipe(p_target_id uuid,p_action 
 returns table(matched boolean,match_id uuid) language sql security invoker set search_path = ''
 as $$ select * from private.submit_friend_swipe($1,$2) $$;
 create or replace function public.get_friend_matches()
-returns table(match_id uuid,matched_at timestamptz,user_id uuid,handle text,display_name text,avatar_url text,rank_code text,verified_rank text,preferred_lanes text[],preferred_heroes uuid[],game_name text,contact_links jsonb)
+returns table(match_id uuid,matched_at timestamptz,user_id uuid,handle text,display_name text,avatar_url text,rank_code text,verified_rank text,preferred_lanes text[],preferred_heroes uuid[],game_name text,contact_links jsonb,play_styles text[],play_times text[],voice_preference text)
 language sql stable security invoker set search_path = ''
 as $$ select * from private.get_friend_matches() $$;
 create or replace function public.unmatch_friend(p_match_id uuid)
