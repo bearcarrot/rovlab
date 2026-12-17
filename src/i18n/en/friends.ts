@@ -67,7 +67,6 @@ const pack: Pack = {
   "คุณเคยเลือกผู้เล่นนี้แล้ว": "You have already chosen this player.",
   "ส่งรายงานบ่อยเกินไป ลองใหม่ภายหลัง": "You have reached the report limit. Try again later.",
   "คุณรายงานผู้เล่นนี้แล้ว": "You have already reported this player.",
-  "บันทึกการตั้งค่าไม่สำเร็จ": "Could not save preferences.",
   "เลนหลักของผู้เล่น": "Player main lanes",
   "ฮีโร่ที่เล่นบ่อย": "Frequently played heroes",
   "แนวการเล่น": "Play style",
