@@ -56,6 +56,34 @@ export async function getProfile(userId: string): Promise<Profile | null> {
   return toProfile(data as ProfileRow);
 }
 
+export type ProfileFriendPreferences = {
+  is_discoverable: boolean;
+  preferred_ranks: string[];
+  preferred_lanes: string[];
+  play_styles: string[];
+  play_times: string[];
+  voice_preference: "any" | "voice" | "no_voice";
+};
+
+// Profile editor shares the same private preferences record used by Find Your Friend.
+export async function getProfileFriendPreferences(): Promise<ProfileFriendPreferences | null> {
+  const { data, error } = await supabase.rpc("get_friend_preferences");
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as ProfileFriendPreferences[])[0] ?? null;
+}
+
+export async function saveProfileFriendPreferences(value: ProfileFriendPreferences): Promise<void> {
+  const { error } = await supabase.rpc("set_friend_preferences", {
+    p_is_discoverable: value.is_discoverable,
+    p_preferred_ranks: value.preferred_ranks,
+    p_preferred_lanes: value.preferred_lanes,
+    p_play_styles: value.play_styles,
+    p_play_times: value.play_times,
+    p_voice_preference: value.voice_preference,
+  });
+  if (error) throw new Error(error.message);
+}
+
 export async function updateDisplayName(userId: string, displayName: string) {
   const { error } = await supabase.from("profiles").update({ display_name: displayName }).eq("id", userId);
   if (error) throw error;
