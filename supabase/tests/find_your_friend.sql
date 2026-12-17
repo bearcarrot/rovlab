@@ -66,12 +66,20 @@ select zz_friend_test.expect_error('select * from public.friend_swipes','42501',
 select zz_friend_test.expect_error('select * from public.get_friend_candidates()','42501','anon cannot call candidate RPC');
 select zz_friend_test.as_user('11111111-1111-4111-8111-111111111111');
 select zz_friend_test.expect_error('select * from public.friend_swipes','42501','authenticated cannot read swipe table directly');
+select zz_friend_test.expect_error('select * from public.friend_matches','42501','authenticated cannot read match table directly');
+select zz_friend_test.expect_error('select * from public.friend_reports','42501','authenticated cannot read report table directly');
 
 -- Public profile RPCs contain no private game name or contact links.
 select zz_friend_test.ok(
-  not (to_jsonb(p) ? 'game_name') and not (to_jsonb(p) ? 'contact_links'),
-  'public profile RPC does not expose game name or contact links'
+  not (to_jsonb(p) ? 'game_name') and not (to_jsonb(p) ? 'contact')
+    and not (to_jsonb(p) ? 'contact_links'),
+  'public profile v2 does not expose game name or contact fields'
 ) from public.get_public_profile_v2('22222222-2222-4222-8222-222222222222') p;
+select zz_friend_test.ok(
+  not (to_jsonb(p) ? 'game_name') and not (to_jsonb(p) ? 'contact')
+    and not (to_jsonb(p) ? 'contact_links'),
+  'legacy public profile RPC does not expose game name or contact fields'
+) from public.get_public_profile('22222222-2222-4222-8222-222222222222');
 
 -- Candidate eligibility and mutual Like.
 select zz_friend_test.ok(
@@ -102,12 +110,16 @@ select zz_friend_test.as_user('11111111-1111-4111-8111-111111111111');
 select public.unmatch_friend((select id from public.friend_matches
   where user_low='11111111-1111-4111-8111-111111111111' and user_high='22222222-2222-4222-8222-222222222222'));
 select zz_friend_test.ok((select count(*)=0 from public.get_friend_matches()),'unmatch revokes contact access');
+select zz_friend_test.as_user('22222222-2222-4222-8222-222222222222');
+select zz_friend_test.ok((select count(*)=0 from public.get_friend_matches()),'other match member also loses contact access after unmatch');
+select zz_friend_test.as_user('11111111-1111-4111-8111-111111111111');
 select zz_friend_test.ok(not exists (select 1 from public.get_friend_candidates() c where c.user_id='22222222-2222-4222-8222-222222222222'),'unmatched pair is not rediscovered');
 
 -- Block and report.
 select public.block_friend('22222222-2222-4222-8222-222222222222');
 select zz_friend_test.ok(not exists (select 1 from public.get_friend_candidates() c where c.user_id='22222222-2222-4222-8222-222222222222'),'blocked player is not discoverable');
 select public.report_friend('22222222-2222-4222-8222-222222222222','other','test report');
+select zz_friend_test.expect_error('select * from public.admin_list_friend_reports(\'new\')','P0001','non-admin cannot read player reports');
 
 select zz_friend_test.as_user('33333333-3333-4333-8333-333333333333');
 select zz_friend_test.ok(
