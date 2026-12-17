@@ -48,6 +48,12 @@
       "shortName": "ฮีโร่",
       "url": "https://rovlab.app/heroes?source=twa",
       "chosenIconUrl": "https://rovlab.app/v1/icon-192.png"
+    },
+    {
+      "name": "หาเพื่อนเล่น",
+      "shortName": "หาเพื่อน",
+      "url": "https://rovlab.app/find-friend?source=twa",
+      "chosenIconUrl": "https://rovlab.app/v1/icon-192.png"
     }
   ],
   "generatorApp": "bubblewrap-cli",
