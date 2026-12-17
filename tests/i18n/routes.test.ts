@@ -11,7 +11,7 @@ const calls = [...app.matchAll(/const (\w+) = lazyNamed\(\(\) => import\("[^"]+"
 const EXPECTED: Record<string, string | undefined> = {
   Heroes: "heroes", HeroDetail: "heroes", TierList: "tierlist", CounterPick: "counter", Combos: "combo",
   DraftAssistant: "draft", Matchup: "matchup", ItemBuild: "build", BuildDetail: "build", BuildEditor: "build",
-  GameData: "gamedata", GameDataDetail: "gamedata", PatchNotes: "gamedata", Matches: "matches",
+  GameData: "gamedata", GameDataDetail: "gamedata", PatchNotes: "gamedata", Matches: "matches", FindFriend: "friends",
   Profile: "profile", PlayerProfile: "profile", UserByHandle: "profile", Favorites: "profile",
   Login: "auth", Register: "auth", ForgotPassword: "auth", ResetPassword: "auth", Stats: "stats", MacroPlanner: "macro", MacroSharedView: "macro", MacroCommunity: "macro",
   Learn: "learn", GuideDetail: "learn", GuideEditor: "learn", MyGuides: "learn", Feed: "feed", Notifications: "feed",
