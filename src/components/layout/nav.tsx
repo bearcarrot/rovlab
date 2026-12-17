@@ -66,7 +66,7 @@ const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    label: "ชุมชน",
+    label: "ชุมชนผู้เล่น",
     showLabel: true,
     items: [{ to: "/find-friend", label: "หาเพื่อนเล่น", icon: UsersRound }],
   },
