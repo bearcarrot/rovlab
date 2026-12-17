@@ -42,12 +42,6 @@
       "description": "ค้นหาฮีโร่ สถิติ และ Build",
       "url": "/heroes",
       "icons": [{ "src": "/v1/icon-192.png", "sizes": "192x192", "type": "image/png" }]
-    },
-    {
-      "name": "หาเพื่อนเล่น",
-      "description": "ค้นหาและจับคู่เพื่อนเล่น RoV",
-      "url": "/find-friend",
-      "icons": [{ "src": "/v1/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }
