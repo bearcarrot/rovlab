@@ -1,6 +1,8 @@
 import type { Pack } from "../t.ts";
 
-const pack: Pack = {  // Legal pages (Task 13). The Thai text is the official version; this is a translation.
+const pack: Pack = {
+  "หากพบเนื้อหาหรือโปรไฟล์ผู้เล่นที่ไม่เหมาะสม ให้ใช้ปุ่มรายงานในหน้าที่เกี่ยวข้อง หรือ": "If you find inappropriate content or a player profile, use the report control on the relevant page or",
+  "ชุมชน": "Community",  // Legal pages (Task 13). The Thai text is the official version; this is a translation.
   "ปรับปรุงล่าสุด:": "Last updated:",
   "inline::ติดต่อเรา": "contact us",
   // Privacy Policy
