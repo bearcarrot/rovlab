@@ -34,6 +34,7 @@ const PatchNotes = lazyNamed(() => import("@/pages/PatchNotes"), "PatchNotes", "
 const GameDataDetail = lazyNamed(() => import("@/pages/GameDataDetail"), "GameDataDetail", "gamedata");
 const Favorites = lazyNamed(() => import("@/pages/Favorites"), "Favorites", "profile");
 const Matches = lazyNamed(() => import("@/pages/Matches"), "Matches", "matches");
+const FindFriend = lazyNamed(() => import("@/pages/FindFriend"), "FindFriend", "friends");
 const Profile = lazyNamed(() => import("@/pages/Profile"), "Profile", "profile");
 const PlayerProfile = lazyNamed(() => import("@/pages/PlayerProfile"), "PlayerProfile", "profile");
 const Login = lazyNamed(() => import("@/pages/Login"), "Login", "auth");
@@ -157,6 +158,7 @@ export default function App() {
         <Route path="favorites" element={<RequireAuth><Favorites /></RequireAuth>} />
         {/* วิเคราะห์เกม: อัปโหลดสกรีนชอตหน้าสรุปผล → OCR → ตรวจ/แก้ → บันทึก (ข้อมูลส่วนตัว ต้องล็อกอิน) */}
         <Route path="matches" element={<RequireAuth><Matches /></RequireAuth>} />
+        <Route path="find-friend" element={<RequireAuth><FindFriend /></RequireAuth>} />
         <Route
           path="notifications"
           element={
