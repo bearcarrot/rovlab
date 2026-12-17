@@ -30,6 +30,12 @@ const pack: Pack = {  // Counter Pick (Task 11)
   "{length} ตัว": ({ length }) => (Number(length) === 1 ? "1 hero" : `${length} heroes`),
   "ยังไม่มีข้อมูลว่าฮีโร่ตัวนี้เสียเปรียบฮีโร่ตัวไหน": "No data yet on which heroes beat this one",
   "ทีมงานกำลังเพิ่มข้อมูลเชิงลึกสำหรับฮีโร่ทุกตัว": "The team is adding in-depth data for every hero",
+  "เลน Slayer": "Slayer Lane",
+  "เลน Jungle": "Jungle",
+  "เลน Mid": "Mid Lane",
+  "เลน Abyssal": "Abyssal Lane",
+  "เลน Roaming": "Roaming",
+  "ยังไม่มีฮีโร่ Counter สำหรับเลนนี้": "No counter heroes are currently listed for this lane",
 };
 
 export default pack;
