@@ -60,11 +60,15 @@ const RPC_MESSAGES: Record<string, string> = {
   ALREADY_SWIPED: "คุณเคยเลือกผู้เล่นนี้แล้ว",
   REPORT_RATE_LIMITED: "ส่งรายงานบ่อยเกินไป ลองใหม่ภายหลัง",
   ALREADY_REPORTED: "คุณรายงานผู้เล่นนี้แล้ว",
+  MATCH_NOT_FOUND: "ยกเลิก Match ไม่สำเร็จ",
+  INVALID_TARGET: "บล็อกผู้เล่นไม่สำเร็จ",
+  TARGET_NOT_FOUND: "ไม่พบผู้เล่นที่ต้องการรายงาน",
+  INVALID_REPORT: "ข้อมูลรายงานไม่ถูกต้อง",
 };
 
 function fail(error: { message: string } | null, fallback: string): void {
   if (!error) return;
-  throw new Error(RPC_MESSAGES[error.message] ? t(RPC_MESSAGES[error.message]) : error.message || fallback);
+  throw new Error(RPC_MESSAGES[error.message] ? t(RPC_MESSAGES[error.message]) : t(fallback));
 }
 
 export async function getFriendPreferences(): Promise<FriendPreferences | null> {
