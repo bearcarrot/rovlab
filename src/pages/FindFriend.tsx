@@ -116,6 +116,7 @@ export function FindFriend() {
   const [prefsState, setPrefsState] = useState<LoadState>("loading");
   const [saving, setSaving] = useState(false);
   const [candidates, setCandidates] = useState<FriendCandidate[]>([]);
+  const [heroMap, setHeroMap] = useState<Map<string, FriendHeroChip>>(() => new Map());
   const [candidateState, setCandidateState] = useState<LoadState>("loading");
   const [matches, setMatches] = useState<FriendMatch[]>([]);
   const [matchesState, setMatchesState] = useState<LoadState>("ready");
