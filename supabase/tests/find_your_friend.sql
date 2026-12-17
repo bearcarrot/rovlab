@@ -215,9 +215,9 @@ select zz_friend_test.ok(
 
 select zz_friend_test.as_user(zz_friend_test.id_a());
 select public.unmatch_friend((
-  select id from public.friend_matches
-  where user_low = least(zz_friend_test.id_a(), zz_friend_test.id_b())
-    and user_high = greatest(zz_friend_test.id_a(), zz_friend_test.id_b())
+  select match_id from public.get_friend_matches()
+  where user_id = zz_friend_test.id_b()
+  limit 1
 ));
 select zz_friend_test.ok(
   (select count(*) = 0 from public.get_friend_matches()),
@@ -277,9 +277,10 @@ select zz_friend_test.ok(
   'admin can view player reports through guarded RPC'
 );
 select public.admin_update_friend_report(
-  (select id from public.friend_reports
-   where reporter_id = zz_friend_test.id_a()
-     and reported_user_id = zz_friend_test.id_b()),
+  (select id from public.admin_list_friend_reports('new')
+   where reported_user_id = zz_friend_test.id_b()
+     and reporter_id = zz_friend_test.id_a()
+   limit 1),
   'reviewed'
 );
 select zz_friend_test.ok(
