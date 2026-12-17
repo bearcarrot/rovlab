@@ -133,7 +133,7 @@ grant execute on function public.get_public_profile_v2(uuid) to anon, authentica
 -- Internal RPC implementations. private is not an exposed PostgREST schema.
 create or replace function private.get_friend_preferences()
 returns setof public.friend_preferences
-language plpgsql stable security definer set search_path = ''
+language plpgsql volatile security definer set search_path = ''
 as $$
 declare v_uid uuid := auth.uid();
 begin
@@ -381,7 +381,7 @@ grant execute on function private.block_friend(uuid) to authenticated;
 grant execute on function private.report_friend(uuid,text,text) to authenticated;
 
 create or replace function public.get_friend_preferences()
-returns setof public.friend_preferences language sql stable security invoker set search_path = ''
+returns setof public.friend_preferences language sql volatile security invoker set search_path = ''
 as $$ select * from private.get_friend_preferences() $$;
 create or replace function public.set_friend_preferences(p_is_discoverable boolean,p_preferred_ranks text[],p_preferred_lanes text[],p_play_styles text[],p_play_times text[],p_voice_preference text)
 returns void language sql security invoker set search_path = ''
