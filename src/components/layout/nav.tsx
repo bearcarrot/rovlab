@@ -79,7 +79,7 @@ export const SETTINGS_PATH = "/settings";
 const SETTINGS_ITEM: NavItem = { to: SETTINGS_PATH, label: "ตั้งค่า", icon: SettingsIcon };
 const ADMIN_ITEM: NavItem = { to: "/admin", label: "แอดมิน", icon: ShieldCheck };
 
-/** รายการโปรด / ตั้งค่า / แอดมิน อยู่กลุ่ม "ของฉัน" ติดกัน (แอดมินเห็นเฉพาะผู้มีสิทธิ์ — สิทธิ์จริงตรวจที่ DB) */
+/** หาเพื่อนเล่น / รายการโปรด / ตั้งค่า / แอดมิน อยู่กลุ่ม "ของฉัน" ติดกัน (แอดมินเห็นเฉพาะผู้มีสิทธิ์ — สิทธิ์จริงตรวจที่ DB) */
 export function navGroupsFor(isAdmin: boolean): NavGroup[] {
   return NAV_GROUPS.map((group) =>
     group.label === "ของฉัน"
