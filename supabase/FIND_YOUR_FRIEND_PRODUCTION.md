@@ -2,7 +2,7 @@
 
 **Migration:** `20261217000000_find_your_friend.sql`  
 **Project:** RoV LAB production (`mttcdaiwuasnkqlxbeqs`)  
-**Status:** Prepared, not applied.
+**Status:** Applied to Production on 2026-12-17; transactional SQL checks passed and rolled back.
 
 ## Scope and impact
 
@@ -57,3 +57,12 @@ The test file is designed for one complete execution as a single SQL batch using
 ## Current production observations
 
 At preparation time, production had no `friend_*` tables or friend RPCs, and migration version `20261217000000` was absent. The existing public profile RPCs returned game/contact fields more broadly than the new design allows. The migration intentionally closes that exposure while preserving public profile display fields.
+
+## Apply result (2026-12-17)
+
+- Supabase migration history records `20261217132427 / find_your_friend`.
+- All five `friend_*` tables exist with RLS enabled; anon and authenticated have no direct SELECT grants.
+- Private implementation functions have fixed empty search paths; anon has no EXECUTE, authenticated has explicit EXECUTE. Public RPC wrappers are invoker-security and authenticated-only.
+- The production-safe SQL test passed. Its transaction rolled back all synthetic users, profiles, admin rows, friend rows, and helper schema; post-test checks confirmed no fixtures or test rows remain.
+- The two public profile RPCs now omit game name and contact fields.
+- The migration was applied, but the application PR remains unmerged and no production app deployment was initiated as part of this database operation.
