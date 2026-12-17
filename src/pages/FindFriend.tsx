@@ -221,7 +221,7 @@ export function FindFriend() {
   }
 
   async function reportCurrent() {
-    if (!current || !window.confirm(t("รายงานโปรไฟล์นี้ให้ทีมงานตรวจสอบ?"))) return;
+    if (!current || !(await confirmDialog({ title: t("รายงานโปรไฟล์นี้ให้ทีมงานตรวจสอบ?"), confirmLabel: t("รายงาน"), danger: true }))) return;
     try { await reportFriend(current.user_id, reportReason); toast.success(t("ส่งรายงานให้ทีมงานแล้ว")); }
     catch (error) { toast.error(error instanceof Error ? error.message : t("ส่งรายงานไม่สำเร็จ")); }
   }
