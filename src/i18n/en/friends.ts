@@ -18,6 +18,8 @@ const pack: Pack = {
   "ปรับตัวกรอง": "Adjust filters",
   "เข้ากัน {score}%": "{score}% compatible",
   "LANE ที่ถนัด": "Preferred lanes",
+  "ยืนยันแรงก์แล้ว": "Rank verified",
+  "สไตล์และเวลาที่เล่น": "Play style and times",
   "ฮีโร่ที่ถนัด": "Favourite heroes",
   "ปัดขวาเพื่อ Like · ปัดซ้ายเพื่อ Pass หรือใช้ปุ่มด้านล่าง": "Swipe right to Like or left to Pass, or use the buttons below.",
   "Pass": "Pass",
