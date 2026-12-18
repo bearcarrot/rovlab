@@ -112,6 +112,16 @@ where id in (
   zz_friend_test.id_d(), zz_friend_test.id_admin()
 );
 
+select zz_friend_test.ok(
+  (select count(*) = 5
+   from public.friend_preferences
+   where user_id in (
+     zz_friend_test.id_a(), zz_friend_test.id_b(), zz_friend_test.id_c(),
+     zz_friend_test.id_d(), zz_friend_test.id_admin()
+   ) and is_discoverable),
+  'newly eligible profiles are discoverable by default'
+);
+
 insert into public.admin_users(user_id, role)
 values (zz_friend_test.id_admin(), 'admin');
 
@@ -124,7 +134,14 @@ select uid, true, array['commander'], array['slayer'],
 from unnest(array[
   zz_friend_test.id_a(), zz_friend_test.id_b(),
   zz_friend_test.id_c(), zz_friend_test.id_d()
-]::uuid[]) as uid;
+]::uuid[]) as uid
+on conflict (user_id) do update set
+  is_discoverable = excluded.is_discoverable,
+  preferred_ranks = excluded.preferred_ranks,
+  preferred_lanes = excluded.preferred_lanes,
+  play_styles = excluded.play_styles,
+  play_times = excluded.play_times,
+  voice_preference = excluded.voice_preference;
 
 -- Anonymous access: public profile fields remain public, private game/contact fields do not.
 select zz_friend_test.as_anon();

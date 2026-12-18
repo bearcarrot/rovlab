@@ -17,6 +17,11 @@ test("only MAJOR.MINOR.0 releases are listed", () => {
   for (const r of RELEASES) assert.match(r.version, /^[0-9]+[.][0-9]+[.]0$/);
 });
 
+test("every release has a valid in-app destination", () => {
+  for (const r of RELEASES) assert.match(r.path, /^\/[a-z0-9/-]+$/);
+  assert.equal(RELEASES[0]?.path, "/find-friend");
+});
+
 test("versions and dates are valid and newest first", () => {
   for (const [i, r] of RELEASES.entries()) {
     assert.match(r.version, /^[0-9]+[.][0-9]+[.][0-9]+$/);
