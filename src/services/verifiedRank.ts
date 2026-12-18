@@ -127,11 +127,24 @@ export async function getRankEvidenceObjectUrl(requestId: string): Promise<strin
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
   if (!token) throw new Error(t("กรุณาเข้าสู่ระบบใหม่"));
-  const response = await fetch(`${baseUrl}/functions/v1/rank-verification-evidence?id=${encodeURIComponent(requestId)}`, {
-    method: "GET",
-    headers: { apikey: anonKey, Authorization: `Bearer ${token}` },
-    cache: "no-store",
-  });
-  if (!response.ok) throw new Error(response.status === 403 ? t("ไม่มีสิทธิ์ดูหลักฐาน") : t("โหลดหลักฐานไม่สำเร็จ"));
-  return URL.createObjectURL(await response.blob());
+  let response: Response;
+  try {
+    response = await fetch(`${baseUrl}/functions/v1/rank-verification-evidence?id=${encodeURIComponent(requestId)}`, {
+      method: "GET",
+      headers: { apikey: anonKey, Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    });
+  } catch {
+    throw new Error(t("เชื่อมต่อบริการโหลดหลักฐานไม่สำเร็จ"));
+  }
+  if (!response.ok) {
+    throw new Error(response.status === 403 ? t("ไม่มีสิทธิ์ดูหลักฐาน") : t("โหลดหลักฐานไม่สำเร็จ"));
+  }
+  const contentType = response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() ?? "";
+  if (!["image/jpeg", "image/png", "image/webp"].includes(contentType)) {
+    throw new Error(t("ไฟล์หลักฐานไม่ใช่รูปภาพ"));
+  }
+  const blob = await response.blob();
+  if (blob.size === 0) throw new Error(t("ไฟล์หลักฐานว่างเปล่า"));
+  return URL.createObjectURL(blob);
 }

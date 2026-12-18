@@ -1,7 +1,6 @@
 import type { Pack } from "../t.ts";
 
 const pack: Pack = {
-  "สไตล์การเล่น": "Play style",
   "LANE ที่ถนัด": "Preferred lanes",
   "ฮีโร่ที่ถนัด": "Favourite heroes",
   "ไปหน้าเข้าสู่ระบบ →": "Go to login →",
@@ -94,6 +93,11 @@ const pack: Pack = {
   "แชร์โปรไฟล์": "Share profile",
   "ดูโปรไฟล์สาธารณะ": "View public profile",
   "เปลี่ยนรูป": "Change picture",
+  "เปลี่ยนภาพปก": "Change cover",
+  "ลบภาพปก": "Remove cover",
+  "อัปโหลดภาพปกแล้ว": "Cover uploaded",
+  "ลบภาพปกแล้ว": "Cover removed",
+  "ภาพปกจะครอปตรงกลางเป็นสัดส่วน 3:1 ขนาดไม่เกิน 1 MB และอัปโหลดได้สูงสุด 10 ครั้งต่อวัน": "Covers are center-cropped to 3:1, limited to 1 MB, and capped at 10 uploads per day.",
   "ลบรูป": "Remove picture",
   "รูปจะถูกตรวจสอบอัตโนมัติก่อนแสดง ไม่รับรูปโป๊ รุนแรง หรือไม่เหมาะสม (ระบบตรวจด้วย AI อาจผิดพลาดได้)": "Pictures are checked automatically before they show. No nudity, violence or other inappropriate images (the AI check can make mistakes).",
   "ชื่อที่แสดงและคำแนะนำตัวบนโปรไฟล์สาธารณะ": "Display name and bio on your public profile",
@@ -129,11 +133,7 @@ const pack: Pack = {
   "ไม่พบผู้ใช้นี้": "User not found",
   "ชื่อผู้ใช้อาจไม่ถูกต้อง หรือผู้ใช้เปลี่ยนชื่อไปแล้ว": "The username may be wrong, or the user changed it",
   "ไม่พบหน้าที่คุณกำลังค้นหา": "The page you're looking for wasn't found",
-  "ขยายรูปโปรไฟล์": "View larger profile picture",
   "กดเพื่อดูรูปโปรไฟล์ขนาดใหญ่": "Tap to view a larger profile picture",
-  "รูปโปรไฟล์ขนาดใหญ่": "Profile picture preview",
-  "ปิดรูปโปรไฟล์": "Close profile picture",
-  "รูปโปรไฟล์ของ {name}": "{name} profile picture",
 };
 
 export default pack;

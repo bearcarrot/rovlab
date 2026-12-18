@@ -3,6 +3,9 @@ import type { Pack } from "../t.ts";
 const plural = (n: unknown, one: string, many: string) => (Number(n) === 1 ? one : many.replace("{n}", String(n)));
 
 const pack: Pack = {
+  "ถอดภาพปกไม่สำเร็จ": "Could not take down the cover",
+  "อัปโหลดภาพปกไม่สำเร็จ": "Could not upload the cover",
+  "ลบภาพปกไม่สำเร็จ": "Could not remove the cover",
   "เข้าสู่ระบบเพื่อถาม Coach AI": "Log in to ask Coach AI",
   "หาเพื่อนเล่น": "Find Your Friend",
   "พาฉันไป": "Take me there",
@@ -734,6 +737,9 @@ const pack: Pack = {
   "เลือกได้วันละ 1 ใบ · ไพ่จะเปลี่ยนใหม่เวลา 00:00 น.": "Choose one card per day · New cards are available at 00:00",
   "ข้อความตอบกลับต้องมีความยาว 1–2000 ตัวอักษร": "Your reply must be 1–2,000 characters long.",
   "ส่งข้อความตอบกลับไม่สำเร็จ": "Could not send the reply.",
+  "เชื่อมต่อบริการโหลดหลักฐานไม่สำเร็จ": "Couldn't connect to the evidence service.",
+  "ไฟล์หลักฐานไม่ใช่รูปภาพ": "The evidence file isn't an image.",
+  "ไฟล์หลักฐานว่างเปล่า": "The evidence file is empty.",
 };
 
 export default pack;

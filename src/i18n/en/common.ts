@@ -2,6 +2,12 @@ import type { Pack } from "../t.ts";
 
 // Strings shared by several lazy routes but not the first render. Loaded together with every route pack.
 const pack: Pack = {
+  "ขยายรูปโปรไฟล์": "View larger profile picture",
+  "รูปโปรไฟล์ของ {name}": "{name} profile picture",
+  "รูปโปรไฟล์ขนาดใหญ่": "Profile picture preview",
+  "ปิดรูปโปรไฟล์": "Close profile picture",
+  "สไตล์การเล่น": "Play style",
+  "ยืนยันแรงก์แล้ว": "Rank verified",
   "เปลี่ยนเป็นส่วนตัวแล้ว": "Made private.",
   "· เผยแพร่ {timeAgo}": "· published {timeAgo}",
   "ลบ “{v}”?": "Delete “{v}”?",

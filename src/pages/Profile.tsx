@@ -6,7 +6,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useAsync } from "@/hooks/useAsync";
 import { getHeroes } from "@/services/heroes";
-import { getMySupporterStatus, getProfile, getProfileFriendPreferences, removeAvatar, saveProfileFriendPreferences, updateProfile, uploadAvatar, type ProfileFriendPreferences } from "@/services/profile";
+import { getMySupporterStatus, getProfile, getProfileFriendPreferences, removeAvatar, removeCover, saveProfileFriendPreferences, updateProfile, uploadAvatar, uploadCover, type ProfileFriendPreferences } from "@/services/profile";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
@@ -17,7 +17,7 @@ import { FavoriteHeroesPicker } from "@/features/profile/FavoriteHeroesPicker";
 import { ContactLinksEditor } from "@/features/profile/ContactLinksEditor";
 import { LaneMultiSelect } from "@/features/profile/LaneChips";
 import { ProfileHeroHeader } from "@/features/profile/ProfileHeroHeader";
-import { fileToAvatarBase64 } from "@/lib/image";
+import { fileToAvatarBase64, fileToCoverBase64 } from "@/lib/image";
 import { cn } from "@/lib/utils";
 import { profilePathForHandle } from "@/lib/profileUrl";
 import { PROFILE_LIMITS } from "@/types/profile";
@@ -48,6 +48,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
   // Badge only: profiles rows cannot see the private supporters table (one small RPC, this page only).
   const supporterQ = useAsync(() => getMySupporterStatus(), [profile.id]);
   const fileRef = useRef<HTMLInputElement>(null);
+  const coverFileRef = useRef<HTMLInputElement>(null);
   const avatarMenuRef = useRef<HTMLDetailsElement>(null);
   const toast = useToast();
 
@@ -84,6 +85,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
     profile.preferredHeroes.filter((id) => heroes.some((h) => h.id === id))
   );
   const [avatarUrl, setAvatarUrl] = useState<string | null>(profile.avatarUrl);
+  const [coverUrl, setCoverUrl] = useState<string | null>(profile.coverUrl ?? null);
   const [rankCode, setRankCode] = useState<string | null>(profile.rankCode ?? null);
   // Reuse the same friend-preference record as Find Your Friend; do not duplicate profile fields in profiles.
   // Load once on entry and preserve discovery/rank/lane/voice preferences when saving play style and time.
@@ -122,6 +124,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
 
   const [saving, setSaving] = useState(false);
   const [avatarBusy, setAvatarBusy] = useState<"upload" | "remove" | null>(null);
+  const [coverBusy, setCoverBusy] = useState<"upload" | "remove" | null>(null);
 
   const emailPrefix = (email.split("@")[0] ?? "").toLowerCase();
   const nameFromEmail = emailPrefix !== "" && savedName.trim().toLowerCase() === emailPrefix;
@@ -210,6 +213,40 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
     }
   }
 
+  async function onPickCover(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setCoverBusy("upload");
+    try {
+      const url = await uploadCover(await fileToCoverBase64(file));
+      if (!url) throw new Error(t("อัปโหลดภาพปกไม่สำเร็จ"));
+      setCoverUrl(url);
+      const message = t("อัปโหลดภาพปกแล้ว");
+      toast.success(message);
+    } catch (err) {
+      const message = err instanceof Error && err.message.trim() ? err.message : t("อัปโหลดภาพปกไม่สำเร็จ");
+      toast.error(message);
+    } finally {
+      setCoverBusy(null);
+    }
+  }
+
+  async function onRemoveCover() {
+    setCoverBusy("remove");
+    try {
+      await removeCover();
+      setCoverUrl(null);
+      const message = t("ลบภาพปกแล้ว");
+      toast.success(message);
+    } catch (err) {
+      const message = err instanceof Error && err.message.trim() ? err.message : t("ลบภาพปกไม่สำเร็จ");
+      toast.error(message);
+    } finally {
+      setCoverBusy(null);
+    }
+  }
+
   async function onRemoveAvatar() {
     setAvatarBusy("remove");
     try {
@@ -231,7 +268,9 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
       <ProfileHeroHeader
         name={shownName}
         avatarUrl={avatarUrl}
+        coverUrl={coverUrl}
         verifiedCategory={profile.verifiedCategory}
+        verifiedRank={profile.verifiedRank}
         isSupporter={supporterQ.status === "success" && supporterQ.data}
         rankCode={rankCode}
         label="ROV LAB / MY PROFILE"
@@ -245,6 +284,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
         actions={
           <>
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onPickFile} />
+            <input ref={coverFileRef} type="file" accept="image/*" className="hidden" onChange={onPickCover} />
             <details ref={avatarMenuRef} className="relative">
               <summary
                 aria-label={t("ตัวเลือกโปรไฟล์")}
@@ -265,6 +305,14 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
                 <button type="button" onClick={() => { avatarMenuRef.current?.removeAttribute("open"); fileRef.current?.click(); }} disabled={avatarBusy !== null} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm transition-colors hover:bg-bg-raised disabled:opacity-50">
                   <ImagePlus className="h-4 w-4 text-text-muted" /> {avatarBusy === "upload" ? t("กำลังอัปโหลด...") : t("เปลี่ยนรูป")}
                 </button>
+                <button type="button" onClick={() => { avatarMenuRef.current?.removeAttribute("open"); coverFileRef.current?.click(); }} disabled={coverBusy !== null} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm transition-colors hover:bg-bg-raised disabled:opacity-50">
+                  <ImagePlus className="h-4 w-4 text-text-muted" /> {coverBusy === "upload" ? t("กำลังอัปโหลด...") : t("เปลี่ยนภาพปก")}
+                </button>
+                {coverUrl && (
+                  <button type="button" onClick={() => { avatarMenuRef.current?.removeAttribute("open"); void onRemoveCover(); }} disabled={coverBusy !== null} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-loss transition-colors hover:bg-bg-raised disabled:opacity-50">
+                    <Trash2 className="h-4 w-4" /> {t("ลบภาพปก")}
+                  </button>
+                )}
                 {avatarUrl && (
                   <button type="button" onClick={() => { avatarMenuRef.current?.removeAttribute("open"); void onRemoveAvatar(); }} disabled={avatarBusy !== null} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-loss transition-colors hover:bg-bg-raised disabled:opacity-50">
                     <Trash2 className="h-4 w-4" /> {" "}{t("ลบรูป")}</button>
@@ -274,8 +322,10 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
           </>
         }
       />
-      <p className="text-[11px] text-text-faint">
-        {t("รูปจะถูกตรวจสอบอัตโนมัติก่อนแสดง ไม่รับรูปโป๊ รุนแรง หรือไม่เหมาะสม (ระบบตรวจด้วย AI อาจผิดพลาดได้)")}</p>
+      <div className="space-y-1 text-[11px] text-text-faint">
+        <p>{t("รูปจะถูกตรวจสอบอัตโนมัติก่อนแสดง ไม่รับรูปโป๊ รุนแรง หรือไม่เหมาะสม (ระบบตรวจด้วย AI อาจผิดพลาดได้)")}</p>
+        <p>{t("ภาพปกจะครอปตรงกลางเป็นสัดส่วน 3:1 ขนาดไม่เกิน 1 MB และอัปโหลดได้สูงสุด 10 ครั้งต่อวัน")}</p>
+      </div>
 
       <section className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
         <header className="space-y-1"><h2 className="font-display text-base font-semibold">{t("ข้อมูลพื้นฐาน")}</h2><p className="text-xs text-text-faint">{t("ชื่อที่แสดงและคำแนะนำตัวบนโปรไฟล์สาธารณะ")}</p></header>

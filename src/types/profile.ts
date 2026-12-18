@@ -19,6 +19,7 @@ export interface Profile {
   handle?: string | null;
   displayName: string | null;
   avatarUrl: string | null;
+  coverUrl?: string | null;
   preferredLanes: string[];
   preferredHeroes: string[]; // hero ids (uuid), at most PROFILE_LIMITS.favoriteHeroes
   bio: string | null;

@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { FilterChip } from "@/components/ui/filter-chip";
 import { useEffect, useState } from "react";
-import { ExternalLink, RefreshCw, ShieldCheck } from "lucide-react";
+import { RefreshCw, ShieldCheck, ZoomIn } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Textarea } from "@/components/ui/textarea";
@@ -20,6 +20,7 @@ import {
 } from "@/services/verifiedRank";
 import { listRankAssets } from "@/services/rankAssets";
 import { ADMIN_COUNTS_CHANGED } from "@/features/auth/adminMenuCounts";
+import { ProfileImageLightbox } from "@/features/profile/ProfileImageLightbox";
 import {
   SHADOW_CRITERIA_VERSION,
   SHADOW_REASON_LABEL,
@@ -99,6 +100,8 @@ function RequestCard({ row, onChanged, rankLabels, shadow }: { row: AdminRankReq
   const toast = useToast();
   const [evidenceUrl, setEvidenceUrl] = useState<string | null>(null);
   const [evidenceBusy, setEvidenceBusy] = useState(false);
+  const [evidenceLightboxOpen, setEvidenceLightboxOpen] = useState(false);
+  const [evidenceError, setEvidenceError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState("");
   const [expiry, setExpiry] = useState("");
@@ -111,16 +114,22 @@ function RequestCard({ row, onChanged, rankLabels, shadow }: { row: AdminRankReq
     if (evidenceUrl) URL.revokeObjectURL(evidenceUrl);
   }, [evidenceUrl]);
 
-  async function showEvidence() {
-    if (evidenceUrl) {
-      window.open(evidenceUrl, "_blank", "noopener,noreferrer");
+  async function showEvidence(forceReload = false) {
+    if (evidenceUrl && !forceReload && !evidenceError) {
+      setEvidenceLightboxOpen(true);
       return;
     }
+    if (evidenceUrl) URL.revokeObjectURL(evidenceUrl);
+    setEvidenceError(null);
     setEvidenceBusy(true);
     try {
-      setEvidenceUrl(await getRankEvidenceObjectUrl(row.id));
+      const url = await getRankEvidenceObjectUrl(row.id);
+      setEvidenceUrl(url);
+      setEvidenceLightboxOpen(true);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "เปิดหลักฐานไม่สำเร็จ");
+      const message = e instanceof Error && e.message.trim() ? e.message : "เปิดหลักฐานไม่สำเร็จ";
+      setEvidenceError(message);
+      toast.error(message);
     } finally {
       setEvidenceBusy(false);
     }
@@ -222,15 +231,40 @@ function RequestCard({ row, onChanged, rankLabels, shadow }: { row: AdminRankReq
 
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" disabled={evidenceBusy} onClick={() => void showEvidence()} className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-border px-3 text-xs hover:bg-bg-raised disabled:opacity-50">
-          <ExternalLink className="h-3.5 w-3.5" /> {evidenceBusy ? "กำลังโหลด..." : evidenceUrl ? "เปิดหลักฐานอีกครั้ง" : "ดูหลักฐานส่วนตัว"}
+          <ZoomIn className="h-3.5 w-3.5" /> {evidenceBusy ? "กำลังโหลด..." : evidenceUrl ? "ขยายหลักฐาน" : "ดูหลักฐานส่วนตัว"}
         </Button>
         {row.expiresAt && <span className="text-[11px] text-text-faint">หมดอายุ {fmt(row.expiresAt)}</span>}
       </div>
-      {evidenceUrl && (
-        <div className="rounded-lg border border-border bg-bg-raised p-2">
-          <img src={evidenceUrl} alt="หลักฐานภาพโปรไฟล์ RoV" className="mx-auto max-h-[480px] max-w-full object-contain" />
+      {evidenceError && (
+        <div role="alert" aria-live="polite" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-loss/40 bg-loss/5 px-3 py-2 text-xs text-loss">
+          <span className="min-w-0 flex-1 break-words">{evidenceError}</span>
+          <Button type="button" size="sm" variant="outline" disabled={evidenceBusy} onClick={() => void showEvidence(true)}>
+            {evidenceBusy ? "กำลังโหลด..." : "ลองโหลดใหม่"}
+          </Button>
         </div>
       )}
+      {evidenceUrl && !evidenceError && (
+        <button type="button" onClick={() => setEvidenceLightboxOpen(true)} aria-label="ขยายภาพหลักฐาน" className="group block w-full rounded-lg border border-border bg-bg-raised p-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+          <img
+            src={evidenceUrl}
+            alt="หลักฐานภาพโปรไฟล์ RoV — กดเพื่อขยาย"
+            onError={() => setEvidenceError("แสดงภาพหลักฐานไม่สำเร็จ กรุณาลองโหลดใหม่")}
+            className="mx-auto max-h-[320px] max-w-full object-contain transition-opacity group-hover:opacity-90"
+          />
+          <span className="mt-2 flex items-center justify-center gap-1.5 text-xs text-text-muted"><ZoomIn className="h-3.5 w-3.5" />กดเพื่อดูภาพขนาดใหญ่</span>
+        </button>
+      )}
+      <ProfileImageLightbox
+        open={evidenceLightboxOpen}
+        src={evidenceUrl}
+        alt="หลักฐานภาพยืนยันแรงค์ RoV"
+        fallback="แสดงภาพหลักฐานไม่สำเร็จ ปิดหน้าต่างแล้วกดโหลดใหม่"
+        shape="image"
+        dialogLabel="หลักฐานภาพยืนยันแรงค์ขนาดใหญ่"
+        closeLabel="ปิดภาพหลักฐาน"
+        onImageError={() => setEvidenceError("แสดงภาพหลักฐานไม่สำเร็จ กรุณาลองโหลดใหม่")}
+        onClose={() => setEvidenceLightboxOpen(false)}
+      />
 
       {row.status === "pending" && (
         <div className="space-y-2 border-t border-border pt-3">
