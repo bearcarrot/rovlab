@@ -2,6 +2,7 @@ import { withCors } from "../_shared/cors.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { r2Fetch, type R2Config } from "../_shared/r2.ts";
 import { avatarKey, avatarPublicUrl, ownAvatarKey } from "../_shared/avatarKey.ts";
+import { coverKey, coverPublicUrl, ownCoverKey } from "../_shared/coverKey.ts";
 
 // Avatar upload with moderation.
 // Clients cannot write avatars or profiles.avatar_url directly (no storage access +
@@ -29,7 +30,7 @@ const cleanModel = (m: string) => m.trim().replace(/^models\//, "");
 
 const MODERATION_PROMPT =
   "You are a content moderator for PUBLIC profile pictures in a mobile-game community app whose users include teenagers. " +
-  "Decide whether this image is acceptable as a public avatar. " +
+  "Decide whether this image is acceptable as a public avatar or profile cover. " +
   "REJECT (safe=false) if it shows or contains: nudity or sexual / sexually suggestive content; graphic violence, gore or self-harm; " +
   "hate symbols or extremist imagery; illegal drugs; harassment or bullying; profane or hateful text; " +
   "or a minor in any inappropriate context. " +
@@ -119,7 +120,7 @@ Deno.serve(withCors(async (req) => {
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return json({ error: "unauthorized" }, 401);
 
-  let body: { action?: string; image?: string };
+  let body: { action?: string; image?: string; targetUserId?: string };
   try {
     body = await req.json();
   } catch {
@@ -147,9 +148,23 @@ Deno.serve(withCors(async (req) => {
     }
   };
 
+  if (body.action === "admin_remove_cover") {
+    const { data: isAdmin, error: adminCheckError } = await sb.rpc("is_admin");
+    if (adminCheckError || isAdmin !== true) return json({ error: "forbidden" }, 403);
+    if (!body.targetUserId || !/^[0-9a-f-]{36}$/i.test(body.targetUserId)) return json({ error: "bad request" }, 400);
+    if (!r2Ready) return json({ error: "ระบบจัดเก็บรูปยังไม่พร้อมใช้งาน" }, 503);
+    const { data: target } = await admin.from("profiles").select("cover_url").eq("id", body.targetUserId).maybeSingle();
+    if (!target) return json({ error: "ไม่พบโปรไฟล์" }, 404);
+    const { error } = await admin.from("profiles").update({ cover_url: null, cover_updated_at: new Date().toISOString() }).eq("id", body.targetUserId);
+    if (error) return json({ error: "ถอดภาพปกไม่สำเร็จ" }, 500);
+    const key = ownCoverKey(target.cover_url as string | null, body.targetUserId, publicBase);
+    if (key) await r2Delete(key);
+    return json({ coverUrl: null });
+  }
+
   const { data: prof } = await admin
     .from("profiles")
-    .select("avatar_url, avatar_updated_at")
+    .select("avatar_url, avatar_updated_at, cover_url, cover_updated_at")
     .eq("id", user.id)
     .maybeSingle();
   if (!prof) return json({ error: "ไม่พบโปรไฟล์" }, 404);
@@ -159,6 +174,21 @@ Deno.serve(withCors(async (req) => {
   async function removeOld() {
     const key = r2Ready ? ownAvatarKey(prof?.avatar_url as string | null | undefined, user!.id, publicBase) : null;
     if (key) await r2Delete(key);
+  }
+
+  async function removeOldCover() {
+    const key = r2Ready ? ownCoverKey(prof?.cover_url as string | null | undefined, user!.id, publicBase) : null;
+    if (key) await r2Delete(key);
+  }
+
+  if (body.action === "cover_remove") {
+    if (!r2Ready) return json({ error: "ระบบจัดเก็บรูปยังไม่พร้อมใช้งาน" }, 503);
+    const { error } = await admin.from("profiles")
+      .update({ cover_url: null, cover_updated_at: new Date().toISOString() })
+      .eq("id", user.id);
+    if (error) return json({ error: "ลบภาพปกไม่สำเร็จ" }, 500);
+    await removeOldCover();
+    return json({ coverUrl: null });
   }
 
   if (body.action === "remove") {
@@ -171,7 +201,8 @@ Deno.serve(withCors(async (req) => {
     return json({ avatarUrl: null });
   }
 
-  if (body.action !== "upload" || typeof body.image !== "string") return json({ error: "bad request" }, 400);
+  const isCover = body.action === "cover_upload";
+  if ((!isCover && body.action !== "upload") || typeof body.image !== "string") return json({ error: "bad request" }, 400);
 
   // Fail before spending moderation quota or the cooldown when storage is not configured.
   if (!r2Ready) {
@@ -180,19 +211,22 @@ Deno.serve(withCors(async (req) => {
   }
 
   // Cooldown counts every attempt (not only successes) so rejected uploads can't be used to burn AI quota.
-  if (prof.avatar_updated_at && Date.now() - new Date(prof.avatar_updated_at as string).getTime() < COOLDOWN_MS) {
+  const lastUpdatedAt = isCover ? prof.cover_updated_at : prof.avatar_updated_at;
+  const cooldown = isCover ? 60_000 : COOLDOWN_MS;
+  if (lastUpdatedAt && Date.now() - new Date(lastUpdatedAt as string).getTime() < cooldown) {
     return json({ error: "อัปโหลดถี่เกินไป รอสักครู่แล้วลองใหม่" }, 429);
   }
 
   const b64 = body.image.replace(/^data:[^;]+;base64,/, "");
-  if (b64.length > MAX_BYTES * 1.4) return json({ error: "รูปใหญ่เกินไป" }, 413);
+  const maxBytes = isCover ? 1_000_000 : MAX_BYTES;
+  if (b64.length > maxBytes * 1.4) return json({ error: "รูปใหญ่เกินไป" }, 413);
   let bytes: Uint8Array;
   try {
     bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
   } catch {
     return json({ error: "รูปไม่ถูกต้อง" }, 400);
   }
-  if (bytes.length === 0 || bytes.length > MAX_BYTES) return json({ error: "รูปใหญ่เกินไป" }, 413);
+  if (bytes.length === 0 || bytes.length > maxBytes) return json({ error: "รูปใหญ่เกินไป" }, 413);
   const mime = sniffMime(bytes);
   if (!mime) return json({ error: "รองรับเฉพาะไฟล์ JPEG, PNG หรือ WebP" }, 415);
 
@@ -203,7 +237,7 @@ Deno.serve(withCors(async (req) => {
   const fallback = cleanModel(Deno.env.get("GEMINI_FALLBACK_MODEL") ?? "gemini-3.5-flash-lite");
   const models = fallback && fallback !== primary ? [primary, fallback] : [primary];
 
-  await admin.from("profiles").update({ avatar_updated_at: new Date().toISOString() }).eq("id", user.id);
+  await admin.from("profiles").update(isCover ? { cover_updated_at: new Date().toISOString() } : { avatar_updated_at: new Date().toISOString() }).eq("id", user.id);
 
   const verdict = await moderate(b64, mime, key, models);
   if (!verdict.ok) {
@@ -213,7 +247,7 @@ Deno.serve(withCors(async (req) => {
   }
 
   const ext = mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg";
-  const path = avatarKey(user.id, Date.now(), ext); // always avatars/<caller's id>/<ts>.<ext>
+  const path = isCover ? coverKey(user.id, Date.now(), ext) : avatarKey(user.id, Date.now(), ext); // server-generated, immutable, caller-owned key
   let put: Response;
   try {
     put = await r2Fetch(r2, "PUT", path, {
@@ -233,14 +267,20 @@ Deno.serve(withCors(async (req) => {
     return json({ error: "อัปโหลดรูปไม่สำเร็จ" }, 500);
   }
 
-  const avatarUrl = avatarPublicUrl(publicBase, path);
-  const { error: dbErr } = await admin.from("profiles").update({ avatar_url: avatarUrl }).eq("id", user.id);
+  const imageUrl = isCover ? coverPublicUrl(publicBase, path) : avatarPublicUrl(publicBase, path);
+  const { error: dbErr } = await admin.from("profiles")
+    .update(isCover ? { cover_url: imageUrl } : { avatar_url: imageUrl })
+    .eq("id", user.id);
   if (dbErr) {
-    console.error("avatar profile update failed", dbErr.message);
-    await r2Delete(path); // the new object is unreferenced; the previous avatar is untouched
+    console.error("profile image update failed", dbErr.message);
+    await r2Delete(path); // the new object is unreferenced; the previous image is untouched
     return json({ error: "บันทึกรูปไม่สำเร็จ" }, 500);
   }
 
+  if (isCover) {
+    await removeOldCover();
+    return json({ coverUrl: imageUrl });
+  }
   await removeOld();
-  return json({ avatarUrl });
+  return json({ avatarUrl: imageUrl });
 }, ["POST"]));
