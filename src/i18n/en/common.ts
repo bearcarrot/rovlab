@@ -7,6 +7,7 @@ const pack: Pack = {
   "รูปโปรไฟล์ขนาดใหญ่": "Profile picture preview",
   "ปิดรูปโปรไฟล์": "Close profile picture",
   "สไตล์การเล่น": "Play style",
+  "ยืนยันแรงก์แล้ว": "Rank verified",
   "เปลี่ยนเป็นส่วนตัวแล้ว": "Made private.",
   "· เผยแพร่ {timeAgo}": "· published {timeAgo}",
   "ลบ “{v}”?": "Delete “{v}”?",
