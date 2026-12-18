@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
-import { Heart, X, UsersRound, SlidersHorizontal, ShieldAlert, Ban, Copy, Loader2, RefreshCw } from "lucide-react";
+import { Heart, X, UsersRound, SlidersHorizontal, ShieldAlert, Ban, Copy, Loader2, RefreshCw, MoreHorizontal, Flag } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { confirmDialog } from "@/features/community/confirm";
 import { UserAvatar } from "@/components/UserAvatar";
@@ -14,6 +14,9 @@ import {
   type FriendCandidate, type FriendMatch, type FriendPreferences,
 } from "@/services/friends";
 import { Select } from "@/components/ui/select";
+import { Textarea } from "@/components/ui/textarea";
+import { Modal } from "@/features/community/Modal";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { t } from "@/i18n";
 
 type Tab = "discover" | "matches" | "preferences";
@@ -123,11 +126,16 @@ export function FindFriend() {
   const [matchesState, setMatchesState] = useState<LoadState>("ready");
   const [acting, setActing] = useState(false);
   const [reportReason, setReportReason] = useState<"spam" | "harassment" | "inappropriate" | "scam" | "other">("other");
+  const [reportDetail, setReportDetail] = useState("");
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportBusy, setReportBusy] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [hasMore, setHasMore] = useState(false);
   const cursor = useRef<Pick<FriendCandidate, "compatibility_score" | "user_id"> | undefined>(undefined);
   const loadingMore = useRef(false);
-  const pointerStart = useRef<number | null>(null);
+  const pointerStart = useRef<{ x: number; y: number; pointerId: number } | null>(null);
+  const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+  const [isDragging, setIsDragging] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -240,17 +248,46 @@ export function FindFriend() {
   }
 
   async function reportCurrent() {
-    if (!current || !(await confirmDialog({ title: t("รายงานโปรไฟล์นี้ให้ทีมงานตรวจสอบ?"), confirmLabel: t("รายงาน"), danger: true }))) return;
-    try { await reportFriend(current.user_id, reportReason); toast.success(t("ส่งรายงานให้ทีมงานแล้ว")); }
-    catch (error) { toast.error(error instanceof Error ? error.message : t("ส่งรายงานไม่สำเร็จ")); }
+    if (!current || reportBusy) return;
+    setReportBusy(true);
+    try {
+      await reportFriend(current.user_id, reportReason, reportDetail);
+      toast.success(t("ส่งรายงานให้ทีมงานแล้ว"));
+      setReportOpen(false);
+      setReportDetail("");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t("ส่งรายงานไม่สำเร็จ"));
+    } finally {
+      setReportBusy(false);
+    }
+  }
+
+  function handlePointerMove(event: PointerEvent<HTMLElement>) {
+    const start = pointerStart.current;
+    if (!start || acting) return;
+    setDragOffset({
+      x: Math.max(-240, Math.min(240, event.clientX - start.x)),
+      y: Math.max(-40, Math.min(40, (event.clientY - start.y) * 0.18)),
+    });
   }
 
   function handlePointerUp(event: PointerEvent<HTMLElement>) {
-    if (pointerStart.current === null) return;
-    const delta = event.clientX - pointerStart.current;
+    const start = pointerStart.current;
+    if (!start) return;
+    const delta = event.clientX - start.x;
     pointerStart.current = null;
-    if (Math.abs(delta) < 90 || acting) return;
+    setIsDragging(false);
+    if (Math.abs(delta) < 90 || acting) {
+      setDragOffset({ x: 0, y: 0 });
+      return;
+    }
     void choose(delta > 0 ? "like" : "pass");
+  }
+
+  function resetCardDrag() {
+    pointerStart.current = null;
+    setIsDragging(false);
+    setDragOffset({ x: 0, y: 0 });
   }
 
   if (prefsState === "loading") return <div className="mx-auto max-w-2xl animate-pulse space-y-4"><div className="h-12 rounded-xl bg-bg-raised" /><div className="h-[28rem] rounded-3xl bg-bg-raised" /></div>;
@@ -304,13 +341,23 @@ export function FindFriend() {
           <article
             onPointerDown={(event) => {
               const target = event.target as HTMLElement;
-              if (target.closest("button,a")) return;
-              pointerStart.current = event.clientX;
+              if (target.closest("button,a,[role='menu'],[data-no-swipe]") || acting) return;
+              pointerStart.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+              setIsDragging(true);
+              event.currentTarget.setPointerCapture(event.pointerId);
             }}
+            onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
-            onPointerCancel={() => { pointerStart.current = null; }}
-            className="touch-pan-y overflow-hidden rounded-3xl border border-border bg-bg-surface shadow-[0_16px_48px_rgba(0,0,0,0.18)]"
+            onPointerCancel={resetCardDrag}
+            style={{
+              transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0) rotate(${Math.max(-8, Math.min(8, dragOffset.x * 0.035))}deg)`,
+              transition: isDragging ? "none" : "transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1)",
+              touchAction: "pan-y",
+            }}
+            className="relative overflow-hidden rounded-3xl border border-border bg-bg-surface shadow-[0_16px_48px_rgba(0,0,0,0.18)] will-change-transform"
           >
+            {dragOffset.x > 24 && <span className="pointer-events-none absolute left-5 top-5 z-20 -rotate-12 rounded-lg border-2 border-accent px-3 py-1 text-lg font-black tracking-widest text-accent">{t("LIKE")}</span>}
+            {dragOffset.x < -24 && <span className="pointer-events-none absolute right-5 top-5 z-20 rotate-12 rounded-lg border-2 border-loss px-3 py-1 text-lg font-black tracking-widest text-loss">{t("PASS")}</span>}
             <div className="relative flex min-h-52 items-end bg-bg-raised p-5">
               <div className="flex w-full items-end gap-4">
                 <UserAvatar name={current.display_name} url={current.avatar_url} className="h-24 w-24 border-4 border-bg-surface text-3xl" eager />
@@ -332,17 +379,49 @@ export function FindFriend() {
                 <button type="button" disabled={acting} onClick={() => void choose("pass")} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border text-sm font-semibold text-text-muted disabled:opacity-50"><X className="h-5 w-5" />Pass</button>
                 <button type="button" disabled={acting} onClick={() => void choose("like")} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent text-sm font-semibold text-accent-fg disabled:opacity-50">{acting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Heart className="h-5 w-5" />}Like</button>
               </div>
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                <label className="sr-only" htmlFor="friend-report-reason">{t("เหตุผลในการรายงาน")}</label>
-                <Select id="friend-report-reason" value={reportReason} onChange={(event) => setReportReason(event.target.value as typeof reportReason)} className="h-9 min-h-9 w-auto min-w-36 text-xs">
-                  <option value="spam">{t("สแปม / โฆษณา")}</option><option value="harassment">{t("คุกคาม / รบกวน")}</option>
-                  <option value="inappropriate">{t("เนื้อหาไม่เหมาะสม")}</option><option value="scam">{t("หลอกลวง")}</option><option value="other">{t("อื่น ๆ")}</option>
-                </Select>
-                <button type="button" onClick={() => void reportCurrent()} className="flex min-h-10 items-center gap-1.5 text-xs text-text-faint hover:text-loss"><ShieldAlert className="h-4 w-4" />{t("รายงานโปรไฟล์นี้")}</button>
+              <div className="flex justify-end">
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button type="button" aria-label={t("ตัวเลือกโปรไฟล์")} className="flex h-10 w-10 items-center justify-center rounded-lg text-text-faint hover:bg-bg-raised hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                      <MoreHorizontal className="h-5 w-5" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onSelect={() => setReportOpen(true)} className="text-loss focus:text-loss">
+                      <Flag className="h-4 w-4" />{t("รายงานโปรไฟล์นี้")}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </div>
           </article>
         )
+      )}
+
+      {reportOpen && current && (
+        <Modal title={t("รายงานโปรไฟล์นี้")} onClose={() => { if (!reportBusy) setReportOpen(false); }}>
+          <div className="space-y-4">
+            <p className="text-sm text-text-muted">{t("เลือกเหตุผลที่ต้องการรายงาน ทีมงานจะตรวจสอบข้อมูลนี้")}</p>
+            <label className="block text-sm text-text-muted">
+              {t("เหตุผลในการรายงาน")}
+              <Select value={reportReason} onChange={(event) => setReportReason(event.target.value as typeof reportReason)} className="mt-1 w-full">
+                <option value="spam">{t("สแปม / โฆษณา")}</option>
+                <option value="harassment">{t("คุกคาม / รบกวน")}</option>
+                <option value="inappropriate">{t("เนื้อหาไม่เหมาะสม")}</option>
+                <option value="scam">{t("หลอกลวง")}</option>
+                <option value="other">{t("อื่น ๆ")}</option>
+              </Select>
+            </label>
+            <label className="block text-sm text-text-muted">
+              {t("รายละเอียดเพิ่มเติม (ไม่บังคับ)")}
+              <Textarea value={reportDetail} onChange={(event) => setReportDetail(event.target.value)} rows={3} maxLength={500} className="mt-1 w-full resize-y" placeholder={t("ระบุรายละเอียด...")} />
+            </label>
+            <div className="flex justify-end gap-2">
+              <button type="button" disabled={reportBusy} onClick={() => setReportOpen(false)} className="min-h-11 rounded-lg border border-border px-4 text-sm">{t("ยกเลิก")}</button>
+              <button type="button" disabled={reportBusy} onClick={() => void reportCurrent()} className="min-h-11 rounded-lg bg-loss px-4 text-sm font-semibold text-white disabled:opacity-50">{reportBusy ? t("กำลังส่ง…") : t("ส่งรายงาน")}</button>
+            </div>
+          </div>
+        </Modal>
       )}
 
       {tab === "matches" && (
