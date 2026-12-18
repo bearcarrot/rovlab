@@ -22,6 +22,7 @@ const json = (body: unknown, status = 200) =>
   });
 
 const MAX_BYTES = 500_000; // decoded size
+const MODERATION_TIMEOUT_MS = 20_000;
 const COOLDOWN_MS = 20_000;
 const RETRYABLE = new Set([500, 503, 504]);
 const BLOCKED_FINISH = new Set(["SAFETY", "IMAGE_SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII"]);
@@ -71,10 +72,22 @@ async function moderate(b64: string, mime: string, key: string, models: string[]
   let res: Response | null = null;
   outer: for (const m of models) {
     for (let attempt = 0; attempt < 2; attempt++) {
-      res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`,
-        { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body: payload },
-      );
+      try {
+        res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+            body: payload,
+            signal: AbortSignal.timeout(MODERATION_TIMEOUT_MS),
+          },
+        );
+      } catch (error) {
+        // A stalled Gemini request must not keep the upload open until Supabase's 150s idle timeout.
+        console.error("moderation request failed", m, error instanceof Error ? error.name : "unknown");
+        res = null;
+        break; // try the configured fallback model, if any
+      }
       if (res.ok) break outer;
       if (RETRYABLE.has(res.status)) {
         if (attempt === 0) await sleep(800);

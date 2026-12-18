@@ -125,6 +125,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
   const [saving, setSaving] = useState(false);
   const [avatarBusy, setAvatarBusy] = useState<"upload" | "remove" | null>(null);
   const [coverBusy, setCoverBusy] = useState<"upload" | "remove" | null>(null);
+  const [coverFeedback, setCoverFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
   const emailPrefix = (email.split("@")[0] ?? "").toLowerCase();
   const nameFromEmail = emailPrefix !== "" && savedName.trim().toLowerCase() === emailPrefix;
@@ -217,26 +218,37 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
+    setCoverFeedback(null);
     setCoverBusy("upload");
     try {
       const url = await uploadCover(await fileToCoverBase64(file));
+      if (!url) throw new Error(t("อัปโหลดภาพปกไม่สำเร็จ"));
       setCoverUrl(url);
-      toast.success(t("อัปโหลดภาพปกแล้ว"));
+      const message = t("อัปโหลดภาพปกแล้ว");
+      setCoverFeedback({ type: "success", message });
+      toast.success(message);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t("อัปโหลดภาพปกไม่สำเร็จ"));
+      const message = err instanceof Error && err.message.trim() ? err.message : t("อัปโหลดภาพปกไม่สำเร็จ");
+      setCoverFeedback({ type: "error", message });
+      toast.error(message);
     } finally {
       setCoverBusy(null);
     }
   }
 
   async function onRemoveCover() {
+    setCoverFeedback(null);
     setCoverBusy("remove");
     try {
       await removeCover();
       setCoverUrl(null);
-      toast.success(t("ลบภาพปกแล้ว"));
+      const message = t("ลบภาพปกแล้ว");
+      setCoverFeedback({ type: "success", message });
+      toast.success(message);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t("ลบภาพปกไม่สำเร็จ"));
+      const message = err instanceof Error && err.message.trim() ? err.message : t("ลบภาพปกไม่สำเร็จ");
+      setCoverFeedback({ type: "error", message });
+      toast.error(message);
     } finally {
       setCoverBusy(null);
     }
@@ -317,6 +329,20 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
           </>
         }
       />
+      {coverFeedback && (
+        <p
+          role={coverFeedback.type === "error" ? "alert" : "status"}
+          aria-live="polite"
+          className={cn(
+            "rounded-lg border px-3 py-2 text-xs",
+            coverFeedback.type === "error"
+              ? "border-loss/40 bg-loss/5 text-loss"
+              : "border-win/40 bg-win/5 text-win"
+          )}
+        >
+          {coverFeedback.message}
+        </p>
+      )}
       <div className="space-y-1 text-[11px] text-text-faint">
         <p>{t("รูปจะถูกตรวจสอบอัตโนมัติก่อนแสดง ไม่รับรูปโป๊ รุนแรง หรือไม่เหมาะสม (ระบบตรวจด้วย AI อาจผิดพลาดได้)")}</p>
         <p>{t("ภาพปกจะครอปตรงกลางเป็นสัดส่วน 3:1 ขนาดไม่เกิน 1 MB และอัปโหลดได้สูงสุด 10 ครั้งต่อวัน")}</p>

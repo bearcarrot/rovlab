@@ -101,6 +101,7 @@ function RequestCard({ row, onChanged, rankLabels, shadow }: { row: AdminRankReq
   const [evidenceUrl, setEvidenceUrl] = useState<string | null>(null);
   const [evidenceBusy, setEvidenceBusy] = useState(false);
   const [evidenceLightboxOpen, setEvidenceLightboxOpen] = useState(false);
+  const [evidenceError, setEvidenceError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState("");
   const [expiry, setExpiry] = useState("");
@@ -113,17 +114,22 @@ function RequestCard({ row, onChanged, rankLabels, shadow }: { row: AdminRankReq
     if (evidenceUrl) URL.revokeObjectURL(evidenceUrl);
   }, [evidenceUrl]);
 
-  async function showEvidence() {
-    if (evidenceUrl) {
+  async function showEvidence(forceReload = false) {
+    if (evidenceUrl && !forceReload && !evidenceError) {
       setEvidenceLightboxOpen(true);
       return;
     }
+    if (evidenceUrl) URL.revokeObjectURL(evidenceUrl);
+    setEvidenceError(null);
     setEvidenceBusy(true);
     try {
-      setEvidenceUrl(await getRankEvidenceObjectUrl(row.id));
+      const url = await getRankEvidenceObjectUrl(row.id);
+      setEvidenceUrl(url);
       setEvidenceLightboxOpen(true);
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : "เปิดหลักฐานไม่สำเร็จ");
+      const message = e instanceof Error && e.message.trim() ? e.message : "เปิดหลักฐานไม่สำเร็จ";
+      setEvidenceError(message);
+      toast.error(message);
     } finally {
       setEvidenceBusy(false);
     }
@@ -229,13 +235,36 @@ function RequestCard({ row, onChanged, rankLabels, shadow }: { row: AdminRankReq
         </Button>
         {row.expiresAt && <span className="text-[11px] text-text-faint">หมดอายุ {fmt(row.expiresAt)}</span>}
       </div>
-      {evidenceUrl && (
+      {evidenceError && (
+        <div role="alert" aria-live="polite" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-loss/40 bg-loss/5 px-3 py-2 text-xs text-loss">
+          <span className="min-w-0 flex-1 break-words">{evidenceError}</span>
+          <Button type="button" size="sm" variant="outline" disabled={evidenceBusy} onClick={() => void showEvidence(true)}>
+            {evidenceBusy ? "กำลังโหลด..." : "ลองโหลดใหม่"}
+          </Button>
+        </div>
+      )}
+      {evidenceUrl && !evidenceError && (
         <button type="button" onClick={() => setEvidenceLightboxOpen(true)} aria-label="ขยายภาพหลักฐาน" className="group block w-full rounded-lg border border-border bg-bg-raised p-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-          <img src={evidenceUrl} alt="หลักฐานภาพโปรไฟล์ RoV — กดเพื่อขยาย" className="mx-auto max-h-[320px] max-w-full object-contain transition-opacity group-hover:opacity-90" />
+          <img
+            src={evidenceUrl}
+            alt="หลักฐานภาพโปรไฟล์ RoV — กดเพื่อขยาย"
+            onError={() => setEvidenceError("แสดงภาพหลักฐานไม่สำเร็จ กรุณาลองโหลดใหม่")}
+            className="mx-auto max-h-[320px] max-w-full object-contain transition-opacity group-hover:opacity-90"
+          />
           <span className="mt-2 flex items-center justify-center gap-1.5 text-xs text-text-muted"><ZoomIn className="h-3.5 w-3.5" />กดเพื่อดูภาพขนาดใหญ่</span>
         </button>
       )}
-      <ProfileImageLightbox open={evidenceLightboxOpen} src={evidenceUrl} alt="หลักฐานภาพยืนยันแรงค์ RoV" fallback="ไม่พบภาพหลักฐาน" shape="image" dialogLabel="หลักฐานภาพยืนยันแรงค์ขนาดใหญ่" closeLabel="ปิดภาพหลักฐาน" onClose={() => setEvidenceLightboxOpen(false)} />
+      <ProfileImageLightbox
+        open={evidenceLightboxOpen}
+        src={evidenceUrl}
+        alt="หลักฐานภาพยืนยันแรงค์ RoV"
+        fallback="แสดงภาพหลักฐานไม่สำเร็จ ปิดหน้าต่างแล้วกดโหลดใหม่"
+        shape="image"
+        dialogLabel="หลักฐานภาพยืนยันแรงค์ขนาดใหญ่"
+        closeLabel="ปิดภาพหลักฐาน"
+        onImageError={() => setEvidenceError("แสดงภาพหลักฐานไม่สำเร็จ กรุณาลองโหลดใหม่")}
+        onClose={() => setEvidenceLightboxOpen(false)}
+      />
 
       {row.status === "pending" && (
         <div className="space-y-2 border-t border-border pt-3">
