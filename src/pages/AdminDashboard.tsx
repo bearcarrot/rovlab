@@ -133,7 +133,7 @@ function TrendChart({ daily }: { daily: DailyPoint[] }) {
   const label = metric === "activities" ? "กิจกรรม + หาเพื่อน" : "Active Users รวมผู้ที่ปัด";
   const selected = daily.find((p) => p.day === selectedDay) ?? null;
   const METRICS: ["activities" | "users", string][] = [
-    ["activities", "กิจกรรม"],
+    ["activities", "กิจกรรม + หาเพื่อน"],
     ["users", "Active Users"],
   ];
   return (
