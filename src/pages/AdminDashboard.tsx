@@ -90,11 +90,12 @@ function StatCard({ label, value, hint }: { label: string; value: number; hint?:
   );
 }
 
-function RangeCard({ title, w, prev }: { title: string; w: ActivityWindow; prev?: SimpleWindow }) {
+function RangeCard({ title, w, prev, friendSwipes }: { title: string; w: ActivityWindow; prev?: SimpleWindow; friendSwipes: number }) {
   const rows: [string, number][] = [
     ["Active Users", w.activeUsers],
     ["ผู้ใช้ใหม่", w.newUsers],
-    ["กิจกรรมทั้งหมด", w.activities],
+    ["กิจกรรมทั้งหมด", w.activities + friendSwipes],
+    ["หาเพื่อนเล่น", friendSwipes],
     ["Coach AI", w.aiCoach],
     ["Draft", w.draft],
     ["Tier List", w.tierList],
@@ -129,7 +130,7 @@ function TrendChart({ daily }: { daily: DailyPoint[] }) {
   const max = Math.max(1, ...values);
   const avg = Math.round(values.reduce((a, b) => a + b, 0) / values.length);
   const peak = daily.reduce((best, p) => (p[metric] > best[metric] ? p : best), daily[0]);
-  const label = metric === "activities" ? "กิจกรรม" : "Active Users";
+  const label = metric === "activities" ? "กิจกรรม + หาเพื่อน" : "Active Users รวมผู้ที่ปัด";
   const selected = daily.find((p) => p.day === selectedDay) ?? null;
   const METRICS: ["activities" | "users", string][] = [
     ["activities", "กิจกรรม"],
@@ -181,7 +182,7 @@ function TrendChart({ daily }: { daily: DailyPoint[] }) {
                   </TooltipTrigger>
                   <TooltipContent side="top" className="space-y-1">
                     <p className="font-semibold">{fmtDay(p.day)}</p>
-                    <p>กิจกรรม: {p.activities.toLocaleString()} ครั้ง</p>
+                    <p>กิจกรรม + หาเพื่อน: {p.activities.toLocaleString()} ครั้ง</p>
                     <p>Active Users: {p.users.toLocaleString()} คน</p>
                   </TooltipContent>
                 </Tooltip>
@@ -195,7 +196,7 @@ function TrendChart({ daily }: { daily: DailyPoint[] }) {
           {selected ? (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent/30 bg-accent/5 px-3 py-2 text-xs" aria-live="polite">
               <span className="font-medium">{fmtDay(selected.day)}</span>
-              <span className="text-text-muted">กิจกรรม {selected.activities.toLocaleString()} ครั้ง · Active Users {selected.users.toLocaleString()} คน</span>
+              <span className="text-text-muted">กิจกรรม + หาเพื่อน {selected.activities.toLocaleString()} ครั้ง · Active Users {selected.users.toLocaleString()} คน</span>
             </div>
           ) : (
             <p className="mt-2 text-[11px] text-text-faint">แตะแท่งกราฟเพื่อดูรายละเอียด · เฉลี่ย {avg.toLocaleString()} ต่อวัน · สูงสุด {peak[metric].toLocaleString()} ({fmtDay(peak.day)})</p>
@@ -312,6 +313,7 @@ function FeatureUsage({ summary, extras }: { summary: ActivitySummary; extras: D
     for (const f of extras.featureUsers) usersBy.set(FEATURE_LABEL[f.feature] ?? f.feature, f[range]);
   }
   const rows: UsageRow[] = [...totals.entries()].map(([name, n]) => ({ name, n, users: extras ? (usersBy.get(name) ?? 0) : null }));
+  if (extras) rows.push({ name: "หาเพื่อนเล่น", n: extras.friendSwipes[range].total, users: extras.friendSwipes[range].users });
 
   // Combo / Item Build นับจากตารางจริง (ไม่มี event ติดตามเพิ่ม จึงไม่เพิ่มภาระการเขียนฐานข้อมูล)
   if (extras) {
@@ -447,10 +449,8 @@ export function AdminDashboard({ onOpen, onOpenUser }: { onOpen?: (target: Dashb
             />
             {extras && (
               <>
-                <StatCard label="Swipe ทั้งหมด" value={extras.friendSwipes.total} />
-                <StatCard label="LIKE" value={extras.friendSwipes.likes} />
-                <StatCard label="PASS" value={extras.friendSwipes.passes} />
-                <StatCard label="ผู้เล่นที่ปัด" value={extras.friendSwipes.users} />
+                <StatCard label="ปัดทั้งหมด" value={extras.friendSwipes.today.total} hint={`เมื่อวาน ${extras.friendSwipes.yesterday.total.toLocaleString()}`} />
+                <StatCard label="ผู้ที่ปัด" value={extras.friendSwipes.today.users} hint={`เมื่อวาน ${extras.friendSwipes.yesterday.users.toLocaleString()}`} />
               </>
             )}
           </div>
@@ -466,8 +466,8 @@ export function AdminDashboard({ onOpen, onOpenUser }: { onOpen?: (target: Dashb
       {summaryQ.status === "success" && (
         <>
           <section className="grid gap-3 md:grid-cols-2">
-            <RangeCard title="7 วันล่าสุด" w={summaryQ.data.d7} prev={extras?.prev7} />
-            <RangeCard title="30 วันล่าสุด" w={summaryQ.data.d30} />
+            <RangeCard title="7 วันล่าสุด" w={summaryQ.data.d7} prev={extras?.prev7} friendSwipes={extras?.friendSwipes.d7.total ?? 0} />
+            <RangeCard title="30 วันล่าสุด" w={summaryQ.data.d30} friendSwipes={extras?.friendSwipes.d30.total ?? 0} />
           </section>
 
           <FeatureUsage summary={summaryQ.data} extras={extras} />
