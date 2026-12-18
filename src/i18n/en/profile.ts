@@ -96,6 +96,7 @@ const pack: Pack = {
   "เปลี่ยนภาพปก": "Change cover",
   "ลบภาพปก": "Remove cover",
   "อัปโหลดภาพปกแล้ว": "Cover uploaded",
+  "กำลังตรวจสอบภาพปก...": "Checking your cover image...",
   "ลบภาพปกแล้ว": "Cover removed",
   "ภาพปกจะครอปตรงกลางเป็นสัดส่วน 3:1 ขนาดไม่เกิน 1 MB และอัปโหลดได้สูงสุด 10 ครั้งต่อวัน": "Covers are center-cropped to 3:1, limited to 1 MB, and capped at 10 uploads per day.",
   "ลบรูป": "Remove picture",

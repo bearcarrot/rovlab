@@ -24,6 +24,7 @@ type ProfileHeroHeaderProps = {
   eager?: boolean;
   avatarAction?: () => void;
   avatarActionLabel?: string;
+  coverProcessing?: boolean;
 };
 
 // Shared profile card used by the public profile (/players/:id) and the edit page (/profile).
@@ -43,10 +44,11 @@ export function ProfileHeroHeader({
   eager = false,
   avatarAction,
   avatarActionLabel = "เปลี่ยนรูปโปรไฟล์",
+  coverProcessing = false,
 }: ProfileHeroHeaderProps) {
   return (
     <section className="relative z-0 isolate rounded-3xl border border-border bg-bg-surface shadow-[0_12px_32px_rgba(0,0,0,0.14)]">
-      <ProfileCover imageUrl={coverUrl} rankCode={rankCode} label={label} />
+      <ProfileCover imageUrl={coverUrl} rankCode={rankCode} label={label} processing={coverProcessing} />
 
       <div className="px-4 pb-5 sm:px-6 sm:pb-6">
         <div className="relative flex items-start justify-between gap-3">

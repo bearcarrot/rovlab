@@ -309,5 +309,5 @@ select zz_friend_test.ok(
 );
 
 reset role;
-do $$ begin raise notice 'Find Your Friend production-safe checks passed; rolling back all fixtures.'; end $$;
+do $ begin raise notice 'Find Your Friend production-safe checks passed; rolling back all fixtures.'; end $;
 rollback;

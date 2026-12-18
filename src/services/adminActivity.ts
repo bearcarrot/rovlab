@@ -114,6 +114,7 @@ export interface CreatedUsage {
 }
 
 export interface DashboardExtras {
+  friendSwipes: { total: number; likes: number; passes: number; users: number };
   daily: DailyPoint[];
   yesterday: SimpleWindow;
   prev7: SimpleWindow;
@@ -177,6 +178,7 @@ export async function getDashboardExtras(): Promise<DashboardExtras> {
       d30: num(f.d30),
     })),
     created: { combo: toCreated(d.created?.combo), build: toCreated(d.created?.build) },
+    friendSwipes: { total: num(d.friend_swipes?.total), likes: num(d.friend_swipes?.likes), passes: num(d.friend_swipes?.passes), users: num(d.friend_swipes?.users) },
     totals: {
       users: num(t.users),
       drafts: num(t.drafts),

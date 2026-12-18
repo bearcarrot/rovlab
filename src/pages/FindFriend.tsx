@@ -319,12 +319,12 @@ export function FindFriend() {
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-5 pb-8">
-      <header>
+      <header className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="font-display text-2xl font-bold">{t("หาเพื่อนเล่น")}</h1>
           <p className="text-sm text-text-muted">{t("พบผู้เล่นที่เข้ากับสไตล์ของคุณ แล้ว Match เพื่อแลกช่องทางติดต่อ")}</p>
-          <button type="button" onClick={onboarding.show} className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-medium text-text-muted transition-colors hover:bg-bg-raised hover:text-text"><HelpCircle className="h-4 w-4" />{t("วิธีใช้งาน")}</button>
         </div>
+        <button type="button" onClick={onboarding.show} className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-medium text-text-muted transition-colors hover:bg-bg-raised hover:text-text"><HelpCircle className="h-4 w-4" />{t("วิธีใช้งาน")}</button>
       </header>
 
       <div className="grid grid-cols-3 gap-1 rounded-xl border border-border bg-bg-surface p-1" role="tablist" aria-label={t("เมนูหาเพื่อน")}>

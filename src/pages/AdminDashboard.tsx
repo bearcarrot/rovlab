@@ -276,6 +276,23 @@ function ModerationSection({ m, onOpen }: { m: DashboardExtras["moderation"]; on
   );
 }
 
+function FriendSwipeSection({ stats }: { stats: DashboardExtras["friendSwipes"] }) {
+  const cells: [string, number][] = [
+    ["Swipe ทั้งหมด", stats.total],
+    ["LIKE", stats.likes],
+    ["PASS", stats.passes],
+    ["ผู้เล่นที่ปัด", stats.users],
+  ];
+  return (
+    <section className="space-y-2">
+      <h2 className="font-display text-base font-semibold">หาเพื่อนเล่น · วันนี้</h2>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {cells.map(([label, value]) => <StatCard key={label} label={label} value={value} />)}
+      </div>
+    </section>
+  );
+}
+
 function TotalsSection({ t }: { t: DashboardExtras["totals"] }) {
   const cells: [string, number, string?][] = [
     ["ผู้ใช้ทั้งหมด", t.users],
@@ -454,6 +471,7 @@ export function AdminDashboard({ onOpen, onOpenUser }: { onOpen?: (target: Dashb
       {extrasQ.status === "error" && <ErrorState message={extrasQ.message} onRetry={extrasQ.refetch} />}
       {extras && <ModerationSection m={extras.moderation} onOpen={onOpen} />}
       {extras && <TrendChart daily={extras.daily} />}
+      {extras && <FriendSwipeSection stats={extras.friendSwipes} />}
 
       {summaryQ.status === "success" && (
         <>
