@@ -371,7 +371,21 @@ export function FindFriend() {
                   <div className="mt-2 flex flex-wrap items-center gap-2"><RankBadge rank={current.rank_code} showName />{current.rank_code && <span className={`text-[11px] font-medium ${current.verified_rank ? "text-accent" : "text-text-faint"}`}>{current.verified_rank ? t("ยืนยันแรงก์แล้ว") : t("แรงก์ที่ผู้เล่นระบุ")}</span>}</div>
                 </div>
               </div>
-              <span className="absolute right-4 top-4 rounded-full border border-border bg-bg-surface/80 px-3 py-1 text-xs text-text-muted">{t("เข้ากัน {score}%", { score: current.compatibility_score })}</span>
+              <div className="absolute right-3 top-3 flex items-center gap-1.5">
+                <span className="rounded-full border border-border bg-bg-surface/90 px-3 py-1 text-xs text-text-muted">{t("เข้ากัน {score}%", { score: current.compatibility_score })}</span>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button type="button" aria-label={t("ตัวเลือกโปรไฟล์")} data-no-swipe className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-bg-surface/90 text-text-faint shadow-sm hover:bg-bg-raised hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                      <MoreHorizontal className="h-5 w-5" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onSelect={() => setReportOpen(true)} className="text-loss focus:text-loss">
+                      <Flag className="h-4 w-4" />{t("รายงานโปรไฟล์นี้")}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
             </div>
             <div className="space-y-4 p-5">
               {current.bio && <p className="whitespace-pre-wrap break-words text-sm leading-6 text-text">{current.bio}</p>}
@@ -383,20 +397,7 @@ export function FindFriend() {
                 <button type="button" disabled={acting} onClick={() => void choose("pass")} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border text-sm font-semibold text-text-muted disabled:opacity-50"><X className="h-5 w-5" />Pass</button>
                 <button type="button" disabled={acting} onClick={() => void choose("like")} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent text-sm font-semibold text-accent-fg disabled:opacity-50">{acting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Heart className="h-5 w-5" />}Like</button>
               </div>
-              <div className="flex justify-end">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <button type="button" aria-label={t("ตัวเลือกโปรไฟล์")} className="flex h-10 w-10 items-center justify-center rounded-lg text-text-faint hover:bg-bg-raised hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
-                      <MoreHorizontal className="h-5 w-5" />
-                    </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuItem onSelect={() => setReportOpen(true)} className="text-loss focus:text-loss">
-                      <Flag className="h-4 w-4" />{t("รายงานโปรไฟล์นี้")}
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
+
             </div>
           </article>
         )
