@@ -27,13 +27,13 @@ begin
     select e.user_id, e.created_at,
            case
              when e.event_type = 'ai_coach_used' then 'ai_coach'
-             when e.event_type like 'draft\_%' escape '\\' then 'draft'
-             when e.event_type like 'tier\_list\_%' escape '\\' then 'tier_list'
+             when left(e.event_type, 6) = 'draft_' then 'draft'
+             when left(e.event_type, 10) = 'tier_list_' then 'tier_list'
              when e.event_type = 'hero_viewed' then 'hero'
              when e.event_type = 'stats_viewed' then 'stats'
              when e.event_type = 'matchup_viewed' then 'matchup'
              when e.event_type = 'counter_pick_used' then 'counter_pick'
-             when e.event_type like 'match\_%' escape '\\' then 'match_analysis'
+             when left(e.event_type, 6) = 'match_' then 'match_analysis'
              else e.event_type
            end as feature
     from public.user_activity_events e
