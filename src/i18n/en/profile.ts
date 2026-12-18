@@ -1,7 +1,6 @@
 import type { Pack } from "../t.ts";
 
 const pack: Pack = {
-  "ยืนยันแรงก์แล้ว": "Rank verified",
   "LANE ที่ถนัด": "Preferred lanes",
   "ฮีโร่ที่ถนัด": "Favourite heroes",
   "ไปหน้าเข้าสู่ระบบ →": "Go to login →",
