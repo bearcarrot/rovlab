@@ -1,6 +1,16 @@
 import type { Pack } from "../t.ts";
 
 const pack: Pack = {
+  "วิธีใช้งาน": "How to use",
+  "เลือกแรงก์ เลน ช่วงเวลา และรูปแบบการเล่นที่ต้องการ เพื่อให้เจอผู้เล่นที่ตรงกันมากขึ้น": "Choose preferred ranks, lanes, play times, and play styles to find closer matches.",
+  "ปัดขวาเพื่อ Like · ปัดซ้ายเพื่อ Pass หรือใช้ปุ่มด้านล่าง": "Swipe right to Like · swipe left to Pass, or use the buttons below.",
+  "Like หรือ Pass": "Like or Pass",
+  "ดูโปรไฟล์ แรงก์ เลนที่ถนัด และข้อมูลการเล่นของผู้เล่นแต่ละคน ปัดการ์ดเพื่อเลือกได้": "Review each player’s profile, rank, preferred lanes, and play details. Swipe the card to choose.",
+  "การ์ดผู้เล่น": "Player card",
+  "แตะเปอร์เซ็นต์เพื่อดูรายละเอียดวิธีคำนวณ คะแนนเป็นตัวช่วยเปรียบเทียบความเข้ากัน ไม่ใช่คะแนนฝีมือ": "Tap the percentage to see how it is calculated. This helps compare compatibility, not skill.",
+  "คะแนนความเข้ากัน": "Compatibility score",
+  "ค้นหาผู้เล่นที่มีแรงก์ เลน และเวลาที่เล่นใกล้เคียงกัน แล้วกด Like เพื่อรอ Match": "Find players with similar ranks, lanes, and play times. Like someone to start a mutual match.",
+  "หาเพื่อนเล่นคืออะไร?": "What is Find Your Friend?",
   "ไม่พบผู้เล่นที่ต้องการรายงาน": "The player you want to report could not be found.",
   "ข้อมูลรายงานไม่ถูกต้อง": "The report details are invalid.",
   "เปิดลิงก์ {label}": "Open {label} link",
