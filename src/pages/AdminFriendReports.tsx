@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { confirmDialog } from "@/features/community/confirm";
 import { Link } from "react-router-dom";
 import { useAsync } from "@/hooks/useAsync";
 import { useToast } from "@/components/ui/toast";
@@ -7,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
-import { listFriendReports, updateFriendReport, type FriendReportFilter, type FriendReportStatus } from "@/services/adminFriendReports";
+import { adminRemoveProfileCover, listFriendReports, updateFriendReport, type FriendReportFilter, type FriendReportStatus } from "@/services/adminFriendReports";
 
 const FILTERS: [FriendReportFilter, string][] = [
   ["new", "ใหม่"], ["reviewed", "ตรวจแล้ว"], ["actioned", "ดำเนินการแล้ว"], ["dismissed", "ไม่รับเรื่อง"], ["all", "ทั้งหมด"],
@@ -27,6 +28,16 @@ export function AdminFriendReports() {
   const toast = useToast();
   const [status, setStatus] = useState<FriendReportFilter>("new");
   const q = useAsync(() => listFriendReports(status), [status]);
+
+  async function removeCover(userId: string, name: string) {
+    if (!(await confirmDialog({ title: `ถอดภาพปกของ ${name} หรือไม่?`, confirmLabel: "ถอดภาพปก", danger: true }))) return;
+    try {
+      await adminRemoveProfileCover(userId);
+      toast.success("ถอดภาพปกแล้ว");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "ถอดภาพปกไม่สำเร็จ");
+    }
+  }
 
   async function change(id: string, next: Exclude<FriendReportStatus, "new">) {
     try {
@@ -64,6 +75,7 @@ export function AdminFriendReports() {
               </div>
               {report.detail && <p className="whitespace-pre-wrap rounded-lg bg-bg-raised p-3 text-sm text-text-muted">{report.detail}</p>}
               <div className="flex flex-wrap gap-2">
+                <Button variant="outline" size="sm" onClick={() => void removeCover(report.reported_user_id, report.reported_name)}>ถอดภาพปก</Button>
                 {NEXT.filter(([next]) => next !== report.status).map(([next, label]) => <Button key={next} variant="outline" size="sm" onClick={() => void change(report.id, next)}>{label}</Button>)}
               </div>
             </li>

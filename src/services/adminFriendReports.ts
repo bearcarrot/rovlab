@@ -1,4 +1,6 @@
 import { supabase } from "@/lib/supabase";
+import { functionErrorMessage } from "@/lib/functionError";
+import { t } from "@/i18n";
 
 export type FriendReportStatus = "new" | "reviewed" | "dismissed" | "actioned";
 export type FriendReportFilter = FriendReportStatus | "all";
@@ -23,4 +25,9 @@ export async function listFriendReports(status: FriendReportFilter): Promise<Fri
 export async function updateFriendReport(id: string, status: Exclude<FriendReportStatus, "new">): Promise<void> {
   const { error } = await supabase.rpc("admin_update_friend_report", { p_id: id, p_status: status });
   if (error) throw new Error(error.message);
+}
+
+export async function adminRemoveProfileCover(userId: string): Promise<void> {
+  const { error } = await supabase.functions.invoke("avatar", { body: { action: "admin_remove_cover", targetUserId: userId } });
+  if (error) throw new Error(await functionErrorMessage(error, t("ถอดภาพปกไม่สำเร็จ")));
 }
