@@ -1,7 +1,6 @@
 import type { Pack } from "../t.ts";
 
 const pack: Pack = {
-  "วิธีใช้งาน": "How to use",
   "เลือกแรงก์ เลน ช่วงเวลา และรูปแบบการเล่นที่ต้องการ เพื่อให้เจอผู้เล่นที่ตรงกันมากขึ้น": "Choose preferred ranks, lanes, play times, and play styles to find closer matches.",
   "ปัดขวาเพื่อ Like · ปัดซ้ายเพื่อ Pass หรือใช้ปุ่มด้านล่าง": "Swipe right to Like · swipe left to Pass, or use the buttons below.",
   "Like หรือ Pass": "Like or Pass",
@@ -32,9 +31,6 @@ const pack: Pack = {
   "แรงก์ที่ผู้เล่นระบุ": "Self-reported rank",
   "สไตล์และเวลาที่เล่น": "Play style and times",
   "รายงานโปรไฟล์นี้": "Report profile",
-  "ปัดขวาเพื่อ Like": "Swipe right to Like",
-  "ปัดซ้ายเพื่อ Pass": "Swipe left to Pass",
-  "หรือใช้ปุ่มด้านล่าง": "Or use the buttons below.",
   "วิธีคิดคะแนนความเข้ากัน": "How compatibility is calculated",
   "คะแนนมาจากการเปรียบเทียบข้อมูลของทั้งสองฝ่าย ไม่ใช่คะแนนฝีมือ": "This score compares both players’ preferences. It is not a skill rating.",
   "จะได้คะแนนในด้านที่ข้อมูลตรงกันและมีการตั้งค่าไว้เท่านั้น": "Points are awarded only for matching categories where preferences have been set.",
