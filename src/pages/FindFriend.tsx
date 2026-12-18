@@ -360,11 +360,11 @@ export function FindFriend() {
             <button type="button" onClick={() => setTab("preferences")} className="mt-4 ml-2 min-h-10 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-fg">{t("ปรับตัวกรอง")}</button>
           </section>
         ) : (
-          <div className="relative isolate">
+          <div className="relative isolate pb-10">
             {candidates[1] && <div aria-hidden="true" className="pointer-events-none absolute inset-x-2 bottom-0 top-3 z-0 overflow-hidden rounded-3xl border border-border bg-bg-raised shadow-[0_10px_28px_rgba(0,0,0,0.16)]">
               <ProfileCover imageUrl={candidates[1].cover_url} rankCode={candidates[1].rank_code} label="ROV LAB / NEXT PLAYER" compact />
-              <div className="flex items-center gap-3 px-5 py-4">
-                <UserAvatar name={candidates[1].display_name} url={candidates[1].avatar_url} className="h-12 w-12" />
+              <div className="absolute inset-x-4 bottom-2 flex items-center gap-3">
+                <UserAvatar name={candidates[1].display_name} url={candidates[1].avatar_url} className="h-9 w-9" />
                 <div className="min-w-0"><p className="truncate text-sm font-semibold text-text">{candidates[1].display_name}</p>{candidates[1].handle && <p className="truncate text-xs text-text-muted">@{candidates[1].handle}</p>}</div>
               </div>
             </div>}
@@ -398,7 +398,7 @@ export function FindFriend() {
                 {current.handle && <p className="text-sm text-text-muted">@{current.handle}</p>}
                 <div className="mt-1 flex flex-wrap items-center gap-2"><RankBadge rank={current.rank_code} showName />{current.rank_code && <span className={`text-[11px] font-medium ${current.verified_rank ? "text-win" : "text-text-muted"}`}>{current.verified_rank ? t("ยืนยันแรงก์แล้ว") : t("แรงก์ที่ผู้เล่นระบุ")}</span>}</div>
               </div>
-              <div className="absolute right-4 top-3 z-30">
+              <div className="absolute right-4 top-3 z-30 flex items-center gap-1.5">
                 <button type="button" data-no-swipe aria-expanded={scoreInfoOpen} aria-describedby={scoreInfoOpen ? "friend-compatibility-tooltip" : undefined} onClick={() => setScoreInfoOpen((open) => !open)} className="rounded-full border border-rift/40 bg-bg-surface/95 px-3 py-1 text-xs font-semibold text-rift shadow-sm">{t("เข้ากัน {score}%", { score: current.compatibility_score })}</button>
                 {scoreInfoOpen && <div id="friend-compatibility-tooltip" role="tooltip" className="absolute right-0 top-full mt-2 w-[min(18rem,calc(100vw-3rem))] rounded-xl border border-border bg-bg-raised p-3 text-left shadow-xl">
                   <p className="text-xs font-semibold text-text">{t("วิธีคิดคะแนนความเข้ากัน")}</p>
