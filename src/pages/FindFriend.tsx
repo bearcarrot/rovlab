@@ -430,10 +430,10 @@ export function FindFriend() {
               {(current.play_styles.length > 0 || current.play_times.length > 0) && <div><p className="mb-2 text-xs font-semibold text-text-muted">{t("สไตล์และเวลาที่เล่น")}</p><div className="flex flex-wrap gap-1.5">{current.play_styles.map((style) => <span key={style} className="rounded-full border border-border bg-bg-raised px-2.5 py-1 text-xs">{t(style === "casual" ? "สบาย ๆ" : style === "competitive" ? "จริงจัง / ไต่แรงก์" : "ฝึกฝน / เรียนรู้")}</span>)}{current.play_times.map((time) => <span key={time} className="rounded-full border border-border bg-bg-raised px-2.5 py-1 text-xs">{t(time === "morning" ? "เช้า" : time === "afternoon" ? "บ่าย" : time === "evening" ? "เย็น" : "ดึก")}</span>)}</div></div>}
               {heroChips.length > 0 && <div><p className="mb-2 text-xs font-semibold text-text-muted">{t("ฮีโร่ที่เล่นบ่อย")}</p><div className="flex flex-wrap gap-2">{heroChips.map((hero) => <div key={hero.id} className="flex items-center gap-2 rounded-lg border border-border bg-bg-raised px-2 py-1.5"><HeroIcon icon={hero.icon} name={hero.name} className="h-8 w-8 rounded-md" /><span className="text-xs">{hero.name}</span></div>)}</div></div>}
               {showSwipeHint && <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-2xl bg-black/65 px-5 text-center backdrop-blur-[2px]">
-                <div className="max-w-xs rounded-2xl border border-white/20 bg-black/35 px-5 py-4 text-white shadow-xl">
+                <div className="max-w-xs rounded-2xl border border-sheen/20 bg-black/35 px-5 py-4 text-sheen shadow-xl">
                   <p className="text-sm font-bold">{t("ปัดขวาเพื่อ Like")}</p>
                   <p className="mt-1 text-sm font-bold">{t("ปัดซ้ายเพื่อ Pass")}</p>
-                  <p className="mt-2 text-xs text-white/75">{t("หรือใช้ปุ่มด้านล่าง")}</p>
+                  <p className="mt-2 text-xs text-sheen/75">{t("หรือใช้ปุ่มด้านล่าง")}</p>
                 </div>
               </div>}
               <div className="grid grid-cols-2 gap-3 pt-1">
