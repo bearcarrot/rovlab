@@ -183,7 +183,7 @@ function TrendChart({ daily }: { daily: DailyPoint[] }) {
                   <TooltipContent side="top" className="space-y-1">
                     <p className="font-semibold">{fmtDay(p.day)}</p>
                     <p>กิจกรรม + หาเพื่อน: {p.activities.toLocaleString()} ครั้ง</p>
-                    <p>Active Users: {p.users.toLocaleString()} คน</p>
+                    <p>{label}: {p.users.toLocaleString()} คน</p>
                   </TooltipContent>
                 </Tooltip>
               ))}
@@ -196,7 +196,7 @@ function TrendChart({ daily }: { daily: DailyPoint[] }) {
           {selected ? (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent/30 bg-accent/5 px-3 py-2 text-xs" aria-live="polite">
               <span className="font-medium">{fmtDay(selected.day)}</span>
-              <span className="text-text-muted">กิจกรรม + หาเพื่อน {selected.activities.toLocaleString()} ครั้ง · Active Users {selected.users.toLocaleString()} คน</span>
+              <span className="text-text-muted">กิจกรรม + หาเพื่อน {selected.activities.toLocaleString()} ครั้ง · {label} {selected.users.toLocaleString()} คน</span>
             </div>
           ) : (
             <p className="mt-2 text-[11px] text-text-faint">แตะแท่งกราฟเพื่อดูรายละเอียด · เฉลี่ย {avg.toLocaleString()} ต่อวัน · สูงสุด {peak[metric].toLocaleString()} ({fmtDay(peak.day)})</p>
