@@ -12,12 +12,11 @@ Supabase is still used for Auth and Database only. Existing Supabase Storage obj
 | Community Guide cover images | `POST /api/guide-upload` | `guides/community/<userId>/<uuid>.<ext>` | any signed-in user; own user prefix is assigned server-side |
 | Avatars | Supabase Edge Function `avatar` (moderation + 20 s cooldown) | `avatars/<userId>/<ts>.<ext>` | signed-in user, own folder only |
 | Profile covers | Supabase Edge Function `avatar` (same moderation + 60 s cooldown) | `covers/<userId>/<ts>.<ext>` | signed-in user, own folder only; admins can remove reported covers |
-| Profile covers | Supabase Edge Function `avatar` (same moderation + 60 s cooldown) | `covers/<userId>/<ts>.<ext>` | signed-in user, own folder only; admins can remove reported covers |
 
 ## Authorization
 `/api/upload` forwards the caller's Supabase JWT to `rpc/is_admin` (no service-role key). 401 = bad token, false = 403. `/api/guide-upload` validates the caller with Supabase Auth `/auth/v1/user`; it does not need `is_admin()` or a service-role key. The user ID and object key are generated server-side, so users cannot choose another folder or overwrite an existing image.
 Requests to R2 are signed with a small WebCrypto SigV4 helper (`supabase/functions/_shared/r2.ts`, tested against the official AWS example) so no npm dependency is needed. Auth is checked before the body is read. Keys are built server-side from validated MIME (never client paths); PUT uses `If-None-Match: *`.
-Limits: catalog 4 MB (Vercel body cap ~4.5 MB), announcements 2 MB, Community Guide covers 2 MB, avatars 500 KB, profile covers 1 MB. Guide covers accept JPEG/PNG/WebP only (no SVG). Types: JPEG/PNG/WebP (+ SVG for catalog only, script-free).
+Limits: catalog 4 MB (Vercel body cap ~4.5 MB), announcements 2 MB, Community Guide covers 2 MB, avatars 500 KB, profile covers 1 MB (10 uploads per user per day). Guide covers accept JPEG/PNG/WebP only (no SVG). Types: JPEG/PNG/WebP (+ SVG for catalog only, script-free).
 DB order for replacements: upload -> save record -> only then delete the old object (announcements). A failed save removes the new object, never the old one.
 
 ## Env vars (server-only, never `VITE_*`)
