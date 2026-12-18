@@ -85,7 +85,6 @@ const pack: Pack = {
   "ตัวเลือกโปรไฟล์": "Profile options",
   "LIKE": "LIKE",
   "PASS": "PASS",
-  "รายงานโปรไฟล์นี้": "Report profile",
   "เลือกเหตุผลที่ต้องการรายงาน ทีมงานจะตรวจสอบข้อมูลนี้": "Choose a reason for your report. Our team will review it.",
   "รายละเอียดเพิ่มเติม (ไม่บังคับ)": "Additional details (optional)",
   "ระบุรายละเอียด...": "Add details...",
