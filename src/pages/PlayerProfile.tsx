@@ -176,6 +176,7 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
       <ProfileHeroHeader
         name={name}
         avatarUrl={p.avatarUrl}
+        coverUrl={p.coverUrl}
         verifiedCategory={p.verifiedCategory}
         isSupporter={p.isSupporter}
         rankCode={p.rankCode}

@@ -365,7 +365,7 @@ export function FindFriend() {
           >
             {dragOffset.x > 24 && <span className="pointer-events-none absolute left-5 top-5 z-20 -rotate-12 rounded-lg border-2 border-accent px-3 py-1 text-lg font-black tracking-widest text-accent">LIKE</span>}
             {dragOffset.x < -24 && <span className="pointer-events-none absolute right-5 top-5 z-20 rotate-12 rounded-lg border-2 border-loss px-3 py-1 text-lg font-black tracking-widest text-loss">PASS</span>}
-            <ProfileCover rankCode={current.rank_code} label="ROV LAB / FIND YOUR FRIEND" compact />
+            <ProfileCover imageUrl={current.cover_url} rankCode={current.rank_code} label="ROV LAB / FIND YOUR FRIEND" compact />
             <div className="relative -mt-10 flex items-end gap-3 px-4 pb-3">
               <button type="button" data-no-swipe onClick={() => setAvatarOpen(true)} aria-label={t("ขยายรูปโปรไฟล์")} className="shrink-0 rounded-full bg-bg-surface p-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
                 <UserAvatar name={current.display_name} url={current.avatar_url} className="h-20 w-20 text-2xl" eager />
