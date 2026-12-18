@@ -237,6 +237,15 @@ Deno.serve(withCors(async (req) => {
   const fallback = cleanModel(Deno.env.get("GEMINI_FALLBACK_MODEL") ?? "gemini-3.5-flash-lite");
   const models = fallback && fallback !== primary ? [primary, fallback] : [primary];
 
+  if (isCover) {
+    const { data: quotaAllowed, error: quotaError } = await admin.rpc("claim_profile_cover_upload", { p_user_id: user.id });
+    if (quotaError) {
+      console.error("profile cover quota check failed", quotaError.message);
+      return json({ error: "ตรวจสอบโควตาอัปโหลดไม่สำเร็จ ลองใหม่ภายหลัง" }, 503);
+    }
+    if (quotaAllowed !== true) return json({ error: "อัปโหลดภาพปกครบ 10 ครั้งในวันนี้แล้ว ลองใหม่พรุ่งนี้" }, 429);
+  }
+
   await admin.from("profiles").update(isCover ? { cover_updated_at: new Date().toISOString() } : { avatar_updated_at: new Date().toISOString() }).eq("id", user.id);
 
   const verdict = await moderate(b64, mime, key, models);
