@@ -3,9 +3,6 @@ import type { Pack } from "../t.ts";
 const plural = (n: unknown, one: string, many: string) => (Number(n) === 1 ? one : many.replace("{n}", String(n)));
 
 const pack: Pack = {
-  "หรือใช้ปุ่มด้านล่าง": "Or use the buttons below.",
-  "ปัดซ้ายเพื่อ Pass": "Swipe left to Pass",
-  "ปัดขวาเพื่อ Like": "Swipe right to Like",
   "ถอดภาพปกไม่สำเร็จ": "Could not take down the cover",
   "อัปโหลดภาพปกไม่สำเร็จ": "Could not upload the cover",
   "ลบภาพปกไม่สำเร็จ": "Could not remove the cover",
