@@ -254,7 +254,6 @@ const pack: Pack = {
   "บิลด์ Top 10 Server ในเกมอัปเดตไวกว่า ควรดูประกอบด้วย": "The in-game Top 10 Server builds update faster, so check them too",
   "ทีมคอมโบ": "Combo team",
   "ดูเพิ่ม": "Show more",
-  "พาฉันไป": "Take me there",
   "เผยแพร่": "Publish",
   "แก้ไข Combo": "Edit combo",
   "ลบ Combo": "Delete combo",
