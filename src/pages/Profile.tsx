@@ -269,6 +269,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
         name={shownName}
         avatarUrl={avatarUrl}
         coverUrl={coverUrl}
+        coverProcessing={coverBusy === "upload"}
         verifiedCategory={profile.verifiedCategory}
         verifiedRank={profile.verifiedRank}
         isSupporter={supporterQ.status === "success" && supporterQ.data}

@@ -1,10 +1,12 @@
 import { RankBadge } from "@/components/RankBadge";
+import { t } from "@/i18n";
 
-export function ProfileCover({ imageUrl, rankCode, label = "ROV LAB / PLAYER", compact = false }: {
+export function ProfileCover({ imageUrl, rankCode, label = "ROV LAB / PLAYER", compact = false, processing = false }: {
   imageUrl?: string | null;
   rankCode?: string | null;
   label?: string;
   compact?: boolean;
+  processing?: boolean;
 }) {
   return (
     <div className={`relative overflow-hidden rounded-t-3xl bg-[radial-gradient(ellipse_at_85%_15%,rgba(232,163,61,0.24),transparent_48%),linear-gradient(120deg,#17191f,#22252d_55%,#17191f)] ${compact ? "aspect-[3/1] h-auto min-h-[112px] max-h-[140px]" : "h-28 sm:h-36"}`}>
@@ -18,6 +20,15 @@ export function ProfileCover({ imageUrl, rankCode, label = "ROV LAB / PLAYER", c
         <span className="h-1.5 w-1.5 rounded-full bg-accent" />
         {label}
       </div>
+      {processing && (
+        <div role="status" aria-live="polite" className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 bg-black/60 px-4 text-center backdrop-blur-[2px]">
+          <div aria-hidden="true" className="w-32 space-y-2">
+            <div className="h-2 animate-pulse rounded-full bg-white/45" />
+            <div className="mx-auto h-2 w-20 animate-pulse rounded-full bg-white/25" />
+          </div>
+          <span className="text-xs font-medium text-white">{t("กำลังตรวจสอบภาพปก...")}</span>
+        </div>
+      )}
     </div>
   );
 }

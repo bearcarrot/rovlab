@@ -18,7 +18,8 @@ export type ActivityEventType =
   | "matchup_viewed"
   | "counter_pick_used"
   | "match_analysis_attempted" // a scan request was sent; metadata {ok}
-  | "match_saved"; // only after the match_results insert succeeded; metadata {edited}
+  | "match_saved" // only after the match_results insert succeeded; metadata {edited}
+  | "friend_swipe"; // successful Find Your Friend swipe; metadata {action: like | pass}
 
 // ids / codes only: never put profile data or anything sensitive here (DB caps it at 512 bytes)
 export type ActivityMetadata = Record<string, string | number | boolean>;
