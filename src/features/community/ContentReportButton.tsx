@@ -109,7 +109,7 @@ export function ContentReportButton({
           >
             <div className="flex items-center justify-between">
               <h2 id="content-report-title" className="font-display font-semibold">{t("รายงานเนื้อหานี้")}</h2>
-              <button type="button" aria-label={t("ปิด")} onClick={() => setOpen(false)} className="rounded-lg p-1 text-text-muted">
+              <button type="button" aria-label={t("ปิด")} onClick={() => setDialogOpen(false)} className="rounded-lg p-1 text-text-muted">
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -124,7 +124,7 @@ export function ContentReportButton({
             </label>
             {!user && <p className="text-xs text-text-faint">{t("ต้องเข้าสู่ระบบก่อนส่งรายงาน")}</p>}
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setOpen(false)} className="rounded-lg border border-border px-3 py-2 text-sm">{t("ยกเลิก")}</button>
+              <button type="button" onClick={() => setDialogOpen(false)} className="rounded-lg border border-border px-3 py-2 text-sm">{t("ยกเลิก")}</button>
               <button type="button" disabled={busy || !user} onClick={() => void submit()} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg disabled:opacity-50">
                 {busy ? t("กำลังส่ง…") : t("ส่งรายงาน")}
               </button>
