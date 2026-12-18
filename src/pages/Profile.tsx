@@ -265,6 +265,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
         avatarUrl={avatarUrl}
         coverUrl={coverUrl}
         verifiedCategory={profile.verifiedCategory}
+        verifiedRank={profile.verifiedRank}
         isSupporter={supporterQ.status === "success" && supporterQ.data}
         rankCode={rankCode}
         label="ROV LAB / MY PROFILE"
