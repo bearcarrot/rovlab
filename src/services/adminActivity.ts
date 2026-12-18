@@ -89,7 +89,7 @@ export async function getRecentActivity(limit = 30): Promise<RecentActivity[]> {
 export interface DailyPoint {
   day: string; // YYYY-MM-DD (Bangkok)
   users: number;
-  activities: number;
+  activities: number; // user events + friend swipes
 }
 
 export interface SimpleWindow {
@@ -113,8 +113,10 @@ export interface CreatedUsage {
   usersD30: number;
 }
 
+export interface SwipeWindow { total: number; users: number }
+
 export interface DashboardExtras {
-  friendSwipes: { total: number; likes: number; passes: number; users: number };
+  friendSwipes: { today: SwipeWindow; yesterday: SwipeWindow; prev7: SwipeWindow; d7: SwipeWindow; d30: SwipeWindow };
   daily: DailyPoint[];
   yesterday: SimpleWindow;
   prev7: SimpleWindow;
@@ -178,7 +180,13 @@ export async function getDashboardExtras(): Promise<DashboardExtras> {
       d30: num(f.d30),
     })),
     created: { combo: toCreated(d.created?.combo), build: toCreated(d.created?.build) },
-    friendSwipes: { total: num(d.friend_swipes?.total), likes: num(d.friend_swipes?.likes), passes: num(d.friend_swipes?.passes), users: num(d.friend_swipes?.users) },
+    friendSwipes: {
+      today: { total: num(d.friend_swipes?.today?.total), users: num(d.friend_swipes?.today?.users) },
+      yesterday: { total: num(d.friend_swipes?.yesterday?.total), users: num(d.friend_swipes?.yesterday?.users) },
+      prev7: { total: num(d.friend_swipes?.prev7?.total), users: num(d.friend_swipes?.prev7?.users) },
+      d7: { total: num(d.friend_swipes?.d7?.total), users: num(d.friend_swipes?.d7?.users) },
+      d30: { total: num(d.friend_swipes?.d30?.total), users: num(d.friend_swipes?.d30?.users) },
+    },
     totals: {
       users: num(t.users),
       drafts: num(t.drafts),
