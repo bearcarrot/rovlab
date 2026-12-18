@@ -27,8 +27,6 @@ const pack: Pack = {
   "ลองปรับแรงก์ เลน หรือช่วงเวลาที่ต้องการเล่น": "Try adjusting your rank, lanes or preferred play times.",
   "ปรับตัวกรอง": "Adjust filters",
   "เข้ากัน {score}%": "{score}% compatible",
-  "ยืนยันแรงก์แล้ว": "Rank verified",
-  "แรงก์ที่ผู้เล่นระบุ": "Self-reported rank",
   "สไตล์และเวลาที่เล่น": "Play style and times",
   "รายงานโปรไฟล์นี้": "Report profile",
   "วิธีคิดคะแนนความเข้ากัน": "How compatibility is calculated",
