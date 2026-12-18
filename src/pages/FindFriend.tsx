@@ -422,7 +422,7 @@ export function FindFriend() {
             </label>
             <div className="flex justify-end gap-2">
               <button type="button" disabled={reportBusy} onClick={() => setReportOpen(false)} className="min-h-11 rounded-lg border border-border px-4 text-sm">{t("ยกเลิก")}</button>
-              <button type="button" disabled={reportBusy} onClick={() => void reportCurrent()} className="min-h-11 rounded-lg bg-loss px-4 text-sm font-semibold text-white disabled:opacity-50">{reportBusy ? t("กำลังส่ง…") : t("ส่งรายงาน")}</button>
+              <button type="button" disabled={reportBusy} onClick={() => void reportCurrent()} className="min-h-11 rounded-lg border border-loss/40 bg-loss/10 px-4 text-sm font-semibold text-loss-fg hover:bg-loss/15 disabled:opacity-50">{reportBusy ? t("กำลังส่ง…") : t("ส่งรายงาน")}</button>
             </div>
           </div>
         </Modal>
