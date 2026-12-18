@@ -84,7 +84,5 @@ const pack: Pack = {
   "LIKE": "LIKE",
   "PASS": "PASS",
   "เลือกเหตุผลที่ต้องการรายงาน ทีมงานจะตรวจสอบข้อมูลนี้": "Choose a reason for your report. Our team will review it.",
-  "LIKE": "LIKE",
-  "PASS": "PASS",
 };
 export default pack;
