@@ -92,6 +92,7 @@ export function CommunityContentMenu({
   }
 
   return (
+    <>
     <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
       <DropdownMenuTrigger asChild>
         <button
@@ -126,5 +127,6 @@ export function CommunityContentMenu({
       onOpenChange={setReportOpen}
       onSubmitted={() => setReportOpen(false)}
     />
+    </>
   );
 }
