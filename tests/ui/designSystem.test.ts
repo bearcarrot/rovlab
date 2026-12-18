@@ -70,7 +70,7 @@ const REVIEWED_COLOR_FILES: Record<string, string> = {
   "features/build/EnchantmentBoard.tsx": "data", "features/build/buildView.tsx": "data", "features/tierlist/LaneGrid.tsx": "data",
   "features/tierlist/MyLaneView.tsx": "data", "features/balance/BalanceIcon.tsx": "data",
   // image-like areas that stay dark in both themes (cover banner, picture-in-picture, video letterbox)
-  "features/profile/ProfileHeroHeader.tsx": "image", "features/tierlist/OfficialTierListPiP.tsx": "image", "features/announcements/MediaView.tsx": "image",
+  "features/profile/ProfileHeroHeader.tsx": "image", "features/profile/ProfileCover.tsx": "image", "features/tierlist/OfficialTierListPiP.tsx": "image", "features/announcements/MediaView.tsx": "image",
   // seasonal effects keep their own palette (checked by eye in both themes)
   "features/seasonal/loy-krathong.css": "seasonal", "features/seasonal/new-year.css": "seasonal",
   "features/seasonal/halloween.css": "seasonal", "features/seasonal/christmas.css": "seasonal",

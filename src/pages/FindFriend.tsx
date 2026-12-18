@@ -33,6 +33,7 @@ const RANKS = [
 ] as const;
 const STYLES = [["casual", "สบาย ๆ"], ["competitive", "จริงจัง / ไต่แรงก์"], ["learning", "ฝึกฝน / เรียนรู้"]] as const;
 const TIMES = [["morning", "เช้า"], ["afternoon", "บ่าย"], ["evening", "เย็น"], ["late_night", "ดึก"]] as const;
+const SWIPE_HINT_KEY = "rovlab:friend-swipe-hint:v1";
 
 const EMPTY_PREFS: Omit<FriendPreferences, "user_id" | "updated_at"> = {
   is_discoverable: true, preferred_ranks: [], preferred_lanes: [],
@@ -139,6 +140,13 @@ export function FindFriend() {
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [avatarOpen, setAvatarOpen] = useState(false);
+  const [showSwipeHint, setShowSwipeHint] = useState(false);
+  const [scoreInfoOpen, setScoreInfoOpen] = useState(false);
+
+  useEffect(() => {
+    try { setShowSwipeHint(localStorage.getItem(SWIPE_HINT_KEY) !== "seen"); }
+    catch { setShowSwipeHint(false); }
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -220,8 +228,15 @@ export function FindFriend() {
     };
   }, [tab, refreshMatches]);
 
+  function dismissSwipeHint() {
+    setShowSwipeHint(false);
+    try { localStorage.setItem(SWIPE_HINT_KEY, "seen"); } catch { /* storage may be unavailable */ }
+  }
+
   async function choose(action: "like" | "pass") {
     if (!current || acting) return;
+    dismissSwipeHint();
+    setScoreInfoOpen(false);
     setActing(true);
     try {
       const result = await submitFriendSwipe(current.user_id, action);
@@ -345,6 +360,14 @@ export function FindFriend() {
             <button type="button" onClick={() => setTab("preferences")} className="mt-4 ml-2 min-h-10 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-fg">{t("ปรับตัวกรอง")}</button>
           </section>
         ) : (
+          <div className="relative isolate">
+            {candidates[1] && <div aria-hidden="true" className="pointer-events-none absolute inset-x-2 bottom-0 top-3 z-0 overflow-hidden rounded-3xl border border-border bg-bg-raised shadow-[0_10px_28px_rgba(0,0,0,0.16)]">
+              <ProfileCover imageUrl={candidates[1].cover_url} rankCode={candidates[1].rank_code} label="ROV LAB / NEXT PLAYER" compact />
+              <div className="flex items-center gap-3 px-5 py-4">
+                <UserAvatar name={candidates[1].display_name} url={candidates[1].avatar_url} className="h-12 w-12" />
+                <div className="min-w-0"><p className="truncate text-sm font-semibold text-text">{candidates[1].display_name}</p>{candidates[1].handle && <p className="truncate text-xs text-text-muted">@{candidates[1].handle}</p>}</div>
+              </div>
+            </div>}
           <article
             onPointerDown={(event) => {
               const target = event.target as HTMLElement;
@@ -361,7 +384,7 @@ export function FindFriend() {
               transition: isDragging ? "none" : "transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1)",
               touchAction: "pan-y",
             }}
-            className="relative overflow-hidden rounded-3xl border border-border bg-bg-surface shadow-[0_16px_48px_rgba(0,0,0,0.18)] will-change-transform"
+            className="relative z-10 overflow-hidden rounded-3xl border border-border bg-bg-surface shadow-[0_16px_48px_rgba(0,0,0,0.18)] will-change-transform"
           >
             {dragOffset.x > 24 && <span className="pointer-events-none absolute left-5 top-5 z-20 -rotate-12 rounded-lg border-2 border-accent px-3 py-1 text-lg font-black tracking-widest text-accent">LIKE</span>}
             {dragOffset.x < -24 && <span className="pointer-events-none absolute right-5 top-5 z-20 rotate-12 rounded-lg border-2 border-loss px-3 py-1 text-lg font-black tracking-widest text-loss">PASS</span>}
@@ -375,8 +398,18 @@ export function FindFriend() {
                 {current.handle && <p className="text-sm text-text-muted">@{current.handle}</p>}
                 <div className="mt-1 flex flex-wrap items-center gap-2"><RankBadge rank={current.rank_code} showName />{current.rank_code && <span className={`text-[11px] font-medium ${current.verified_rank ? "text-win" : "text-text-muted"}`}>{current.verified_rank ? t("ยืนยันแรงก์แล้ว") : t("แรงก์ที่ผู้เล่นระบุ")}</span>}</div>
               </div>
-              <div className="absolute right-4 top-3 flex items-center gap-1.5">
-                <span className="rounded-full border border-rift/40 bg-rift/10 px-3 py-1 text-xs font-semibold text-rift">{t("เข้ากัน {score}%", { score: current.compatibility_score })}</span>
+              <div className="absolute right-4 top-3 z-30">
+                <button type="button" data-no-swipe aria-expanded={scoreInfoOpen} aria-describedby={scoreInfoOpen ? "friend-compatibility-tooltip" : undefined} onClick={() => setScoreInfoOpen((open) => !open)} className="rounded-full border border-rift/40 bg-bg-surface/95 px-3 py-1 text-xs font-semibold text-rift shadow-sm">{t("เข้ากัน {score}%", { score: current.compatibility_score })}</button>
+                {scoreInfoOpen && <div id="friend-compatibility-tooltip" role="tooltip" className="absolute right-0 top-full mt-2 w-[min(18rem,calc(100vw-3rem))] rounded-xl border border-border bg-bg-raised p-3 text-left shadow-xl">
+                  <p className="text-xs font-semibold text-text">{t("วิธีคิดคะแนนความเข้ากัน")}</p>
+                  <p className="mt-1 text-xs leading-5 text-text-muted">{t("คะแนนมาจากการเปรียบเทียบข้อมูลของทั้งสองฝ่าย ไม่ใช่คะแนนฝีมือ")}</p>
+                  <p className="mt-1 text-xs leading-5 text-text-muted">{t("จะได้คะแนนในด้านที่ข้อมูลตรงกันและมีการตั้งค่าไว้เท่านั้น")}</p>
+                  <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-text-muted">
+                    <span>{t("แรงก์")} <b className="text-text">30%</b></span><span>{t("Lane")} <b className="text-text">30%</b></span>
+                    <span>{t("เวลาเล่น")} <b className="text-text">20%</b></span><span>{t("สไตล์การเล่น")} <b className="text-text">15%</b></span>
+                    <span>{t("ฮีโร่ที่ชอบ")} <b className="text-text">5%</b></span>
+                  </div>
+                </div>}
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <button type="button" aria-label={t("ตัวเลือกโปรไฟล์")} data-no-swipe className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-bg-surface/90 text-text-faint shadow-sm hover:bg-bg-raised hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
@@ -396,19 +429,13 @@ export function FindFriend() {
               {current.preferred_lanes.length > 0 && <div><p className="mb-2 text-xs font-semibold text-text-muted">{t("เลนหลักของผู้เล่น")}</p><LaneBadges lanes={current.preferred_lanes} /></div>}
               {(current.play_styles.length > 0 || current.play_times.length > 0) && <div><p className="mb-2 text-xs font-semibold text-text-muted">{t("สไตล์และเวลาที่เล่น")}</p><div className="flex flex-wrap gap-1.5">{current.play_styles.map((style) => <span key={style} className="rounded-full border border-border bg-bg-raised px-2.5 py-1 text-xs">{t(style === "casual" ? "สบาย ๆ" : style === "competitive" ? "จริงจัง / ไต่แรงก์" : "ฝึกฝน / เรียนรู้")}</span>)}{current.play_times.map((time) => <span key={time} className="rounded-full border border-border bg-bg-raised px-2.5 py-1 text-xs">{t(time === "morning" ? "เช้า" : time === "afternoon" ? "บ่าย" : time === "evening" ? "เย็น" : "ดึก")}</span>)}</div></div>}
               {heroChips.length > 0 && <div><p className="mb-2 text-xs font-semibold text-text-muted">{t("ฮีโร่ที่เล่นบ่อย")}</p><div className="flex flex-wrap gap-2">{heroChips.map((hero) => <div key={hero.id} className="flex items-center gap-2 rounded-lg border border-border bg-bg-raised px-2 py-1.5"><HeroIcon icon={hero.icon} name={hero.name} className="h-8 w-8 rounded-md" /><span className="text-xs">{hero.name}</span></div>)}</div></div>}
-              <details className="rounded-xl border border-border bg-bg-raised/60 px-3 py-2">
-                <summary className="min-h-10 cursor-pointer content-center text-xs font-semibold text-text-muted">{t("วิธีคิดคะแนนความเข้ากัน")}</summary>
-                <p className="mt-1 text-xs leading-5 text-text-muted">{t("คะแนนมาจากการเปรียบเทียบข้อมูลของทั้งสองฝ่าย ไม่ใช่คะแนนฝีมือ")}</p>
-                <p className="mt-1 text-xs leading-5 text-text-muted">{t("จะได้คะแนนในด้านที่ข้อมูลตรงกันและมีการตั้งค่าไว้เท่านั้น")}</p>
-                <div className="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
-                  <span>{t("แรงก์")} <b className="text-text">30%</b></span>
-                  <span>{t("Lane")} <b className="text-text">30%</b></span>
-                  <span>{t("เวลาเล่น")} <b className="text-text">20%</b></span>
-                  <span>{t("สไตล์การเล่น")} <b className="text-text">15%</b></span>
-                  <span>{t("ฮีโร่ที่ชอบ")} <b className="text-text">5%</b></span>
+              {showSwipeHint && <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-2xl bg-black/65 px-5 text-center backdrop-blur-[2px]">
+                <div className="max-w-xs rounded-2xl border border-white/20 bg-black/35 px-5 py-4 text-white shadow-xl">
+                  <p className="text-sm font-bold">{t("ปัดขวาเพื่อ Like")}</p>
+                  <p className="mt-1 text-sm font-bold">{t("ปัดซ้ายเพื่อ Pass")}</p>
+                  <p className="mt-2 text-xs text-white/75">{t("หรือใช้ปุ่มด้านล่าง")}</p>
                 </div>
-              </details>
-              <p className="text-xs text-text-faint">{t("ปัดขวาเพื่อ Like · ปัดซ้ายเพื่อ Pass หรือใช้ปุ่มด้านล่าง")}</p>
+              </div>}
               <div className="grid grid-cols-2 gap-3 pt-1">
                 <button type="button" disabled={acting} onClick={() => void choose("pass")} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border text-sm font-semibold text-text-muted disabled:opacity-50"><X className="h-5 w-5" />Pass</button>
                 <button type="button" disabled={acting} onClick={() => void choose("like")} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent text-sm font-semibold text-accent-fg disabled:opacity-50">{acting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Heart className="h-5 w-5" />}Like</button>
@@ -416,6 +443,7 @@ export function FindFriend() {
 
             </div>
           </article>
+          </div>
         )
       )}
 
