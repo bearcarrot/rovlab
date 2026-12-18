@@ -360,8 +360,8 @@ export function FindFriend() {
             }}
             className="relative overflow-hidden rounded-3xl border border-border bg-bg-surface shadow-[0_16px_48px_rgba(0,0,0,0.18)] will-change-transform"
           >
-            {dragOffset.x > 24 && <span className="pointer-events-none absolute left-5 top-5 z-20 -rotate-12 rounded-lg border-2 border-accent px-3 py-1 text-lg font-black tracking-widest text-accent">{t("LIKE")}</span>}
-            {dragOffset.x < -24 && <span className="pointer-events-none absolute right-5 top-5 z-20 rotate-12 rounded-lg border-2 border-loss px-3 py-1 text-lg font-black tracking-widest text-loss">{t("PASS")}</span>}
+            {dragOffset.x > 24 && <span className="pointer-events-none absolute left-5 top-5 z-20 -rotate-12 rounded-lg border-2 border-accent px-3 py-1 text-lg font-black tracking-widest text-accent">LIKE</span>}
+            {dragOffset.x < -24 && <span className="pointer-events-none absolute right-5 top-5 z-20 rotate-12 rounded-lg border-2 border-loss px-3 py-1 text-lg font-black tracking-widest text-loss">PASS</span>}
             <div className="relative flex min-h-52 items-end bg-bg-raised p-5">
               <div className="flex w-full items-end gap-4">
                 <UserAvatar name={current.display_name} url={current.avatar_url} className="h-24 w-24 border-4 border-bg-surface text-3xl" eager />
