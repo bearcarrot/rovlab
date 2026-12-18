@@ -171,7 +171,7 @@ export async function getDashboardExtras(): Promise<DashboardExtras> {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     daily: ((d.daily ?? []) as any[]).map((p) => ({ day: String(p.day), users: num(p.users), activities: num(p.activities) })),
     yesterday: toSimple(d.yesterday),
-    prev7: toSimple(d.prev7),
+    prev7: { ...toSimple(d.prev7), activities: num(d.prev7?.activities) + num(d.friend_swipes?.prev7?.total) },
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     featureUsers: ((d.feature_users ?? []) as any[]).map((f) => ({
       feature: String(f.feature),
