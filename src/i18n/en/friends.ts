@@ -82,5 +82,17 @@ const pack: Pack = {
   "เหตุผลในการรายงาน": "Report reason",
   "คุกคาม / รบกวน": "Harassment",
   "หลอกลวง": "Scam",
+  "ตัวเลือกโปรไฟล์": "Profile options",
+  "LIKE": "LIKE",
+  "PASS": "PASS",
+  "รายงานโปรไฟล์นี้": "Report profile",
+  "เลือกเหตุผลที่ต้องการรายงาน ทีมงานจะตรวจสอบข้อมูลนี้": "Choose a reason for your report. Our team will review it.",
+  "รายละเอียดเพิ่มเติม (ไม่บังคับ)": "Additional details (optional)",
+  "ระบุรายละเอียด...": "Add details...",
+  "กำลังส่ง…": "Submitting…",
+  "ส่งรายงาน": "Submit report",
+  "ส่งรายงานให้ทีมงานแล้ว": "Your report has been sent to the team.",
+  "ส่งรายงานไม่สำเร็จ": "Could not submit the report.",
+  "ยกเลิก": "Cancel",
 };
 export default pack;
