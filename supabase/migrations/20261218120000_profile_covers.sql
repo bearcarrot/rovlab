@@ -103,4 +103,35 @@ revoke all on function private.get_friend_candidates(integer,integer,uuid) from 
 grant execute on function private.get_friend_candidates(integer,integer,uuid) to authenticated;
 revoke all on function public.get_friend_candidates(integer,integer,uuid) from public, anon;
 grant execute on function public.get_friend_candidates(integer,integer,uuid) to authenticated;
+
+-- Per-user daily upload budget for cover moderation (10 attempts/day). The atomic upsert
+-- prevents concurrent requests from bypassing the limit; only the Edge Function service role can claim a slot.
+create table if not exists private.profile_cover_upload_limits (
+  user_id uuid primary key references public.profiles(id) on delete cascade,
+  window_start date not null,
+  upload_count integer not null check (upload_count between 1 and 10)
+);
+revoke all on table private.profile_cover_upload_limits from public, anon, authenticated;
+
+create or replace function public.claim_profile_cover_upload(p_user_id uuid)
+returns boolean
+language plpgsql security definer set search_path = ''
+as $
+declare v_count integer;
+begin
+  if p_user_id is null then return false; end if;
+  insert into private.profile_cover_upload_limits(user_id, window_start, upload_count)
+  values (p_user_id, current_date, 1)
+  on conflict (user_id) do update set
+    window_start = case when private.profile_cover_upload_limits.window_start < current_date then current_date else private.profile_cover_upload_limits.window_start end,
+    upload_count = case when private.profile_cover_upload_limits.window_start < current_date then 1 else private.profile_cover_upload_limits.upload_count + 1 end
+  where private.profile_cover_upload_limits.window_start < current_date
+     or private.profile_cover_upload_limits.upload_count < 10
+  returning upload_count into v_count;
+  return v_count is not null;
+end;
+$;
+revoke all on function public.claim_profile_cover_upload(uuid) from public, anon, authenticated;
+grant execute on function public.claim_profile_cover_upload(uuid) to service_role;
+
 notify pgrst, 'reload schema';
