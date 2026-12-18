@@ -380,7 +380,7 @@ export function FindFriend() {
                     </button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    <DropdownMenuItem onSelect={() => setReportOpen(true)} className="text-loss focus:text-loss">
+                    <DropdownMenuItem onSelect={() => setReportOpen(true)}>
                       <Flag className="h-4 w-4" />{t("รายงานโปรไฟล์นี้")}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
