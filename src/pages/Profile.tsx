@@ -316,8 +316,10 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
           </>
         }
       />
-      <p className="text-[11px] text-text-faint">
-        {t("รูปจะถูกตรวจสอบอัตโนมัติก่อนแสดง ไม่รับรูปโป๊ รุนแรง หรือไม่เหมาะสม (ระบบตรวจด้วย AI อาจผิดพลาดได้)")}</p>
+      <div className="space-y-1 text-[11px] text-text-faint">
+        <p>{t("รูปจะถูกตรวจสอบอัตโนมัติก่อนแสดง ไม่รับรูปโป๊ รุนแรง หรือไม่เหมาะสม (ระบบตรวจด้วย AI อาจผิดพลาดได้)")}</p>
+        <p>{t("ภาพปกจะครอปตรงกลางเป็นสัดส่วน 3:1 ขนาดไม่เกิน 1 MB และอัปโหลดได้สูงสุด 10 ครั้งต่อวัน")}</p>
+      </div>
 
       <section className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
         <header className="space-y-1"><h2 className="font-display text-base font-semibold">{t("ข้อมูลพื้นฐาน")}</h2><p className="text-xs text-text-faint">{t("ชื่อที่แสดงและคำแนะนำตัวบนโปรไฟล์สาธารณะ")}</p></header>

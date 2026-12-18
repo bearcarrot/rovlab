@@ -29,6 +29,7 @@ const pack: Pack = {
   "รูปโปรไฟล์ขนาดใหญ่": "Profile picture preview",
   "ปิดรูปโปรไฟล์": "Close profile picture",
   "คะแนนมาจากการเปรียบเทียบข้อมูลของทั้งสองฝ่าย ไม่ใช่คะแนนฝีมือ": "This score compares both players’ preferences. It is not a skill rating.",
+  "จะได้คะแนนในด้านที่ข้อมูลตรงกันและมีการตั้งค่าไว้เท่านั้น": "Points are awarded only for matching categories where preferences have been set.",
   "แรงก์": "Rank",
   "Lane": "Lane",
   "เวลาเล่น": "Play time",

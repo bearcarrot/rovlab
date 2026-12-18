@@ -399,6 +399,7 @@ export function FindFriend() {
               <details className="rounded-xl border border-border bg-bg-raised/60 px-3 py-2">
                 <summary className="min-h-10 cursor-pointer content-center text-xs font-semibold text-text-muted">{t("วิธีคิดคะแนนความเข้ากัน")}</summary>
                 <p className="mt-1 text-xs leading-5 text-text-muted">{t("คะแนนมาจากการเปรียบเทียบข้อมูลของทั้งสองฝ่าย ไม่ใช่คะแนนฝีมือ")}</p>
+                <p className="mt-1 text-xs leading-5 text-text-muted">{t("จะได้คะแนนในด้านที่ข้อมูลตรงกันและมีการตั้งค่าไว้เท่านั้น")}</p>
                 <div className="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
                   <span>{t("แรงก์")} <b className="text-text">30%</b></span>
                   <span>{t("Lane")} <b className="text-text">30%</b></span>
