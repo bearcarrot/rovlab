@@ -33,7 +33,7 @@ const STYLES = [["casual", "สบาย ๆ"], ["competitive", "จริงจ
 const TIMES = [["morning", "เช้า"], ["afternoon", "บ่าย"], ["evening", "เย็น"], ["late_night", "ดึก"]] as const;
 
 const EMPTY_PREFS: Omit<FriendPreferences, "user_id" | "updated_at"> = {
-  is_discoverable: false, preferred_ranks: [], preferred_lanes: [],
+  is_discoverable: true, preferred_ranks: [], preferred_lanes: [],
   play_styles: [], play_times: [], voice_preference: "any",
 };
 
