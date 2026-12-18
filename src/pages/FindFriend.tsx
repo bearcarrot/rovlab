@@ -400,7 +400,7 @@ export function FindFriend() {
               </div>
               <div className="absolute right-4 top-3 z-30 flex items-center gap-1.5">
                 <button type="button" data-no-swipe aria-expanded={scoreInfoOpen} aria-describedby={scoreInfoOpen ? "friend-compatibility-tooltip" : undefined} onClick={() => setScoreInfoOpen((open) => !open)} className="rounded-full border border-rift/40 bg-bg-surface/95 px-3 py-1 text-xs font-semibold text-rift shadow-sm">{t("เข้ากัน {score}%", { score: current.compatibility_score })}</button>
-                {scoreInfoOpen && <div id="friend-compatibility-tooltip" role="tooltip" className="absolute right-0 top-full mt-2 w-[min(18rem,calc(100vw-3rem))] rounded-xl border border-border bg-bg-raised p-3 text-left shadow-xl">
+                {scoreInfoOpen && <div id="friend-compatibility-tooltip" data-no-swipe role="tooltip" className="absolute right-0 top-full mt-2 w-[min(18rem,calc(100vw-3rem))] rounded-xl border border-border bg-bg-raised p-3 text-left shadow-xl">
                   <p className="text-xs font-semibold text-text">{t("วิธีคิดคะแนนความเข้ากัน")}</p>
                   <p className="mt-1 text-xs leading-5 text-text-muted">{t("คะแนนมาจากการเปรียบเทียบข้อมูลของทั้งสองฝ่าย ไม่ใช่คะแนนฝีมือ")}</p>
                   <p className="mt-1 text-xs leading-5 text-text-muted">{t("จะได้คะแนนในด้านที่ข้อมูลตรงกันและมีการตั้งค่าไว้เท่านั้น")}</p>
