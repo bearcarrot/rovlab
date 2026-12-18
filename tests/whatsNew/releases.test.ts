@@ -18,7 +18,7 @@ test("only MAJOR.MINOR.0 releases are listed", () => {
 });
 
 test("every release has a valid in-app destination", () => {
-  for (const r of RELEASES) assert.match(r.path, /^\\/[a-z0-9/-]+$/);
+  for (const r of RELEASES) assert.match(r.path, /^\/[a-z0-9/-]+$/);
   assert.equal(RELEASES[0]?.path, "/find-friend");
 });
 
