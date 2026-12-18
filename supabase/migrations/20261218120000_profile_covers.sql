@@ -120,11 +120,11 @@ as $
 declare v_count integer;
 begin
   if p_user_id is null then return false; end if;
-  insert into private.profile_cover_upload_limits(user_id, window_start, upload_count)
+  insert into private.profile_cover_upload_limits as limits(user_id, window_start, upload_count)
   values (p_user_id, current_date, 1)
   on conflict (user_id) do update set
-    window_start = case when private.profile_cover_upload_limits.window_start < current_date then current_date else private.profile_cover_upload_limits.window_start end,
-    upload_count = case when private.profile_cover_upload_limits.window_start < current_date then 1 else private.profile_cover_upload_limits.upload_count + 1 end
+    window_start = case when limits.window_start < current_date then current_date else private.profile_cover_upload_limits.window_start end,
+    upload_count = case when private.profile_cover_upload_limits.window_start < current_date then 1 else limits.upload_count + 1 end
   where private.profile_cover_upload_limits.window_start < current_date
      or private.profile_cover_upload_limits.upload_count < 10
   returning upload_count into v_count;

@@ -100,6 +100,7 @@ const pack: Pack = {
   "ลบภาพปกแล้ว": "Cover removed",
   "อัปโหลดภาพปกไม่สำเร็จ": "Could not upload the cover",
   "ลบภาพปกไม่สำเร็จ": "Could not remove the cover",
+  "ถอดภาพปกไม่สำเร็จ": "Could not take down the cover",
   "ลบรูป": "Remove picture",
   "รูปจะถูกตรวจสอบอัตโนมัติก่อนแสดง ไม่รับรูปโป๊ รุนแรง หรือไม่เหมาะสม (ระบบตรวจด้วย AI อาจผิดพลาดได้)": "Pictures are checked automatically before they show. No nudity, violence or other inappropriate images (the AI check can make mistakes).",
   "ชื่อที่แสดงและคำแนะนำตัวบนโปรไฟล์สาธารณะ": "Display name and bio on your public profile",
