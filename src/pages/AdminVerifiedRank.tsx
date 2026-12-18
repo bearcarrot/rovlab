@@ -235,7 +235,7 @@ function RequestCard({ row, onChanged, rankLabels, shadow }: { row: AdminRankReq
           <span className="mt-2 flex items-center justify-center gap-1.5 text-xs text-text-muted"><ZoomIn className="h-3.5 w-3.5" />กดเพื่อดูภาพขนาดใหญ่</span>
         </button>
       )}
-      <ProfileImageLightbox open={evidenceLightboxOpen} src={evidenceUrl} alt="หลักฐานภาพยืนยันแรงค์ RoV" fallback="ไม่พบภาพหลักฐาน" shape="image" onClose={() => setEvidenceLightboxOpen(false)} />}
+      <ProfileImageLightbox open={evidenceLightboxOpen} src={evidenceUrl} alt="หลักฐานภาพยืนยันแรงค์ RoV" fallback="ไม่พบภาพหลักฐาน" shape="image" dialogLabel="หลักฐานภาพยืนยันแรงค์ขนาดใหญ่" closeLabel="ปิดภาพหลักฐาน" onClose={() => setEvidenceLightboxOpen(false)} />}
 
       {row.status === "pending" && (
         <div className="space-y-2 border-t border-border pt-3">
