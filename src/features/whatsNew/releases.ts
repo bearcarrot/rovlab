@@ -9,12 +9,13 @@
 //   Use it as well for things that don't exist in the app (e.g. the install button).
 
 export type ReleaseItem = { text: string; hideInAndroidApp?: true };
-export type Release = { version: string; date: string; items: ReleaseItem[] };
+export type Release = { version: string; date: string; path: string; items: ReleaseItem[] };
 
 export const RELEASES: Release[] = [
   {
     version: "1.8.0",
     date: "2026-12-17",
+    path: "/find-friend",
     items: [
       { text: "เพิ่ม Find Your Friend ค้นหาเพื่อนจากแรงก์ เลน และเวลาที่เล่น พร้อมปัดหรือกด Like/Pass" }, // i18n-ignore: player-facing release notes are intentionally Thai-only
       { text: "เปิดเผยชื่อในเกมและช่องทางติดต่อเฉพาะเมื่อ Match กัน และบล็อกหรือยกเลิก Match เพื่อปิดการเข้าถึงได้" }, // i18n-ignore: player-facing release notes are intentionally Thai-only
@@ -24,6 +25,7 @@ export const RELEASES: Release[] = [
   {
     version: "1.7.0",
     date: "2026-12-12",
+    path: "/draft",
     items: [
       { text: "Coach AI ตอบเรื่องฮีโร่ ไอเทม และแพตช์แม่นยำขึ้น พร้อมใช้คำแก้ไขที่ทีมงานตรวจแล้ว" }, // i18n-ignore: player-facing release notes are intentionally Thai-only
       { text: "Draft Assistant ใช้ฮีโร่โปรดช่วยจัดอันดับคำแนะนำ และแก้ไขฮีโร่หลังดราฟต์เสร็จได้" }, // i18n-ignore: player-facing release notes are intentionally Thai-only
@@ -34,21 +36,25 @@ export const RELEASES: Release[] = [
   {
     version: "1.6.0",
     date: "2026-12-08",
+    path: "/macro",
     items: [{ text: "เพิ่ม Macro Planner วางตำแหน่งฮีโร่ทั้งสองทีม วาดเส้นทาง และจำลองแผนเป็น Step พร้อมบันทึกในเครื่อง" }], // i18n-ignore: player-facing release notes are intentionally Thai-only
   },
   {
     version: "1.5.0",
     date: "2026-11-30",
+    path: "/settings",
     items: [{ text: "เพิ่มธีมสว่าง ตั้งต้นตามระบบของเครื่อง เปลี่ยนเป็นมืดหรือสว่างได้ในหน้าตั้งค่า" }],
   },
   {
     version: "1.4.0",
     date: "2026-11-29",
+    path: "/settings",
     items: [{ text: "เลือกภาษาอังกฤษได้แล้วในหน้าตั้งค่า" }],
   },
   {
     version: "1.3.0",
     date: "2026-11-28",
+    path: "/combo",
     items: [
       {
         text: "ป้าย “ผู้สนับสนุน” ข้างชื่อ สำหรับคนที่บริจาคให้ RoV LAB บริจาคเท่าไรก็ได้ ได้ถาวร · ใส่ชื่อผู้ใช้ RoV LAB ในข้อความตอนบริจาค",
@@ -63,6 +69,7 @@ export const RELEASES: Release[] = [
   {
     version: "1.2.0",
     date: "2026-11-27",
+    path: "/tier-list",
     items: [
       { text: "เปิดหน้าตอนไม่มีเน็ต จะเห็นหน้าแจ้งเตือนภาษาไทยแทนหน้า error ของเบราว์เซอร์" },
       {
@@ -76,6 +83,7 @@ export const RELEASES: Release[] = [
   {
     version: "1.1.0",
     date: "2026-11-21",
+    path: "/stats",
     items: [
       { text: "ดูสถิติฮีโร่ระดับ Pro จากรายการแข่งขันล่าสุด เช่น RPL, AIC และ TPL" }, // i18n-ignore: historical player-facing release notes are intentionally Thai-only
       { text: "ตั้งค่าเลนที่ถนัดในโปรไฟล์ได้ตรงกับตำแหน่งในเกม" }, // i18n-ignore: historical player-facing release notes are intentionally Thai-only
