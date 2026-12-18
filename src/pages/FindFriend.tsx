@@ -3,6 +3,8 @@ import { Heart, X, UsersRound, SlidersHorizontal, Ban, Copy, Loader2, RefreshCw,
 import { useToast } from "@/components/ui/toast";
 import { confirmDialog } from "@/features/community/confirm";
 import { UserAvatar } from "@/components/UserAvatar";
+import { ProfileCover } from "@/features/profile/ProfileCover";
+import { ProfileImageLightbox } from "@/features/profile/ProfileImageLightbox";
 import { RankBadge } from "@/components/RankBadge";
 import { HeroIcon } from "@/components/HeroIcon";
 import { LaneBadges, LaneMultiSelect } from "@/features/profile/LaneChips";
@@ -136,6 +138,7 @@ export function FindFriend() {
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
+  const [avatarOpen, setAvatarOpen] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -362,17 +365,18 @@ export function FindFriend() {
           >
             {dragOffset.x > 24 && <span className="pointer-events-none absolute left-5 top-5 z-20 -rotate-12 rounded-lg border-2 border-accent px-3 py-1 text-lg font-black tracking-widest text-accent">LIKE</span>}
             {dragOffset.x < -24 && <span className="pointer-events-none absolute right-5 top-5 z-20 rotate-12 rounded-lg border-2 border-loss px-3 py-1 text-lg font-black tracking-widest text-loss">PASS</span>}
-            <div className="relative flex min-h-52 items-end bg-bg-raised p-5">
-              <div className="flex w-full items-end gap-4">
-                <UserAvatar name={current.display_name} url={current.avatar_url} className="h-24 w-24 border-4 border-bg-surface text-3xl" eager />
-                <div className="min-w-0 flex-1 pb-1">
-                  <h2 className="break-words font-display text-2xl font-bold text-text">{current.display_name}</h2>
-                  {current.handle && <p className="text-sm text-text-muted">@{current.handle}</p>}
-                  <div className="mt-2 flex flex-wrap items-center gap-2"><RankBadge rank={current.rank_code} showName />{current.rank_code && <span className={`text-[11px] font-medium ${current.verified_rank ? "text-accent" : "text-text-faint"}`}>{current.verified_rank ? t("ยืนยันแรงก์แล้ว") : t("แรงก์ที่ผู้เล่นระบุ")}</span>}</div>
-                </div>
+            <ProfileCover rankCode={current.rank_code} label="ROV LAB / FIND YOUR FRIEND" compact />
+            <div className="relative -mt-10 flex items-end gap-3 px-4 pb-3">
+              <button type="button" data-no-swipe onClick={() => setAvatarOpen(true)} aria-label={t("ขยายรูปโปรไฟล์")} className="shrink-0 rounded-full bg-bg-surface p-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                <UserAvatar name={current.display_name} url={current.avatar_url} className="h-20 w-20 text-2xl" eager />
+              </button>
+              <div className="min-w-0 flex-1 pb-1">
+                <h2 className="break-words font-display text-xl font-bold text-text">{current.display_name}</h2>
+                {current.handle && <p className="text-sm text-text-muted">@{current.handle}</p>}
+                <div className="mt-1 flex flex-wrap items-center gap-2"><RankBadge rank={current.rank_code} showName />{current.rank_code && <span className={`text-[11px] font-medium ${current.verified_rank ? "text-win" : "text-text-muted"}`}>{current.verified_rank ? t("ยืนยันแรงก์แล้ว") : t("แรงก์ที่ผู้เล่นระบุ")}</span>}</div>
               </div>
-              <div className="absolute right-3 top-3 flex items-center gap-1.5">
-                <span className="rounded-full border border-border bg-bg-surface/90 px-3 py-1 text-xs text-text-muted">{t("เข้ากัน {score}%", { score: current.compatibility_score })}</span>
+              <div className="absolute right-4 top-3 flex items-center gap-1.5">
+                <span className="rounded-full border border-rift/40 bg-rift/10 px-3 py-1 text-xs font-semibold text-rift">{t("เข้ากัน {score}%", { score: current.compatibility_score })}</span>
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <button type="button" aria-label={t("ตัวเลือกโปรไฟล์")} data-no-swipe className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-bg-surface/90 text-text-faint shadow-sm hover:bg-bg-raised hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
@@ -392,6 +396,17 @@ export function FindFriend() {
               {current.preferred_lanes.length > 0 && <div><p className="mb-2 text-xs font-semibold text-text-muted">{t("เลนหลักของผู้เล่น")}</p><LaneBadges lanes={current.preferred_lanes} /></div>}
               {(current.play_styles.length > 0 || current.play_times.length > 0) && <div><p className="mb-2 text-xs font-semibold text-text-muted">{t("สไตล์และเวลาที่เล่น")}</p><div className="flex flex-wrap gap-1.5">{current.play_styles.map((style) => <span key={style} className="rounded-full border border-border bg-bg-raised px-2.5 py-1 text-xs">{t(style === "casual" ? "สบาย ๆ" : style === "competitive" ? "จริงจัง / ไต่แรงก์" : "ฝึกฝน / เรียนรู้")}</span>)}{current.play_times.map((time) => <span key={time} className="rounded-full border border-border bg-bg-raised px-2.5 py-1 text-xs">{t(time === "morning" ? "เช้า" : time === "afternoon" ? "บ่าย" : time === "evening" ? "เย็น" : "ดึก")}</span>)}</div></div>}
               {heroChips.length > 0 && <div><p className="mb-2 text-xs font-semibold text-text-muted">{t("ฮีโร่ที่เล่นบ่อย")}</p><div className="flex flex-wrap gap-2">{heroChips.map((hero) => <div key={hero.id} className="flex items-center gap-2 rounded-lg border border-border bg-bg-raised px-2 py-1.5"><HeroIcon icon={hero.icon} name={hero.name} className="h-8 w-8 rounded-md" /><span className="text-xs">{hero.name}</span></div>)}</div></div>}
+              <details className="rounded-xl border border-border bg-bg-raised/60 px-3 py-2">
+                <summary className="min-h-10 cursor-pointer content-center text-xs font-semibold text-text-muted">{t("วิธีคิดคะแนนความเข้ากัน")}</summary>
+                <p className="mt-1 text-xs leading-5 text-text-muted">{t("คะแนนมาจากการเปรียบเทียบข้อมูลของทั้งสองฝ่าย ไม่ใช่คะแนนฝีมือ")}</p>
+                <div className="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
+                  <span>{t("แรงก์")} <b className="text-text">30%</b></span>
+                  <span>{t("Lane")} <b className="text-text">30%</b></span>
+                  <span>{t("เวลาเล่น")} <b className="text-text">20%</b></span>
+                  <span>{t("สไตล์การเล่น")} <b className="text-text">15%</b></span>
+                  <span>{t("ฮีโร่ที่ชอบ")} <b className="text-text">5%</b></span>
+                </div>
+              </details>
               <p className="text-xs text-text-faint">{t("ปัดขวาเพื่อ Like · ปัดซ้ายเพื่อ Pass หรือใช้ปุ่มด้านล่าง")}</p>
               <div className="grid grid-cols-2 gap-3 pt-1">
                 <button type="button" disabled={acting} onClick={() => void choose("pass")} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border text-sm font-semibold text-text-muted disabled:opacity-50"><X className="h-5 w-5" />Pass</button>
@@ -402,6 +417,8 @@ export function FindFriend() {
           </article>
         )
       )}
+
+      <ProfileImageLightbox open={avatarOpen} src={current?.avatar_url} alt={t("รูปโปรไฟล์ของ {name}", { name: current?.display_name ?? "" })} fallback={(current?.display_name ?? "?").slice(0, 1)} onClose={() => setAvatarOpen(false)} />
 
       {reportOpen && current && (
         <Modal title={t("รายงานโปรไฟล์นี้")} onClose={() => { if (!reportBusy) setReportOpen(false); }}>

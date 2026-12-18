@@ -1,13 +1,14 @@
 import type { ReactNode } from "react";
-import { RankBadge } from "@/components/RankBadge";
 import { UserAvatar } from "@/components/UserAvatar";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { SupporterBadge } from "@/components/SupporterBadge";
 import { t } from "@/i18n";
+import { ProfileCover } from "@/features/profile/ProfileCover";
 
 type ProfileHeroHeaderProps = {
   name: string;
   avatarUrl?: string | null;
+  coverUrl?: string | null;
   verifiedCategory?: string | null;
   isSupporter?: boolean;
   rankCode?: string | null;
@@ -27,6 +28,7 @@ type ProfileHeroHeaderProps = {
 export function ProfileHeroHeader({
   name,
   avatarUrl,
+  coverUrl,
   verifiedCategory,
   isSupporter = false,
   rankCode,
@@ -41,22 +43,7 @@ export function ProfileHeroHeader({
 }: ProfileHeroHeaderProps) {
   return (
     <section className="relative z-0 isolate rounded-3xl border border-border bg-bg-surface shadow-[0_12px_32px_rgba(0,0,0,0.14)]">
-      <div className="relative h-28 overflow-hidden rounded-t-3xl bg-[radial-gradient(ellipse_at_85%_15%,rgba(232,163,61,0.24),transparent_48%),linear-gradient(120deg,#17191f,#22252d_55%,#17191f)] sm:h-36">
-        {/* Keep the decorative rings identical with or without a rank. The badge is only an overlay. */}
-        <div className="pointer-events-none absolute -right-8 top-1/2 h-48 w-48 -translate-y-1/2 rounded-full border border-accent/15" />
-        <div className="absolute -right-2 top-1/2 flex h-36 w-36 -translate-y-1/2 items-center justify-center rounded-full border border-accent/10">
-          {rankCode && (
-            <RankBadge
-              rank={rankCode}
-              className="h-24 w-24 drop-shadow-[0_6px_16px_rgba(0,0,0,0.5)]"
-            />
-          )}
-        </div>
-        <div className="absolute left-4 top-4 flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.2em] text-white/55 sm:left-6 sm:top-5">
-          <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-          {label}
-        </div>
-      </div>
+      <ProfileCover imageUrl={coverUrl} rankCode={rankCode} label={label} />
 
       <div className="px-4 pb-5 sm:px-6 sm:pb-6">
         <div className="relative flex items-start justify-between gap-3">
