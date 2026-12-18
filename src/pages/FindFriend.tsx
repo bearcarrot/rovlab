@@ -210,6 +210,10 @@ export function FindFriend() {
   const heroChips = current
     ? current.preferred_heroes.map((id) => heroMap.get(id)).filter((hero): hero is FriendHeroChip => Boolean(hero))
     : [];
+  const nextCandidate = candidates[1];
+  const nextHeroChips = nextCandidate
+    ? nextCandidate.preferred_heroes.map((id) => heroMap.get(id)).filter((hero): hero is FriendHeroChip => Boolean(hero))
+    : [];
 
   const refreshMatches = useCallback(async () => {
     setMatchesState("loading");
@@ -360,11 +364,22 @@ export function FindFriend() {
           </section>
         ) : (
           <div className="relative isolate">
-            {candidates[1] && <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-3xl border border-border bg-bg-surface shadow-[0_10px_28px_rgba(0,0,0,0.16)]" style={{ transform: "translate3d(0, 10px, 0)" }}>
-              <ProfileCover imageUrl={candidates[1].cover_url} rankCode={candidates[1].rank_code} label="ROV LAB / NEXT PLAYER" compact />
-              <div className="relative -mt-8 flex items-end gap-3 px-4 pb-3">
-                <UserAvatar name={candidates[1].display_name} url={candidates[1].avatar_url} className="h-16 w-16" />
-                <div className="min-w-0 flex-1 pb-1"><p className="truncate font-display text-lg font-bold text-text">{candidates[1].display_name}</p>{candidates[1].handle && <p className="truncate text-sm text-text-muted">@{candidates[1].handle}</p>}</div>
+            {nextCandidate && <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-3xl border border-border bg-bg-surface shadow-[0_10px_28px_rgba(0,0,0,0.16)]" style={{ transform: "translate3d(0, 10px, 0)" }}>
+              <ProfileCover imageUrl={nextCandidate.cover_url} rankCode={nextCandidate.rank_code} label="ROV LAB / FIND YOUR FRIEND" compact />
+              <div className="relative -mt-10 flex items-end gap-3 px-4 pb-3">
+                <UserAvatar name={nextCandidate.display_name} url={nextCandidate.avatar_url} className="h-20 w-20 text-2xl" />
+                <div className="min-w-0 flex-1 pb-1">
+                  <h2 className="break-words font-display text-xl font-bold text-text">{nextCandidate.display_name}</h2>
+                  {nextCandidate.handle && <p className="text-sm text-text-muted">@{nextCandidate.handle}</p>}
+                  <div className="mt-1 flex flex-wrap items-center gap-2"><RankBadge rank={nextCandidate.rank_code} showName />{nextCandidate.rank_code && <span className={`text-[11px] font-medium ${nextCandidate.verified_rank ? "text-win" : "text-text-muted"}`}>{nextCandidate.verified_rank ? t("ยืนยันแรงก์แล้ว") : t("แรงก์ที่ผู้เล่นระบุ")}</span>}</div>
+                </div>
+                <span className="absolute right-4 top-3 rounded-full border border-rift/40 bg-bg-surface/95 px-3 py-1 text-xs font-semibold text-rift shadow-sm">{t("เข้ากัน {score}%", { score: nextCandidate.compatibility_score })}</span>
+              </div>
+              <div className="space-y-4 p-5">
+                {nextCandidate.bio && <p className="whitespace-pre-wrap break-words text-sm leading-6 text-text">{nextCandidate.bio}</p>}
+                {nextCandidate.preferred_lanes.length > 0 && <div><p className="mb-2 text-xs font-semibold text-text-muted">{t("เลนหลักของผู้เล่น")}</p><LaneBadges lanes={nextCandidate.preferred_lanes} /></div>}
+                {(nextCandidate.play_styles.length > 0 || nextCandidate.play_times.length > 0) && <div><p className="mb-2 text-xs font-semibold text-text-muted">{t("สไตล์และเวลาที่เล่น")}</p><div className="flex flex-wrap gap-1.5">{nextCandidate.play_styles.map((style) => <span key={style} className="rounded-full border border-border bg-bg-raised px-2.5 py-1 text-xs">{t(style === "casual" ? "สบาย ๆ" : style === "competitive" ? "จริงจัง / ไต่แรงก์" : "ฝึกฝน / เรียนรู้")}</span>)}{nextCandidate.play_times.map((time) => <span key={time} className="rounded-full border border-border bg-bg-raised px-2.5 py-1 text-xs">{t(time === "morning" ? "เช้า" : time === "afternoon" ? "บ่าย" : time === "evening" ? "เย็น" : "ดึก")}</span>)}</div></div>}
+                {nextHeroChips.length > 0 && <div><p className="mb-2 text-xs font-semibold text-text-muted">{t("ฮีโร่ที่เล่นบ่อย")}</p><div className="flex flex-wrap gap-2">{nextHeroChips.map((hero) => <div key={hero.id} className="flex items-center gap-2 rounded-lg border border-border bg-bg-raised px-2 py-1.5"><HeroIcon icon={hero.icon} name={hero.name} className="h-8 w-8 rounded-md" /><span className="text-xs">{hero.name}</span></div>)}</div></div>}
               </div>
             </div>}
           <article data-tour="find-friend-card"
