@@ -116,7 +116,7 @@ revoke all on table private.profile_cover_upload_limits from public, anon, authe
 create or replace function public.claim_profile_cover_upload(p_user_id uuid)
 returns boolean
 language plpgsql security definer set search_path = ''
-as $
+as $$
 declare v_count integer;
 begin
   if p_user_id is null then return false; end if;
@@ -130,7 +130,7 @@ begin
   returning upload_count into v_count;
   return v_count is not null;
 end;
-$;
+$$;
 revoke all on function public.claim_profile_cover_upload(uuid) from public, anon, authenticated;
 grant execute on function public.claim_profile_cover_upload(uuid) to service_role;
 
