@@ -97,7 +97,6 @@ const pack: Pack = {
   "ลบภาพปก": "Remove cover",
   "อัปโหลดภาพปกแล้ว": "Cover uploaded",
   "ลบภาพปกแล้ว": "Cover removed",
-  "ถอดภาพปกไม่สำเร็จ": "Could not take down the cover",
   "ภาพปกจะครอปตรงกลางเป็นสัดส่วน 3:1 ขนาดไม่เกิน 1 MB และอัปโหลดได้สูงสุด 10 ครั้งต่อวัน": "Covers are center-cropped to 3:1, limited to 1 MB, and capped at 10 uploads per day.",
   "ลบรูป": "Remove picture",
   "รูปจะถูกตรวจสอบอัตโนมัติก่อนแสดง ไม่รับรูปโป๊ รุนแรง หรือไม่เหมาะสม (ระบบตรวจด้วย AI อาจผิดพลาดได้)": "Pictures are checked automatically before they show. No nudity, violence or other inappropriate images (the AI check can make mistakes).",
