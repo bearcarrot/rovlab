@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { EyeOff, MoreHorizontal, Trash2 } from "lucide-react";
+import { EyeOff, MoreHorizontal, Trash2, Flag } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -38,6 +38,7 @@ export function CommunityContentMenu({
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
 
   async function hideContent() {
     setMenuOpen(false);
@@ -91,6 +92,7 @@ export function CommunityContentMenu({
   }
 
   return (
+    <>
     <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
       <DropdownMenuTrigger asChild>
         <button
@@ -103,14 +105,8 @@ export function CommunityContentMenu({
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-44">
-        <DropdownMenuItem asChild>
-          <ContentReportButton
-            kind={kind}
-            contentId={contentId}
-            menuItem
-            onOpen={() => setMenuOpen(false)}
-            onSubmitted={() => setMenuOpen(false)}
-          />
+        <DropdownMenuItem onSelect={() => { setMenuOpen(false); setReportOpen(true); }}>
+          <Flag className="h-4 w-4" />{t("รายงานเนื้อหา")}
         </DropdownMenuItem>
         {isAdmin && (
           <>
@@ -123,5 +119,14 @@ export function CommunityContentMenu({
         )}
       </DropdownMenuContent>
     </DropdownMenu>
+    <ContentReportButton
+      kind={kind}
+      contentId={contentId}
+      hideTrigger
+      open={reportOpen}
+      onOpenChange={setReportOpen}
+      onSubmitted={() => setReportOpen(false)}
+    />
+    </>
   );
 }

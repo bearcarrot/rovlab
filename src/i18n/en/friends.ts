@@ -23,7 +23,6 @@ const pack: Pack = {
   "สไตล์และเวลาที่เล่น": "Play style and times",
   "ปัดขวาเพื่อ Like · ปัดซ้ายเพื่อ Pass หรือใช้ปุ่มด้านล่าง": "Swipe right to Like or left to Pass, or use the buttons below.",
   "รายงานโปรไฟล์นี้": "Report profile",
-  "รายงานโปรไฟล์นี้ให้ทีมงานตรวจสอบ?": "Report this profile to the team?",
   "ยังไม่มี Match": "No matches yet",
   "เมื่อคุณและผู้เล่นอีกคนกด Like ให้กัน จะปรากฏที่นี่": "When you and another player Like each other, you'll see them here.",
   "ค้นหาเพื่อน": "Find players",
@@ -82,5 +81,6 @@ const pack: Pack = {
   "เหตุผลในการรายงาน": "Report reason",
   "คุกคาม / รบกวน": "Harassment",
   "หลอกลวง": "Scam",
+  "เลือกเหตุผลที่ต้องการรายงาน ทีมงานจะตรวจสอบข้อมูลนี้": "Choose a reason for your report. Our team will review it.",
 };
 export default pack;

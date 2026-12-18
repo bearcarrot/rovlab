@@ -91,7 +91,6 @@ const pack: Pack = {
   "บันทึกโปรไฟล์ไม่สำเร็จ": "Couldn't save your profile",
   "อัปโหลดรูปแล้ว": "Picture uploaded",
   "ลบรูปแล้ว": "Picture removed",
-  "ตัวเลือกโปรไฟล์": "Profile options",
   "แชร์โปรไฟล์": "Share profile",
   "ดูโปรไฟล์สาธารณะ": "View public profile",
   "เปลี่ยนรูป": "Change picture",

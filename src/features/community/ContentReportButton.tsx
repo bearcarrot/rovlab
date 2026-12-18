@@ -21,6 +21,9 @@ export function ContentReportButton({
   kind,
   contentId,
   menuItem = false,
+  open,
+  onOpenChange,
+  hideTrigger = false,
   onSubmitted,
   onOpen,
   onClick: triggerOnClick,
@@ -31,6 +34,10 @@ export function ContentReportButton({
   contentId: string;
   /** Render as a text action inside the community three-dot menu. */
   menuItem?: boolean;
+  /** Control the dialog from a stable parent when the trigger lives in a popup menu. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  hideTrigger?: boolean;
   onSubmitted?: () => void;
   /** Close the parent popup before the report dialog opens. */
   onOpen?: () => void;
@@ -39,7 +46,12 @@ export function ContentReportButton({
 }) {
   const { user } = useAuth();
   const toast = useToast();
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isOpen = open ?? internalOpen;
+  const setDialogOpen = (value: boolean) => {
+    if (open === undefined) setInternalOpen(value);
+    onOpenChange?.(value);
+  };
   const [reason, setReason] = useState<ContentReportReason>("other");
   const [detail, setDetail] = useState("");
   const [busy, setBusy] = useState(false);
@@ -53,7 +65,7 @@ export function ContentReportButton({
     try {
       await submitContentReport({ kind, contentId, reason, detail });
       toast.success(t("ส่งรายงานให้ทีมงานแล้ว"));
-      setOpen(false);
+      setDialogOpen(false);
       setDetail("");
       onSubmitted?.();
     } catch (error) {
@@ -65,13 +77,13 @@ export function ContentReportButton({
 
   return (
     <>
-      <button
+      {!hideTrigger && <button
         type="button"
         aria-label={t("รายงานเนื้อหา")}
         title={t("รายงานเนื้อหา")}
         role={menuItem ? "menuitem" : undefined}
         {...triggerProps}
-        onClick={(event) => { triggerOnClick?.(event); setOpen(true); onOpen?.(); }}
+        onClick={(event) => { triggerOnClick?.(event); setDialogOpen(true); onOpen?.(); }}
         className={cn(
           menuItem
             ? "flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-text-muted transition-colors hover:bg-bg-raised hover:text-text"
@@ -81,12 +93,12 @@ export function ContentReportButton({
       >
         <Flag aria-hidden="true" className="h-4 w-4" />
         {menuItem && <span>{t("รายงานเนื้อหา")}</span>}
-      </button>
-      {open && createPortal(
+      </button>}
+      {isOpen && createPortal(
         <div
           className="fixed inset-0 z-[120] flex items-end justify-center bg-black/65 p-0 sm:items-center sm:p-4"
           onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setOpen(false);
+            if (event.target === event.currentTarget) setDialogOpen(false);
           }}
         >
           <section
@@ -97,7 +109,7 @@ export function ContentReportButton({
           >
             <div className="flex items-center justify-between">
               <h2 id="content-report-title" className="font-display font-semibold">{t("รายงานเนื้อหานี้")}</h2>
-              <button type="button" aria-label={t("ปิด")} onClick={() => setOpen(false)} className="rounded-lg p-1 text-text-muted">
+              <button type="button" aria-label={t("ปิด")} onClick={() => setDialogOpen(false)} className="rounded-lg p-1 text-text-muted">
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -112,7 +124,7 @@ export function ContentReportButton({
             </label>
             {!user && <p className="text-xs text-text-faint">{t("ต้องเข้าสู่ระบบก่อนส่งรายงาน")}</p>}
             <div className="flex justify-end gap-2">
-              <button type="button" onClick={() => setOpen(false)} className="rounded-lg border border-border px-3 py-2 text-sm">{t("ยกเลิก")}</button>
+              <button type="button" onClick={() => setDialogOpen(false)} className="rounded-lg border border-border px-3 py-2 text-sm">{t("ยกเลิก")}</button>
               <button type="button" disabled={busy || !user} onClick={() => void submit()} className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg disabled:opacity-50">
                 {busy ? t("กำลังส่ง…") : t("ส่งรายงาน")}
               </button>
