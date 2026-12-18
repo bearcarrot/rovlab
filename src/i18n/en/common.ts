@@ -271,6 +271,7 @@ const pack: Pack = {
 "ทีมฟ้า": "Blue team",
 "ทีมแดง": "Red team",
 "ทำซ้ำ": "Redo",
+  "ตัวเลือกโปรไฟล์": "Profile options",
 };
 
 export default pack;
