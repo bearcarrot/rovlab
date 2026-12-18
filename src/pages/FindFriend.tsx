@@ -7,6 +7,7 @@ import { ProfileCover } from "@/features/profile/ProfileCover";
 import { ProfileImageLightbox } from "@/features/profile/ProfileImageLightbox";
 import { DraftOnboarding, useDraftOnboarding, type Step } from "@/features/draft/DraftOnboarding";
 import { RankBadge } from "@/components/RankBadge";
+import { VerifiedRankBadge } from "@/components/VerifiedRankBadge";
 import { HeroIcon } from "@/components/HeroIcon";
 import { LaneBadges, LaneMultiSelect } from "@/features/profile/LaneChips";
 import { ContactLinksView } from "@/features/profile/ContactLinksView";
@@ -98,11 +99,10 @@ function MatchCard({ match, onRefresh }: { match: FriendMatch; onRefresh: () => 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-semibold">{match.display_name}</h3>
-            <RankBadge rank={match.rank_code} showName />
+            <RankBadge rank={match.rank_code} showName />{match.verified_rank && <VerifiedRankBadge />}
           </div>
           {match.handle && <p className="text-xs text-text-faint">@{match.handle}</p>}
           {match.preferred_lanes.length > 0 && <div className="mt-2"><LaneBadges lanes={match.preferred_lanes} /></div>}
-          {match.rank_code && <p className={`mt-1 text-[11px] font-medium ${match.verified_rank ? "text-accent" : "text-text-faint"}`}>{match.verified_rank ? t("ยืนยันแรงก์แล้ว") : t("แรงก์ที่ผู้เล่นระบุ")}</p>}
         </div>
       </div>
       {(match.play_styles.length > 0 || match.play_times.length > 0) && <div className="mt-3 flex flex-wrap gap-1.5">{match.play_styles.map((style) => <span key={style} className="rounded-full bg-bg-raised px-2.5 py-1 text-[11px] text-text-muted">{t(style === "casual" ? "สบาย ๆ" : style === "competitive" ? "จริงจัง / ไต่แรงก์" : "ฝึกฝน / เรียนรู้")}</span>)}{match.play_times.map((time) => <span key={time} className="rounded-full bg-bg-raised px-2.5 py-1 text-[11px] text-text-muted">{t(time === "morning" ? "เช้า" : time === "afternoon" ? "บ่าย" : time === "evening" ? "เย็น" : "ดึก")}</span>)}</div>}
@@ -371,7 +371,7 @@ export function FindFriend() {
                 <div className="min-w-0 flex-1 pb-1">
                   <h2 className="break-words font-display text-xl font-bold text-text">{nextCandidate.display_name}</h2>
                   {nextCandidate.handle && <p className="text-sm text-text-muted">@{nextCandidate.handle}</p>}
-                  <div className="mt-1 flex flex-wrap items-center gap-2"><RankBadge rank={nextCandidate.rank_code} showName />{nextCandidate.rank_code && <span className={`text-[11px] font-medium ${nextCandidate.verified_rank ? "text-win" : "text-text-muted"}`}>{nextCandidate.verified_rank ? t("ยืนยันแรงก์แล้ว") : t("แรงก์ที่ผู้เล่นระบุ")}</span>}</div>
+                  <div className="mt-1 flex flex-wrap items-center gap-2"><RankBadge rank={nextCandidate.rank_code} showName />{nextCandidate.verified_rank && <VerifiedRankBadge />}</div>
                 </div>
                 <span className="absolute right-4 top-3 rounded-full border border-rift/40 bg-bg-surface/95 px-3 py-1 text-xs font-semibold text-rift shadow-sm">{t("เข้ากัน {score}%", { score: nextCandidate.compatibility_score })}</span>
               </div>
@@ -410,7 +410,7 @@ export function FindFriend() {
               <div className="min-w-0 flex-1 pb-1">
                 <h2 className="break-words font-display text-xl font-bold text-text">{current.display_name}</h2>
                 {current.handle && <p className="text-sm text-text-muted">@{current.handle}</p>}
-                <div className="mt-1 flex flex-wrap items-center gap-2"><RankBadge rank={current.rank_code} showName />{current.rank_code && <span className={`text-[11px] font-medium ${current.verified_rank ? "text-win" : "text-text-muted"}`}>{current.verified_rank ? t("ยืนยันแรงก์แล้ว") : t("แรงก์ที่ผู้เล่นระบุ")}</span>}</div>
+                <div className="mt-1 flex flex-wrap items-center gap-2"><RankBadge rank={current.rank_code} showName />{current.verified_rank && <VerifiedRankBadge />}</div>
               </div>
               <div className="absolute right-4 top-3 z-30 flex items-center gap-1.5">
                 <button type="button" data-no-swipe data-tour="find-friend-score" aria-expanded={scoreInfoOpen} aria-describedby={scoreInfoOpen ? "friend-compatibility-tooltip" : undefined} onClick={() => setScoreInfoOpen((open) => !open)} className="rounded-full border border-rift/40 bg-bg-surface/95 px-3 py-1 text-xs font-semibold text-rift shadow-sm">{t("เข้ากัน {score}%", { score: current.compatibility_score })}</button>
