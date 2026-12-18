@@ -1,5 +1,6 @@
 import { Component, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
+import { useNavigate } from "react-router-dom";
 import { Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { isAndroidApp } from "@/features/pwa/androidApp";
@@ -38,6 +39,7 @@ class SilentBoundary extends Component<{ children: ReactNode }, { failed: boolea
 }
 
 function Popup() {
+  const navigate = useNavigate();
   const busy = useSyncExternalStore(subscribeAnnouncementPopupBusy, isAnnouncementPopupBusy);
   const requests = useSyncExternalStore(subscribeWhatsNewRequests, getWhatsNewRequests);
   const [open, setOpen] = useState(false);
@@ -110,8 +112,17 @@ function Popup() {
             ))}
           </div>
           <div className="border-t border-border p-4">
-            <Button variant="primary" className="w-full" onClick={() => setOpen(false)}>
-              {t("เข้าใจแล้ว")}</Button>
+            <Button
+              variant="primary"
+              className="w-full"
+              onClick={() => {
+                const destination = releases[0]?.path;
+                setOpen(false);
+                if (destination) navigate(destination);
+              }}
+            >
+              {t("พาฉันไป")}
+            </Button>
           </div>
         </Dialog.Content>
       </Dialog.Portal>
