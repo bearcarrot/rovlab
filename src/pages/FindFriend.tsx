@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
-import { Heart, X, UsersRound, SlidersHorizontal, Ban, Copy, Loader2, RefreshCw, MoreHorizontal, Flag } from "lucide-react";
+import { Heart, X, UsersRound, SlidersHorizontal, Ban, Copy, Loader2, RefreshCw, MoreHorizontal, Flag, HelpCircle } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { confirmDialog } from "@/features/community/confirm";
 import { UserAvatar } from "@/components/UserAvatar";
 import { ProfileCover } from "@/features/profile/ProfileCover";
 import { ProfileImageLightbox } from "@/features/profile/ProfileImageLightbox";
+import { DraftOnboarding, useDraftOnboarding, type Step } from "@/features/draft/DraftOnboarding";
 import { RankBadge } from "@/components/RankBadge";
 import { HeroIcon } from "@/components/HeroIcon";
 import { LaneBadges, LaneMultiSelect } from "@/features/profile/LaneChips";
@@ -33,7 +34,15 @@ const RANKS = [
 ] as const;
 const STYLES = [["casual", "สบาย ๆ"], ["competitive", "จริงจัง / ไต่แรงก์"], ["learning", "ฝึกฝน / เรียนรู้"]] as const;
 const TIMES = [["morning", "เช้า"], ["afternoon", "บ่าย"], ["evening", "เย็น"], ["late_night", "ดึก"]] as const;
-const SWIPE_HINT_KEY = "rovlab:friend-swipe-hint:v1";
+const FRIEND_ONBOARDING_KEY = "rovlab:find-friend:onboarding:v1";
+
+const FRIEND_ONBOARDING_STEPS: Step[] = [
+  { title: "หาเพื่อนเล่นคืออะไร?", body: () => <p>{t("ค้นหาผู้เล่นที่มีแรงก์ เลน และเวลาที่เล่นใกล้เคียงกัน แล้วกด Like เพื่อรอ Match")}</p> },
+  { target: "find-friend-score", title: "คะแนนความเข้ากัน", body: () => <p>{t("แตะเปอร์เซ็นต์เพื่อดูรายละเอียดวิธีคำนวณ คะแนนเป็นตัวช่วยเปรียบเทียบความเข้ากัน ไม่ใช่คะแนนฝีมือ")}</p> },
+  { target: "find-friend-card", title: "การ์ดผู้เล่น", body: () => <p>{t("ดูโปรไฟล์ แรงก์ เลนที่ถนัด และข้อมูลการเล่นของผู้เล่นแต่ละคน ปัดการ์ดเพื่อเลือกได้")}</p> },
+  { target: "find-friend-actions", title: "Like หรือ Pass", body: () => <p>{t("ปัดขวาเพื่อ Like · ปัดซ้ายเพื่อ Pass หรือใช้ปุ่มด้านล่าง")}</p> },
+  { target: "find-friend-preferences", title: "ตั้งค่าการค้นหา", body: () => <p>{t("เลือกแรงก์ เลน ช่วงเวลา และรูปแบบการเล่นที่ต้องการ เพื่อให้เจอผู้เล่นที่ตรงกันมากขึ้น")}</p> },
+];
 
 const EMPTY_PREFS: Omit<FriendPreferences, "user_id" | "updated_at"> = {
   is_discoverable: true, preferred_ranks: [], preferred_lanes: [],
@@ -140,13 +149,7 @@ export function FindFriend() {
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [avatarOpen, setAvatarOpen] = useState(false);
-  const [showSwipeHint, setShowSwipeHint] = useState(false);
   const [scoreInfoOpen, setScoreInfoOpen] = useState(false);
-
-  useEffect(() => {
-    try { setShowSwipeHint(localStorage.getItem(SWIPE_HINT_KEY) !== "seen"); }
-    catch { setShowSwipeHint(false); }
-  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -203,6 +206,7 @@ export function FindFriend() {
   }, [prefsState, prefs.is_discoverable, refreshKey, loadCandidates]);
 
   const current = candidates[0];
+  const onboarding = useDraftOnboarding(tab === "discover" && candidateState === "ready" && !!current, FRIEND_ONBOARDING_KEY);
   const heroChips = current
     ? current.preferred_heroes.map((id) => heroMap.get(id)).filter((hero): hero is FriendHeroChip => Boolean(hero))
     : [];
@@ -228,14 +232,8 @@ export function FindFriend() {
     };
   }, [tab, refreshMatches]);
 
-  function dismissSwipeHint() {
-    setShowSwipeHint(false);
-    try { localStorage.setItem(SWIPE_HINT_KEY, "seen"); } catch { /* storage may be unavailable */ }
-  }
-
   async function choose(action: "like" | "pass") {
     if (!current || acting) return;
-    dismissSwipeHint();
     setScoreInfoOpen(false);
     setActing(true);
     try {
@@ -321,6 +319,7 @@ export function FindFriend() {
         <div className="min-w-0">
           <h1 className="font-display text-2xl font-bold">{t("หาเพื่อนเล่น")}</h1>
           <p className="text-sm text-text-muted">{t("พบผู้เล่นที่เข้ากับสไตล์ของคุณ แล้ว Match เพื่อแลกช่องทางติดต่อ")}</p>
+          <button type="button" onClick={onboarding.show} className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-xs font-medium text-text-muted transition-colors hover:bg-bg-raised hover:text-text"><HelpCircle className="h-4 w-4" />{t("วิธีใช้งาน")}</button>
         </div>
       </header>
 
@@ -330,7 +329,7 @@ export function FindFriend() {
           ["matches", "Match", UsersRound],
           ["preferences", t("ตั้งค่า"), SlidersHorizontal],
         ] as const).map(([key, label, Icon]) => (
-          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium transition-colors sm:text-sm ${tab === key ? "bg-accent/10 text-accent" : "text-text-muted hover:bg-bg-raised"}`}>
+          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} data-tour={key === "preferences" ? "find-friend-preferences" : undefined} className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium transition-colors sm:text-sm ${tab === key ? "bg-accent/10 text-accent" : "text-text-muted hover:bg-bg-raised"}`}>
             <Icon className="h-4 w-4" />{label}
           </button>
         ))}
@@ -360,15 +359,15 @@ export function FindFriend() {
             <button type="button" onClick={() => setTab("preferences")} className="mt-4 ml-2 min-h-10 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-fg">{t("ปรับตัวกรอง")}</button>
           </section>
         ) : (
-          <div className="relative isolate pb-10">
-            {candidates[1] && <div aria-hidden="true" className="pointer-events-none absolute inset-x-2 bottom-0 top-3 z-0 overflow-hidden rounded-3xl border border-border bg-bg-raised shadow-[0_10px_28px_rgba(0,0,0,0.16)]">
+          <div className="relative isolate">
+            {candidates[1] && <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-3xl border border-border bg-bg-surface shadow-[0_10px_28px_rgba(0,0,0,0.16)]" style={{ transform: "translate3d(0, 10px, 0)" }}>
               <ProfileCover imageUrl={candidates[1].cover_url} rankCode={candidates[1].rank_code} label="ROV LAB / NEXT PLAYER" compact />
-              <div className="absolute inset-x-4 bottom-2 flex items-center gap-3">
-                <UserAvatar name={candidates[1].display_name} url={candidates[1].avatar_url} className="h-9 w-9" />
-                <div className="min-w-0"><p className="truncate text-sm font-semibold text-text">{candidates[1].display_name}</p>{candidates[1].handle && <p className="truncate text-xs text-text-muted">@{candidates[1].handle}</p>}</div>
+              <div className="relative -mt-8 flex items-end gap-3 px-4 pb-3">
+                <UserAvatar name={candidates[1].display_name} url={candidates[1].avatar_url} className="h-16 w-16" />
+                <div className="min-w-0 flex-1 pb-1"><p className="truncate font-display text-lg font-bold text-text">{candidates[1].display_name}</p>{candidates[1].handle && <p className="truncate text-sm text-text-muted">@{candidates[1].handle}</p>}</div>
               </div>
             </div>}
-          <article
+          <article data-tour="find-friend-card"
             onPointerDown={(event) => {
               const target = event.target as HTMLElement;
               if (target.closest("button,a,[role='menu'],[data-no-swipe]") || acting) return;
@@ -399,7 +398,7 @@ export function FindFriend() {
                 <div className="mt-1 flex flex-wrap items-center gap-2"><RankBadge rank={current.rank_code} showName />{current.rank_code && <span className={`text-[11px] font-medium ${current.verified_rank ? "text-win" : "text-text-muted"}`}>{current.verified_rank ? t("ยืนยันแรงก์แล้ว") : t("แรงก์ที่ผู้เล่นระบุ")}</span>}</div>
               </div>
               <div className="absolute right-4 top-3 z-30 flex items-center gap-1.5">
-                <button type="button" data-no-swipe aria-expanded={scoreInfoOpen} aria-describedby={scoreInfoOpen ? "friend-compatibility-tooltip" : undefined} onClick={() => setScoreInfoOpen((open) => !open)} className="rounded-full border border-rift/40 bg-bg-surface/95 px-3 py-1 text-xs font-semibold text-rift shadow-sm">{t("เข้ากัน {score}%", { score: current.compatibility_score })}</button>
+                <button type="button" data-no-swipe data-tour="find-friend-score" aria-expanded={scoreInfoOpen} aria-describedby={scoreInfoOpen ? "friend-compatibility-tooltip" : undefined} onClick={() => setScoreInfoOpen((open) => !open)} className="rounded-full border border-rift/40 bg-bg-surface/95 px-3 py-1 text-xs font-semibold text-rift shadow-sm">{t("เข้ากัน {score}%", { score: current.compatibility_score })}</button>
                 {scoreInfoOpen && <div id="friend-compatibility-tooltip" data-no-swipe role="tooltip" className="absolute right-0 top-full mt-2 w-[min(18rem,calc(100vw-3rem))] rounded-xl border border-border bg-bg-raised p-3 text-left shadow-xl">
                   <p className="text-xs font-semibold text-text">{t("วิธีคิดคะแนนความเข้ากัน")}</p>
                   <p className="mt-1 text-xs leading-5 text-text-muted">{t("คะแนนมาจากการเปรียบเทียบข้อมูลของทั้งสองฝ่าย ไม่ใช่คะแนนฝีมือ")}</p>
@@ -429,14 +428,7 @@ export function FindFriend() {
               {current.preferred_lanes.length > 0 && <div><p className="mb-2 text-xs font-semibold text-text-muted">{t("เลนหลักของผู้เล่น")}</p><LaneBadges lanes={current.preferred_lanes} /></div>}
               {(current.play_styles.length > 0 || current.play_times.length > 0) && <div><p className="mb-2 text-xs font-semibold text-text-muted">{t("สไตล์และเวลาที่เล่น")}</p><div className="flex flex-wrap gap-1.5">{current.play_styles.map((style) => <span key={style} className="rounded-full border border-border bg-bg-raised px-2.5 py-1 text-xs">{t(style === "casual" ? "สบาย ๆ" : style === "competitive" ? "จริงจัง / ไต่แรงก์" : "ฝึกฝน / เรียนรู้")}</span>)}{current.play_times.map((time) => <span key={time} className="rounded-full border border-border bg-bg-raised px-2.5 py-1 text-xs">{t(time === "morning" ? "เช้า" : time === "afternoon" ? "บ่าย" : time === "evening" ? "เย็น" : "ดึก")}</span>)}</div></div>}
               {heroChips.length > 0 && <div><p className="mb-2 text-xs font-semibold text-text-muted">{t("ฮีโร่ที่เล่นบ่อย")}</p><div className="flex flex-wrap gap-2">{heroChips.map((hero) => <div key={hero.id} className="flex items-center gap-2 rounded-lg border border-border bg-bg-raised px-2 py-1.5"><HeroIcon icon={hero.icon} name={hero.name} className="h-8 w-8 rounded-md" /><span className="text-xs">{hero.name}</span></div>)}</div></div>}
-              {showSwipeHint && <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center rounded-2xl bg-black/65 px-5 text-center backdrop-blur-[2px]">
-                <div className="max-w-xs rounded-2xl border border-sheen/20 bg-black/35 px-5 py-4 text-sheen shadow-xl">
-                  <p className="text-sm font-bold">{t("ปัดขวาเพื่อ Like")}</p>
-                  <p className="mt-1 text-sm font-bold">{t("ปัดซ้ายเพื่อ Pass")}</p>
-                  <p className="mt-2 text-xs text-sheen/75">{t("หรือใช้ปุ่มด้านล่าง")}</p>
-                </div>
-              </div>}
-              <div className="grid grid-cols-2 gap-3 pt-1">
+              <div data-tour="find-friend-actions" className="grid grid-cols-2 gap-3 pt-1">
                 <button type="button" disabled={acting} onClick={() => void choose("pass")} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border text-sm font-semibold text-text-muted disabled:opacity-50"><X className="h-5 w-5" />Pass</button>
                 <button type="button" disabled={acting} onClick={() => void choose("like")} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent text-sm font-semibold text-accent-fg disabled:opacity-50">{acting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Heart className="h-5 w-5" />}Like</button>
               </div>
@@ -446,6 +438,8 @@ export function FindFriend() {
           </div>
         )
       )}
+
+      {onboarding.open && <DraftOnboarding onClose={onboarding.close} steps={FRIEND_ONBOARDING_STEPS} />}
 
       <ProfileImageLightbox open={avatarOpen} src={current?.avatar_url} alt={t("รูปโปรไฟล์ของ {name}", { name: current?.display_name ?? "" })} fallback={(current?.display_name ?? "?").slice(0, 1)} onClose={() => setAvatarOpen(false)} />
 
