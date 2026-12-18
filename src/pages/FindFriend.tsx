@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
-import { Heart, X, UsersRound, SlidersHorizontal, ShieldAlert, Ban, Copy, Loader2, RefreshCw, MoreHorizontal, Flag } from "lucide-react";
+import { Heart, X, UsersRound, SlidersHorizontal, Ban, Copy, Loader2, RefreshCw, MoreHorizontal, Flag } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { confirmDialog } from "@/features/community/confirm";
 import { UserAvatar } from "@/components/UserAvatar";
@@ -133,7 +133,7 @@ export function FindFriend() {
   const [hasMore, setHasMore] = useState(false);
   const cursor = useRef<Pick<FriendCandidate, "compatibility_score" | "user_id"> | undefined>(undefined);
   const loadingMore = useRef(false);
-  const pointerStart = useRef<{ x: number; y: number; pointerId: number } | null>(null);
+  const pointerStart = useRef<{ x: number; y: number } | null>(null);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
 
@@ -222,6 +222,8 @@ export function FindFriend() {
     setActing(true);
     try {
       const result = await submitFriendSwipe(current.user_id, action);
+      setDragOffset({ x: 0, y: 0 });
+      setIsDragging(false);
       setCandidates((rows) => rows.slice(1));
       if (result.matched) {
         toast.success(t("Match แล้ว! ตอนนี้ดูช่องทางติดต่อได้"));
@@ -229,6 +231,8 @@ export function FindFriend() {
       }
       if (candidates.length <= 3 && hasMore) void loadCandidates(false);
     } catch (error) {
+      setDragOffset({ x: 0, y: 0 });
+      setIsDragging(false);
       toast.error(error instanceof Error ? error.message : t("บันทึกการเลือกไม่สำเร็จ"));
       setRefreshKey((value) => value + 1);
     } finally { setActing(false); }
@@ -342,7 +346,7 @@ export function FindFriend() {
             onPointerDown={(event) => {
               const target = event.target as HTMLElement;
               if (target.closest("button,a,[role='menu'],[data-no-swipe]") || acting) return;
-              pointerStart.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId };
+              pointerStart.current = { x: event.clientX, y: event.clientY };
               setIsDragging(true);
               event.currentTarget.setPointerCapture(event.pointerId);
             }}
