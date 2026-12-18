@@ -733,6 +733,8 @@ const pack: Pack = {
   "เลือกได้วันละ 1 ใบ · ไพ่จะเปลี่ยนใหม่เวลา 00:00 น.": "Choose one card per day · New cards are available at 00:00",
   "ข้อความตอบกลับต้องมีความยาว 1–2000 ตัวอักษร": "Your reply must be 1–2,000 characters long.",
   "ส่งข้อความตอบกลับไม่สำเร็จ": "Could not send the reply.",
+  "LIKE": "LIKE",
+  "PASS": "PASS",
 };
 
 export default pack;
