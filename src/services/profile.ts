@@ -13,6 +13,7 @@ type ProfileRow = {
   handle?: string | null;
   display_name: string | null;
   avatar_url: string | null;
+  cover_url?: string | null;
   preferred_roles: string[] | null; // compatibility only; new clients read/write preferred_lanes
   preferred_lanes?: string[] | null;
   preferred_heroes: string[] | null;
@@ -34,6 +35,7 @@ function toProfile(row: ProfileRow): Profile {
     handle: row.handle ?? null,
     displayName: row.display_name,
     avatarUrl: row.avatar_url,
+    coverUrl: row.cover_url ?? null,
     preferredLanes: row.preferred_lanes ?? legacyRolesToLanes(row.preferred_roles),
     preferredHeroes: row.preferred_heroes ?? [],
     bio: row.bio,
@@ -172,4 +174,16 @@ export async function getMySupporterStatus(): Promise<boolean> {
   const { data, error } = await supabase.rpc("get_my_supporter_status");
   if (error) return false;
   return readSupporterFlag(data);
+}
+
+/** Upload a client-cropped JPEG cover; moderation and R2 writes stay server-side. */
+export async function uploadCover(base64: string): Promise<string | null> {
+  const { data, error } = await supabase.functions.invoke("avatar", { body: { action: "cover_upload", image: base64 } });
+  if (error) throw new Error(await functionErrorMessage(error, t("อัปโหลดภาพปกไม่สำเร็จ")));
+  return (data?.coverUrl as string | null) ?? null;
+}
+
+export async function removeCover(): Promise<void> {
+  const { error } = await supabase.functions.invoke("avatar", { body: { action: "cover_remove" } });
+  if (error) throw new Error(await functionErrorMessage(error, t("ลบภาพปกไม่สำเร็จ")));
 }

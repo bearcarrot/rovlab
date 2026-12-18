@@ -143,3 +143,31 @@ export async function fileToRankProfileBase64(file: File): Promise<string> {
 
   throw new Error(t("ย่อรูปให้อยู่ในขนาดที่ระบบรับไม่ได้ กรุณาเลือกภาพที่มีรายละเอียดน้อยลง"));
 }
+
+/** Center-crop a profile cover to 3:1, downscale, and re-encode to JPEG to strip EXIF metadata. */
+export async function fileToCoverBase64(file: File): Promise<string> {
+  if (!file.type.startsWith("image/")) throw new Error(t("ไฟล์ต้องเป็นรูปภาพ"));
+  if (file.size > 15 * 1024 * 1024) throw new Error(t("ไฟล์ใหญ่เกินไป (สูงสุด 15 MB)"));
+  let bitmap: ImageBitmap;
+  try { bitmap = await createImageBitmap(file); }
+  catch { throw new Error(t("อ่านไฟล์รูปไม่ได้ ลองใช้ไฟล์ JPEG หรือ PNG")); }
+  const ratio = 3;
+  const sourceRatio = bitmap.width / bitmap.height;
+  let sx = 0, sy = 0, sw = bitmap.width, sh = bitmap.height;
+  if (sourceRatio > ratio) { sw = bitmap.height * ratio; sx = (bitmap.width - sw) / 2; }
+  else { sh = bitmap.width / ratio; sy = (bitmap.height - sh) / 2; }
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  if (!ctx) { bitmap.close(); throw new Error(t("เบราว์เซอร์ไม่รองรับการประมวลผลรูป")); }
+  try {
+    for (const [width, quality] of [[1500, 0.84], [1200, 0.78], [1000, 0.7], [800, 0.62]] as const) {
+      canvas.width = width; canvas.height = Math.round(width / ratio);
+      ctx.fillStyle = "#17191f"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(bitmap, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", quality));
+      if (!blob) throw new Error(t("แปลงรูปไม่สำเร็จ"));
+      if (blob.size <= 900_000) return await blobToBase64(blob);
+    }
+  } finally { bitmap.close(); }
+  throw new Error(t("ย่อรูปให้อยู่ในขนาดที่ระบบรับไม่ได้ กรุณาเลือกภาพที่มีรายละเอียดน้อยลง"));
+}

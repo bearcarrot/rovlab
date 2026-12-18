@@ -19,6 +19,7 @@ export type FriendCandidate = {
   handle: string | null;
   display_name: string;
   avatar_url: string | null;
+  cover_url: string | null;
   bio: string | null;
   preferred_lanes: string[];
   preferred_heroes: string[];
