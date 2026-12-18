@@ -7,7 +7,7 @@ export function ProfileCover({ imageUrl, rankCode, label = "ROV LAB / PLAYER", c
   compact?: boolean;
 }) {
   return (
-    <div className={`relative overflow-hidden rounded-t-3xl bg-[radial-gradient(ellipse_at_85%_15%,rgba(232,163,61,0.24),transparent_48%),linear-gradient(120deg,#17191f,#22252d_55%,#17191f)] ${compact ? "h-28" : "h-28 sm:h-36"}`}>
+    <div className={`relative overflow-hidden rounded-t-3xl bg-[radial-gradient(ellipse_at_85%_15%,rgba(232,163,61,0.24),transparent_48%),linear-gradient(120deg,#17191f,#22252d_55%,#17191f)] ${compact ? "aspect-[3/1] h-auto min-h-[112px] max-h-[140px]" : "h-28 sm:h-36"}`}>
       {imageUrl && <img src={imageUrl} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />}
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/55 via-black/15 to-black/35" />
       <div className="pointer-events-none absolute -right-8 top-1/2 h-48 w-48 -translate-y-1/2 rounded-full border border-accent/15" />
