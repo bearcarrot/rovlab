@@ -3,6 +3,7 @@ import type { Pack } from "../t.ts";
 const plural = (n: unknown, one: string, many: string) => (Number(n) === 1 ? one : many.replace("{n}", String(n)));
 
 const pack: Pack = {
+  "ถอดภาพปกไม่สำเร็จ": "Could not take down the cover",
   "อัปโหลดภาพปกไม่สำเร็จ": "Could not upload the cover",
   "ลบภาพปกไม่สำเร็จ": "Could not remove the cover",
   "เข้าสู่ระบบเพื่อถาม Coach AI": "Log in to ask Coach AI",
