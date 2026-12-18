@@ -429,8 +429,8 @@ export function AdminDashboard({ onOpen, onOpenUser }: { onOpen?: (target: Dashb
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <StatCard
               label="Active Users"
-              value={summaryQ.data.today.activeUsers}
-              hint={extras ? `เมื่อวาน ${extras.yesterday.activeUsers.toLocaleString()}` : undefined}
+              value={extras?.daily[extras.daily.length - 1]?.users ?? summaryQ.data.today.activeUsers}
+              hint={extras ? `เมื่อวาน ${(extras.daily[extras.daily.length - 2]?.users ?? extras.yesterday.activeUsers).toLocaleString()}` : undefined}
             />
             <StatCard
               label="ผู้ใช้ใหม่"
@@ -439,20 +439,14 @@ export function AdminDashboard({ onOpen, onOpenUser }: { onOpen?: (target: Dashb
             />
             <StatCard
               label="กิจกรรม"
-              value={summaryQ.data.today.activities}
-              hint={extras ? `เมื่อวาน ${extras.yesterday.activities.toLocaleString()}` : undefined}
+              value={summaryQ.data.today.activities + (extras?.friendSwipes.today.total ?? 0)}
+              hint={extras ? `เมื่อวาน ${(extras.yesterday.activities + extras.friendSwipes.yesterday.total).toLocaleString()}` : undefined}
             />
             <StatCard
               label="Coach AI"
               value={summaryQ.data.today.aiCoach}
               hint={yesterdayQ.status === "success" ? `เมื่อวาน ${yesterdayQ.data.aiCoach.toLocaleString()}` : undefined}
             />
-            {extras && (
-              <>
-                <StatCard label="ปัดทั้งหมด" value={extras.friendSwipes.today.total} hint={`เมื่อวาน ${extras.friendSwipes.yesterday.total.toLocaleString()}`} />
-                <StatCard label="ผู้ที่ปัด" value={extras.friendSwipes.today.users} hint={`เมื่อวาน ${extras.friendSwipes.yesterday.users.toLocaleString()}`} />
-              </>
-            )}
           </div>
         </section>
       )}
