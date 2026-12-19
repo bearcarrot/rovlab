@@ -22,7 +22,7 @@ export function LaneMultiSelect({ value, onToggle }: { value: string[]; onToggle
   );
 }
 
-export function LaneBadges({ lanes }: { lanes: string[] }) {
+export function LaneBadges({ lanes, priority = false }: { lanes: string[]; priority?: boolean }) {
   const icons = useFilterIcons();
   const shown = sortByOrder(LANE_OPTIONS.filter((lane) => lanes.includes(lane.value)), icons.laneOrder);
   return (
@@ -32,7 +32,7 @@ export function LaneBadges({ lanes }: { lanes: string[] }) {
         return (
           <span key={lane.value} className="flex items-center gap-1.5 rounded-full border border-accent bg-accent px-2.5 py-1.5 text-xs font-medium text-accent-fg">
             <span className="flex h-5 w-5 shrink-0 items-center justify-center">
-              <FilterIcon icon={icon} label={icons.laneLabels[lane.value] ?? lane.label} className="h-5 w-5 icon-on-accent" />
+              <FilterIcon icon={icon} label={icons.laneLabels[lane.value] ?? lane.label} className="h-5 w-5 icon-on-accent" priority={priority} />
             </span>
             {icons.laneLabels[lane.value] ?? lane.label}
           </span>

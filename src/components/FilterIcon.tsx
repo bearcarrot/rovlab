@@ -8,13 +8,15 @@ type Props = {
   /** Optional fallback text when the image is missing or fails to load. */
   fallback?: string;
   onError?: () => void;
+  /** Load immediately when the icon is inside an animated/promoted card. */
+  priority?: boolean;
 };
 
 /**
  * Shared renderer for role / lane metadata icons.
  * Keeps image loading and broken-image handling consistent across filters and profile views.
  */
-export function FilterIcon({ icon, label, className, fallback, onError }: Props) {
+export function FilterIcon({ icon, label, className, fallback, onError, priority = false }: Props) {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -27,8 +29,8 @@ export function FilterIcon({ icon, label, className, fallback, onError }: Props)
         src={icon}
         alt=""
         aria-hidden="true"
-        loading="lazy"
-        decoding="async"
+        loading={priority ? "eager" : "lazy"}
+        decoding={priority ? "sync" : "async"}
         referrerPolicy="no-referrer"
         className={cn("icon-mono h-5 w-5 shrink-0 object-contain", className)}
         onError={() => {
