@@ -1,5 +1,5 @@
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
-import { cached, clearCache } from "@/lib/ttlCache";
+import { cached, clearCache, peek } from "@/lib/ttlCache";
 
 // Display data for the role / lane filter chips, kept in the `hero_roles` / `hero_lanes` tables (editable in /admin
 // and the Supabase dashboard): label (shown name), sort_order (chip order) and icon_url.
@@ -46,6 +46,11 @@ export function sortByOrder<T extends { value: string }>(items: T[], order: stri
 // ask for these two rarely edited tables again. Admins bypass the cache (they see their own edits at once).
 const KEY = "meta:filter-icons";
 const TTL_MS = 6 * 60 * 60 * 1000;
+
+/** Read an already-loaded metadata snapshot without starting a request. */
+export function getCachedFilterIcons(): FilterIcons | undefined {
+  return peek<FilterIcons>(KEY, TTL_MS);
+}
 
 async function load(): Promise<FilterIcons> {
   const [roles, lanes] = await Promise.all([

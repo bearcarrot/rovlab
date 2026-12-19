@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { FilterIcon } from "@/components/FilterIcon";
 import { cn } from "@/lib/utils";
 
@@ -9,6 +9,8 @@ type FilterChipProps = {
   icon?: string;
   showLabel?: boolean;
   size?: "sm" | "md";
+  /** Keep the icon column stable while role/lane metadata is loading. */
+  reserveIconSpace?: boolean;
 };
 
 /**
@@ -31,10 +33,10 @@ export function FilterChip({
   icon,
   showLabel = false,
   size = "sm",
+  reserveIconSpace = false,
 }: FilterChipProps) {
-  const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [icon]);
-  const showIcon = !!icon && !failed;
+  const [failedIcon, setFailedIcon] = useState<string | null>(null);
+  const showIcon = !!icon && failedIcon !== icon;
 
   return (
     <button
@@ -45,8 +47,10 @@ export function FilterChip({
       title={label}
       className={filterChipClass(active, size)}
     >
-      {showIcon && (
-        <FilterIcon icon={icon} label={label} className={active ? "icon-on-accent" : undefined} onError={() => setFailed(true)} />
+      {(showIcon || reserveIconSpace) && (
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center">
+          {showIcon && <FilterIcon icon={icon} label={label} className={active ? "icon-on-accent" : undefined} onError={() => setFailedIcon(icon ?? null)} />}
+        </span>
       )}
       <span className={showIcon && !showLabel && size === "sm" ? "hidden sm:inline" : undefined}>{label}</span>
     </button>
