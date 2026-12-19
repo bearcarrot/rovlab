@@ -391,7 +391,10 @@ export function FindFriend() {
                   {nextCandidate.handle && <p className="text-sm text-text-muted">@{nextCandidate.handle}</p>}
                   <div className="mt-1 flex flex-wrap items-center gap-2"><RankBadge rank={nextCandidate.rank_code} showName />{nextCandidate.verified_rank && <VerifiedRankBadge />}</div>
                 </div>
-                <span className="absolute right-4 top-3 rounded-full border border-rift/40 bg-bg-surface/95 px-3 py-1 text-xs font-semibold text-rift shadow-sm">{t("เข้ากัน {score}%", { score: nextCandidate.compatibility_score })}</span>
+                <div className="absolute right-4 top-3 flex items-center gap-1.5">
+                <span className="rounded-full border border-rift/40 bg-bg-surface/95 px-3 py-1 text-xs font-semibold text-rift shadow-sm">{t("เข้ากัน {score}%", { score: nextCandidate.compatibility_score })}</span>
+                <span className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-bg-surface/90 text-text-faint shadow-sm"><MoreHorizontal className="h-5 w-5" /></span>
+              </div>
               </div>
               <div className="space-y-4 p-5">
                 {nextCandidate.bio && <p className="whitespace-pre-wrap break-words text-sm leading-6 text-text">{nextCandidate.bio}</p>}
