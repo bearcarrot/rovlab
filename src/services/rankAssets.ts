@@ -13,6 +13,11 @@ export interface RankAsset {
 
 let rankAssetsCache: { expiresAt: number; rows: RankAsset[] } | null = null;
 let rankAssetsRequest: Promise<RankAsset[]> | null = null;
+const rankAssetByCode = new Map<string, RankAsset>();
+
+export function getCachedRankAsset(rankCode: string): RankAsset | null {
+  return rankAssetByCode.get(rankCode) ?? null;
+}
 
 function mapRankAsset(row: any): RankAsset {
   return {
@@ -37,6 +42,8 @@ export async function listRankAssets(options: { includeInactive?: boolean; refre
     const { data, error } = await query.order("sort_order").order("name");
     if (error) throw new Error(error.message || t("โหลดรายการแรงค์ไม่สำเร็จ"));
     const rows = (data ?? []).map(mapRankAsset);
+    rankAssetByCode.clear();
+    for (const row of rows) rankAssetByCode.set(row.rankCode, row);
     rankAssetsCache = { rows, expiresAt: Date.now() + 60_000 };
     return rows;
   })();
@@ -52,6 +59,7 @@ export async function listRankAssets(options: { includeInactive?: boolean; refre
 export function invalidateRankAssetsCache() {
   rankAssetsCache = null;
   rankAssetsRequest = null;
+  rankAssetByCode.clear();
 }
 
 export async function saveRankAsset(input: {
