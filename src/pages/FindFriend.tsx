@@ -400,7 +400,7 @@ export function FindFriend() {
           </section>
         ) : (
           <div className="relative isolate">
-            {nextCandidate && <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-3xl border border-border bg-bg-surface shadow-[0_10px_28px_rgba(0,0,0,0.16)]" style={{ transform: "translate3d(0, 10px, 0)" }}>
+            {nextCandidate && <div aria-hidden="true" className="pointer-events-none absolute left-0 right-0 top-[10px] z-0 rounded-3xl border border-border bg-bg-surface shadow-[0_10px_28px_rgba(0,0,0,0.16)]">
               <ProfileCover imageUrl={nextCandidate.cover_url} rankCode={nextCandidate.rank_code} label="ROV LAB / FIND YOUR FRIEND" compact />
               <div className="relative -mt-10 flex items-end gap-3 px-4 pb-3">
                 <UserAvatar name={nextCandidate.display_name} url={nextCandidate.avatar_url} className="h-20 w-20 text-2xl" />
