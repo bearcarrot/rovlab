@@ -3,10 +3,11 @@ import { getCachedRankAsset, listRankAssets, type RankAsset } from "@/services/r
 import { t } from "@/i18n";
 
 /** Shared rank renderer for profile and Community. Rank metadata is deduplicated by rankAssets cache. */
-export function RankBadge({ rank, className = "h-5 w-5", showName = false }: {
+export function RankBadge({ rank, className = "h-5 w-5", showName = false, priority = false }: {
   rank?: string | null;
   className?: string;
   showName?: boolean;
+  priority?: boolean;
 }) {
   const [asset, setAsset] = useState<RankAsset | null>(() => rank ? getCachedRankAsset(rank) : null);
   const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
@@ -30,7 +31,7 @@ export function RankBadge({ rank, className = "h-5 w-5", showName = false }: {
   return (
     <span className="inline-flex shrink-0 items-center gap-1 align-middle" role="img" aria-label={t("แรงค์ {label}", { label })} title={label}>
       {imageUrl && failedImageUrl !== imageUrl ? (
-        <img src={imageUrl} alt="" loading="lazy" decoding="async" onError={() => setFailedImageUrl(imageUrl)} className={`shrink-0 object-contain ${className}`} />
+        <img src={imageUrl} alt="" loading={priority ? "eager" : "lazy"} decoding={priority ? "sync" : "async"} onError={() => setFailedImageUrl(imageUrl)} className={`shrink-0 object-contain ${className}`} />
       ) : (
         <span aria-hidden="true" className={`inline-block shrink-0 ${className}`} />
       )}

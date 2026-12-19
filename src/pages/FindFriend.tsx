@@ -7,7 +7,6 @@ import { ProfileCover } from "@/features/profile/ProfileCover";
 import { ProfileImageLightbox } from "@/features/profile/ProfileImageLightbox";
 import { DraftOnboarding, useDraftOnboarding, type Step } from "@/features/draft/DraftOnboarding";
 import { RankBadge } from "@/components/RankBadge";
-import { getCachedRankAsset, listRankAssets } from "@/services/rankAssets";
 import { VerifiedRankBadge } from "@/components/VerifiedRankBadge";
 import { HeroIcon } from "@/components/HeroIcon";
 import { LaneBadges, LaneMultiSelect } from "@/features/profile/LaneChips";
@@ -55,13 +54,13 @@ function toggle(values: string[], value: string): string[] {
   return values.includes(value) ? values.filter((item) => item !== value) : [...values, value];
 }
 
-type FriendSwipeCardProps = { candidate: FriendCandidate; heroes: FriendHeroChip[]; onAvatarClick?: () => void; scoreInfoOpen?: boolean; onScoreClick?: () => void; onReport?: () => void; acting?: boolean; onPass?: () => void; onLike?: () => void };
-function FriendSwipeCard({ candidate, heroes, onAvatarClick, scoreInfoOpen = false, onScoreClick, onReport, acting = false, onPass, onLike }: FriendSwipeCardProps) {
+type FriendSwipeCardProps = { candidate: FriendCandidate; heroes: FriendHeroChip[]; onAvatarClick?: () => void; scoreInfoOpen?: boolean; onScoreClick?: () => void; onReport?: () => void; acting?: boolean; showSpinner?: boolean; onPass?: () => void; onLike?: () => void };
+function FriendSwipeCard({ candidate, heroes, onAvatarClick, scoreInfoOpen = false, onScoreClick, onReport, acting = false, showSpinner = false, onPass, onLike }: FriendSwipeCardProps) {
  return <>
-  <ProfileCover imageUrl={candidate.cover_url} rankCode={candidate.rank_code} label="ROV LAB / FIND YOUR FRIEND" compact />
+  <ProfileCover imageUrl={candidate.cover_url} rankCode={candidate.rank_code} label="ROV LAB / FIND YOUR FRIEND" compact priority />
   <div className="relative -mt-10 flex items-end gap-3 px-4 pb-3">
    <div className="shrink-0 rounded-full bg-bg-surface p-1.5">{onAvatarClick ? <button type="button" data-no-swipe onClick={onAvatarClick} aria-label={t("ขยายรูปโปรไฟล์")} className="block rounded-full"><UserAvatar name={candidate.display_name} url={candidate.avatar_url} className="h-20 w-20 text-2xl" eager /></button> : <UserAvatar name={candidate.display_name} url={candidate.avatar_url} className="h-20 w-20 text-2xl" />}</div>
-   <div className="min-w-0 flex-1 pb-1"><h2 className="break-words font-display text-xl font-bold text-text">{candidate.display_name}</h2>{candidate.handle && <p className="text-sm text-text-muted">@{candidate.handle}</p>}<div className="mt-1 flex flex-wrap items-center gap-2"><RankBadge rank={candidate.rank_code} showName />{candidate.verified_rank && <VerifiedRankBadge />}</div></div>
+   <div className="min-w-0 flex-1 pb-1"><h2 className="break-words font-display text-xl font-bold text-text">{candidate.display_name}</h2>{candidate.handle && <p className="text-sm text-text-muted">@{candidate.handle}</p>}<div className="mt-1 flex flex-wrap items-center gap-2"><RankBadge rank={candidate.rank_code} showName priority />{candidate.verified_rank && <VerifiedRankBadge />}</div></div>
    <div className="absolute right-4 top-3 z-30 flex items-center gap-1.5">
     {onScoreClick ? <button type="button" data-no-swipe data-tour="find-friend-score" aria-expanded={scoreInfoOpen} onClick={onScoreClick} className="rounded-full border border-rift/40 bg-bg-surface/95 px-3 py-1 text-xs font-semibold text-rift shadow-sm">{t("เข้ากัน {score}%", { score: candidate.compatibility_score })}</button> : <span className="rounded-full border border-rift/40 bg-bg-surface/95 px-3 py-1 text-xs font-semibold text-rift shadow-sm">{t("เข้ากัน {score}%", { score: candidate.compatibility_score })}</span>}
     {scoreInfoOpen && <div id="friend-compatibility-tooltip" data-no-swipe role="tooltip" className="absolute right-0 top-full mt-2 w-[min(18rem,calc(100vw-3rem))] rounded-xl border border-border bg-bg-raised p-3 text-left shadow-xl"><p className="text-xs font-semibold text-text">{t("วิธีคิดคะแนนความเข้ากัน")}</p><p className="mt-1 text-xs leading-5 text-text-muted">{t("คะแนนมาจากการเปรียบเทียบข้อมูลของทั้งสองฝ่าย ไม่ใช่คะแนนฝีมือ")}</p><p className="mt-1 text-xs leading-5 text-text-muted">{t("จะได้คะแนนในด้านที่ข้อมูลตรงกันและมีการตั้งค่าไว้เท่านั้น")}</p><div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-text-muted"><span>{t("แรงก์")} <b className="text-text">30%</b></span><span>{t("Lane")} <b className="text-text">30%</b></span><span>{t("เวลาเล่น")} <b className="text-text">20%</b></span><span>{t("สไตล์การเล่น")} <b className="text-text">15%</b></span><span>{t("ฮีโร่ที่ชอบ")} <b className="text-text">5%</b></span></div></div>}
@@ -73,7 +72,7 @@ function FriendSwipeCard({ candidate, heroes, onAvatarClick, scoreInfoOpen = fal
    {candidate.preferred_lanes.length > 0 && <div><p className="mb-2 text-xs font-semibold text-text-muted">{t("เลนหลักของผู้เล่น")}</p><LaneBadges lanes={candidate.preferred_lanes} /></div>}
    {(candidate.play_styles.length > 0 || candidate.play_times.length > 0) && <div><p className="mb-2 text-xs font-semibold text-text-muted">{t("สไตล์และเวลาที่เล่น")}</p><div className="flex flex-wrap gap-1.5">{candidate.play_styles.map(style => <span key={style} className="rounded-full border border-border bg-bg-raised px-2.5 py-1 text-xs">{t(style === "casual" ? "สบาย ๆ" : style === "competitive" ? "จริงจัง / ไต่แรงก์" : "ฝึกฝน / เรียนรู้")}</span>)}{candidate.play_times.map(time => <span key={time} className="rounded-full border border-border bg-bg-raised px-2.5 py-1 text-xs">{t(time === "morning" ? "เช้า" : time === "afternoon" ? "บ่าย" : time === "evening" ? "เย็น" : "ดึก")}</span>)}</div></div>}
    {heroes.length > 0 && <div><p className="mb-2 text-xs font-semibold text-text-muted">{t("ฮีโร่ที่เล่นบ่อย")}</p><div className="flex flex-wrap gap-2">{heroes.map(hero => <div key={hero.id} className="flex items-center gap-2 rounded-lg border border-border bg-bg-raised px-2 py-1.5"><HeroIcon icon={hero.icon} name={hero.name} className="h-8 w-8 rounded-md" /><span className="text-xs">{hero.name}</span></div>)}</div></div>}
-   <div data-tour="find-friend-actions" className="grid grid-cols-2 gap-3 pt-1"><button type="button" tabIndex={onPass ? undefined : -1} disabled={!onPass || acting} onClick={onPass} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border text-sm font-semibold text-text-muted disabled:opacity-100"><X className="h-5 w-5" />Pass</button><button type="button" tabIndex={onLike ? undefined : -1} disabled={!onLike || acting} onClick={onLike} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent text-sm font-semibold text-accent-fg disabled:opacity-100">{acting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Heart className="h-5 w-5" />}Like</button></div>
+   <div data-tour="find-friend-actions" className="grid grid-cols-2 gap-3 pt-1"><button type="button" tabIndex={onPass ? undefined : -1} disabled={!onPass || acting} onClick={onPass} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border text-sm font-semibold text-text-muted disabled:opacity-100"><X className="h-5 w-5" />Pass</button><button type="button" tabIndex={onLike ? undefined : -1} disabled={!onLike || acting} onClick={onLike} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent text-sm font-semibold text-accent-fg disabled:opacity-100">{showSpinner ? <Loader2 className="h-5 w-5 animate-spin" /> : <Heart className="h-5 w-5" />}Like</button></div>
   </div>
  </>;
 }
@@ -161,6 +160,7 @@ export function FindFriend() {
   const [matches, setMatches] = useState<FriendMatch[]>([]);
   const [matchesState, setMatchesState] = useState<LoadState>("ready");
   const [acting, setActing] = useState(false);
+  const [actingUserId, setActingUserId] = useState<string | null>(null);
   const [reportReason, setReportReason] = useState<"spam" | "harassment" | "inappropriate" | "scam" | "other">("other");
   const [reportDetail, setReportDetail] = useState("");
   const [reportOpen, setReportOpen] = useState(false);
@@ -236,32 +236,22 @@ export function FindFriend() {
     ? current.preferred_heroes.map((id) => heroMap.get(id)).filter((hero): hero is FriendHeroChip => Boolean(hero))
     : [];
   const nextCandidate = candidates[1];
+
+  // transitionend is not guaranteed when reduced motion or browser interruption removes the transition.
+  // The timeout is local UI state only; it does not trigger another request.
+  useEffect(() => {
+    if (!swipeExit || !current) return;
+    const selectedUserId = current.user_id;
+    const timeoutId = window.setTimeout(() => {
+      setCandidates((rows) => rows[0]?.user_id === selectedUserId ? rows.slice(1) : rows);
+      setSwipeExit(null);
+      setDragOffset({ x: 0, y: 0 });
+    }, 400);
+    return () => window.clearTimeout(timeoutId);
+  }, [swipeExit, current?.user_id]);
   const nextHeroChips = nextCandidate
     ? nextCandidate.preferred_heroes.map((id) => heroMap.get(id)).filter((hero): hero is FriendHeroChip => Boolean(hero))
     : [];
-
-  // Start loading the next card's rank image while it is still stacked underneath.
-  // Rank metadata uses the existing shared cache/request; this only warms the browser image cache.
-  const nextRankCode = nextCandidate?.rank_code;
-  useEffect(() => {
-    if (!nextRankCode) return;
-    let cancelled = false;
-    const preload = (imageUrl?: string | null) => {
-      if (cancelled || !imageUrl) return;
-      const image = new Image();
-      image.decoding = "async";
-      image.src = imageUrl;
-      void image.decode().catch(() => undefined);
-    };
-    const cached = getCachedRankAsset(nextRankCode);
-    if (cached) preload(cached.imageUrl);
-    else {
-      void listRankAssets()
-        .then((rows) => preload(rows.find((row) => row.rankCode === nextRankCode)?.imageUrl))
-        .catch(() => undefined);
-    }
-    return () => { cancelled = true; };
-  }, [nextRankCode]);
 
   const refreshMatches = useCallback(async () => {
     setMatchesState("loading");
@@ -288,6 +278,7 @@ export function FindFriend() {
     if (!current || acting || swipeExit) return;
     const selectedUserId = current.user_id;
     setScoreInfoOpen(false);
+    setActingUserId(selectedUserId);
     setActing(true);
     setIsDragging(false);
     setSwipeExit(action);
@@ -310,6 +301,7 @@ export function FindFriend() {
       setRefreshKey((value) => value + 1);
     } finally {
       setActing(false);
+      setActingUserId(null);
     }
   }
 
@@ -454,7 +446,7 @@ export function FindFriend() {
           >
             {dragOffset.x > 24 && <span className="pointer-events-none absolute left-5 top-5 z-20 -rotate-12 rounded-lg border-2 border-accent px-3 py-1 text-lg font-black tracking-widest text-accent">LIKE</span>}
             {dragOffset.x < -24 && <span className="pointer-events-none absolute right-5 top-5 z-20 rotate-12 rounded-lg border-2 border-loss px-3 py-1 text-lg font-black tracking-widest text-loss">PASS</span>}
-            <FriendSwipeCard candidate={current} heroes={heroChips} onAvatarClick={() => setAvatarOpen(true)} scoreInfoOpen={scoreInfoOpen} onScoreClick={() => setScoreInfoOpen(open => !open)} onReport={() => setReportOpen(true)} acting={acting || !!swipeExit} onPass={() => void choose("pass")} onLike={() => void choose("like")} />
+            <FriendSwipeCard candidate={current} heroes={heroChips} onAvatarClick={() => setAvatarOpen(true)} scoreInfoOpen={scoreInfoOpen} onScoreClick={() => setScoreInfoOpen(open => !open)} onReport={() => setReportOpen(true)} acting={acting || !!swipeExit} showSpinner={acting && actingUserId === current.user_id} onPass={() => void choose("pass")} onLike={() => void choose("like")} />
           </article>
           </div>
         )
