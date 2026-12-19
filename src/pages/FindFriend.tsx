@@ -149,8 +149,15 @@ export function FindFriend() {
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [swipeExit, setSwipeExit] = useState<"like" | "pass" | null>(null);
+  const [cardPromoting, setCardPromoting] = useState(false);
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [scoreInfoOpen, setScoreInfoOpen] = useState(false);
+
+  useEffect(() => {
+    if (!cardPromoting) return;
+    const frame = window.requestAnimationFrame(() => setCardPromoting(false));
+    return () => window.cancelAnimationFrame(frame);
+  }, [cardPromoting]);
 
   useEffect(() => {
     let alive = true;
@@ -324,12 +331,13 @@ export function FindFriend() {
   }
 
   function handleCardTransitionEnd(event: TransitionEvent<HTMLElement>) {
-    if (event.propertyName !== "transform" || !swipeExit) return;
+    if (event.target !== event.currentTarget || event.propertyName !== "transform" || !swipeExit) return;
     const selectedUserId = current?.user_id;
     if (!selectedUserId) return;
     setCandidates((rows) => rows[0]?.user_id === selectedUserId ? rows.slice(1) : rows);
     setSwipeExit(null);
     setDragOffset({ x: 0, y: 0 });
+    setCardPromoting(true);
   }
 
   if (prefsState === "loading") return <div className="mx-auto max-w-2xl animate-pulse space-y-4"><div className="h-12 rounded-xl bg-bg-raised" /><div className="h-[28rem] rounded-3xl bg-bg-raised" /></div>;
@@ -413,8 +421,12 @@ export function FindFriend() {
             onPointerCancel={resetCardDrag}
             onTransitionEnd={handleCardTransitionEnd}
             style={{
-              transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0) rotate(${Math.max(-14, Math.min(14, dragOffset.x * 0.035))}deg)`,
-              opacity: swipeExit ? 0 : 1,
+              transform: swipeExit
+                ? `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0) rotate(${Math.max(-14, Math.min(14, dragOffset.x * 0.035))}deg)`
+                : cardPromoting
+                  ? "translate3d(0, 10px, 0) scale(0.985)"
+                  : `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0) rotate(${Math.max(-14, Math.min(14, dragOffset.x * 0.035))}deg)`,
+              opacity: swipeExit ? 0 : cardPromoting ? 0.92 : 1,
               transition: isDragging ? "none" : "transform 260ms cubic-bezier(0.22, 0.75, 0.25, 1), opacity 220ms ease-out",
               touchAction: "pan-y",
             }}
