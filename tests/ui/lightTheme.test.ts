@@ -75,7 +75,7 @@ test("on a gold fill (selected chip, profile lane badge) the icon takes the fill
   assert.match(css, /\[data-theme="light"\] \.icon-mono\.icon-on-accent \{\s*filter: brightness\(0\) invert\(1\);\s*\}/);
   const src = (f: string) => readFileSync(new URL(`../../src/${f}`, import.meta.url), "utf8");
   assert.match(src("components/ui/filter-chip.tsx"), /className=\{active \? "icon-on-accent" : undefined\}/);
-  assert.match(src("features/profile/LaneChips.tsx"), /bg-accent[^\n]*\n\s*<FilterIcon [^\n]*className="h-5 w-5 icon-on-accent"/);
+  assert.match(src("features/profile/LaneChips.tsx"), /bg-accent[^\n]*\n\s*<span className="flex h-5 w-5 shrink-0 items-center justify-center">\s*<FilterIcon [^\n]*className="h-5 w-5 icon-on-accent"/);
 });
 
 test("the sheen token is white in dark and ink in light (for faint highlights and hairlines)", () => {
