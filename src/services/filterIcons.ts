@@ -1,5 +1,5 @@
 import { supabase, isSupabaseConfigured } from "@/lib/supabase";
-import { cached, clearCache } from "@/lib/ttlCache";
+import { cached, clearCache, peek } from "@/lib/ttlCache";
 
 // Display data for the role / lane filter chips, kept in the `hero_roles` / `hero_lanes` tables (editable in /admin
 // and the Supabase dashboard): label (shown name), sort_order (chip order) and icon_url.
@@ -46,6 +46,13 @@ export function sortByOrder<T extends { value: string }>(items: T[], order: stri
 // ask for these two rarely edited tables again. Admins bypass the cache (they see their own edits at once).
 const KEY = "meta:filter-icons";
 const TTL_MS = 6 * 60 * 60 * 1000;
+// Keep the latest successful snapshot available across card remounts, even when admin cache bypass is enabled.
+let lastLoaded: FilterIcons | undefined;
+
+/** Read an already-loaded metadata snapshot without starting a request. */
+export function getCachedFilterIcons(): FilterIcons | undefined {
+  return peek<FilterIcons>(KEY, TTL_MS) ?? lastLoaded;
+}
 
 async function load(): Promise<FilterIcons> {
   const [roles, lanes] = await Promise.all([
@@ -55,7 +62,9 @@ async function load(): Promise<FilterIcons> {
   if (roles.error || lanes.error) throw new Error(roles.error?.message ?? lanes.error?.message);
   const r = toMeta(roles.data as MetaRow[] | null);
   const l = toMeta(lanes.data as MetaRow[] | null);
-  return { roles: r.icons, lanes: l.icons, roleLabels: r.labels, laneLabels: l.labels, roleOrder: r.order, laneOrder: l.order };
+  const result = { roles: r.icons, lanes: l.icons, roleLabels: r.labels, laneLabels: l.labels, roleOrder: r.order, laneOrder: l.order };
+  lastLoaded = result;
+  return result;
 }
 
 // A failed load is not cached and resolves to "no data" (hardcoded labels/order, text-only chips).
@@ -66,5 +75,6 @@ export function getFilterIcons(): Promise<FilterIcons> {
 
 // Called by /admin after an icon is edited so the next page that renders filters sees the change.
 export function clearFilterIconsCache() {
+  lastLoaded = undefined;
   clearCache(KEY);
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { FilterChip as Chip } from "@/components/ui/filter-chip";
-import { getFilterIcons, sortByOrder, type FilterIcons } from "@/services/filterIcons";
+import { getCachedFilterIcons, getFilterIcons, sortByOrder, type FilterIcons } from "@/services/filterIcons";
 import type { HeroLane, HeroPhase, HeroRole, Tier } from "@/types/hero";
 import { lang } from "@/i18n";
 import { ROLE_EN } from "@/i18n/terms";
@@ -40,7 +40,7 @@ const NO_ICONS: FilterIcons = { roles: {}, lanes: {}, roleLabels: {}, laneLabels
 // Icons, names and order come from the DB (hero_roles / hero_lanes). Until they load, or if none are set,
 // chips render the fallback names/order above, text only.
 export function useFilterIcons(): FilterIcons {
-  const [icons, setIcons] = useState<FilterIcons>(NO_ICONS);
+  const [icons, setIcons] = useState<FilterIcons>(() => getCachedFilterIcons() ?? NO_ICONS);
   useEffect(() => {
     let cancelled = false;
     void getFilterIcons().then((v) => {
@@ -76,6 +76,7 @@ export function RoleFilterRow({ value, onChange }: { value: HeroRole | null; onC
           onClick={() => onChange(value === r.value ? null : r.value)}
           label={(lang === "en" ? ROLE_EN[r.value] : undefined) ?? icons.roleLabels[r.value] ?? r.label}
           icon={icons.roles[r.value]}
+          reserveIconSpace
         />
       ))}
     </div>
@@ -94,6 +95,7 @@ export function LaneFilterRow({ value, onChange }: { value: HeroLane | null; onC
           onClick={() => onChange(value === l.value ? null : l.value)}
           label={icons.laneLabels[l.value] ?? l.label}
           icon={icons.lanes[l.value]}
+          reserveIconSpace
         />
       ))}
     </div>
