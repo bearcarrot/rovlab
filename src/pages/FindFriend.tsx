@@ -148,6 +148,7 @@ export function FindFriend() {
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
+  const [swipeExit, setSwipeExit] = useState<"like" | "pass" | null>(null);
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [scoreInfoOpen, setScoreInfoOpen] = useState(false);
 
@@ -238,24 +239,31 @@ export function FindFriend() {
 
   async function choose(action: "like" | "pass") {
     if (!current || acting) return;
+    const selectedUserId = current.user_id;
     setScoreInfoOpen(false);
     setActing(true);
+    setIsDragging(false);
+    setSwipeExit(action);
+    setDragOffset({
+      x: (action === "like" ? 1 : -1) * Math.max(420, window.innerWidth * 1.2),
+      y: 0,
+    });
+
     try {
-      const result = await submitFriendSwipe(current.user_id, action);
-      setDragOffset({ x: 0, y: 0 });
-      setIsDragging(false);
-      setCandidates((rows) => rows.slice(1));
+      const result = await submitFriendSwipe(selectedUserId, action);
       if (result.matched) {
         toast.success(t("Match แล้ว! ตอนนี้ดูช่องทางติดต่อได้"));
         setTab("matches");
       }
       if (candidates.length <= 3 && hasMore) void loadCandidates(false);
     } catch (error) {
+      setSwipeExit(null);
       setDragOffset({ x: 0, y: 0 });
-      setIsDragging(false);
       toast.error(error instanceof Error ? error.message : t("บันทึกการเลือกไม่สำเร็จ"));
       setRefreshKey((value) => value + 1);
-    } finally { setActing(false); }
+    } finally {
+      setActing(false);
+    }
   }
 
   async function savePreferences() {
@@ -310,7 +318,17 @@ export function FindFriend() {
 
   function resetCardDrag() {
     pointerStart.current = null;
+    if (acting) return;
     setIsDragging(false);
+    setDragOffset({ x: 0, y: 0 });
+  }
+
+  function handleCardTransitionEnd(event: React.TransitionEvent<HTMLElement>) {
+    if (event.propertyName !== "transform" || !swipeExit) return;
+    const selectedUserId = current?.user_id;
+    if (!selectedUserId) return;
+    setCandidates((rows) => rows[0]?.user_id === selectedUserId ? rows.slice(1) : rows);
+    setSwipeExit(null);
     setDragOffset({ x: 0, y: 0 });
   }
 
@@ -393,12 +411,14 @@ export function FindFriend() {
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
             onPointerCancel={resetCardDrag}
+            onTransitionEnd={handleCardTransitionEnd}
             style={{
-              transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0) rotate(${Math.max(-8, Math.min(8, dragOffset.x * 0.035))}deg)`,
-              transition: isDragging ? "none" : "transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1)",
+              transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0) rotate(${Math.max(-14, Math.min(14, dragOffset.x * 0.035))}deg)`,
+              opacity: swipeExit ? 0 : 1,
+              transition: isDragging ? "none" : "transform 260ms cubic-bezier(0.22, 0.75, 0.25, 1), opacity 220ms ease-out",
               touchAction: "pan-y",
             }}
-            className="relative z-10 overflow-hidden rounded-3xl border border-border bg-bg-surface shadow-[0_16px_48px_rgba(0,0,0,0.18)] will-change-transform"
+            className="relative z-10 overflow-hidden rounded-3xl border border-border bg-bg-surface shadow-[0_16px_48px_rgba(0,0,0,0.18)] will-change-transform" 
           >
             {dragOffset.x > 24 && <span className="pointer-events-none absolute left-5 top-5 z-20 -rotate-12 rounded-lg border-2 border-accent px-3 py-1 text-lg font-black tracking-widest text-accent">LIKE</span>}
             {dragOffset.x < -24 && <span className="pointer-events-none absolute right-5 top-5 z-20 rotate-12 rounded-lg border-2 border-loss px-3 py-1 text-lg font-black tracking-widest text-loss">PASS</span>}
