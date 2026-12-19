@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type TransitionEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent, type TransitionEvent } from "react";
 import { Heart, X, UsersRound, SlidersHorizontal, Ban, Copy, Loader2, RefreshCw, MoreHorizontal, Flag, HelpCircle } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { confirmDialog } from "@/features/community/confirm";
@@ -149,25 +149,8 @@ export function FindFriend() {
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [swipeExit, setSwipeExit] = useState<"like" | "pass" | null>(null);
-  const promoteNextCard = useRef(false);
-  const cardRef = useRef<HTMLElement | null>(null);
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [scoreInfoOpen, setScoreInfoOpen] = useState(false);
-
-  useLayoutEffect(() => {
-    if (!promoteNextCard.current || !current) return;
-    promoteNextCard.current = false;
-    const card = cardRef.current;
-    if (!card) return;
-    const animation = card.animate(
-      [
-        { transform: "translate3d(0, 10px, 0) scale(0.985)", opacity: 0.92 },
-        { transform: "translate3d(0, 0, 0) scale(1)", opacity: 1 },
-      ],
-      { duration: 260, easing: "cubic-bezier(0.22, 0.75, 0.25, 1)" },
-    );
-    return () => animation.cancel();
-  }, [candidates[0]?.user_id]);
 
   useEffect(() => {
     let alive = true;
@@ -345,7 +328,6 @@ export function FindFriend() {
     const selectedUserId = current?.user_id;
     if (!selectedUserId) return;
     setCandidates((rows) => rows[0]?.user_id === selectedUserId ? rows.slice(1) : rows);
-    promoteNextCard.current = true;
     setSwipeExit(null);
     setDragOffset({ x: 0, y: 0 });
   }
@@ -400,7 +382,7 @@ export function FindFriend() {
           </section>
         ) : (
           <div className="relative isolate">
-            {nextCandidate && <div aria-hidden="true" className="pointer-events-none absolute left-0 right-0 top-[10px] z-0 rounded-3xl border border-border bg-bg-surface shadow-[0_10px_28px_rgba(0,0,0,0.16)]">
+            {nextCandidate && <div aria-hidden="true" className="pointer-events-none absolute left-0 right-0 top-0 z-0 scale-[0.985] rounded-3xl border border-border bg-bg-surface shadow-[0_10px_28px_rgba(0,0,0,0.16)]">
               <ProfileCover imageUrl={nextCandidate.cover_url} rankCode={nextCandidate.rank_code} label="ROV LAB / FIND YOUR FRIEND" compact />
               <div className="relative -mt-10 flex items-end gap-3 px-4 pb-3">
                 <UserAvatar name={nextCandidate.display_name} url={nextCandidate.avatar_url} className="h-20 w-20 text-2xl" />
@@ -422,7 +404,7 @@ export function FindFriend() {
                 </div>
               </div>
             </div>}
-          <article key={current.user_id} ref={cardRef} data-tour="find-friend-card"
+          <article key={current.user_id} data-tour="find-friend-card"
             onPointerDown={(event) => {
               const target = event.target as HTMLElement;
               if (target.closest("button,a,[role='menu'],[data-no-swipe]") || acting || swipeExit) return;
