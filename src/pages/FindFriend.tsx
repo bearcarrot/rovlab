@@ -238,7 +238,7 @@ export function FindFriend() {
   }, [tab, refreshMatches]);
 
   async function choose(action: "like" | "pass") {
-    if (!current || acting) return;
+    if (!current || acting || swipeExit) return;
     const selectedUserId = current.user_id;
     setScoreInfoOpen(false);
     setActing(true);
@@ -296,7 +296,7 @@ export function FindFriend() {
 
   function handlePointerMove(event: PointerEvent<HTMLElement>) {
     const start = pointerStart.current;
-    if (!start || acting) return;
+    if (!start || acting || swipeExit) return;
     setDragOffset({
       x: Math.max(-240, Math.min(240, event.clientX - start.x)),
       y: Math.max(-40, Math.min(40, (event.clientY - start.y) * 0.18)),
@@ -309,7 +309,7 @@ export function FindFriend() {
     const delta = event.clientX - start.x;
     pointerStart.current = null;
     setIsDragging(false);
-    if (Math.abs(delta) < 90 || acting) {
+    if (Math.abs(delta) < 90 || acting || swipeExit) {
       setDragOffset({ x: 0, y: 0 });
       return;
     }
@@ -403,7 +403,7 @@ export function FindFriend() {
           <article data-tour="find-friend-card"
             onPointerDown={(event) => {
               const target = event.target as HTMLElement;
-              if (target.closest("button,a,[role='menu'],[data-no-swipe]") || acting) return;
+              if (target.closest("button,a,[role='menu'],[data-no-swipe]") || acting || swipeExit) return;
               pointerStart.current = { x: event.clientX, y: event.clientY };
               setIsDragging(true);
               event.currentTarget.setPointerCapture(event.pointerId);
@@ -464,8 +464,8 @@ export function FindFriend() {
               {(current.play_styles.length > 0 || current.play_times.length > 0) && <div><p className="mb-2 text-xs font-semibold text-text-muted">{t("สไตล์และเวลาที่เล่น")}</p><div className="flex flex-wrap gap-1.5">{current.play_styles.map((style) => <span key={style} className="rounded-full border border-border bg-bg-raised px-2.5 py-1 text-xs">{t(style === "casual" ? "สบาย ๆ" : style === "competitive" ? "จริงจัง / ไต่แรงก์" : "ฝึกฝน / เรียนรู้")}</span>)}{current.play_times.map((time) => <span key={time} className="rounded-full border border-border bg-bg-raised px-2.5 py-1 text-xs">{t(time === "morning" ? "เช้า" : time === "afternoon" ? "บ่าย" : time === "evening" ? "เย็น" : "ดึก")}</span>)}</div></div>}
               {heroChips.length > 0 && <div><p className="mb-2 text-xs font-semibold text-text-muted">{t("ฮีโร่ที่เล่นบ่อย")}</p><div className="flex flex-wrap gap-2">{heroChips.map((hero) => <div key={hero.id} className="flex items-center gap-2 rounded-lg border border-border bg-bg-raised px-2 py-1.5"><HeroIcon icon={hero.icon} name={hero.name} className="h-8 w-8 rounded-md" /><span className="text-xs">{hero.name}</span></div>)}</div></div>}
               <div data-tour="find-friend-actions" className="grid grid-cols-2 gap-3 pt-1">
-                <button type="button" disabled={acting} onClick={() => void choose("pass")} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border text-sm font-semibold text-text-muted disabled:opacity-50"><X className="h-5 w-5" />Pass</button>
-                <button type="button" disabled={acting} onClick={() => void choose("like")} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent text-sm font-semibold text-accent-fg disabled:opacity-50">{acting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Heart className="h-5 w-5" />}Like</button>
+                <button type="button" disabled={acting || !!swipeExit} onClick={() => void choose("pass")} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border text-sm font-semibold text-text-muted disabled:opacity-50"><X className="h-5 w-5" />Pass</button>
+                <button type="button" disabled={acting || !!swipeExit} onClick={() => void choose("like")} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent text-sm font-semibold text-accent-fg disabled:opacity-50">{acting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Heart className="h-5 w-5" />}Like</button>
               </div>
 
             </div>
