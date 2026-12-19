@@ -7,6 +7,7 @@ import { ProfileCover } from "@/features/profile/ProfileCover";
 import { ProfileImageLightbox } from "@/features/profile/ProfileImageLightbox";
 import { DraftOnboarding, useDraftOnboarding, type Step } from "@/features/draft/DraftOnboarding";
 import { RankBadge } from "@/components/RankBadge";
+import { getCachedRankAsset, listRankAssets } from "@/services/rankAssets";
 import { VerifiedRankBadge } from "@/components/VerifiedRankBadge";
 import { HeroIcon } from "@/components/HeroIcon";
 import { LaneBadges, LaneMultiSelect } from "@/features/profile/LaneChips";
@@ -238,6 +239,29 @@ export function FindFriend() {
   const nextHeroChips = nextCandidate
     ? nextCandidate.preferred_heroes.map((id) => heroMap.get(id)).filter((hero): hero is FriendHeroChip => Boolean(hero))
     : [];
+
+  // Start loading the next card's rank image while it is still stacked underneath.
+  // Rank metadata uses the existing shared cache/request; this only warms the browser image cache.
+  const nextRankCode = nextCandidate?.rank_code;
+  useEffect(() => {
+    if (!nextRankCode) return;
+    let cancelled = false;
+    const preload = (imageUrl?: string | null) => {
+      if (cancelled || !imageUrl) return;
+      const image = new Image();
+      image.decoding = "async";
+      image.src = imageUrl;
+      void image.decode().catch(() => undefined);
+    };
+    const cached = getCachedRankAsset(nextRankCode);
+    if (cached) preload(cached.imageUrl);
+    else {
+      void listRankAssets()
+        .then((rows) => preload(rows.find((row) => row.rankCode === nextRankCode)?.imageUrl))
+        .catch(() => undefined);
+    }
+    return () => { cancelled = true; };
+  }, [nextRankCode]);
 
   const refreshMatches = useCallback(async () => {
     setMatchesState("loading");
