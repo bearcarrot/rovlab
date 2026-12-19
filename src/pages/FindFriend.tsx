@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent, type TransitionEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type TransitionEvent } from "react";
 import { Heart, X, UsersRound, SlidersHorizontal, Ban, Copy, Loader2, RefreshCw, MoreHorizontal, Flag, HelpCircle } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { confirmDialog } from "@/features/community/confirm";
@@ -149,15 +149,25 @@ export function FindFriend() {
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [swipeExit, setSwipeExit] = useState<"like" | "pass" | null>(null);
-  const [cardPromoting, setCardPromoting] = useState(false);
+  const promoteNextCard = useRef(false);
+  const cardRef = useRef<HTMLElement | null>(null);
   const [avatarOpen, setAvatarOpen] = useState(false);
   const [scoreInfoOpen, setScoreInfoOpen] = useState(false);
 
-  useEffect(() => {
-    if (!cardPromoting) return;
-    const frame = window.requestAnimationFrame(() => setCardPromoting(false));
-    return () => window.cancelAnimationFrame(frame);
-  }, [cardPromoting]);
+  useLayoutEffect(() => {
+    if (!promoteNextCard.current || !current) return;
+    promoteNextCard.current = false;
+    const card = cardRef.current;
+    if (!card) return;
+    const animation = card.animate(
+      [
+        { transform: "translate3d(0, 10px, 0) scale(0.985)", opacity: 0.92 },
+        { transform: "translate3d(0, 0, 0) scale(1)", opacity: 1 },
+      ],
+      { duration: 260, easing: "cubic-bezier(0.22, 0.75, 0.25, 1)" },
+    );
+    return () => animation.cancel();
+  }, [current?.user_id]);
 
   useEffect(() => {
     let alive = true;
@@ -335,9 +345,9 @@ export function FindFriend() {
     const selectedUserId = current?.user_id;
     if (!selectedUserId) return;
     setCandidates((rows) => rows[0]?.user_id === selectedUserId ? rows.slice(1) : rows);
+    promoteNextCard.current = true;
     setSwipeExit(null);
     setDragOffset({ x: 0, y: 0 });
-    setCardPromoting(true);
   }
 
   if (prefsState === "loading") return <div className="mx-auto max-w-2xl animate-pulse space-y-4"><div className="h-12 rounded-xl bg-bg-raised" /><div className="h-[28rem] rounded-3xl bg-bg-raised" /></div>;
@@ -408,7 +418,7 @@ export function FindFriend() {
                 {nextHeroChips.length > 0 && <div><p className="mb-2 text-xs font-semibold text-text-muted">{t("ฮีโร่ที่เล่นบ่อย")}</p><div className="flex flex-wrap gap-2">{nextHeroChips.map((hero) => <div key={hero.id} className="flex items-center gap-2 rounded-lg border border-border bg-bg-raised px-2 py-1.5"><HeroIcon icon={hero.icon} name={hero.name} className="h-8 w-8 rounded-md" /><span className="text-xs">{hero.name}</span></div>)}</div></div>}
               </div>
             </div>}
-          <article data-tour="find-friend-card"
+          <article key={current.user_id} ref={cardRef} data-tour="find-friend-card"
             onPointerDown={(event) => {
               const target = event.target as HTMLElement;
               if (target.closest("button,a,[role='menu'],[data-no-swipe]") || acting || swipeExit) return;
@@ -423,10 +433,8 @@ export function FindFriend() {
             style={{
               transform: swipeExit
                 ? `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0) rotate(${Math.max(-14, Math.min(14, dragOffset.x * 0.035))}deg)`
-                : cardPromoting
-                  ? "translate3d(0, 10px, 0) scale(0.985)"
-                  : `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0) rotate(${Math.max(-14, Math.min(14, dragOffset.x * 0.035))}deg)`,
-              opacity: swipeExit ? 0 : cardPromoting ? 0.92 : 1,
+                : `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0) rotate(${Math.max(-14, Math.min(14, dragOffset.x * 0.035))}deg)`,
+              opacity: swipeExit ? 0 : 1,
               transition: isDragging ? "none" : "transform 260ms cubic-bezier(0.22, 0.75, 0.25, 1), opacity 220ms ease-out",
               touchAction: "pan-y",
             }}
