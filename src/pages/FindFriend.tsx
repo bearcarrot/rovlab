@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent, type TransitionEvent } from "react";
 import { Heart, X, UsersRound, SlidersHorizontal, Ban, Copy, Loader2, RefreshCw, MoreHorizontal, Flag, HelpCircle } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
 import { confirmDialog } from "@/features/community/confirm";
@@ -323,7 +323,7 @@ export function FindFriend() {
     setDragOffset({ x: 0, y: 0 });
   }
 
-  function handleCardTransitionEnd(event: React.TransitionEvent<HTMLElement>) {
+  function handleCardTransitionEnd(event: TransitionEvent<HTMLElement>) {
     if (event.propertyName !== "transform" || !swipeExit) return;
     const selectedUserId = current?.user_id;
     if (!selectedUserId) return;
