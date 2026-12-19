@@ -167,7 +167,7 @@ export function FindFriend() {
       { duration: 260, easing: "cubic-bezier(0.22, 0.75, 0.25, 1)" },
     );
     return () => animation.cancel();
-  }, [current?.user_id]);
+  }, [candidates[0]?.user_id]);
 
   useEffect(() => {
     let alive = true;
