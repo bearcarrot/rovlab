@@ -71,6 +71,14 @@ The Vercel fallback contains an inlined copy of the PostgREST query validator wh
 
 Recommended remediation: keep the parity test mandatory, add malicious query fixtures to both implementations, and consider a shared build-compatible module if the Vercel Edge bundler permits it.
 
+### Low — Community Guide cover objects are orphaned when a guide is replaced or deleted
+
+Files: `api/guide-upload.ts`, `src/services/communityGuides.ts`, `src/services/adminModeration.ts`.
+
+The guide upload endpoint only supports POST/PUT-style upload and has no delete operation. `saveCommunityGuide()` can replace or clear `cover_url`, and `deleteMyGuide()` deletes the database row, but neither path removes the old `guides/community/<userId>/<uuid>.<ext>` object. Admin moderation deletion also removes the row without a matching R2 cleanup path. These public objects can therefore accumulate indefinitely and remain reachable by their old URLs after the guide is gone.
+
+Recommended remediation: add an authenticated deletion path that derives/validates the caller-owned key from the exact `assets.rovlab.app` URL and only deletes after the database reference has been removed; add an admin-only cleanup path for moderation deletes. Include a periodic orphan scan if the object listing API is available. Apply the targeted CDN purge/short browser TTL policy described above.
+
 ### Low — Coach AI feedback stores prompts/answers for admin review without a clear data-submission notice
 
 Files: `src/components/CoachFeedback.tsx`, `src/services/coachFeedback.ts`, `src/pages/Legal.tsx`, migration `20261010_coach_feedback.sql`.
