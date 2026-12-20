@@ -528,6 +528,7 @@ export function getThings(): Promise<Thing[]> {
 - สถานะเลือกต้องมี `aria-pressed` / `aria-selected` / `aria-current` และ **ห้ามใช้สีอย่างเดียว** บอกสถานะ (มีข้อความ ไอคอน หรือ border ประกอบ)
 - ข้อความแจ้งสำหรับ screen reader ใช้ `<span className="sr-only">`
 - ปุ่มห้ามซ้อนใน `<a>` (ดูแบบ HeroCard: FavoriteButton เป็นพี่น้องของ Link)
+- ทุกช่องกรอกต้องมี accessible name: `<label htmlFor="field-id">` ต้องตรงกับ `id="field-id"` ของ control หรือใช้ `<label>` ครอบ control; ห้าม render label เป็น sibling ที่ไม่เชื่อมกัน
 - ช่องกรอกบนมือถือ font ≥ 16px (กัน iOS ซูม)
 
 ---
