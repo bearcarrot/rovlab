@@ -22,6 +22,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Modal } from "@/features/community/Modal";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { t } from "@/i18n";
+import { listRankAssets } from "@/services/rankAssets";
+import { getFilterIcons } from "@/services/filterIcons";
 
 type Tab = "discover" | "matches" | "preferences";
 type LoadState = "loading" | "ready" | "error";
@@ -262,7 +264,12 @@ export function FindFriend() {
 
   const refreshMatches = useCallback(async () => {
     setMatchesState("loading");
-    try { setMatches(await getFriendMatches()); setMatchesState("ready"); }
+    try {
+      const rows = await getFriendMatches();
+      await Promise.all([listRankAssets(), getFilterIcons()]);
+      setMatches(rows);
+      setMatchesState("ready");
+    }
     catch { setMatchesState("error"); }
   }, []);
 
