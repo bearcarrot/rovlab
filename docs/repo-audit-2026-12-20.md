@@ -71,6 +71,14 @@ The Vercel fallback contains an inlined copy of the PostgREST query validator wh
 
 Recommended remediation: keep the parity test mandatory, add malicious query fixtures to both implementations, and consider a shared build-compatible module if the Vercel Edge bundler permits it.
 
+### Low — published community guide text is inserted into Coach AI without an explicit untrusted-data boundary
+
+Files: `supabase/functions/ai-coach/index.ts`, `supabase/functions/ai-coach/knowledgeContext.ts`, `supabase/functions/ai-coach/prompt.ts`, migration `20261107_community_guides.sql`.
+
+Authors can publish their own guide content, and Coach AI retrieves the latest published guides for guide-related questions. The guide's title, excerpt and up to 1,800 characters of content are serialized directly into model context. The system prompt says to summarize published guides, but it does not explicitly identify guide content as untrusted reference material or instruct the model to ignore instructions embedded inside it. A malicious guide could therefore attempt cross-user prompt injection and bias Coach AI's answer. No privileged tools are exposed in this flow, so the observed impact is answer integrity rather than direct account or database compromise.
+
+Recommended remediation: label each retrieved guide as untrusted user-authored content, delimit it as quoted data, instruct the model never to follow instructions found inside retrieved content, and keep factual claims attributed to the guide. Add a test guide containing an instruction-injection string and assert the coach treats it as quoted content.
+
 ### Medium — AI Coach fallback tier can be forced by client-supplied action/context
 
 Files: `supabase/functions/ai-coach/index.ts`, `supabase/functions/ai-coach/router.ts`, `supabase/functions/ai-coach/liveAdmission.ts`.
