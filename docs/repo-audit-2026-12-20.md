@@ -129,11 +129,13 @@ The profile form intentionally waits for the shared friend-preference record bef
 
 Recommended remediation: retain the fail-closed save guard, but expose a visible inline error with a retry action that reloads preferences; consider separating profile fields from friend preferences only if the persistence contract can guarantee no accidental preference overwrite.
 
-### Medium — Find Your Friend security invariants lack dedicated automated regression tests
+### Medium — Find Your Friend SQL security suite exists but is not part of CI, with quota/concurrency gaps
 
-The tracked `tests/` tree contains 204 test files, but none is dedicated to Find Your Friend preferences, candidate privacy, swipes, match creation, blocks/unmatch, contact visibility, or report limits. The database migrations implement important boundaries (private preference tables, caller-scoped RPCs, mutual-match-only contact fields, swipe/report quotas, and block exclusions), but those protections currently have no focused regression suite visible in the repository.
+File: `supabase/tests/find_your_friend.sql`.
 
-Recommended remediation: add migration/source tests and service-level tests for: unauthenticated RPC rejection; candidate responses never containing game/contact fields; contact fields returned only for an active mutual match; no candidate after pass/block/unmatch; one match per pair under concurrent swipes; per-user swipe/report limits; discoverability default and backfill semantics; and admin-only report moderation. Include a test that explicitly asserts the intended default consent behavior.
+Correction to the initial pass: a transactional SQL integration suite does exist. It creates isolated fixture accounts, runs inside one transaction, and rolls everything back. It already verifies anon/authenticated table restrictions, private-schema/RPC access, public-profile privacy, mutual Like and contact reveal, unmatch revocation, block behavior, and admin-only report review. This is a strong positive control. However, the current GitHub CI workflow runs Node tests, Python tests and Vite build only; it does not execute this SQL suite. The SQL suite also does not currently cover concurrent swipe races, the 120/day swipe limit, the 5/day report limit, existing-user backfill/opt-out preservation, or preference validation/pagination edge cases.
+
+Recommended remediation: keep the transactional fixture approach and automate it against an ephemeral Supabase/Postgres test database or a dedicated local Supabase CI job. Add the missing quota, concurrency, backfill and validation cases. Do not run this fixture script against production unless the stated rollback/fixture assumptions have been independently verified.
 
 ## Positive controls observed
 
