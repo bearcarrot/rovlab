@@ -390,7 +390,7 @@ export function Things() {
 
 - ลบหรือทำสิ่งที่ย้อนไม่ได้ → `await confirmDialog({ …, danger: true })` ใน handler หรือ `<ConfirmDialog destructive busy>` เมื่อต้องแสดงสถานะกำลังทำในกล่อง **ห้ามใช้ `window.confirm`** (มีเทสต์ `tests/ui/designSystem.test.ts`)
 - Dialog บนมือถือ: กว้าง `w-[calc(100%-2rem)]` + `max-w-sm|md` กลางจอ หรือ bottom sheet (`inset-x-0 bottom-0 rounded-t-card max-h-[85vh] overflow-y-auto` แล้วเป็นกลางจอที่ `sm:`)
-- Dialog ต้องมี accessible title, ปิดด้วย Esc ได้, ย้าย focus เข้า dialog, trap Tab/Shift+Tab, ป้องกัน focus ไป background และ restore focus ไป trigger เมื่อปิด; ใช้ Radix Dialog เป็นค่าเริ่มต้น ห้ามสร้าง modal เองแบบมีแค่ `role="dialog"`
+- Dialog และ mobile drawer ที่บังหน้าอยู่ด้านหลังต้องมี accessible name, trigger ระบุ `aria-expanded`/`aria-controls`, ย้าย focus เข้า, trap Tab/Shift+Tab, ปิดด้วย Esc, ป้องกัน focus ไป background และ restore focus ไป trigger เมื่อปิด; ใช้ Radix Dialog เป็นค่าเริ่มต้น ห้ามสร้าง modal/drawer เองแบบมีแค่ `role="dialog"` หรือ overlay
 
 ### 6.7 ฟอร์ม
 
