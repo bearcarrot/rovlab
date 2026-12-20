@@ -445,7 +445,6 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
           </section>
       )}
 
->
     </div>
   );
 }
