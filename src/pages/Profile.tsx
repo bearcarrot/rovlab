@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import type { ChangeEvent, ReactNode } from "react";
-import { Eye, ImagePlus, LogIn, LogOut, MoreHorizontal, Share2, Trash2, UserRound } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Eye, Gamepad2, ImagePlus, LogIn, MessageCircle, MoreHorizontal, Share2, Trash2, UserRound } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useAsync } from "@/hooks/useAsync";
 import { getHeroes } from "@/services/heroes";
@@ -74,6 +74,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
     };
   }, []);
 
+  const [activeSection, setActiveSection] = useState("profile-basic");
   const [displayName, setDisplayName] = useState(profile.displayName ?? "");
   const [savedName, setSavedName] = useState(profile.displayName ?? "");
   const [bio, setBio] = useState(profile.bio ?? "");
@@ -282,6 +283,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
         ) : undefined}
         bio={savedBio}
         avatarAction={() => fileRef.current?.click()}
+        coverAction={() => coverFileRef.current?.click()}
         actions={
           <>
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onPickFile} />
@@ -306,9 +308,6 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
                 <button type="button" onClick={() => { avatarMenuRef.current?.removeAttribute("open"); fileRef.current?.click(); }} disabled={avatarBusy !== null} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm transition-colors hover:bg-bg-raised disabled:opacity-50">
                   <ImagePlus className="h-4 w-4 text-text-muted" /> {avatarBusy === "upload" ? t("กำลังอัปโหลด...") : t("เปลี่ยนรูป")}
                 </button>
-                <button type="button" onClick={() => { avatarMenuRef.current?.removeAttribute("open"); coverFileRef.current?.click(); }} disabled={coverBusy !== null} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm transition-colors hover:bg-bg-raised disabled:opacity-50">
-                  <ImagePlus className="h-4 w-4 text-text-muted" /> {coverBusy === "upload" ? t("กำลังอัปโหลด...") : t("เปลี่ยนภาพปก")}
-                </button>
                 {coverUrl && (
                   <button type="button" onClick={() => { avatarMenuRef.current?.removeAttribute("open"); void onRemoveCover(); }} disabled={coverBusy !== null} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-loss transition-colors hover:bg-bg-raised disabled:opacity-50">
                     <Trash2 className="h-4 w-4" /> {t("ลบภาพปก")}
@@ -328,114 +327,130 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
         <p>{t("ภาพปกจะครอปตรงกลางเป็นสัดส่วน 3:1 ขนาดไม่เกิน 1 MB และอัปโหลดได้สูงสุด 10 ครั้งต่อวัน")}</p>
       </div>
 
-      <section className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
-        <header className="space-y-1"><h2 className="font-display text-base font-semibold">{t("ข้อมูลพื้นฐาน")}</h2><p className="text-xs text-text-faint">{t("ชื่อที่แสดงและคำแนะนำตัวบนโปรไฟล์สาธารณะ")}</p></header>
-        {nameFromEmail && (
-          <p className="rounded-lg border border-accent/30 bg-accent/5 px-3 py-2 text-xs text-accent">
-            {t("ชื่อที่แสดงตอนนี้มาจากอีเมลของคุณ และจะปรากฏในความคิดเห็นและโปรไฟล์สาธารณะ แนะนำให้เปลี่ยนเป็นชื่อเล่นหรือชื่อในเกม")}</p>
-        )}
-        <Field
-          label={t("ชื่อที่แสดง")}
-          counter={`${displayName.trim().length}/${PROFILE_LIMITS.displayNameMax}`}
-          hint={t("แสดงในความคิดเห็นและโปรไฟล์สาธารณะ")}
-        >
-          <Input
-            value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
-            maxLength={PROFILE_LIMITS.displayNameMax}
-            placeholder={t("เช่น ชื่อเล่น หรือชื่อในเกม")}
-            className={INPUT_CLASS}
-          />
-        </Field>
-        <HandleCard userId={profile.id} />
-        <Field label={t("แนะนำตัว")} counter={`${bio.length}/${PROFILE_LIMITS.bio}`}>
-          <textarea
-            value={bio}
-            onChange={(e) => setBio(e.target.value)}
-            maxLength={PROFILE_LIMITS.bio}
-            rows={3}
-            placeholder={t("เช่น เล่นช่วงกลางคืน ชอบเล่นสายซัพพอร์ต หาเพื่อนเล่นแรงค์")}
-            className={cn(INPUT_CLASS, "resize-none")}
-          />
-        </Field>
-        </section>
-
-        <section className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
-          <header className="space-y-1"><h2 className="font-display text-base font-semibold">{t("ข้อมูลเกม")}</h2><p className="text-xs text-text-faint">{t("ข้อมูลในเกม ตำแหน่ง และฮีโร่ที่คุณถนัด")}</p></header>
-          <Field label={t("ชื่อในเกม (RoV)")} hint={t("ชื่อในเกมและช่องทางติดต่อจะเปิดเผยหลัง Match กันเท่านั้น")} counter={`${gameName.length}/${PROFILE_LIMITS.gameName}`}>
-            <Input value={gameName} onChange={(e) => setGameName(e.target.value)} maxLength={PROFILE_LIMITS.gameName} className={INPUT_CLASS} />
-          </Field>
-          <VerifiedRankRequestCard onRankChange={setRankCode} />
-          <div>
-            <p className="mb-2 text-sm font-medium">{t("Lane ที่ถนัด")}</p>
-            <LaneMultiSelect value={lanes} onToggle={toggleLane} />
-          </div>
-          <div>
-            <p className="mb-2 text-sm font-medium">{t("สไตล์การเล่นที่ชอบ")}</p>
-            <div className="flex flex-wrap gap-2">
-              {PLAY_STYLES.map(([value, label]) => (
-                <label key={value} className="flex min-h-10 items-center gap-2 rounded-lg border border-border px-3 text-sm">
-                  <input type="checkbox" checked={playStyles.includes(value)} onChange={() => setPlayStyles((current) => current.includes(value) ? current.filter((item) => item !== value) : [...current, value])} className="accent-accent" />
-                  {t(label)}
-                </label>
-              ))}
-            </div>
-          </div>
-          <div>
-            <p className="mb-2 text-sm font-medium">{t("ช่วงเวลาที่สะดวกเล่น")}</p>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {PLAY_TIMES.map(([value, label]) => (
-                <label key={value} className="flex min-h-10 items-center gap-2 rounded-lg border border-border px-3 text-sm">
-                  <input type="checkbox" checked={playTimes.includes(value)} onChange={() => setPlayTimes((current) => current.includes(value) ? current.filter((item) => item !== value) : [...current, value])} className="accent-accent" />
-                  {t(label)}
-                </label>
-              ))}
-            </div>
-          </div>
-          <div>
-            <p className="mb-2 text-sm font-medium">
-              {t("ฮีโร่ที่ถนัด")}{" "}<span className="text-xs font-normal text-text-faint">({heroIds.length}/{PROFILE_LIMITS.favoriteHeroes})</span>
-            </p>
-            <FavoriteHeroesPicker value={heroIds} onChange={setHeroIds} heroes={heroes} max={PROFILE_LIMITS.favoriteHeroes} />
-          </div>
-        </section>
-
-        <section className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
-          <header className="space-y-1"><h2 className="font-display text-base font-semibold">{t("ช่องทางติดต่อ")}</h2><p className="text-xs text-text-faint">{t("เลือกช่องทางที่ต้องการให้ผู้อื่นใช้ติดต่อคุณ")}</p></header>
-          <Field
-            label={t("ช่องทางติดต่อ")}
-            hint={t("แสดงเฉพาะผู้เล่นที่ Match กับคุณและยัง active เท่านั้น รับเฉพาะลิงก์ทางการของแอปที่เลือก และคนที่กดจะเห็นคำเตือนก่อนเปิดลิงก์")}
-          >
-            <ContactLinksEditor value={contactLinks} onChange={setContactLinks} />
-          </Field>
-        </section>
-
-        <section className="rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
-        <div className="space-y-2">
-          <button
-            type="button"
-            onClick={save}
-            disabled={saving || nameIncomplete || !friendPrefsReady}
-            className="w-full rounded-lg bg-accent py-2.5 text-sm font-medium text-accent-fg disabled:opacity-50"
-          >
-            {saving ? t("กำลังบันทึก...") : !friendPrefsReady ? t("กำลังโหลดข้อมูลการหาเพื่อน...") : t("บันทึกโปรไฟล์")}
+      <div className="sticky top-16 z-20 grid grid-cols-3 gap-1 rounded-xl border border-border bg-bg-surface p-1" role="tablist" aria-label={t("เมนูหัวข้อโปรไฟล์")}>
+        {([
+          ["profile-basic", t("ข้อมูลพื้นฐาน"), UserRound],
+          ["profile-game", t("ข้อมูลเกม"), Gamepad2],
+          ["profile-contact", t("ช่องทางติดต่อ"), MessageCircle],
+        ] as const).map(([id, label, Icon]) => (
+          <button key={id} type="button" role="tab" aria-selected={activeSection === id} onClick={() => setActiveSection(id)} className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium transition-colors sm:text-sm ${activeSection === id ? "bg-accent/10 text-accent" : "text-text-muted hover:bg-bg-raised"}`}>
+            <Icon className="h-4 w-4" />{label}
           </button>
-          {nameIncomplete && (
-            <p className="text-xs text-text-faint">
-              {generatedDefaultName
-                ? t("กรุณาเปลี่ยนชื่อเริ่มต้นที่ระบบสร้างให้อัตโนมัติเป็นชื่อที่คุณต้องการใช้")
-                : t("ชื่อที่แสดงต้องยาวอย่างน้อย {displayNameMin} ตัวอักษร", { displayNameMin: PROFILE_LIMITS.displayNameMin })}
-            </p>
+        ))}
+      </div>
+
+      {activeSection === "profile-basic" && (
+        <section id="profile-basic" role="tabpanel" className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
+          <header className="space-y-1"><h2 className="font-display text-base font-semibold">{t("ข้อมูลพื้นฐาน")}</h2><p className="text-xs text-text-faint">{t("ชื่อที่แสดงและคำแนะนำตัวบนโปรไฟล์สาธารณะ")}</p></header>
+          {nameFromEmail && (
+            <p className="rounded-lg border border-accent/30 bg-accent/5 px-3 py-2 text-xs text-accent">
+              {t("ชื่อที่แสดงตอนนี้มาจากอีเมลของคุณ และจะปรากฏในความคิดเห็นและโปรไฟล์สาธารณะ แนะนำให้เปลี่ยนเป็นชื่อเล่นหรือชื่อในเกม")}</p>
           )}
-        </div>
-        </section>
+          <Field
+            label={t("ชื่อที่แสดง")}
+            counter={`${displayName.trim().length}/${PROFILE_LIMITS.displayNameMax}`}
+            hint={t("แสดงในความคิดเห็นและโปรไฟล์สาธารณะ")}
+          >
+            <Input
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              maxLength={PROFILE_LIMITS.displayNameMax}
+              placeholder={t("เช่น ชื่อเล่น หรือชื่อในเกม")}
+              className={INPUT_CLASS}
+            />
+          </Field>
+          <HandleCard userId={profile.id} />
+          <Field label={t("แนะนำตัว")} counter={`${bio.length}/${PROFILE_LIMITS.bio}`}>
+            <textarea
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+              maxLength={PROFILE_LIMITS.bio}
+              rows={3}
+              placeholder={t("เช่น เล่นช่วงกลางคืน ชอบเล่นสายซัพพอร์ต หาเพื่อนเล่นแรงค์")}
+              className={cn(INPUT_CLASS, "resize-none")}
+            />
+          </Field>
+          <div className="space-y-2 border-t border-border pt-4">
+            <button type="button" onClick={save} disabled={saving || nameIncomplete || !friendPrefsReady} className="w-full rounded-lg bg-accent py-2.5 text-sm font-medium text-accent-fg disabled:opacity-50">
+              {saving ? t("กำลังบันทึก...") : !friendPrefsReady ? t("กำลังโหลดข้อมูลการหาเพื่อน...") : t("บันทึกโปรไฟล์")}
+            </button>
+            {nameIncomplete && <p className="text-xs text-text-faint">{generatedDefaultName ? t("กรุณาเปลี่ยนชื่อเริ่มต้นที่ระบบสร้างให้อัตโนมัติเป็นชื่อที่คุณต้องการใช้") : t("ชื่อที่แสดงต้องยาวอย่างน้อย {displayNameMin} ตัวอักษร", { displayNameMin: PROFILE_LIMITS.displayNameMin })}</p>}
+          </div>
+          </section>
+      )}
+
+        {activeSection === "profile-game" && (
+        <section id="profile-game" role="tabpanel" className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
+            <header className="space-y-1"><h2 className="font-display text-base font-semibold">{t("ข้อมูลเกม")}</h2><p className="text-xs text-text-faint">{t("ข้อมูลในเกม ตำแหน่ง และฮีโร่ที่คุณถนัด")}</p></header>
+            <Field label={t("ชื่อในเกม (RoV)")} hint={t("ชื่อในเกมและช่องทางติดต่อจะเปิดเผยหลัง Match กันเท่านั้น")} counter={`${gameName.length}/${PROFILE_LIMITS.gameName}`}>
+              <Input value={gameName} onChange={(e) => setGameName(e.target.value)} maxLength={PROFILE_LIMITS.gameName} className={INPUT_CLASS} />
+            </Field>
+            <VerifiedRankRequestCard onRankChange={setRankCode} />
+            <div>
+              <p className="mb-2 text-sm font-medium">{t("Lane ที่ถนัด")}</p>
+              <LaneMultiSelect value={lanes} onToggle={toggleLane} />
+            </div>
+            <div>
+              <p className="mb-2 text-sm font-medium">{t("สไตล์การเล่นที่ชอบ")}</p>
+              <div className="flex flex-wrap gap-2">
+                {PLAY_STYLES.map(([value, label]) => (
+                  <label key={value} className="flex min-h-10 items-center gap-2 rounded-lg border border-border px-3 text-sm">
+                    <input type="checkbox" checked={playStyles.includes(value)} onChange={() => setPlayStyles((current) => current.includes(value) ? current.filter((item) => item !== value) : [...current, value])} className="accent-accent" />
+                    {t(label)}
+                  </label>
+                ))}
+              </div>
+            </div>
+            <div>
+              <p className="mb-2 text-sm font-medium">{t("ช่วงเวลาที่สะดวกเล่น")}</p>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {PLAY_TIMES.map(([value, label]) => (
+                  <label key={value} className="flex min-h-10 items-center gap-2 rounded-lg border border-border px-3 text-sm">
+                    <input type="checkbox" checked={playTimes.includes(value)} onChange={() => setPlayTimes((current) => current.includes(value) ? current.filter((item) => item !== value) : [...current, value])} className="accent-accent" />
+                    {t(label)}
+                  </label>
+                ))}
+              </div>
+            </div>
+            <div>
+              <p className="mb-2 text-sm font-medium">
+                {t("ฮีโร่ที่ถนัด")}{" "}<span className="text-xs font-normal text-text-faint">({heroIds.length}/{PROFILE_LIMITS.favoriteHeroes})</span>
+              </p>
+              <FavoriteHeroesPicker value={heroIds} onChange={setHeroIds} heroes={heroes} max={PROFILE_LIMITS.favoriteHeroes} />
+            </div>
+          <div className="space-y-2 border-t border-border pt-4">
+            <button type="button" onClick={save} disabled={saving || nameIncomplete || !friendPrefsReady} className="w-full rounded-lg bg-accent py-2.5 text-sm font-medium text-accent-fg disabled:opacity-50">
+              {saving ? t("กำลังบันทึก...") : !friendPrefsReady ? t("กำลังโหลดข้อมูลการหาเพื่อน...") : t("บันทึกโปรไฟล์")}
+            </button>
+            {nameIncomplete && <p className="text-xs text-text-faint">{generatedDefaultName ? t("กรุณาเปลี่ยนชื่อเริ่มต้นที่ระบบสร้างให้อัตโนมัติเป็นชื่อที่คุณต้องการใช้") : t("ชื่อที่แสดงต้องยาวอย่างน้อย {displayNameMin} ตัวอักษร", { displayNameMin: PROFILE_LIMITS.displayNameMin })}</p>}
+          </div>
+          </section>
+      )}
+
+        {activeSection === "profile-contact" && (
+        <section id="profile-contact" role="tabpanel" className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
+            <header className="space-y-1"><h2 className="font-display text-base font-semibold">{t("ช่องทางติดต่อ")}</h2><p className="text-xs text-text-faint">{t("เลือกช่องทางที่ต้องการให้ผู้อื่นใช้ติดต่อคุณ")}</p></header>
+            <Field
+              label={t("ช่องทางติดต่อ")}
+              hint={t("แสดงเฉพาะผู้เล่นที่ Match กับคุณและยัง active เท่านั้น รับเฉพาะลิงก์ทางการของแอปที่เลือก และคนที่กดจะเห็นคำเตือนก่อนเปิดลิงก์")}
+            >
+              <ContactLinksEditor value={contactLinks} onChange={setContactLinks} />
+            </Field>
+          <div className="space-y-2 border-t border-border pt-4">
+            <button type="button" onClick={save} disabled={saving || nameIncomplete || !friendPrefsReady} className="w-full rounded-lg bg-accent py-2.5 text-sm font-medium text-accent-fg disabled:opacity-50">
+              {saving ? t("กำลังบันทึก...") : !friendPrefsReady ? t("กำลังโหลดข้อมูลการหาเพื่อน...") : t("บันทึกโปรไฟล์")}
+            </button>
+            {nameIncomplete && <p className="text-xs text-text-faint">{generatedDefaultName ? t("กรุณาเปลี่ยนชื่อเริ่มต้นที่ระบบสร้างให้อัตโนมัติเป็นชื่อที่คุณต้องการใช้") : t("ชื่อที่แสดงต้องยาวอย่างน้อย {displayNameMin} ตัวอักษร", { displayNameMin: PROFILE_LIMITS.displayNameMin })}</p>}
+          </div>
+          </section>
+      )}
+
     </div>
   );
 }
 
 export function Profile() {
-  const { user, isConfigured, signOut } = useAuth();
-  const navigate = useNavigate();
+  const { user, isConfigured } = useAuth();
   const profileQ = useAsync(() => (user ? getProfile(user.id) : Promise.resolve(null)), [user?.id]);
   const heroesQ = useAsync(() => getHeroes(), []);
 
@@ -467,15 +482,6 @@ export function Profile() {
         <ProfileForm key={profileQ.data.id} profile={profileQ.data} heroes={heroesQ.data} email={user.email ?? ""} />
       )}
 
-      <button
-        onClick={async () => {
-          await signOut();
-          navigate("/");
-        }}
-        className="flex w-full items-center justify-center gap-2 rounded-lg border border-border py-2.5 text-sm text-loss"
-      >
-        <LogOut className="h-4 w-4" />
-        {t("ออกจากระบบ")}</button>
     </div>
   );
 }

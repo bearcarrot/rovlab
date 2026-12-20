@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Camera } from "lucide-react";
 import { UserAvatar } from "@/components/UserAvatar";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { VerifiedRankBadge } from "@/components/VerifiedRankBadge";
@@ -24,6 +25,7 @@ type ProfileHeroHeaderProps = {
   eager?: boolean;
   avatarAction?: () => void;
   avatarActionLabel?: string;
+  coverAction?: () => void;
   coverProcessing?: boolean;
 };
 
@@ -44,11 +46,30 @@ export function ProfileHeroHeader({
   eager = false,
   avatarAction,
   avatarActionLabel = "เปลี่ยนรูปโปรไฟล์",
+  coverAction,
   coverProcessing = false,
 }: ProfileHeroHeaderProps) {
   return (
     <section className="relative z-0 isolate rounded-3xl border border-border bg-bg-surface shadow-[0_12px_32px_rgba(0,0,0,0.14)]">
-      <ProfileCover imageUrl={coverUrl} rankCode={rankCode} label={label} processing={coverProcessing} />
+      {coverAction ? (
+        <button
+          type="button"
+          onClick={coverAction}
+          disabled={coverProcessing}
+          aria-label={t("เปลี่ยนภาพปก")}
+          title={t("เปลี่ยนภาพปก")}
+          className="group relative block w-full overflow-hidden rounded-t-3xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent disabled:cursor-wait"
+        >
+          <ProfileCover imageUrl={coverUrl} rankCode={rankCode} label={label} processing={coverProcessing} />
+          {!coverProcessing && (
+            <span className="absolute bottom-3 right-3 z-10 inline-flex items-center gap-1.5 rounded-lg border border-white/20 bg-black/60 px-2.5 py-1.5 text-[11px] font-medium text-white opacity-100 backdrop-blur-sm transition-colors group-hover:bg-black/75 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-visible:opacity-100">
+              <Camera className="h-3.5 w-3.5" /> {t("เปลี่ยนภาพปก")}
+            </span>
+          )}
+        </button>
+      ) : (
+        <ProfileCover imageUrl={coverUrl} rankCode={rankCode} label={label} processing={coverProcessing} />
+      )}
 
       <div className="px-4 pb-5 sm:px-6 sm:pb-6">
         <div className="relative flex items-start justify-between gap-3">
