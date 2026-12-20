@@ -63,11 +63,11 @@ function FriendSwipeCard({ candidate, heroes, onAvatarClick, scoreInfoOpen = fal
   <div className="relative -mt-10 flex items-end gap-3 px-4 pb-3">
    <div className="shrink-0 rounded-full bg-bg-surface p-1.5">{onAvatarClick ? <button type="button" data-no-swipe onClick={onAvatarClick} aria-label={t("ขยายรูปโปรไฟล์")} className="block rounded-full"><UserAvatar name={candidate.display_name} url={candidate.avatar_url} className="h-20 w-20 text-2xl" eager /></button> : <UserAvatar name={candidate.display_name} url={candidate.avatar_url} className="h-20 w-20 text-2xl" />}</div>
    <div className="min-w-0 flex-1 pb-1"><h2 className="break-words font-display text-xl font-bold text-text">{candidate.display_name}</h2>{candidate.handle && <p className="text-sm text-text-muted">@{candidate.handle}</p>}</div>
-   <div className="absolute right-4 top-3 z-30 flex items-center gap-1.5">
-    {onScoreClick ? <button type="button" data-no-swipe data-tour="find-friend-score" aria-expanded={scoreInfoOpen} onClick={onScoreClick} className="rounded-full border border-rift/40 bg-bg-surface/95 px-3 py-1 text-xs font-semibold text-rift shadow-sm">{t("เข้ากัน {score}%", { score: candidate.compatibility_score })}</button> : <span className="rounded-full border border-rift/40 bg-bg-surface/95 px-3 py-1 text-xs font-semibold text-rift shadow-sm">{t("เข้ากัน {score}%", { score: candidate.compatibility_score })}</span>}
-    {scoreInfoOpen && <div id="friend-compatibility-tooltip" data-no-swipe role="tooltip" className="absolute right-0 top-full mt-2 w-[min(18rem,calc(100vw-3rem))] rounded-xl border border-border bg-bg-raised p-3 text-left shadow-xl"><p className="text-xs font-semibold text-text">{t("วิธีคิดคะแนนความเข้ากัน")}</p><p className="mt-1 text-xs leading-5 text-text-muted">{t("คะแนนมาจากการเปรียบเทียบข้อมูลของทั้งสองฝ่าย ไม่ใช่คะแนนฝีมือ")}</p><p className="mt-1 text-xs leading-5 text-text-muted">{t("จะได้คะแนนในด้านที่ข้อมูลตรงกันและมีการตั้งค่าไว้เท่านั้น")}</p><div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-text-muted"><span>{t("แรงก์")} <b className="text-text">30%</b></span><span>{t("Lane")} <b className="text-text">30%</b></span><span>{t("เวลาเล่น")} <b className="text-text">20%</b></span><span>{t("สไตล์การเล่น")} <b className="text-text">15%</b></span><span>{t("ฮีโร่ที่ชอบ")} <b className="text-text">5%</b></span></div></div>}
-    {onReport ? <FriendProfileMenu onReport={onReport} reportLabel={t("รายงานโปรไฟล์นี้")} /> : <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-bg-surface/90 text-text-faint shadow-sm"><MoreHorizontal className="h-5 w-5" /></span>}
-   </div>
+  </div>
+  <div className="relative flex items-center justify-end gap-2 px-4 pb-2">
+   {onScoreClick ? <button type="button" data-no-swipe data-tour="find-friend-score" aria-expanded={scoreInfoOpen} onClick={onScoreClick} className="rounded-full border border-rift/40 bg-bg-raised px-3 py-1.5 text-xs font-semibold text-rift">{t("เข้ากัน {score}%", { score: candidate.compatibility_score })}</button> : <span className="rounded-full border border-rift/40 bg-bg-raised px-3 py-1.5 text-xs font-semibold text-rift">{t("เข้ากัน {score}%", { score: candidate.compatibility_score })}</span>}
+   {onReport ? <FriendProfileMenu onReport={onReport} reportLabel={t("รายงานโปรไฟล์นี้")} /> : <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-bg-surface text-text-faint"><MoreHorizontal className="h-5 w-5" /></span>}
+   {scoreInfoOpen && <div id="friend-compatibility-tooltip" data-no-swipe role="tooltip" className="absolute right-16 top-full z-40 mt-1 w-[min(18rem,calc(100vw-3rem))] rounded-xl border border-border bg-bg-raised p-3 text-left shadow-xl"><p className="text-xs font-semibold text-text">{t("วิธีคิดคะแนนความเข้ากัน")}</p><p className="mt-1 text-xs leading-5 text-text-muted">{t("คะแนนมาจากการเปรียบเทียบข้อมูลของทั้งสองฝ่าย ไม่ใช่คะแนนฝีมือ")}</p><p className="mt-1 text-xs leading-5 text-text-muted">{t("จะได้คะแนนในด้านที่ข้อมูลตรงกันและมีการตั้งค่าไว้เท่านั้น")}</p><div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-text-muted"><span>{t("แรงก์")} <b className="text-text">30%</b></span><span>{t("Lane")} <b className="text-text">30%</b></span><span>{t("เวลาเล่น")} <b className="text-text">20%</b></span><span>{t("สไตล์การเล่น")} <b className="text-text">15%</b></span><span>{t("ฮีโร่ที่ชอบ")} <b className="text-text">5%</b></span></div></div>}
   </div>
   <div className="space-y-4 p-5">
    {candidate.bio && <p className="whitespace-pre-wrap break-words text-sm leading-6 text-text">{candidate.bio}</p>}<FriendProfileMeta rankCode={candidate.rank_code} verifiedRank={candidate.verified_rank} lanes={candidate.preferred_lanes} playStyles={candidate.play_styles} playTimes={candidate.play_times} />
@@ -146,9 +146,9 @@ function MatchCard({ match, onRefresh, onReport }: { match: FriendMatch; onRefre
           <h3 className="break-words font-display text-xl font-bold text-text">{match.display_name}</h3>
           {match.handle && <p className="text-sm text-text-muted">@{match.handle}</p>}
         </div>
-        <div className="absolute right-4 top-3 z-30">
-          <FriendProfileMenu onReport={onReport} onUnmatch={() => void endMatch()} onBlock={() => void block()} busy={busy} />
-        </div>
+      </div>
+      <div className="flex justify-end px-4 pb-2">
+        <FriendProfileMenu onReport={onReport} onUnmatch={() => void endMatch()} onBlock={() => void block()} busy={busy} />
       </div>
       <div className="space-y-4 p-5">
         <FriendProfileMeta rankCode={match.rank_code} verifiedRank={match.verified_rank} lanes={match.preferred_lanes} playStyles={match.play_styles} playTimes={match.play_times} />
