@@ -621,6 +621,15 @@ export function getThings(): Promise<Thing[]> {
 - Scenario JSON ที่นำเข้า/เปิดจาก share ต้องผ่าน `sanitizeScenario` และ schema/size bounds ก่อนนำไป render หรือบันทึก; อย่าเชื่อ JSON จาก URL/Community โดยตรง
 - Interaction: ไม่เลือก drawing tool ไว้ล่วงหน้า; ลากฮีโร่ลงแผนที่ได้ทันที, มี role/lane filters, mobile แสดงฮีโร่ 5 ตัวต่อแถว, map auto-fit, zone เส้นประปรับขนาดได้, undo/redo. ปุ่มและ gesture ต้องมี keyboard/touch alternative และไม่แย่ง vertical scroll บนมือถือ
 
+## 12.4 Discord Bot and account-link architecture
+
+- Discord Bot is an isolated Cloudflare Worker using a separate D1 database; it is not a Supabase table/RPC feature. The Discord interaction endpoint verifies Discord Ed25519 signatures and timestamp freshness before processing commands.
+- Account linking flow: Discord `/link` creates a cryptographically random one-time code; only its SHA-256 hash is stored in D1 with a 10-minute expiry. The website reads the code from the URL fragment and sends it with the current Supabase access token to same-origin `/api/discord/link/complete`; the Vercel route validates origin/body size and proxies to the Worker. The Worker validates the Supabase token, reads only the caller's profile, enforces one-to-one Discord/RoV account mapping, consumes the code once, and syncs display name/rank/lane into D1 `player_profiles`.
+- D1 is authoritative for Discord-side LFG posts, teams, membership and bot audit logs. Do not expose D1 credentials or query the D1 database from the browser. All Discord commands/components must derive the actor from the signed Discord interaction, never from user-supplied IDs.
+- LFG invariants must be enforced atomically in D1, not only with preflight SELECTs: one open post per creator, one active team per Discord user, team capacity, and creator-only close/cancel. Closing/expiring a team must also transition its joined member rows to left. Filled posts must remain closable and expire after their deadline.
+- The deployed `rovlab-discord-bot` Worker and D1 schema currently live in Cloudflare but are not tracked in this repository. Before changing/redeploying the bot, export its four source files, D1 schema/migrations and Wrangler bindings into a versioned repo (or dedicated repo) so it can be reviewed, tested and recovered. Keep secret values in Cloudflare secrets only.
+- Public Worker endpoints must enforce a streaming request-body cap before reading the full body; Discord interaction payloads are small, so reject oversized requests before signature verification.
+
 ## 13. เอกสารที่เกี่ยวข้อง
 
 `README.md` (ฟีเจอร์) · `docs/ARCHITECTURE.md` · `docs/CONTRIBUTING.md` · `docs/DATABASE.md` · `docs/ux-ui-audit-2026-11.md` (ที่มาของกติกา control) · `docs/V1.1.2-theme-fallback.md` · `docs/r2-uploads.md` · `docs/DATA_POLICY.md` / `docs/DATA_SOURCES.md` · `docs/VERSIONING.md` · `docs/MOBILE_APP_PLAN.md` (แผนแอปมือถือ) · `skills/rov-brand-voice/SKILL.md` (น้ำเสียงแบรนด์)
