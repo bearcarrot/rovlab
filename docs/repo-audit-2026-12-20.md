@@ -41,9 +41,9 @@ The initial draft carried forward a November finding, but source inspection of `
 
 ### Medium — unbounded JSON body parsing before decoded-size checks
 
-Files: `supabase/functions/avatar/index.ts`, `supabase/functions/rank-verification-submit/index.ts`, `supabase/functions/scoreboard-ocr/index.ts`.
+Files: `supabase/functions/avatar/index.ts`, `supabase/functions/scoreboard-ocr/index.ts`.
 
-These handlers parse JSON (including base64 image strings) before applying decoded image/count limits. The limits prevent oversized content from reaching Gemini or R2, but they do not bound the memory and CPU required to parse an arbitrarily large incoming JSON body. The platform may impose an upstream cap; that was not verified in this source-only pass.
+These handlers call `request.json()` before applying decoded image/count limits. The limits prevent oversized content from reaching Gemini or R2, but they do not bound the memory and CPU required to parse an arbitrarily large incoming JSON body. The platform may impose an upstream cap; that was not verified in this source-only pass. The related `rank-verification-submit` handler is **not** affected: it checks `Content-Length` and reads the request through a bounded stream before `JSON.parse()`.
 
 Recommended remediation: enforce a small request-body byte limit before `request.json()` by reading a bounded stream (reject once the byte budget is exceeded), then parse the bounded bytes. Keep decoded image limits as a second independent validation layer. Add tests for oversized Content-Length and chunked bodies without Content-Length.
 
@@ -90,6 +90,7 @@ Recommended remediation: retain the fail-closed save guard, but expose a visible
 ## Positive controls observed
 
 - Supabase tables for Find Your Friend have RLS enabled and direct client table grants revoked; narrow RPCs are used for private reads and writes.
+- `rank-verification-submit` already enforces a 2.1 MB raw request limit using both a declared-length check and a bounded stream, before parsing JSON; this is a positive control and is excluded from the unbounded-body finding.
 - Candidate queries exclude prior passes/swipes, blocked pairs, inactive profiles and existing matches. Discoverability is enabled by default for eligible existing profiles; this is tracked as a high-priority privacy finding above.
 - Game name/contact links are returned by the Match RPC, not the candidate RPC; this aligns with the mutual-match disclosure requirement.
 - Friend swipe writes use an advisory lock and a 120-actions-per-24-hour server-side limit.
