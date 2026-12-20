@@ -44,8 +44,9 @@ R2 DELETE removes the origin object, but it does **not** automatically invalidat
 - For user media, prefer a shorter browser `max-age` (for example, 5 minutes) while keeping a longer CDN `s-maxage` if needed.
 - When immediate removal is required, purge the exact public URL after the R2 DELETE succeeds. Do not purge the whole hostname for one user image.
 - Remember that a CDN purge cannot clear copies already stored in a visitor's browser cache; short browser TTL is still important.
+- The live bucket lifecycle configuration currently only aborts incomplete multipart uploads after 7 days; it does not expire orphaned guide-cover objects.
 - Cloudflare reference: [R2 consistency model](https://developers.cloudflare.com/r2/reference/consistency/).
 - Check Analytics > Cache: a healthy `assets.rovlab.app` shows a high cache-hit ratio; misses on repeated keys point to a rule overriding the origin headers.
 
 ## CORS (needed for share-image export)
-The share-image canvas loads icons with `crossOrigin="anonymous"`, so `assets.rovlab.app` must answer with `Access-Control-Allow-Origin` for the site origins (`https://rovlab.vercel.app`, `https://rovlab.app`). Without it share images draw placeholders instead of hero icons. R2 bucket > Settings > CORS policy: allow `GET`/`HEAD` from those origins. Quick check: `curl -sI -H "Origin: https://rovlab.vercel.app" https://assets.rovlab.app/<any key> | grep -i access-control`.
+The share-image canvas loads icons with `crossOrigin="anonymous"`, so `assets.rovlab.app` must answer with `Access-Control-Allow-Origin` for every site origin that exports images. The **live** `rovlab-assets` bucket CORS rule checked on 2026-12-21 allows `GET`/`HEAD` from `https://rovlab.app`, `https://rovlab.vercel.app`, and the old Preview host `https://rovlab-git-feat-official-tierlist-pip-poc-bearcarrot.vercel.app`; it does not include current Preview hosts or `www.rovlab.app`. Update only with the active origins you intend to support, then test each one. Quick check: `curl -sI -H "Origin: https://rovlab.app" https://assets.rovlab.app/<any key> | grep -i access-control`.
