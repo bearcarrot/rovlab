@@ -41,11 +41,11 @@ The initial draft carried forward a November finding, but source inspection of `
 
 ### Medium — unbounded JSON body parsing before decoded-size checks
 
-Files: `supabase/functions/avatar/index.ts`, `supabase/functions/scoreboard-ocr/index.ts`.
+Files: `supabase/functions/avatar/index.ts`, `supabase/functions/scoreboard-ocr/index.ts`, `supabase/functions/ai-coach/index.ts`.
 
-These handlers call `request.json()` before applying decoded image/count limits. The limits prevent oversized content from reaching Gemini or R2, but they do not bound the memory and CPU required to parse an arbitrarily large incoming JSON body. The platform may impose an upstream cap; that was not verified in this source-only pass. The related `rank-verification-submit` handler is **not** affected: it checks `Content-Length` and reads the request through a bounded stream before `JSON.parse()`.
+These handlers call `request.json()` before applying decoded image/count/prompt limits. AI Coach additionally runs `JSON.stringify(context)` before truncating it to the context budget, so a very large client-supplied context can allocate substantial memory even though only a short prefix reaches Gemini. The later limits prevent oversized content from reaching Gemini or R2, but do not bound the memory and CPU required to parse/serialize an arbitrarily large incoming JSON body. The platform may impose an upstream cap; that was not verified in this source-only pass. The related `rank-verification-submit` handler is **not** affected: it checks `Content-Length` and reads the request through a bounded stream before `JSON.parse()`.
 
-Recommended remediation: enforce a small request-body byte limit before `request.json()` by reading a bounded stream (reject once the byte budget is exceeded), then parse the bounded bytes. Keep decoded image limits as a second independent validation layer. Add tests for oversized Content-Length and chunked bodies without Content-Length.
+Recommended remediation: enforce per-endpoint request-body byte limits before JSON parsing by reading a bounded stream (reject once the byte budget is exceeded), then parse the bounded bytes. For AI Coach, validate the context schema and bound its serialized size before passing it into routing or prompt construction. Keep decoded image limits as a second independent validation layer. Add tests for oversized Content-Length and chunked bodies without Content-Length.
 
 ### Medium — security audit document is stale
 
