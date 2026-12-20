@@ -82,7 +82,7 @@ Recommended remediation: keep the parity test mandatory, add malicious query fix
 4. Check forms for persistent labels (not placeholder-only), inline validation, clear save/cancel feedback and unsaved-change handling.
 5. Review swipe discoverability and accessibility: gesture must remain optional and equivalent buttons must remain visible and operable.
 6. Review tab behavior on mobile for scroll position, selected-state clarity and whether unrelated panels are fully hidden.
-7. Check long English labels, dynamic counts and profile-cover crops at narrow widths; test reduced motion and keyboard-only flows.
+8. Check long English labels, dynamic counts and profile-cover crops at narrow widths; test reduced motion and keyboard-only flows.
 
 ## Next audit passes
 
