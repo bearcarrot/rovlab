@@ -73,7 +73,7 @@ Recommended remediation: keep the parity test mandatory, add malicious query fix
 
 ### Medium — tab controls expose inconsistent ARIA semantics and incomplete keyboard behavior
 
-Files: `src/pages/FindFriend.tsx`, `src/pages/Profile.tsx`, `src/pages/CounterPick.tsx`, `src/pages/DraftAssistant.tsx`, `src/pages/MacroPlanner.tsx`, `src/pages/ItemBuild.tsx`, `src/pages/Combos.tsx`, `src/components/ui/filter-chip.tsx`.
+Files: `src/pages/FindFriend.tsx`, `src/pages/Profile.tsx`, `src/pages/PlayerProfile.tsx`, `src/pages/AdminHub.tsx`, `src/pages/GameData.tsx`, `src/pages/CounterPick.tsx`, `src/pages/DraftAssistant.tsx`, `src/pages/MacroPlanner.tsx`, `src/pages/ItemBuild.tsx`, `src/pages/Combos.tsx`, `src/pages/Learn.tsx`, `src/components/ui/filter-chip.tsx`.
 
 Several pages declare `role="tablist"` but use the shared `FilterChip` component as children. That component renders ordinary buttons with `aria-pressed`, not `role="tab"` and `aria-selected`; assistive technology therefore receives a tablist containing non-tab controls. Find Your Friend and Profile render actual `role="tab"` buttons, but the inspected markup does not provide roving tabindex/arrow-key navigation or a complete `aria-controls` ↔ `tabpanel` / `aria-labelledby` relationship.
 
@@ -81,11 +81,11 @@ Recommended remediation: use the existing `FilterChip` pattern inside `role="gro
 
 ### Medium — Profile form labels are not programmatically associated with their controls
 
-File: `src/pages/Profile.tsx` (the shared `Field` component around lines 36–47).
+Files: `src/pages/Profile.tsx` (shared `Field` around lines 36–47) and `src/pages/AdminGameData.tsx` (shared `Field` around lines 84–95).
 
-The `Field` component renders a standalone `<label>` without `htmlFor`, then renders its input/textarea as a sibling. The label does not wrap the control, and the inspected call sites do not provide matching control IDs. This means the visible field names may not be announced as labels by assistive technology and clicking the label may not focus the input.
+The Profile `Field` renders a standalone `<label>` without `htmlFor`, then renders its input/textarea as a sibling; the inspected call sites do not provide matching control IDs. AdminGameData's `Field` renders the visible label as a `<span>` and likewise does not connect it to the input/select/textarea. These controls may therefore lack a programmatic accessible name, and clicking the visible field name will not focus the control.
 
-Recommended remediation: give each field a stable unique `id`, pass it to `Field` as `htmlFor`, and set the same `id` on the control; alternatively render the control inside the `label`. Add a test that verifies every Profile form control has an accessible name.
+Recommended remediation: give each field a stable unique `id`, pass it to `Field` as `htmlFor`, and set the same `id` on the control; alternatively render the control inside the `label`. Add tests that verify every Profile and AdminGameData form control has an accessible name.
 
 ### Low — Profile editing can become permanently blocked after friend-preference fetch failure
 
