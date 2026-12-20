@@ -113,6 +113,12 @@ The profile form intentionally waits for the shared friend-preference record bef
 
 Recommended remediation: retain the fail-closed save guard, but expose a visible inline error with a retry action that reloads preferences; consider separating profile fields from friend preferences only if the persistence contract can guarantee no accidental preference overwrite.
 
+### Medium — Find Your Friend security invariants lack dedicated automated regression tests
+
+The tracked `tests/` tree contains 204 test files, but none is dedicated to Find Your Friend preferences, candidate privacy, swipes, match creation, blocks/unmatch, contact visibility, or report limits. The database migrations implement important boundaries (private preference tables, caller-scoped RPCs, mutual-match-only contact fields, swipe/report quotas, and block exclusions), but those protections currently have no focused regression suite visible in the repository.
+
+Recommended remediation: add migration/source tests and service-level tests for: unauthenticated RPC rejection; candidate responses never containing game/contact fields; contact fields returned only for an active mutual match; no candidate after pass/block/unmatch; one match per pair under concurrent swipes; per-user swipe/report limits; discoverability default and backfill semantics; and admin-only report moderation. Include a test that explicitly asserts the intended default consent behavior.
+
 ## Positive controls observed
 
 - Supabase tables for Find Your Friend have RLS enabled and direct client table grants revoked; narrow RPCs are used for private reads and writes.
