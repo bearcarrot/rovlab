@@ -74,7 +74,7 @@ Recommended remediation: keep the parity test mandatory, add malicious query fix
 ## Positive controls observed
 
 - Supabase tables for Find Your Friend have RLS enabled and direct client table grants revoked; narrow RPCs are used for private reads and writes.
-- Candidate queries exclude prior passes/swipes, blocked pairs, inactive profiles and existing matches. **Correction:** migration `20261218024142_friend_discovery_default_opt_out.sql` actually sets `is_discoverable` default to `true` and backfills existing active profiles with a display name. Existing explicit preference rows are preserved. This is discoverable-by-default, not opt-in; assess consent and onboarding before broad rollout.
+- Candidate queries exclude prior passes/swipes, blocked pairs, inactive profiles and existing matches. Discoverability is enabled by default for eligible existing profiles; this is tracked as a high-priority privacy finding above.
 - Game name/contact links are returned by the Match RPC, not the candidate RPC; this aligns with the mutual-match disclosure requirement.
 - Friend swipe writes use an advisory lock and a 120-actions-per-24-hour server-side limit.
 - Vercel upload authorization calls `is_admin()` using the caller's own bearer token; object keys are generated server-side and announcement deletion is restricted to the expected owned URL shape.
