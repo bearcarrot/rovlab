@@ -92,7 +92,7 @@ function FriendProfileMeta({ rankCode, verifiedRank, lanes, playStyles, playTime
   );
 }
 
-function FriendProfileMenu({ onReport, reportLabel = "รายงานผู้เล่น", onUnmatch, onBlock, busy = false }: { onReport: () => void; reportLabel?: string; onUnmatch?: () => void; onBlock?: () => void; busy?: boolean }) {
+function FriendProfileMenu({ onReport, reportLabel = "รายงานโปรไฟล์นี้", onUnmatch, onBlock, busy = false }: { onReport: () => void; reportLabel?: string; onUnmatch?: () => void; onBlock?: () => void; busy?: boolean }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
