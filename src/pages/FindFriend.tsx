@@ -266,7 +266,7 @@ export function FindFriend() {
     setMatchesState("loading");
     try {
       const rows = await getFriendMatches();
-      await Promise.all([listRankAssets(), getFilterIcons()]);
+      await Promise.allSettled([listRankAssets(), getFilterIcons()]);
       setMatches(rows);
       setMatchesState("ready");
     }
@@ -336,7 +336,6 @@ export function FindFriend() {
     if (!reportTarget || reportBusy) return;
     setReportBusy(true);
     try {
-      if (!reportTarget) return;
       await reportFriend(reportTarget.userId, reportReason, reportDetail);
       toast.success(t("ส่งรายงานให้ทีมงานแล้ว"));
       setReportOpen(false);
