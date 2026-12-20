@@ -71,6 +71,16 @@ The Vercel fallback contains an inlined copy of the PostgREST query validator wh
 
 Recommended remediation: keep the parity test mandatory, add malicious query fixtures to both implementations, and consider a shared build-compatible module if the Vercel Edge bundler permits it.
 
+### Medium — AI Coach fallback tier can be forced by client-supplied action/context
+
+Files: `supabase/functions/ai-coach/index.ts`, `supabase/functions/ai-coach/router.ts`, `supabase/functions/ai-coach/liveAdmission.ts`.
+
+The Edge Function reads `action` and `context` directly from the authenticated request and passes them to `routeRequest()`. The router promotes `draft-eval` to the Flash tier when the client-supplied `mine` + `enemy` arrays contain at least four truthy values; it does not validate the hero entries or derive them from trusted server state. The normal path uses Gemini Live, but when Live admission is unavailable (for example, a concurrent request on the same isolate, where `MAX_IN_FLIGHT = 1`), or Live is in cooldown/fails, the request falls back to the legacy model plan. A crafted request can therefore steer that fallback to Flash. The router comment describes the context as server-verified, but the inspected value is client supplied.
+
+Impact: one authenticated account can consume a disproportionate share of the shared Flash provider quota (the router comments identify a 20-RPD shared limit), potentially causing fallback/degradation for other users even though the account's own daily quota is respected.
+
+Recommended remediation: validate action IDs against a strict enum; validate context schema and hero IDs against the server catalog with per-team size limits; treat unverified context as Lite; and add a separate per-user plus shared Flash budget/circuit breaker. Add a test that sends a forged `draft-eval` context and forces the Live fallback path.
+
 ### Medium — tab controls expose inconsistent ARIA semantics and incomplete keyboard behavior
 
 Files: `src/pages/FindFriend.tsx`, `src/pages/Profile.tsx`, `src/pages/PlayerProfile.tsx`, `src/pages/AdminHub.tsx`, `src/pages/GameData.tsx`, `src/pages/CounterPick.tsx`, `src/pages/DraftAssistant.tsx`, `src/pages/MacroPlanner.tsx`, `src/pages/ItemBuild.tsx`, `src/pages/Combos.tsx`, `src/pages/Learn.tsx`, `src/components/ui/filter-chip.tsx`.
