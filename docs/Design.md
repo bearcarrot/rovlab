@@ -523,6 +523,8 @@ export function getThings(): Promise<Thing[]> {
 - Touch target ≥ 44px (`min-h-11`, `h-11 w-11`) · ชิป ≥ 36px (`min-h-9`)
 - Focus: ใช้ outline ทองอัตโนมัติจาก `index.css` หรือ `focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg` ห้ามลบ focus โดยไม่มีตัวแทน
 - Semantic: `<header>`, `<section aria-label="…">`, `<nav aria-label>`, หัวข้อเรียง h1 → h2 → h3, 1 `h1` ต่อหน้า
+- Toggle/filter ที่สลับ view แบบง่ายใช้ `role="group"` + ปุ่ม `aria-pressed`; **ห้าม** ใส่ `role="tablist"` ครอบ `FilterChip` เพราะ FilterChip เป็นปุ่ม toggle ไม่ใช่ tab
+- ถ้าเป็น Tabs จริง ต้องครบตาม WAI-ARIA: `role="tablist"` → children `role="tab"` + `aria-selected` + roving `tabIndex`, รองรับ ArrowLeft/ArrowRight และ Home/End, เชื่อม `aria-controls` กับ `role="tabpanel"` และ `aria-labelledby` กลับไปยัง tab; ใช้ Radix Tabs ได้
 - สถานะเลือกต้องมี `aria-pressed` / `aria-selected` / `aria-current` และ **ห้ามใช้สีอย่างเดียว** บอกสถานะ (มีข้อความ ไอคอน หรือ border ประกอบ)
 - ข้อความแจ้งสำหรับ screen reader ใช้ `<span className="sr-only">`
 - ปุ่มห้ามซ้อนใน `<a>` (ดูแบบ HeroCard: FavoriteButton เป็นพี่น้องของ Link)
