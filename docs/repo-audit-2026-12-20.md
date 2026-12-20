@@ -175,6 +175,12 @@ Correction to the initial pass: a transactional SQL integration suite does exist
 
 Recommended remediation: keep the transactional fixture approach and automate it against an ephemeral Supabase/Postgres test database or a dedicated local Supabase CI job. Add the missing quota, concurrency, backfill and validation cases. Do not run this fixture script against production unless the stated rollback/fixture assumptions have been independently verified.
 
+### Medium (conditional) — pg_net HTTP functions have broad role grants
+
+Live SQL shows `pg_net` is installed in the `public` extension namespace; its `net.http_get/post/delete` functions are SECURITY INVOKER but have EXECUTE for anon/authenticated, and those roles also have USAGE on `net` plus INSERT/SELECT on the request/response queue tables. The only public wrapper found in repo/Production, `push_enqueue(text,uuid,uuid)`, is SECURITY DEFINER with pinned empty search_path and is not executable by anon/authenticated, which is a good control. However, if the `net` schema is included in PostgREST's exposed schemas, any user could call the HTTP queue functions directly and use the database as an outbound-request proxy. The current API exposed-schema setting could not be verified from the available project metadata.
+
+Recommended remediation: confirm `net` is not in Supabase API > Exposed schemas; revoke EXECUTE and queue-table privileges from anon/authenticated regardless, keeping only the database/cron roles that require them. Move the extension metadata out of `public` if supported by the current pg_net deployment and test the scheduled push flow afterward. No function or grant was changed during this audit.
+
 ### Medium — Production security_hardening assertion fails for two trigger functions with API EXECUTE grants
 
 Files: `supabase/tests/security_hardening.sql`, `supabase/migrations/20261121040000_pro_tournament_sources.sql`, `supabase/migrations/20261215035640_community_macros_moderation_guard.sql`.
