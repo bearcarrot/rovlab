@@ -157,6 +157,18 @@ Both are attached to triggers. PostgreSQL rejects direct invocation of trigger-r
 
 Recommended remediation: create a **new** migration (do not edit already-applied migrations) that explicitly revokes EXECUTE on both functions from `PUBLIC, anon, authenticated, service_role`; preserve trigger execution, which does not require those API roles to hold EXECUTE after the trigger is created. Rerun `supabase/tests/security_hardening.sql` in a controlled environment and add it to SQL CI.
 
+## Live Edge Function deployment parity (read-only, 2026-12-21)
+
+The Supabase project currently has 10 deployed Edge Functions. Entrypoint comparison against the audit branch found:
+
+- Exact entrypoint matches: `hero-videos`, `ai-coach`, `avatar`, `rank-verification-submit`, `push`, `game-fetch`, `rank-verification-evidence`.
+- `scoreboard-ocr` differs by two response fields: Production omits `unlimited` in both legacy and batch success responses, while the repo returns `unlimited: q.user_unlimited === true`. The live quota RPC still bypasses the personal quota for admins, so enforcement works; however, `Matches.tsx` reads `res.unlimited` and will show an admin `remaining = 0` instead of the unlimited state. Redeploy the current function source to fix the UI.
+- `pro-stats` is older than the repo. Production does not read/validate `version: 2` and lacks the compatibility guard that rejects non-RPL pages from old clients. The current Admin UI sends `version: 2` and writes through `admin_import_pro_stats_v2`, so the normal current flow works. But the live legacy parser accepts any Liquipedia page; an old client could then pass those rows to the legacy `admin_import_pro_stats` RPC, which hardcodes the RPL Winter source and could overwrite the wrong bucket. This is an admin data-integrity risk, not an unauthenticated exploit. Redeploy the repo version and test both the legacy RPL path and the version-2 tournament path.
+- The deployed `_shared/cors.ts` copies are not uniform. `avatar` and `rank-verification-evidence` match the repo's current default origin list; the other deployed functions use older lists. Production origins (`rovlab.app`, `www.rovlab.app`, `rovlab.vercel.app`) remain present, but some copies omit the current preview origins (`rovlab-9wkwk4104-bearcarrot.vercel.app`, `rovlab-git-183-bearcarrot.vercel.app`) and some omit all preview origins. The helper can add `CORS_ALLOWED_ORIGINS` from function environment, but that environment value could not be inspected in this pass. If it does not compensate, Coach AI/OCR/Pro Stats/game fetch and other affected calls will fail browser preflight from those preview domains. Redeploy shared CORS changes consistently or verify the environment allowlist; test OPTIONS preflight for production and each approved preview origin.
+- Production also has `make-server-b2992ca8`, which is absent from the repository. Its deployed code is a retired stub returning HTTP 410 with `verify_jwt = true`; no active capability was found. Remove it from the Supabase dashboard after confirming no legacy client still calls it.
+
+No Edge Function was deployed or changed during this audit.
+
 ## Migration history and reproducibility
 
 - The live Supabase migration ledger has **136 entries**, while the repository contains **116 migration SQL files**. The identifiers/names do not map one-to-one because historical migrations were manually applied, renamed, consolidated, or superseded; the README correctly warns that these filenames are not Supabase CLI-compatible and `supabase db push` must not be used.
