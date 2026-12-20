@@ -16,7 +16,15 @@
 
 ## Findings — prioritize by risk
 
-### High — SVG upload validation is a regex blocklist, not sanitization
+### High — Find Your Friend discoverability is enabled by default without an explicit opt-in step
+
+Files: `supabase/migrations/20261218024142_friend_discovery_default_opt_out.sql`, `src/pages/FindFriend.tsx`.
+
+Despite the migration filename, the migration sets `friend_preferences.is_discoverable` default to `true` and backfills existing active profiles with a non-empty display name to `true`. This means eligible existing users can become discoverable without visiting the feature or explicitly enabling it. The initial schema migration used `false`, but the later migration reverses that default. The app should make this status conspicuous and provide an easy off switch; source inspection did not establish that all affected users were notified or asked for consent.
+
+Recommended remediation: decide the product consent model explicitly. Privacy-first option: default new users to false and remove the automatic backfill; for existing backfilled users, consider a one-time confirmation before exposing them, or keep them hidden until they visit Preferences and enable discovery. If discoverable-by-default is intentional, require clear advance notice, a visible status, and a one-tap disable path before users are exposed. Do not change production data or migration history without a reviewed rollout plan.
+
+### Medium — SVG upload validation is a regex blocklist, not sanitization
 
 Files: `api/_upload/core.ts`, `api/upload.ts`.
 
@@ -66,7 +74,7 @@ Recommended remediation: keep the parity test mandatory, add malicious query fix
 ## Positive controls observed
 
 - Supabase tables for Find Your Friend have RLS enabled and direct client table grants revoked; narrow RPCs are used for private reads and writes.
-- Discovery is opt-in at the database default (`is_discoverable = false`); candidate queries exclude prior passes/swipes, blocked pairs, inactive profiles and existing matches.
+- Candidate queries exclude prior passes/swipes, blocked pairs, inactive profiles and existing matches. **Correction:** migration `20261218024142_friend_discovery_default_opt_out.sql` actually sets `is_discoverable` default to `true` and backfills existing active profiles with a display name. Existing explicit preference rows are preserved. This is discoverable-by-default, not opt-in; assess consent and onboarding before broad rollout.
 - Game name/contact links are returned by the Match RPC, not the candidate RPC; this aligns with the mutual-match disclosure requirement.
 - Friend swipe writes use an advisory lock and a 120-actions-per-24-hour server-side limit.
 - Vercel upload authorization calls `is_admin()` using the caller's own bearer token; object keys are generated server-side and announcement deletion is restricted to the expected owned URL shape.
