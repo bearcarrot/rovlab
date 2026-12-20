@@ -113,6 +113,14 @@ The Profile `Field` renders a standalone `<label>` without `htmlFor`, then rende
 
 Recommended remediation: give each field a stable unique `id`, pass it to `Field` as `htmlFor`, and set the same `id` on the control; alternatively render the control inside the `label`. Add tests that verify every Profile and AdminGameData form control has an accessible name.
 
+### Low — Date picker popover exposes an unnamed dialog
+
+Files: `src/components/ui/popover.tsx`, `src/components/ui/date-picker.tsx`.
+
+The shared Popover renders its content as `role="dialog"` but does not expose an `aria-label` or `aria-labelledby` prop. The DatePicker labels its trigger, but that accessible name is not automatically inherited by the separate dialog. Screen-reader users can therefore enter a dialog with no announced purpose.
+
+Recommended remediation: allow Popover content to receive `aria-label`/ `aria-labelledby` and provide a localized label such as the date field's name. Add a screen-reader semantics test for the date picker.
+
 ### Low — Profile editing can become permanently blocked after friend-preference fetch failure
 
 File: `src/pages/Profile.tsx` (preference load around lines 100–115; save buttons around lines 374, 422 and 440).
