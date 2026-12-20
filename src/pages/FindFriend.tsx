@@ -66,7 +66,7 @@ function FriendSwipeCard({ candidate, heroes, onAvatarClick, scoreInfoOpen = fal
    <div className="absolute right-4 top-3 z-30 flex items-center gap-1.5">
     {onScoreClick ? <button type="button" data-no-swipe data-tour="find-friend-score" aria-expanded={scoreInfoOpen} onClick={onScoreClick} className="rounded-full border border-rift/40 bg-bg-surface/95 px-3 py-1 text-xs font-semibold text-rift shadow-sm">{t("เข้ากัน {score}%", { score: candidate.compatibility_score })}</button> : <span className="rounded-full border border-rift/40 bg-bg-surface/95 px-3 py-1 text-xs font-semibold text-rift shadow-sm">{t("เข้ากัน {score}%", { score: candidate.compatibility_score })}</span>}
     {scoreInfoOpen && <div id="friend-compatibility-tooltip" data-no-swipe role="tooltip" className="absolute right-0 top-full mt-2 w-[min(18rem,calc(100vw-3rem))] rounded-xl border border-border bg-bg-raised p-3 text-left shadow-xl"><p className="text-xs font-semibold text-text">{t("วิธีคิดคะแนนความเข้ากัน")}</p><p className="mt-1 text-xs leading-5 text-text-muted">{t("คะแนนมาจากการเปรียบเทียบข้อมูลของทั้งสองฝ่าย ไม่ใช่คะแนนฝีมือ")}</p><p className="mt-1 text-xs leading-5 text-text-muted">{t("จะได้คะแนนในด้านที่ข้อมูลตรงกันและมีการตั้งค่าไว้เท่านั้น")}</p><div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-text-muted"><span>{t("แรงก์")} <b className="text-text">30%</b></span><span>{t("Lane")} <b className="text-text">30%</b></span><span>{t("เวลาเล่น")} <b className="text-text">20%</b></span><span>{t("สไตล์การเล่น")} <b className="text-text">15%</b></span><span>{t("ฮีโร่ที่ชอบ")} <b className="text-text">5%</b></span></div></div>}
-    {onReport ? <FriendProfileMenu onReport={onReport} reportLabel="รายงานโปรไฟล์นี้" /> : <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-bg-surface/90 text-text-faint shadow-sm"><MoreHorizontal className="h-5 w-5" /></span>}
+    {onReport ? <FriendProfileMenu onReport={onReport} reportLabel={t("รายงานโปรไฟล์นี้")} /> : <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-bg-surface/90 text-text-faint shadow-sm"><MoreHorizontal className="h-5 w-5" /></span>}
    </div>
   </div>
   <div className="space-y-4 p-5">
@@ -92,14 +92,14 @@ function FriendProfileMeta({ rankCode, verifiedRank, lanes, playStyles, playTime
   );
 }
 
-function FriendProfileMenu({ onReport, reportLabel = "รายงานโปรไฟล์นี้", onUnmatch, onBlock, busy = false }: { onReport: () => void; reportLabel?: string; onUnmatch?: () => void; onBlock?: () => void; busy?: boolean }) {
+function FriendProfileMenu({ onReport, reportLabel = t("รายงานโปรไฟล์นี้"), onUnmatch, onBlock, busy = false }: { onReport: () => void; reportLabel?: string; onUnmatch?: () => void; onBlock?: () => void; busy?: boolean }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <button type="button" disabled={busy} aria-label={t("ตัวเลือกโปรไฟล์")} data-no-swipe className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-bg-surface/90 text-text-faint shadow-sm hover:bg-bg-raised hover:text-text disabled:opacity-50"><MoreHorizontal className="h-5 w-5" /></button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem disabled={busy} onSelect={onReport}><Flag className="h-4 w-4" />{t(reportLabel)}</DropdownMenuItem>
+        <DropdownMenuItem disabled={busy} onSelect={onReport}><Flag className="h-4 w-4" />{reportLabel}</DropdownMenuItem>
         {onUnmatch && <DropdownMenuItem disabled={busy} onSelect={onUnmatch}><X className="h-4 w-4" />{t("ยกเลิก Match")}</DropdownMenuItem>}
         {onBlock && <DropdownMenuItem disabled={busy} onSelect={onBlock} className="text-loss focus:text-loss"><Ban className="h-4 w-4" />{t("บล็อกผู้เล่น")}</DropdownMenuItem>}
       </DropdownMenuContent>
