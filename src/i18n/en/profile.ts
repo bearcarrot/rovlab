@@ -94,6 +94,7 @@ const pack: Pack = {
   "ดูโปรไฟล์สาธารณะ": "View public profile",
   "เปลี่ยนรูป": "Change picture",
   "เปลี่ยนภาพปก": "Change cover",
+  "เมนูหัวข้อโปรไฟล์": "Profile sections",
   "ลบภาพปก": "Remove cover",
   "อัปโหลดภาพปกแล้ว": "Cover uploaded",
   "ลบภาพปกแล้ว": "Cover removed",

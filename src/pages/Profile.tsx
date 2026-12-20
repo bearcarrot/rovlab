@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import type { ChangeEvent, ReactNode } from "react";
-import { Eye, ImagePlus, LogIn, LogOut, MoreHorizontal, Share2, Trash2, UserRound } from "lucide-react";
-import { Link, useNavigate } from "react-router-dom";
+import { Eye, ImagePlus, LogIn, MoreHorizontal, Share2, Trash2, UserRound } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useAsync } from "@/hooks/useAsync";
 import { getHeroes } from "@/services/heroes";
@@ -282,6 +282,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
         ) : undefined}
         bio={savedBio}
         avatarAction={() => fileRef.current?.click()}
+        coverAction={() => coverFileRef.current?.click()}
         actions={
           <>
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onPickFile} />
@@ -306,9 +307,6 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
                 <button type="button" onClick={() => { avatarMenuRef.current?.removeAttribute("open"); fileRef.current?.click(); }} disabled={avatarBusy !== null} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm transition-colors hover:bg-bg-raised disabled:opacity-50">
                   <ImagePlus className="h-4 w-4 text-text-muted" /> {avatarBusy === "upload" ? t("กำลังอัปโหลด...") : t("เปลี่ยนรูป")}
                 </button>
-                <button type="button" onClick={() => { avatarMenuRef.current?.removeAttribute("open"); coverFileRef.current?.click(); }} disabled={coverBusy !== null} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm transition-colors hover:bg-bg-raised disabled:opacity-50">
-                  <ImagePlus className="h-4 w-4 text-text-muted" /> {coverBusy === "upload" ? t("กำลังอัปโหลด...") : t("เปลี่ยนภาพปก")}
-                </button>
                 {coverUrl && (
                   <button type="button" onClick={() => { avatarMenuRef.current?.removeAttribute("open"); void onRemoveCover(); }} disabled={coverBusy !== null} className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-loss transition-colors hover:bg-bg-raised disabled:opacity-50">
                     <Trash2 className="h-4 w-4" /> {t("ลบภาพปก")}
@@ -328,7 +326,13 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
         <p>{t("ภาพปกจะครอปตรงกลางเป็นสัดส่วน 3:1 ขนาดไม่เกิน 1 MB และอัปโหลดได้สูงสุด 10 ครั้งต่อวัน")}</p>
       </div>
 
-      <section className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
+      <nav aria-label={t("เมนูหัวข้อโปรไฟล์")} className="sticky top-16 z-20 -mx-1 flex gap-2 overflow-x-auto bg-bg/95 px-1 py-2 backdrop-blur supports-[backdrop-filter]:bg-bg/80">
+        <a href="#profile-basic" className="shrink-0 rounded-full border border-border bg-bg-surface px-3 py-2 text-xs font-medium text-text-muted transition-colors hover:border-accent/50 hover:text-accent">{t("ข้อมูลพื้นฐาน")}</a>
+        <a href="#profile-game" className="shrink-0 rounded-full border border-border bg-bg-surface px-3 py-2 text-xs font-medium text-text-muted transition-colors hover:border-accent/50 hover:text-accent">{t("ข้อมูลเกม")}</a>
+        <a href="#profile-contact" className="shrink-0 rounded-full border border-border bg-bg-surface px-3 py-2 text-xs font-medium text-text-muted transition-colors hover:border-accent/50 hover:text-accent">{t("ช่องทางติดต่อ")}</a>
+      </nav>
+
+      <section id="profile-basic" className="scroll-mt-24 space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
         <header className="space-y-1"><h2 className="font-display text-base font-semibold">{t("ข้อมูลพื้นฐาน")}</h2><p className="text-xs text-text-faint">{t("ชื่อที่แสดงและคำแนะนำตัวบนโปรไฟล์สาธารณะ")}</p></header>
         {nameFromEmail && (
           <p className="rounded-lg border border-accent/30 bg-accent/5 px-3 py-2 text-xs text-accent">
@@ -360,7 +364,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
         </Field>
         </section>
 
-        <section className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
+        <section id="profile-game" className="scroll-mt-24 space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
           <header className="space-y-1"><h2 className="font-display text-base font-semibold">{t("ข้อมูลเกม")}</h2><p className="text-xs text-text-faint">{t("ข้อมูลในเกม ตำแหน่ง และฮีโร่ที่คุณถนัด")}</p></header>
           <Field label={t("ชื่อในเกม (RoV)")} hint={t("ชื่อในเกมและช่องทางติดต่อจะเปิดเผยหลัง Match กันเท่านั้น")} counter={`${gameName.length}/${PROFILE_LIMITS.gameName}`}>
             <Input value={gameName} onChange={(e) => setGameName(e.target.value)} maxLength={PROFILE_LIMITS.gameName} className={INPUT_CLASS} />
@@ -400,7 +404,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
           </div>
         </section>
 
-        <section className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
+        <section id="profile-contact" className="scroll-mt-24 space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
           <header className="space-y-1"><h2 className="font-display text-base font-semibold">{t("ช่องทางติดต่อ")}</h2><p className="text-xs text-text-faint">{t("เลือกช่องทางที่ต้องการให้ผู้อื่นใช้ติดต่อคุณ")}</p></header>
           <Field
             label={t("ช่องทางติดต่อ")}
@@ -434,8 +438,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
 }
 
 export function Profile() {
-  const { user, isConfigured, signOut } = useAuth();
-  const navigate = useNavigate();
+  const { user, isConfigured } = useAuth();
   const profileQ = useAsync(() => (user ? getProfile(user.id) : Promise.resolve(null)), [user?.id]);
   const heroesQ = useAsync(() => getHeroes(), []);
 
@@ -467,15 +470,6 @@ export function Profile() {
         <ProfileForm key={profileQ.data.id} profile={profileQ.data} heroes={heroesQ.data} email={user.email ?? ""} />
       )}
 
-      <button
-        onClick={async () => {
-          await signOut();
-          navigate("/");
-        }}
-        className="flex w-full items-center justify-center gap-2 rounded-lg border border-border py-2.5 text-sm text-loss"
-      >
-        <LogOut className="h-4 w-4" />
-        {t("ออกจากระบบ")}</button>
     </div>
   );
 }
