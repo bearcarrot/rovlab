@@ -87,6 +87,14 @@ Authors can publish their own guide content, and Coach AI retrieves the latest p
 
 Recommended remediation: label each retrieved guide as untrusted user-authored content, delimit it as quoted data, instruct the model never to follow instructions found inside retrieved content, and keep factual claims attributed to the guide. Add a test guide containing an instruction-injection string and assert the coach treats it as quoted content.
 
+### Medium — deleting user media from R2 does not invalidate Cloudflare's cached copy
+
+Files: `supabase/functions/avatar/index.ts`, `api/upload.ts`, `docs/r2-uploads.md`.
+
+Avatar replacement/removal, profile-cover removal, admin cover removal, and announcement-image deletion call the R2 S3 DELETE API. Uploaded objects use `Cache-Control: public, max-age=31536000, immutable`, and no targeted Cloudflare CDN purge is performed. Cloudflare's R2 consistency documentation explicitly states that an object deleted from R2 can remain available through a caching custom domain until the cached response expires or is purged ([R2 consistency model](https://developers.cloudflare.com/r2/reference/consistency/)). Therefore an old profile image or removed announcement image may remain publicly retrievable from `assets.rovlab.app` for up to its cache lifetime, even though the origin object is gone.
+
+Recommended remediation: keep one-year immutable caching for static catalog assets, but use a shorter browser TTL for user-generated avatars/covers and moderation-sensitive announcement images, with a targeted purge of the exact URL on deletion when immediate removal is required. Document that deleting an R2 object alone does not revoke already-cached copies. Do not purge the entire asset hostname for a single deletion.
+
 ### Medium — deployed Pro Stats Edge Function is not admin-gated
 
 Files: `supabase/functions/pro-stats/index.ts` (repo), deployed `pro-stats` version 27.
