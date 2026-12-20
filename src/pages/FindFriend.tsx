@@ -67,6 +67,7 @@ function FriendSwipeCard({ candidate, heroes, onAvatarClick, scoreInfoOpen = fal
    {onScoreClick ? <button type="button" data-no-swipe data-tour="find-friend-score" aria-expanded={scoreInfoOpen} onClick={onScoreClick} className="rounded-full border border-rift/40 bg-bg-raised px-3 py-1.5 text-xs font-semibold text-rift">{t("เข้ากัน {score}%", { score: candidate.compatibility_score })}</button> : <span className="rounded-full border border-rift/40 bg-bg-raised px-3 py-1.5 text-xs font-semibold text-rift">{t("เข้ากัน {score}%", { score: candidate.compatibility_score })}</span>}
    {onReport ? <FriendProfileMenu onReport={onReport} reportLabel={t("รายงานโปรไฟล์นี้")} /> : <span aria-hidden="true" className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-bg-surface text-text-faint"><MoreHorizontal className="h-5 w-5" /></span>}
    {scoreInfoOpen && <div id="friend-compatibility-tooltip" data-no-swipe role="tooltip" className="absolute right-0 top-full z-40 mt-1 w-[min(18rem,calc(100vw-3rem))] rounded-xl border border-border bg-bg-raised p-3 text-left shadow-xl"><p className="text-xs font-semibold text-text">{t("วิธีคิดคะแนนความเข้ากัน")}</p><p className="mt-1 text-xs leading-5 text-text-muted">{t("คะแนนมาจากการเปรียบเทียบข้อมูลของทั้งสองฝ่าย ไม่ใช่คะแนนฝีมือ")}</p><p className="mt-1 text-xs leading-5 text-text-muted">{t("จะได้คะแนนในด้านที่ข้อมูลตรงกันและมีการตั้งค่าไว้เท่านั้น")}</p><div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-text-muted"><span>{t("แรงก์")} <b className="text-text">30%</b></span><span>{t("Lane")} <b className="text-text">30%</b></span><span>{t("เวลาเล่น")} <b className="text-text">20%</b></span><span>{t("สไตล์การเล่น")} <b className="text-text">15%</b></span><span>{t("ฮีโร่ที่ชอบ")} <b className="text-text">5%</b></span></div></div>}
+   </div>
   </div>
   <div className="space-y-4 p-5">
    {candidate.bio && <p className="whitespace-pre-wrap break-words text-sm leading-6 text-text">{candidate.bio}</p>}<FriendProfileMeta rankCode={candidate.rank_code} verifiedRank={candidate.verified_rank} lanes={candidate.preferred_lanes} playStyles={candidate.play_styles} playTimes={candidate.play_times} />
@@ -297,7 +298,6 @@ export function FindFriend() {
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, [tab, refreshMatches]);
-
   async function choose(action: "like" | "pass") {
     if (!current || acting || swipeExit) return;
     const selectedUserId = current.user_id;
