@@ -79,6 +79,14 @@ Several pages declare `role="tablist"` but use the shared `FilterChip` component
 
 Recommended remediation: use the existing `FilterChip` pattern inside `role="group"` when the control is a simple view toggle, or implement the complete WAI-ARIA tabs pattern (tab IDs, panel IDs, selected state, roving tabindex, ArrowLeft/ArrowRight, Home/End and focus management). Prefer the existing Radix Tabs primitive if it meets the visual requirements. Add keyboard and accessibility tests for every tab surface.
 
+### Medium — shared custom Modal does not implement modal focus management
+
+File: `src/features/community/Modal.tsx`.
+
+The component sets `role="dialog"` and `aria-modal="true"`, closes on Escape and locks body scrolling, but the inspected implementation does not move focus into the dialog, trap Tab/Shift+Tab within it, make the background inert, or restore focus to the opener on close. This can let keyboard users tab into the page behind a dialog while assistive technology is told the dialog is modal. The Radix-based `ConfirmDialog` already demonstrates a safer pattern.
+
+Recommended remediation: replace this wrapper with Radix Dialog (or implement the complete dialog focus lifecycle), add an accessible title relationship, and test initial focus, Tab wrap, Escape, outside click and focus restoration on desktop and mobile.
+
 ### Medium — Profile form labels are not programmatically associated with their controls
 
 Files: `src/pages/Profile.tsx` (shared `Field` around lines 36–47) and `src/pages/AdminGameData.tsx` (shared `Field` around lines 84–95).
