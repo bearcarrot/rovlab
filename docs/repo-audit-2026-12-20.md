@@ -5,14 +5,14 @@
 - Repository: `bearcarrot/rovlab`, private repository.
 - Baseline: `main` at `a2f6f563ba9f6204a773b6b51306c56eef6e0305` (1.8.0).
 - A separate review branch, `audit/2026-12-20`, was created. No production deployment, Supabase migration, production data mutation, or merge was performed.
-- Reviewed repository tree (1,060 tracked blobs), package/CI configuration, Design.md, architecture/security notes, app routing/shell/navigation, auth context, Vercel API handlers, R2 upload validation, Cloudflare request proxy, Find Your Friend UI/service and its database migrations/tests.
+- Reviewed repository tree (1,061 tracked blobs), package/CI configuration, Design.md, architecture/security notes, app routing/shell/navigation, auth context, Vercel API handlers, R2 upload validation, Cloudflare request proxy, Find Your Friend UI/service and its database migrations/tests.
 - This is a source review, not a live penetration test. The linked Supabase project, deployed Worker secrets/configuration, live RLS state, browser rendering, and device-level accessibility were not queried or exercised.
 
 ## Baseline health
 
-- Latest main CI run observed: `50636391480`, commit `a2f6f563...`, completed successfully on 2026-12-20 14:19 UTC.
+- Baseline main CI run observed: `50636391480`, commit `a2f6f563...`, completed successfully on 2026-12-20 14:19 UTC.
+- Audit branch commit `3e73a6637cee8cd01a6da51b54ba883e5fc9723c`: CI run `50647390095` completed successfully, including `npm ci`, typecheck, Node tests, Python compile/tests and Vite build. Security run `50647390044` completed successfully; Gitleaks and dependency audit jobs passed (the dependency enforcement step was skipped by workflow logic).
 - The current CI workflow requires TypeScript typecheck, Node tests, Python replay benchmark tests, and Vite build. This supersedes the November security audit note that described typecheck as non-blocking.
-- Local test commands were not run in this review environment; do not interpret the main-branch CI result as validation of the audit branch.
 
 ## Findings — prioritize by risk
 
@@ -71,6 +71,22 @@ The Vercel fallback contains an inlined copy of the PostgREST query validator wh
 
 Recommended remediation: keep the parity test mandatory, add malicious query fixtures to both implementations, and consider a shared build-compatible module if the Vercel Edge bundler permits it.
 
+### Medium — tab controls expose inconsistent ARIA semantics and incomplete keyboard behavior
+
+Files: `src/pages/FindFriend.tsx`, `src/pages/Profile.tsx`, `src/pages/CounterPick.tsx`, `src/pages/DraftAssistant.tsx`, `src/pages/MacroPlanner.tsx`, `src/pages/ItemBuild.tsx`, `src/pages/Combos.tsx`, `src/components/ui/filter-chip.tsx`.
+
+Several pages declare `role="tablist"` but use the shared `FilterChip` component as children. That component renders ordinary buttons with `aria-pressed`, not `role="tab"` and `aria-selected`; assistive technology therefore receives a tablist containing non-tab controls. Find Your Friend and Profile render actual `role="tab"` buttons, but the inspected markup does not provide roving tabindex/arrow-key navigation or a complete `aria-controls` ↔ `tabpanel` / `aria-labelledby` relationship.
+
+Recommended remediation: use the existing `FilterChip` pattern inside `role="group"` when the control is a simple view toggle, or implement the complete WAI-ARIA tabs pattern (tab IDs, panel IDs, selected state, roving tabindex, ArrowLeft/ArrowRight, Home/End and focus management). Prefer the existing Radix Tabs primitive if it meets the visual requirements. Add keyboard and accessibility tests for every tab surface.
+
+### Low — Profile editing can become permanently blocked after friend-preference fetch failure
+
+File: `src/pages/Profile.tsx` (preference load around lines 100–115; save buttons around lines 374, 422 and 440).
+
+The profile form intentionally waits for the shared friend-preference record before saving, which prevents an unrelated profile save from overwriting undiscovered preference fields. However, if `getProfileFriendPreferences()` rejects, the catch handler only shows a toast and never changes `friendPrefsReady` or exposes a retry control. All profile save buttons remain disabled for the lifetime of that mounted page, with no recovery path other than reloading/navigating away and back.
+
+Recommended remediation: retain the fail-closed save guard, but expose a visible inline error with a retry action that reloads preferences; consider separating profile fields from friend preferences only if the persistence contract can guarantee no accidental preference overwrite.
+
 ## Positive controls observed
 
 - Supabase tables for Find Your Friend have RLS enabled and direct client table grants revoked; narrow RPCs are used for private reads and writes.
@@ -103,11 +119,11 @@ Recommended remediation: keep the parity test mandatory, add malicious query fix
 - [ ] Complete all `src/pages/*` route reviews and map each route to Design.md patterns.
 - [ ] Inspect shared UI primitives and feature-specific interaction states.
 - [x] Initial pass over all 20 `api/*` endpoints and 27 `supabase/functions/*` source files for auth, ownership, quotas, CORS, input validation, timeouts and error leakage; continue deeper line-by-line verification and adversarial tests.
-- [ ] Review all RLS policies, SECURITY DEFINER functions, grants, triggers and migration ordering; compare source migrations with live Supabase Advisor output.
+- [x] Static source sweep of all 116 migration files for RLS, SECURITY DEFINER functions, grants, triggers, and ordering-sensitive changes; detailed checks covered auth/admin boundaries, quotas, push, retention, community moderation and Find Your Friend. Live Supabase migration history, effective grants, policies and Advisor output remain unverified.
 - [ ] Review Worker cache keys, purge tags, TTLs, origin handling, cache poisoning variants and request budgets.
-- [ ] Run typecheck, full Node tests, Python tests, Vite build and dependency audit on the review branch.
+- [x] Run typecheck, full Node tests, Python tests, Vite build and dependency audit on the review branch; CI and Security workflows completed successfully. Browser-level accessibility and visual tests remain outstanding.
 - [ ] Verify iPhone Safari and iPad layouts, light/dark themes, keyboard navigation and reduced motion.
-- [ ] Update findings with confirmed severity, exact file/line references, reproduction steps and test evidence.
+- [ ] Continue line-by-line review of all API/Edge Function handlers and feature routes; add exact line references and adversarial test evidence as each item is confirmed.
 
 ## Safety boundary
 
