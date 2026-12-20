@@ -5,7 +5,7 @@
 - Repository: `bearcarrot/rovlab`, private repository.
 - Baseline: `main` at `a2f6f563ba9f6204a773b6b51306c56eef6e0305` (1.8.0).
 - A separate review branch, `audit/2026-12-20`, was created. No production deployment, Supabase migration, production data mutation, or merge was performed.
-- Reviewed repository tree (1,061 tracked blobs), package/CI configuration, Design.md, architecture/security notes, app routing/shell/navigation, auth context, Vercel API handlers, R2 upload validation, Cloudflare request proxy, Find Your Friend UI/service and its database migrations/tests.
+- Reviewed repository tree (1,061 tracked blobs), package/CI configuration, Design.md, architecture/security notes, app routing/shell/navigation, auth context, all 59 `src/pages/*` route files at source-scan level, Vercel API handlers, R2 upload validation, Cloudflare request proxy/cache paths, Find Your Friend UI/service and its database migrations/tests. The review is progressively deepening into shared feature modules and adversarial test cases.
 - This is a source review, not a live penetration test. The linked Supabase project, deployed Worker secrets/configuration, live RLS state, browser rendering, and device-level accessibility were not queried or exercised.
 
 ## Baseline health
@@ -125,11 +125,11 @@ Recommended remediation: retain the fail-closed save guard, but expose a visible
 
 ## Next audit passes
 
-- [ ] Complete all `src/pages/*` route reviews and map each route to Design.md patterns.
+- [x] Inventory and initial source-level scan of all 59 `src/pages/*` route files; reviewed async states, interaction semantics, form controls, and responsive/ARIA signals. A deeper component-by-component review and route-to-Design.md mapping remain in progress.
 - [ ] Inspect shared UI primitives and feature-specific interaction states.
 - [x] Initial pass over all 20 `api/*` endpoints and 27 `supabase/functions/*` source files for auth, ownership, quotas, CORS, input validation, timeouts and error leakage; continue deeper line-by-line verification and adversarial tests.
 - [x] Static source sweep of all 116 migration files for RLS, SECURITY DEFINER functions, grants, triggers, and ordering-sensitive changes; detailed checks covered auth/admin boundaries, quotas, push, retention, community moderation and Find Your Friend. Live Supabase migration history, effective grants, policies and Advisor output remain unverified.
-- [ ] Review Worker cache keys, purge tags, TTLs, origin handling, cache poisoning variants and request budgets.
+- [x] Static review of Worker cache keys, purge tags, TTLs, origin handling, cacheable vs authenticated response separation, and request budgets. [ ] Add adversarial cache-variant/cache-poisoning tests and verify deployed Worker configuration at runtime.
 - [x] Run typecheck, full Node tests, Python tests, Vite build and dependency audit on the review branch; CI and Security workflows completed successfully. Browser-level accessibility and visual tests remain outstanding.
 - [ ] Verify iPhone Safari and iPad layouts, light/dark themes, keyboard navigation and reduced motion.
 - [ ] Continue line-by-line review of all API/Edge Function handlers and feature routes; add exact line references and adversarial test evidence as each item is confirmed.
