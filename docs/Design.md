@@ -595,7 +595,7 @@ export function getThings(): Promise<Thing[]> {
 
 ## 12.1 Interaction patterns — Find Your Friend (1.8.0)
 
-หน้า `/find-friend` เป็น flow สำหรับค้นหาผู้เล่นแบบ opt-in ไม่ใช่แชตหรือระบบ presence:
+หน้า `/find-friend` เป็น flow จับคู่ผู้เล่นแบบ mutual-match ไม่ใช่แชตหรือระบบ presence; อย่าเรียกว่า opt-in จนกว่าจะเปลี่ยน default discoverability:
 - Migration ปัจจุบันตั้งค่า Discoverability เป็นเปิด (`true`) สำหรับโปรไฟล์ Active ที่มี display name และ backfill ผู้ใช้เดิมที่เข้าเงื่อนไข; ผู้ใช้ปิดได้จาก Preferences. ต้องแสดงสถานะนี้อย่างชัดเจนและทบทวน consent/onboarding เพราะไม่ใช่ opt-in
 - แยก 3 มุมมอง Discover / Matches / Preferences และแสดงเฉพาะเนื้อหาของแท็บที่เลือก
 - การ์ดผู้เล่นใช้ภาพปก + avatar + ข้อมูลแรงก์/เลน/สไตล์/เวลาเล่น; action Like, Pass และเมนูรายงาน/บล็อกต้องอยู่ในตำแหน่งที่คาดเดาได้และมี touch target อย่างน้อย 44px
