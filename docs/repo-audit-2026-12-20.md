@@ -71,6 +71,14 @@ The Vercel fallback contains an inlined copy of the PostgREST query validator wh
 
 Recommended remediation: keep the parity test mandatory, add malicious query fixtures to both implementations, and consider a shared build-compatible module if the Vercel Edge bundler permits it.
 
+### Low — Coach AI feedback stores prompts/answers for admin review without a clear data-submission notice
+
+Files: `src/components/CoachFeedback.tsx`, `src/services/coachFeedback.ts`, `src/pages/Legal.tsx`, migration `20261010_coach_feedback.sql`.
+
+Tapping 👍 immediately stores the question and answer in `coach_feedback`; submitting 👎 also stores the question, answer, comment and up to 8,000 characters of the context sent to Gemini. The dislike dialog says the team will review the report and asks users not to enter personal information, but it does not explicitly say that the original question/answer (and for dislikes, page context) are stored for admin review. The Privacy Policy describes sending prompts/context to Gemini, but does not clearly describe this separate feedback storage/access purpose or a retention period. The table has no retention policy in the inspected migration.
+
+Recommended remediation: add concise consent copy before both feedback actions explaining exactly what is stored and who can review it; update the Privacy Policy with the feedback purpose, admin access and retention/deletion schedule. Consider omitting context unless needed for a dislike report.
+
 ### Low — published community guide text is inserted into Coach AI without an explicit untrusted-data boundary
 
 Files: `supabase/functions/ai-coach/index.ts`, `supabase/functions/ai-coach/knowledgeContext.ts`, `supabase/functions/ai-coach/prompt.ts`, migration `20261107_community_guides.sql`.
