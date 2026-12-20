@@ -20,18 +20,24 @@
 
 Files: `api/_upload/core.ts`, `api/upload.ts`.
 
-The admin catalog upload accepts SVG after checking a small set of dangerous strings (`<script`, event attributes, `javascript:`, `foreignObject`, etc.). Regex checks are not a complete SVG/XML sanitizer and can miss parser edge cases, external references, namespace tricks, or active content. Uploaded SVGs are then served from the public asset origin.
+The admin catalog upload accepts SVG after checking a small set of dangerous strings (`<script`, event attributes, `javascript:`, `foreignObject`, etc.). Regex checks are not a complete SVG/XML sanitizer and can miss parser edge cases, external references, namespace tricks, or active content. Uploaded SVGs are then served from the public asset origin. This path is Admin-only, so the threat model is narrower than an unrestricted member upload, but an admin account compromise or unsafe catalog asset can still publish active SVG content.
 
 Recommended remediation:
 1. Prefer raster-only uploads for catalog assets where practical.
 2. Otherwise sanitize with a maintained SVG sanitizer using a strict element/attribute allowlist, reject external references and unsafe URL-bearing attributes, and validate after parsing.
 3. Add adversarial fixtures and browser-based tests; review existing uploaded SVG objects before broadening upload access.
 
-### Medium — Guide-cover upload has no evident per-user quota in the November audit
+### Verified — Guide-cover quota is already implemented
 
-The November security audit explicitly noted that guide-cover uploads had no per-user rate/quota limit. The current source tree still contains upload routes and the audit note, but this pass did not complete a full end-to-end review of every guide upload caller and Edge Function. Confirm current enforcement before treating this as an active vulnerability.
+The initial draft carried forward a November finding, but source inspection of `api/guide-upload.ts`, `api/_upload/guide.ts`, `tests/uploads/guide.test.ts` and migration `20261202120000_guide_upload_quota.sql` confirms the control is present: 10 per member per Bangkok day and 200 globally, atomically enforced before R2 writes, with fail-closed behavior and tests. This is not an open finding and should be removed from remediation tracking.
 
-Recommended remediation: enforce a small server-side per-user quota at the trusted upload endpoint, with bounded request size and low-overhead accounting. Do not rely on client-side throttling.
+### Medium — unbounded JSON body parsing before decoded-size checks
+
+Files: `supabase/functions/avatar/index.ts`, `supabase/functions/rank-verification-submit/index.ts`, `supabase/functions/scoreboard-ocr/index.ts`.
+
+These handlers parse JSON (including base64 image strings) before applying decoded image/count limits. The limits prevent oversized content from reaching Gemini or R2, but they do not bound the memory and CPU required to parse an arbitrarily large incoming JSON body. The platform may impose an upstream cap; that was not verified in this source-only pass.
+
+Recommended remediation: enforce a small request-body byte limit before `request.json()` by reading a bounded stream (reject once the byte budget is exceeded), then parse the bounded bytes. Keep decoded image limits as a second independent validation layer. Add tests for oversized Content-Length and chunked bodies without Content-Length.
 
 ### Medium — security audit document is stale
 
@@ -88,7 +94,7 @@ Recommended remediation: keep the parity test mandatory, add malicious query fix
 
 - [ ] Complete all `src/pages/*` route reviews and map each route to Design.md patterns.
 - [ ] Inspect shared UI primitives and feature-specific interaction states.
-- [ ] Review every `api/*` endpoint and all `supabase/functions/*` handlers for auth, ownership, quotas, CORS, input validation, timeouts and error leakage.
+- [x] Initial pass over all 20 `api/*` endpoints and 27 `supabase/functions/*` source files for auth, ownership, quotas, CORS, input validation, timeouts and error leakage; continue deeper line-by-line verification and adversarial tests.
 - [ ] Review all RLS policies, SECURITY DEFINER functions, grants, triggers and migration ordering; compare source migrations with live Supabase Advisor output.
 - [ ] Review Worker cache keys, purge tags, TTLs, origin handling, cache poisoning variants and request budgets.
 - [ ] Run typecheck, full Node tests, Python tests, Vite build and dependency audit on the review branch.
