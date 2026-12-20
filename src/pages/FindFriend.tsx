@@ -164,6 +164,7 @@ export function FindFriend() {
   const [reportReason, setReportReason] = useState<"spam" | "harassment" | "inappropriate" | "scam" | "other">("other");
   const [reportDetail, setReportDetail] = useState("");
   const [reportOpen, setReportOpen] = useState(false);
+  const [reportTarget, setReportTarget] = useState<{ userId: string; displayName: string } | null>(null);
   const [reportBusy, setReportBusy] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [hasMore, setHasMore] = useState(false);
@@ -322,10 +323,12 @@ export function FindFriend() {
     if (!current || reportBusy) return;
     setReportBusy(true);
     try {
-      await reportFriend(current.user_id, reportReason, reportDetail);
+      if (!reportTarget) return;
+      await reportFriend(reportTarget.userId, reportReason, reportDetail);
       toast.success(t("ส่งรายงานให้ทีมงานแล้ว"));
       setReportOpen(false);
       setReportDetail("");
+      setReportTarget(null);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("ส่งรายงานไม่สำเร็จ"));
     } finally {
@@ -446,7 +449,7 @@ export function FindFriend() {
           >
             {dragOffset.x > 24 && <span className="pointer-events-none absolute left-5 top-5 z-20 -rotate-12 rounded-lg border-2 border-accent px-3 py-1 text-lg font-black tracking-widest text-accent">LIKE</span>}
             {dragOffset.x < -24 && <span className="pointer-events-none absolute right-5 top-5 z-20 rotate-12 rounded-lg border-2 border-loss px-3 py-1 text-lg font-black tracking-widest text-loss">PASS</span>}
-            <FriendSwipeCard candidate={current} heroes={heroChips} onAvatarClick={() => setAvatarOpen(true)} scoreInfoOpen={scoreInfoOpen} onScoreClick={() => setScoreInfoOpen(open => !open)} onReport={() => setReportOpen(true)} acting={acting || !!swipeExit} showSpinner={acting && actingUserId === current.user_id} onPass={() => void choose("pass")} onLike={() => void choose("like")} />
+            <FriendSwipeCard candidate={current} heroes={heroChips} onAvatarClick={() => setAvatarOpen(true)} scoreInfoOpen={scoreInfoOpen} onScoreClick={() => setScoreInfoOpen(open => !open)} onReport={() => { setReportTarget({ userId: current.user_id, displayName: current.display_name }); setReportOpen(true); }} acting={acting || !!swipeExit} showSpinner={acting && actingUserId === current.user_id} onPass={() => void choose("pass")} onLike={() => void choose("like")} />
           </article>
           </div>
         )
@@ -456,10 +459,10 @@ export function FindFriend() {
 
       <ProfileImageLightbox open={avatarOpen} src={current?.avatar_url} alt={t("รูปโปรไฟล์ของ {name}", { name: current?.display_name ?? "" })} fallback={(current?.display_name ?? "?").slice(0, 1)} onClose={() => setAvatarOpen(false)} />
 
-      {reportOpen && current && (
+      {reportOpen && reportTarget && (
         <Modal title={t("รายงานโปรไฟล์นี้")} onClose={() => { if (!reportBusy) setReportOpen(false); }}>
           <div className="space-y-4">
-            <p className="text-sm text-text-muted">{t("เลือกเหตุผลที่ต้องการรายงาน ทีมงานจะตรวจสอบข้อมูลนี้")}</p>
+            <p className="text-sm text-text-muted">{t("รายงาน {name} ให้ทีมงานตรวจสอบ", { name: reportTarget.displayName })}</p>
             <label className="block text-sm text-text-muted">
               {t("เหตุผลในการรายงาน")}
               <Select value={reportReason} onChange={(event) => setReportReason(event.target.value as typeof reportReason)} className="mt-1 w-full">
@@ -486,7 +489,7 @@ export function FindFriend() {
         matchesState === "loading" ? <div className="h-40 animate-pulse rounded-2xl bg-bg-raised" /> :
         matchesState === "error" ? <div className="rounded-xl border border-loss/30 p-4 text-sm text-loss">{t("โหลดรายการ Match ไม่สำเร็จ")} <button type="button" onClick={() => void refreshMatches()} className="ml-2 underline">{t("ลองอีกครั้ง")}</button></div> :
         matches.length === 0 ? <section className="rounded-2xl border border-dashed border-border p-7 text-center"><UsersRound className="mx-auto h-8 w-8 text-text-faint" /><h2 className="mt-3 font-semibold">{t("ยังไม่มี Match")}</h2><p className="mt-1 text-sm text-text-muted">{t("เมื่อคุณและผู้เล่นอีกคนกด Like ให้กัน จะปรากฏที่นี่")}</p><button type="button" onClick={() => setTab("discover")} className="mt-4 min-h-10 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-fg">{t("ค้นหาเพื่อน")}</button></section> :
-        <div className="space-y-3">{matches.map((match) => <MatchCard key={match.match_id} match={match} onRefresh={() => void refreshMatches()} />)}</div>
+        <div className="space-y-3">{matches.map((match) => <MatchCard key={match.match_id} match={match} onRefresh={() => void refreshMatches()} onReport={() => { setReportTarget({ userId: match.user_id, displayName: match.display_name }); setReportOpen(true); }} />)}</div>
       )}
 
       {tab === "preferences" && (
