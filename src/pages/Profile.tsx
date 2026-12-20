@@ -370,6 +370,12 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
               className={cn(INPUT_CLASS, "resize-none")}
             />
           </Field>
+          <div className="space-y-2 border-t border-border pt-4">
+            <button type="button" onClick={save} disabled={saving || nameIncomplete || !friendPrefsReady} className="w-full rounded-lg bg-accent py-2.5 text-sm font-medium text-accent-fg disabled:opacity-50">
+              {saving ? t("กำลังบันทึก...") : !friendPrefsReady ? t("กำลังโหลดข้อมูลการหาเพื่อน...") : t("บันทึกโปรไฟล์")}
+            </button>
+            {nameIncomplete && <p className="text-xs text-text-faint">{generatedDefaultName ? t("กรุณาเปลี่ยนชื่อเริ่มต้นที่ระบบสร้างให้อัตโนมัติเป็นชื่อที่คุณต้องการใช้") : t("ชื่อที่แสดงต้องยาวอย่างน้อย {displayNameMin} ตัวอักษร", { displayNameMin: PROFILE_LIMITS.displayNameMin })}</p>}
+          </div>
           </section>
       )}
 
@@ -412,6 +418,12 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
               </p>
               <FavoriteHeroesPicker value={heroIds} onChange={setHeroIds} heroes={heroes} max={PROFILE_LIMITS.favoriteHeroes} />
             </div>
+          <div className="space-y-2 border-t border-border pt-4">
+            <button type="button" onClick={save} disabled={saving || nameIncomplete || !friendPrefsReady} className="w-full rounded-lg bg-accent py-2.5 text-sm font-medium text-accent-fg disabled:opacity-50">
+              {saving ? t("กำลังบันทึก...") : !friendPrefsReady ? t("กำลังโหลดข้อมูลการหาเพื่อน...") : t("บันทึกโปรไฟล์")}
+            </button>
+            {nameIncomplete && <p className="text-xs text-text-faint">{generatedDefaultName ? t("กรุณาเปลี่ยนชื่อเริ่มต้นที่ระบบสร้างให้อัตโนมัติเป็นชื่อที่คุณต้องการใช้") : t("ชื่อที่แสดงต้องยาวอย่างน้อย {displayNameMin} ตัวอักษร", { displayNameMin: PROFILE_LIMITS.displayNameMin })}</p>}
+          </div>
           </section>
       )}
 
@@ -424,28 +436,16 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
             >
               <ContactLinksEditor value={contactLinks} onChange={setContactLinks} />
             </Field>
+          <div className="space-y-2 border-t border-border pt-4">
+            <button type="button" onClick={save} disabled={saving || nameIncomplete || !friendPrefsReady} className="w-full rounded-lg bg-accent py-2.5 text-sm font-medium text-accent-fg disabled:opacity-50">
+              {saving ? t("กำลังบันทึก...") : !friendPrefsReady ? t("กำลังโหลดข้อมูลการหาเพื่อน...") : t("บันทึกโปรไฟล์")}
+            </button>
+            {nameIncomplete && <p className="text-xs text-text-faint">{generatedDefaultName ? t("กรุณาเปลี่ยนชื่อเริ่มต้นที่ระบบสร้างให้อัตโนมัติเป็นชื่อที่คุณต้องการใช้") : t("ชื่อที่แสดงต้องยาวอย่างน้อย {displayNameMin} ตัวอักษร", { displayNameMin: PROFILE_LIMITS.displayNameMin })}</p>}
+          </div>
           </section>
       )}
 
-        <section className="rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
-        <div className="space-y-2">
-          <button
-            type="button"
-            onClick={save}
-            disabled={saving || nameIncomplete || !friendPrefsReady}
-            className="w-full rounded-lg bg-accent py-2.5 text-sm font-medium text-accent-fg disabled:opacity-50"
-          >
-            {saving ? t("กำลังบันทึก...") : !friendPrefsReady ? t("กำลังโหลดข้อมูลการหาเพื่อน...") : t("บันทึกโปรไฟล์")}
-          </button>
-          {nameIncomplete && (
-            <p className="text-xs text-text-faint">
-              {generatedDefaultName
-                ? t("กรุณาเปลี่ยนชื่อเริ่มต้นที่ระบบสร้างให้อัตโนมัติเป็นชื่อที่คุณต้องการใช้")
-                : t("ชื่อที่แสดงต้องยาวอย่างน้อย {displayNameMin} ตัวอักษร", { displayNameMin: PROFILE_LIMITS.displayNameMin })}
-            </p>
-          )}
-        </div>
-        </section>
+>
     </div>
   );
 }
