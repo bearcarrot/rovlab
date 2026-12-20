@@ -81,11 +81,11 @@ Recommended remediation: use the existing `FilterChip` pattern inside `role="gro
 
 ### Medium — shared custom Modal does not implement modal focus management
 
-File: `src/features/community/Modal.tsx`.
+Files: `src/features/community/Modal.tsx`, `src/components/layout/MobileDrawer.tsx`, `src/components/layout/Header.tsx`.
 
-The component sets `role="dialog"` and `aria-modal="true"`, closes on Escape and locks body scrolling, but the inspected implementation does not move focus into the dialog, trap Tab/Shift+Tab within it, make the background inert, or restore focus to the opener on close. This can let keyboard users tab into the page behind a dialog while assistive technology is told the dialog is modal. The Radix-based `ConfirmDialog` already demonstrates a safer pattern.
+The shared `Modal` sets `role="dialog"` and `aria-modal="true"`, closes on Escape and locks body scrolling, but does not move focus into the dialog, trap Tab/Shift+Tab, make the background inert, or restore focus to the opener. The mobile navigation drawer is visually modal but has no dialog semantics, Escape handler, focus entry/trap/restore, or background inerting; while open, keyboard and screen-reader users can still reach the page behind it. The header trigger also does not expose its expanded state or control relationship. The Radix-based `ConfirmDialog` already demonstrates a safer pattern.
 
-Recommended remediation: replace this wrapper with Radix Dialog (or implement the complete dialog focus lifecycle), add an accessible title relationship, and test initial focus, Tab wrap, Escape, outside click and focus restoration on desktop and mobile.
+Recommended remediation: replace the custom modal/drawer wrappers with Radix Dialog (or implement the complete focus lifecycle), add an accessible title relationship and `aria-expanded`/`aria-controls` on the trigger, and test initial focus, Tab wrap, Escape, outside click and focus restoration on desktop and mobile.
 
 ### Medium — Profile form labels are not programmatically associated with their controls
 
