@@ -35,7 +35,16 @@ Local: put them in `.env.local` (git-ignored) and run `vercel dev` (plain `vite 
 Objects are already uploaded with `Cache-Control: public, max-age=31536000, immutable` and never overwritten, so they can be cached as long as possible. In the Cloudflare dashboard for `rovlab.app` (not configurable from this repo):
 - Caching > Cache Rules: for hostname `assets.rovlab.app` set **Eligible for cache**, Edge TTL = *Use cache-control header if present*, Browser TTL = *Respect origin*.
 - Caching > Tiered Cache: enable **Smart Tiered Cache** (fewer origin/R2 reads on a miss).
-- Do not add a "Bypass cache" or short Edge/Browser TTL override for this hostname, and do not purge everything on deploy: keys are unique, so there is nothing to purge.
+- Do not add a "Bypass cache" or short Edge/Browser TTL override for static catalog assets, and do not purge everything on deploy: keys are unique, so there is nothing to purge.
+
+## Delete semantics for cached public objects
+
+R2 DELETE removes the origin object, but it does **not** automatically invalidate a response already cached by Cloudflare for `assets.rovlab.app`. A cached object can remain publicly available until its TTL expires or the exact URL is purged. This matters for user-generated avatars/covers and moderation-sensitive announcement images, even though static catalog assets should keep the one-year immutable policy.
+
+- For user media, prefer a shorter browser `max-age` (for example, 5 minutes) while keeping a longer CDN `s-maxage` if needed.
+- When immediate removal is required, purge the exact public URL after the R2 DELETE succeeds. Do not purge the whole hostname for one user image.
+- Remember that a CDN purge cannot clear copies already stored in a visitor's browser cache; short browser TTL is still important.
+- Cloudflare reference: [R2 consistency model](https://developers.cloudflare.com/r2/reference/consistency/).
 - Check Analytics > Cache: a healthy `assets.rovlab.app` shows a high cache-hit ratio; misses on repeated keys point to a rule overriding the origin headers.
 
 ## CORS (needed for share-image export)
