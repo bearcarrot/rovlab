@@ -333,96 +333,99 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
           ["profile-game", t("ข้อมูลเกม"), Gamepad2],
           ["profile-contact", t("ช่องทางติดต่อ"), MessageCircle],
         ] as const).map(([id, label, Icon]) => (
-          <button key={id} type="button" role="tab" aria-selected={activeSection === id} aria-controls={id} onClick={() => {
-            setActiveSection(id);
-            document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
-          }} className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium transition-colors sm:text-sm ${activeSection === id ? "bg-accent/10 text-accent" : "text-text-muted hover:bg-bg-raised"}`}>
+          <button key={id} type="button" role="tab" aria-selected={activeSection === id} onClick={() => setActiveSection(id)} className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium transition-colors sm:text-sm ${activeSection === id ? "bg-accent/10 text-accent" : "text-text-muted hover:bg-bg-raised"}`}>
             <Icon className="h-4 w-4" />{label}
           </button>
         ))}
       </div>
 
-      <section id="profile-basic" className="scroll-mt-24 space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
-        <header className="space-y-1"><h2 className="font-display text-base font-semibold">{t("ข้อมูลพื้นฐาน")}</h2><p className="text-xs text-text-faint">{t("ชื่อที่แสดงและคำแนะนำตัวบนโปรไฟล์สาธารณะ")}</p></header>
-        {nameFromEmail && (
-          <p className="rounded-lg border border-accent/30 bg-accent/5 px-3 py-2 text-xs text-accent">
-            {t("ชื่อที่แสดงตอนนี้มาจากอีเมลของคุณ และจะปรากฏในความคิดเห็นและโปรไฟล์สาธารณะ แนะนำให้เปลี่ยนเป็นชื่อเล่นหรือชื่อในเกม")}</p>
-        )}
-        <Field
-          label={t("ชื่อที่แสดง")}
-          counter={`${displayName.trim().length}/${PROFILE_LIMITS.displayNameMax}`}
-          hint={t("แสดงในความคิดเห็นและโปรไฟล์สาธารณะ")}
-        >
-          <Input
-            value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
-            maxLength={PROFILE_LIMITS.displayNameMax}
-            placeholder={t("เช่น ชื่อเล่น หรือชื่อในเกม")}
-            className={INPUT_CLASS}
-          />
-        </Field>
-        <HandleCard userId={profile.id} />
-        <Field label={t("แนะนำตัว")} counter={`${bio.length}/${PROFILE_LIMITS.bio}`}>
-          <textarea
-            value={bio}
-            onChange={(e) => setBio(e.target.value)}
-            maxLength={PROFILE_LIMITS.bio}
-            rows={3}
-            placeholder={t("เช่น เล่นช่วงกลางคืน ชอบเล่นสายซัพพอร์ต หาเพื่อนเล่นแรงค์")}
-            className={cn(INPUT_CLASS, "resize-none")}
-          />
-        </Field>
-        </section>
-
-        <section id="profile-game" className="scroll-mt-24 space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
-          <header className="space-y-1"><h2 className="font-display text-base font-semibold">{t("ข้อมูลเกม")}</h2><p className="text-xs text-text-faint">{t("ข้อมูลในเกม ตำแหน่ง และฮีโร่ที่คุณถนัด")}</p></header>
-          <Field label={t("ชื่อในเกม (RoV)")} hint={t("ชื่อในเกมและช่องทางติดต่อจะเปิดเผยหลัง Match กันเท่านั้น")} counter={`${gameName.length}/${PROFILE_LIMITS.gameName}`}>
-            <Input value={gameName} onChange={(e) => setGameName(e.target.value)} maxLength={PROFILE_LIMITS.gameName} className={INPUT_CLASS} />
-          </Field>
-          <VerifiedRankRequestCard onRankChange={setRankCode} />
-          <div>
-            <p className="mb-2 text-sm font-medium">{t("Lane ที่ถนัด")}</p>
-            <LaneMultiSelect value={lanes} onToggle={toggleLane} />
-          </div>
-          <div>
-            <p className="mb-2 text-sm font-medium">{t("สไตล์การเล่นที่ชอบ")}</p>
-            <div className="flex flex-wrap gap-2">
-              {PLAY_STYLES.map(([value, label]) => (
-                <label key={value} className="flex min-h-10 items-center gap-2 rounded-lg border border-border px-3 text-sm">
-                  <input type="checkbox" checked={playStyles.includes(value)} onChange={() => setPlayStyles((current) => current.includes(value) ? current.filter((item) => item !== value) : [...current, value])} className="accent-accent" />
-                  {t(label)}
-                </label>
-              ))}
-            </div>
-          </div>
-          <div>
-            <p className="mb-2 text-sm font-medium">{t("ช่วงเวลาที่สะดวกเล่น")}</p>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {PLAY_TIMES.map(([value, label]) => (
-                <label key={value} className="flex min-h-10 items-center gap-2 rounded-lg border border-border px-3 text-sm">
-                  <input type="checkbox" checked={playTimes.includes(value)} onChange={() => setPlayTimes((current) => current.includes(value) ? current.filter((item) => item !== value) : [...current, value])} className="accent-accent" />
-                  {t(label)}
-                </label>
-              ))}
-            </div>
-          </div>
-          <div>
-            <p className="mb-2 text-sm font-medium">
-              {t("ฮีโร่ที่ถนัด")}{" "}<span className="text-xs font-normal text-text-faint">({heroIds.length}/{PROFILE_LIMITS.favoriteHeroes})</span>
-            </p>
-            <FavoriteHeroesPicker value={heroIds} onChange={setHeroIds} heroes={heroes} max={PROFILE_LIMITS.favoriteHeroes} />
-          </div>
-        </section>
-
-        <section id="profile-contact" className="scroll-mt-24 space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
-          <header className="space-y-1"><h2 className="font-display text-base font-semibold">{t("ช่องทางติดต่อ")}</h2><p className="text-xs text-text-faint">{t("เลือกช่องทางที่ต้องการให้ผู้อื่นใช้ติดต่อคุณ")}</p></header>
+      {activeSection === "profile-basic" && (
+        <section id="profile-basic" role="tabpanel" className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
+          <header className="space-y-1"><h2 className="font-display text-base font-semibold">{t("ข้อมูลพื้นฐาน")}</h2><p className="text-xs text-text-faint">{t("ชื่อที่แสดงและคำแนะนำตัวบนโปรไฟล์สาธารณะ")}</p></header>
+          {nameFromEmail && (
+            <p className="rounded-lg border border-accent/30 bg-accent/5 px-3 py-2 text-xs text-accent">
+              {t("ชื่อที่แสดงตอนนี้มาจากอีเมลของคุณ และจะปรากฏในความคิดเห็นและโปรไฟล์สาธารณะ แนะนำให้เปลี่ยนเป็นชื่อเล่นหรือชื่อในเกม")}</p>
+          )}
           <Field
-            label={t("ช่องทางติดต่อ")}
-            hint={t("แสดงเฉพาะผู้เล่นที่ Match กับคุณและยัง active เท่านั้น รับเฉพาะลิงก์ทางการของแอปที่เลือก และคนที่กดจะเห็นคำเตือนก่อนเปิดลิงก์")}
+            label={t("ชื่อที่แสดง")}
+            counter={`${displayName.trim().length}/${PROFILE_LIMITS.displayNameMax}`}
+            hint={t("แสดงในความคิดเห็นและโปรไฟล์สาธารณะ")}
           >
-            <ContactLinksEditor value={contactLinks} onChange={setContactLinks} />
+            <Input
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              maxLength={PROFILE_LIMITS.displayNameMax}
+              placeholder={t("เช่น ชื่อเล่น หรือชื่อในเกม")}
+              className={INPUT_CLASS}
+            />
           </Field>
-        </section>
+          <HandleCard userId={profile.id} />
+          <Field label={t("แนะนำตัว")} counter={`${bio.length}/${PROFILE_LIMITS.bio}`}>
+            <textarea
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+              maxLength={PROFILE_LIMITS.bio}
+              rows={3}
+              placeholder={t("เช่น เล่นช่วงกลางคืน ชอบเล่นสายซัพพอร์ต หาเพื่อนเล่นแรงค์")}
+              className={cn(INPUT_CLASS, "resize-none")}
+            />
+          </Field>
+          </section>
+      )}
+
+        {activeSection === "profile-game" && (
+        <section id="profile-game" role="tabpanel" className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
+            <header className="space-y-1"><h2 className="font-display text-base font-semibold">{t("ข้อมูลเกม")}</h2><p className="text-xs text-text-faint">{t("ข้อมูลในเกม ตำแหน่ง และฮีโร่ที่คุณถนัด")}</p></header>
+            <Field label={t("ชื่อในเกม (RoV)")} hint={t("ชื่อในเกมและช่องทางติดต่อจะเปิดเผยหลัง Match กันเท่านั้น")} counter={`${gameName.length}/${PROFILE_LIMITS.gameName}`}>
+              <Input value={gameName} onChange={(e) => setGameName(e.target.value)} maxLength={PROFILE_LIMITS.gameName} className={INPUT_CLASS} />
+            </Field>
+            <VerifiedRankRequestCard onRankChange={setRankCode} />
+            <div>
+              <p className="mb-2 text-sm font-medium">{t("Lane ที่ถนัด")}</p>
+              <LaneMultiSelect value={lanes} onToggle={toggleLane} />
+            </div>
+            <div>
+              <p className="mb-2 text-sm font-medium">{t("สไตล์การเล่นที่ชอบ")}</p>
+              <div className="flex flex-wrap gap-2">
+                {PLAY_STYLES.map(([value, label]) => (
+                  <label key={value} className="flex min-h-10 items-center gap-2 rounded-lg border border-border px-3 text-sm">
+                    <input type="checkbox" checked={playStyles.includes(value)} onChange={() => setPlayStyles((current) => current.includes(value) ? current.filter((item) => item !== value) : [...current, value])} className="accent-accent" />
+                    {t(label)}
+                  </label>
+                ))}
+              </div>
+            </div>
+            <div>
+              <p className="mb-2 text-sm font-medium">{t("ช่วงเวลาที่สะดวกเล่น")}</p>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {PLAY_TIMES.map(([value, label]) => (
+                  <label key={value} className="flex min-h-10 items-center gap-2 rounded-lg border border-border px-3 text-sm">
+                    <input type="checkbox" checked={playTimes.includes(value)} onChange={() => setPlayTimes((current) => current.includes(value) ? current.filter((item) => item !== value) : [...current, value])} className="accent-accent" />
+                    {t(label)}
+                  </label>
+                ))}
+              </div>
+            </div>
+            <div>
+              <p className="mb-2 text-sm font-medium">
+                {t("ฮีโร่ที่ถนัด")}{" "}<span className="text-xs font-normal text-text-faint">({heroIds.length}/{PROFILE_LIMITS.favoriteHeroes})</span>
+              </p>
+              <FavoriteHeroesPicker value={heroIds} onChange={setHeroIds} heroes={heroes} max={PROFILE_LIMITS.favoriteHeroes} />
+            </div>
+          </section>
+      )}
+
+        {activeSection === "profile-contact" && (
+        <section id="profile-contact" role="tabpanel" className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
+            <header className="space-y-1"><h2 className="font-display text-base font-semibold">{t("ช่องทางติดต่อ")}</h2><p className="text-xs text-text-faint">{t("เลือกช่องทางที่ต้องการให้ผู้อื่นใช้ติดต่อคุณ")}</p></header>
+            <Field
+              label={t("ช่องทางติดต่อ")}
+              hint={t("แสดงเฉพาะผู้เล่นที่ Match กับคุณและยัง active เท่านั้น รับเฉพาะลิงก์ทางการของแอปที่เลือก และคนที่กดจะเห็นคำเตือนก่อนเปิดลิงก์")}
+            >
+              <ContactLinksEditor value={contactLinks} onChange={setContactLinks} />
+            </Field>
+          </section>
+      )}
 
         <section className="rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
         <div className="space-y-2">
