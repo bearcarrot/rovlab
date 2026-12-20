@@ -1,7 +1,7 @@
 # RoV LAB — Design.md
 
 > **ใช้ไฟล์นี้ (`docs/Design.md`) เป็นแหล่งอ้างอิงหลักทุกครั้งที่สร้างหน้าใหม่หรือแก้หน้าเดิม** (ทั้งคนและ AI agent)
-> สรุปจากโค้ดจริงใน `main` @ `81cc2bf` (2026-11-27 หลัง PR #508) และอัปเดตตามงานจัดระเบียบของ V1.1.6 ไม่ได้คัดลอกจากเอกสารเก่า
+> ตรวจทานกับ `main` ณ 2026-12-20 (RoV LAB 1.8.0) โดยอ้างอิงโค้ดจริงเป็นหลัก; ประเด็นที่ยังไม่ได้ตรวจครบระบุไว้ใน `docs/repo-audit-2026-12-20.md`
 > ถ้าเอกสารนี้ขัดกับโค้ด **ให้เชื่อโค้ด** แล้วอัปเดตไฟล์นี้ใน PR เดียวกัน
 
 ---
@@ -25,7 +25,7 @@
 
 ## 1. ภาพรวมโปรเจกต์
 
-**RoV LAB — Better Tools, Better Wins · เครื่องมือดี มีชัยไปกว่าครึ่ง**
+**RoV LAB — เครื่องมือวิเคราะห์และช่วยตัดสินใจสำหรับผู้เล่น RoV**
 แพลตฟอร์มวิเคราะห์และเครื่องมือสำหรับผู้เล่น RoV (Arena of Valor) ชาวไทย เป็นโปรเจกต์ชุมชนอิสระ ไม่ใช่ผลิตภัณฑ์ทางการของ Garena/Tencent
 
 - Production: `https://rovlab.app` (โดเมน `*.vercel.app` redirect มาที่นี่) · รูปและ asset: `https://assets.rovlab.app` (Cloudflare R2)
@@ -41,7 +41,8 @@
 | ข้อมูลเกม | ฮีโร่ทั้งหมด `/heroes` (+ `/heroes/:slug`), Item Build `/build`, คลังข้อมูลเกม `/game-data`, Patch Notes `/patch-notes` |
 | วิเคราะห์และเรียนรู้ | สถิติ `/stats`, วิเคราะห์เกม `/matches` 🔒, คู่มือ `/learn` |
 | ของฉัน | รายการโปรด `/favorites` 🔒, ตั้งค่า `/settings`, แอดมิน `/admin` 🔒 (เห็นเฉพาะแอดมิน) |
-| อื่น ๆ | `/feed`, `/notifications`, `/profile`, `/players/:id`, `/:handle`, `/login`, `/register`, `/contact`, หน้า legal 5 หน้า |
+| ชุมชนและโปรไฟล์ | `/find-friend` 🔒, `/feed`, `/notifications`, `/profile`, `/players/:id`, `/:handle` |
+| อื่น ๆ | `/login`, `/register`, `/forgot-password`, `/reset-password`, `/contact`, หน้า legal 5 หน้า |
 
 🔒 = ห่อด้วย `RequireAuth` · รายการ route ทั้งหมดอยู่ใน `src/App.tsx`
 
@@ -588,6 +589,25 @@ export function getThings(): Promise<Thing[]> {
 | Form label | Login ใช้ placeholder แทน label | ใช้ label แบบ Contact (§6.7) |
 
 ---
+
+## 12.1 Interaction patterns — Find Your Friend (1.8.0)
+
+หน้า `/find-friend` เป็น flow สำหรับค้นหาผู้เล่นแบบ opt-in ไม่ใช่แชตหรือระบบ presence:
+- ผู้ใช้ต้องเปิด Discoverability ด้วยตนเองก่อนจึงจะปรากฏในผลค้นหา; ค่าเริ่มต้นฝั่งฐานข้อมูลเป็นปิด
+- แยก 3 มุมมอง Discover / Matches / Preferences และแสดงเฉพาะเนื้อหาของแท็บที่เลือก
+- การ์ดผู้เล่นใช้ภาพปก + avatar + ข้อมูลแรงก์/เลน/สไตล์/เวลาเล่น; action Like, Pass และเมนูรายงาน/บล็อกต้องอยู่ในตำแหน่งที่คาดเดาได้และมี touch target อย่างน้อย 44px
+- Swipe เป็นทางเลือกเสริม; ปุ่ม Like/Pass ต้องใช้งานได้ครบสำหรับ keyboard, screen reader และผู้ใช้ที่ไม่สะดวก gesture
+- คะแนน Compatibility ต้องอธิบายองค์ประกอบการคำนวณและระบุชัดว่าไม่ใช่คะแนนฝีมือ
+- เปิดเผย game name และ contact links หลัง mutual match เท่านั้น; ห้ามนำข้อมูลเหล่านี้ไปใส่ใน public profile/candidate RPC
+- ไม่เพิ่ม Realtime, GPS, chat หรือ polling ถ้าไม่มี requirement ใหม่ที่ชัดเจน; ใช้ RPC ที่จำกัดข้อมูลและ pagination
+- ทุก mutation ต้องมี pending/disabled state, success/error feedback และป้องกัน double-submit; การยกเลิก Match/Block ต้องมี confirmation ที่ชัดเจน
+- ทดสอบ cover/avatar fallback, รูปโหลดช้า, ไม่มีผู้เล่น, หมด candidate, network error, match ใหม่ และ account ที่ปิด discoverability
+
+## 12.2 Current audit notes (2026-12-20)
+
+- เอกสาร Design.md ต้องตรงกับ route, feature และ component จริงใน main; ห้ามถือรายการ route หรือภาพรวม feature เก่าเป็นแหล่งจริงโดยไม่ตรวจ App.tsx
+- รายงานความสอดคล้องและประเด็นที่ยังต้องตรวจต่ออยู่ใน `docs/repo-audit-2026-12-20.md`; อัปเดตสถานะหลังทดสอบจริงเท่านั้น
+- CI ปัจจุบันบังคับ `npm run typecheck`, `npm test` และ `npx vite build`; อย่าใช้ข้อความใน audit เก่าที่บอกว่า typecheck เป็น continue-on-error
 
 ## 13. เอกสารที่เกี่ยวข้อง
 
