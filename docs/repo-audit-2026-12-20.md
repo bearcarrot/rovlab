@@ -195,6 +195,12 @@ Recommended remediation: create a **new** migration (do not edit already-applied
 
 ## Live Cloudflare Workers and D1 review (read-only, 2026-12-21)
 
+### Low/Medium — request-proxy Worker deployment settings drift from Wrangler config
+
+Cloudflare live settings for `rovlab-request-proxy` show `workers_dev_enabled=false` and `preview_urls_enabled=false`, while `cloudflare/request-proxy/wrangler.toml` sets both `workers_dev=true` and `preview_urls=true`. A future `wrangler deploy` could therefore expose additional workers.dev/preview hostnames that are not currently enabled. Align the file with the intended production posture or document why the live dashboard overrides are deliberate.
+
+All seven active route patterns have `request_limit_fail_open=true`. If an applicable Workers request limit is reached, Cloudflare can bypass the Worker and send traffic to the origin. This preserves availability and the Vercel fallback still validates requests, but it also bypasses the Worker's cache/bot filtering and can increase Vercel/API load during a limit event. The account is currently on Workers Paid, so this is a contingency rather than an observed daily-cap failure. Decide explicitly whether fail-open availability or fail-closed cost protection is preferred, and add an alert/runbook for the fallback.
+
 ### Discord bot Worker — source/schema are not tracked in this repo
 
 - Cloudflare has a live `rovlab-discord-bot` Worker with `workers.dev` enabled. It has no custom route or Cron schedule; the Discord interactions endpoint is served on its workers.dev hostname, and `api/discord/link/complete.ts` proxies the browser link flow to its `/api/link/complete` endpoint.
