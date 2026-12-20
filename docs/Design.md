@@ -280,7 +280,7 @@ Import alias: `@/` = `src/`
 | `EffectTagList` / `EffectTagBadge` | `components/` | แท็กเอฟเฟกต์สกิลหรือไอเทม (สีจากแอดมิน, inline style) |
 | `CoachText`, `CoachFeedback`, `CoachIcon` | `components/` | แสดงคำตอบ Coach AI (markdown แบบปลอดภัย), feedback, ไอคอน · การถามใช้ Coach FAB (`features/coach/`) ผ่าน `useCoachQuickChats` |
 | `LazySection` | `components/` | เลื่อนการ mount หรือยิง request ของ section ใต้ fold |
-| `Modal` | `features/community/Modal.tsx` | dialog เบา ๆ ที่ flow Draft / Tier List ใช้ (Esc ปิด, lock scroll) |
+| `Modal` | `features/community/Modal.tsx` | legacy dialog ของ Draft / Tier List; ยังขาด focus trap / focus restore — งานใหม่ห้ามใช้ และควรย้าย flow เดิมไป Radix Dialog |
 | `confirmDialog()` | `features/community/confirm.tsx` | confirm แบบ Promise ใช้ได้ทุกหน้า (`await confirmDialog({ title, message, confirmLabel, danger })`) · `ConfirmHost` ถูก mount ใน AppShell ครั้งเดียวแล้ว **ห้าม mount ซ้ำในหน้า** |
 | `timeAgo()` | `lib/timeAgo.ts` | เวลาสัมพัทธ์ภาษาไทยชุดเดียวทั้งแอป (`features/community/format.ts` re-export) |
 | `Switch` | `features/community/Switch.tsx` | toggle เปิด/ปิด (`role="switch"`) เช่น Public/Private, Global BP |
@@ -390,7 +390,7 @@ export function Things() {
 
 - ลบหรือทำสิ่งที่ย้อนไม่ได้ → `await confirmDialog({ …, danger: true })` ใน handler หรือ `<ConfirmDialog destructive busy>` เมื่อต้องแสดงสถานะกำลังทำในกล่อง **ห้ามใช้ `window.confirm`** (มีเทสต์ `tests/ui/designSystem.test.ts`)
 - Dialog บนมือถือ: กว้าง `w-[calc(100%-2rem)]` + `max-w-sm|md` กลางจอ หรือ bottom sheet (`inset-x-0 bottom-0 rounded-t-card max-h-[85vh] overflow-y-auto` แล้วเป็นกลางจอที่ `sm:`)
-- Dialog ต้องมี title, ปิดด้วย Esc ได้, focus trap (Radix Dialog ทำให้แล้ว)
+- Dialog ต้องมี accessible title, ปิดด้วย Esc ได้, ย้าย focus เข้า dialog, trap Tab/Shift+Tab, ป้องกัน focus ไป background และ restore focus ไป trigger เมื่อปิด; ใช้ Radix Dialog เป็นค่าเริ่มต้น ห้ามสร้าง modal เองแบบมีแค่ `role="dialog"`
 
 ### 6.7 ฟอร์ม
 
