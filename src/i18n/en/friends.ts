@@ -29,6 +29,7 @@ const pack: Pack = {
   "เข้ากัน {score}%": "{score}% compatible",
   "สไตล์และเวลาที่เล่น": "Play style and times",
   "รายงานโปรไฟล์นี้": "Report profile",
+  "รายงาน {name} ให้ทีมงานตรวจสอบ": "Report {name} to the team for review.",
   "วิธีคิดคะแนนความเข้ากัน": "How compatibility is calculated",
   "คะแนนมาจากการเปรียบเทียบข้อมูลของทั้งสองฝ่าย ไม่ใช่คะแนนฝีมือ": "This score compares both players’ preferences. It is not a skill rating.",
   "จะได้คะแนนในด้านที่ข้อมูลตรงกันและมีการตั้งค่าไว้เท่านั้น": "Points are awarded only for matching categories where preferences have been set.",
@@ -85,14 +86,11 @@ const pack: Pack = {
   "เลนหลักของผู้เล่น": "Player main lanes",
   "ฮีโร่ที่เล่นบ่อย": "Frequently played heroes",
   "แนวการเล่น": "Play style",
-  "รายงานผู้เล่นนี้ให้ทีมงานตรวจสอบ?": "Report this player to the team?",
-  "รายงาน": "Report",
   "บล็อกผู้เล่น": "Block player",
   "ยกเลิก Match ไม่สำเร็จ": "Could not unmatch this player.",
   "บล็อกผู้เล่นไม่สำเร็จ": "Could not block this player.",
   "เหตุผลในการรายงาน": "Report reason",
   "คุกคาม / รบกวน": "Harassment",
   "หลอกลวง": "Scam",
-  "เลือกเหตุผลที่ต้องการรายงาน ทีมงานจะตรวจสอบข้อมูลนี้": "Choose a reason for your report. Our team will review it.",
 };
 export default pack;

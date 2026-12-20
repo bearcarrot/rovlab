@@ -39,6 +39,7 @@ export type FriendMatch = {
   handle: string | null;
   display_name: string;
   avatar_url: string | null;
+  cover_url: string | null;
   rank_code: string | null;
   verified_rank: string | null;
   preferred_lanes: string[];
