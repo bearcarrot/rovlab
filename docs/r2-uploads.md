@@ -33,7 +33,7 @@ Local: put them in `.env.local` (git-ignored) and run `vercel dev` (plain `vite 
 
 ## Keeping Cloudflare CDN requests low (dashboard checklist)
 Objects are already uploaded with `Cache-Control: public, max-age=31536000, immutable` and never overwritten, so they can be cached as long as possible. In the Cloudflare dashboard for `rovlab.app` (not configurable from this repo):
-- Caching > Cache Rules: for hostname `assets.rovlab.app` set **Eligible for cache**, Edge TTL = *Use cache-control header if present*, Browser TTL = *Respect origin*.
+- Live Cache Rules (checked 2026-12-21): `assets.rovlab.app` is eligible for cache with Edge TTL and Browser TTL respecting origin headers; `/hero-icons/*` and `/tarot/*` override browser TTL to 1 year while edge respects origin. There is no dedicated TTL rule for user media or announcements. If user-media objects continue to use a one-year origin `max-age`, both edge and browser can retain them for that period.
 - Caching > Tiered Cache: enable **Smart Tiered Cache** (fewer origin/R2 reads on a miss).
 - Do not add a "Bypass cache" or short Edge/Browser TTL override for static catalog assets, and do not purge everything on deploy: keys are unique, so there is nothing to purge.
 
