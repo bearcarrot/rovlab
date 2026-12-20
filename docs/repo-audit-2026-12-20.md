@@ -137,6 +137,13 @@ Correction to the initial pass: a transactional SQL integration suite does exist
 
 Recommended remediation: keep the transactional fixture approach and automate it against an ephemeral Supabase/Postgres test database or a dedicated local Supabase CI job. Add the missing quota, concurrency, backfill and validation cases. Do not run this fixture script against production unless the stated rollback/fixture assumptions have been independently verified.
 
+## Migration history and reproducibility
+
+- The live Supabase migration ledger has **136 entries**, while the repository contains **116 migration SQL files**. The identifiers/names do not map one-to-one because historical migrations were manually applied, renamed, consolidated, or superseded; the README correctly warns that these filenames are not Supabase CLI-compatible and `supabase db push` must not be used.
+- Two source files still contain stale `NOT APPLIED YET` comments even though their effects exist in Production: `20261005_profile_contact_links.sql` (live `profiles.contact_links` exists) and `20261013_match_my_items.sql` (live `match_results.my_items` exists). Some other files are explicitly marked `SUPERSEDED` and should remain excluded from replay.
+- Read-only schema checks also confirmed `effect_tag_styles`, `user_tier_lists`, `friend_swipes`, and the current friend RPCs exist. `friend_swipe_activity` is not a table; its migration intentionally removes the old duplicate-write trigger and folds aggregate stats into `admin_dashboard_extras()`.
+- This is a deployment/recovery reproducibility risk rather than a confirmed live schema defect. Keep the current manual-apply workflow; add a migration manifest mapping each tracked file to its actual applied ledger entry (or explicitly mark it superseded/merged), and maintain a current schema dump for rebuilding a fresh environment. Never replay the directory blindly.
+
 ## Live Supabase production verification (read-only, 2026-12-21)
 
 The linked production project was checked with migration history, Security Advisor, Performance Advisor, and read-only SQL. No data, schema, auth setting, or migration was changed.
