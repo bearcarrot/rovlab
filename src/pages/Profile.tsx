@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import type { ChangeEvent, ReactNode } from "react";
-import { Eye, ImagePlus, LogIn, MoreHorizontal, Share2, Trash2, UserRound } from "lucide-react";
+import { Eye, Gamepad2, ImagePlus, LogIn, MessageCircle, MoreHorizontal, Share2, Trash2, UserRound } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useAsync } from "@/hooks/useAsync";
@@ -74,6 +74,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
     };
   }, []);
 
+  const [activeSection, setActiveSection] = useState("profile-basic");
   const [displayName, setDisplayName] = useState(profile.displayName ?? "");
   const [savedName, setSavedName] = useState(profile.displayName ?? "");
   const [bio, setBio] = useState(profile.bio ?? "");
@@ -326,11 +327,20 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
         <p>{t("ภาพปกจะครอปตรงกลางเป็นสัดส่วน 3:1 ขนาดไม่เกิน 1 MB และอัปโหลดได้สูงสุด 10 ครั้งต่อวัน")}</p>
       </div>
 
-      <nav aria-label={t("เมนูหัวข้อโปรไฟล์")} className="sticky top-16 z-20 -mx-1 flex gap-2 overflow-x-auto bg-bg/95 px-1 py-2 backdrop-blur supports-[backdrop-filter]:bg-bg/80">
-        <a href="#profile-basic" className="shrink-0 rounded-full border border-border bg-bg-surface px-3 py-2 text-xs font-medium text-text-muted transition-colors hover:border-accent/50 hover:text-accent">{t("ข้อมูลพื้นฐาน")}</a>
-        <a href="#profile-game" className="shrink-0 rounded-full border border-border bg-bg-surface px-3 py-2 text-xs font-medium text-text-muted transition-colors hover:border-accent/50 hover:text-accent">{t("ข้อมูลเกม")}</a>
-        <a href="#profile-contact" className="shrink-0 rounded-full border border-border bg-bg-surface px-3 py-2 text-xs font-medium text-text-muted transition-colors hover:border-accent/50 hover:text-accent">{t("ช่องทางติดต่อ")}</a>
-      </nav>
+      <div className="sticky top-16 z-20 grid grid-cols-3 gap-1 rounded-xl border border-border bg-bg-surface p-1" role="tablist" aria-label={t("เมนูหัวข้อโปรไฟล์")}>
+        {([
+          ["profile-basic", t("ข้อมูลพื้นฐาน"), UserRound],
+          ["profile-game", t("ข้อมูลเกม"), Gamepad2],
+          ["profile-contact", t("ช่องทางติดต่อ"), MessageCircle],
+        ] as const).map(([id, label, Icon]) => (
+          <button key={id} type="button" role="tab" aria-selected={activeSection === id} aria-controls={id} onClick={() => {
+            setActiveSection(id);
+            document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+          }} className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium transition-colors sm:text-sm ${activeSection === id ? "bg-accent/10 text-accent" : "text-text-muted hover:bg-bg-raised"}`}>
+            <Icon className="h-4 w-4" />{label}
+          </button>
+        ))}
+      </div>
 
       <section id="profile-basic" className="scroll-mt-24 space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
         <header className="space-y-1"><h2 className="font-display text-base font-semibold">{t("ข้อมูลพื้นฐาน")}</h2><p className="text-xs text-text-faint">{t("ชื่อที่แสดงและคำแนะนำตัวบนโปรไฟล์สาธารณะ")}</p></header>
