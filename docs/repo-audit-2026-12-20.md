@@ -79,6 +79,14 @@ Several pages declare `role="tablist"` but use the shared `FilterChip` component
 
 Recommended remediation: use the existing `FilterChip` pattern inside `role="group"` when the control is a simple view toggle, or implement the complete WAI-ARIA tabs pattern (tab IDs, panel IDs, selected state, roving tabindex, ArrowLeft/ArrowRight, Home/End and focus management). Prefer the existing Radix Tabs primitive if it meets the visual requirements. Add keyboard and accessibility tests for every tab surface.
 
+### Medium — Profile form labels are not programmatically associated with their controls
+
+File: `src/pages/Profile.tsx` (the shared `Field` component around lines 36–47).
+
+The `Field` component renders a standalone `<label>` without `htmlFor`, then renders its input/textarea as a sibling. The label does not wrap the control, and the inspected call sites do not provide matching control IDs. This means the visible field names may not be announced as labels by assistive technology and clicking the label may not focus the input.
+
+Recommended remediation: give each field a stable unique `id`, pass it to `Field` as `htmlFor`, and set the same `id` on the control; alternatively render the control inside the `label`. Add a test that verifies every Profile form control has an accessible name.
+
 ### Low — Profile editing can become permanently blocked after friend-preference fetch failure
 
 File: `src/pages/Profile.tsx` (preference load around lines 100–115; save buttons around lines 374, 422 and 440).
