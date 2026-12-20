@@ -612,6 +612,15 @@ export function getThings(): Promise<Thing[]> {
 - รายงานความสอดคล้องและประเด็นที่ยังต้องตรวจต่ออยู่ใน `docs/repo-audit-2026-12-20.md`; อัปเดตสถานะหลังทดสอบจริงเท่านั้น
 - CI ปัจจุบันบังคับ `npm run typecheck`, `npm test` และ `npx vite build`; อย่าใช้ข้อความใน audit เก่าที่บอกว่า typecheck เป็น continue-on-error
 
+## 12.3 Interaction and storage — Macro Planner
+
+- แผนที่/Scenario ที่กำลังแก้ไข auto-save ลง **IndexedDB บนอุปกรณ์นี้** (ไม่ใช่ Supabase และไม่ใช่ LocalStorage); จำกัด 50 scenarios ต่อ browser profile. การลากฮีโร่/แก้เส้นทางจึงไม่ยิง network request ทุกครั้ง — เป็นแนวทางที่ควรรักษาไว้
+- IndexedDB เป็น local workspace เท่านั้น: **ไม่ sync ข้ามอุปกรณ์อัตโนมัติ**. ถ้าต้องการข้ามเครื่อง ให้ใช้ action **บันทึกบน Cloud** ซึ่งบันทึก private macro ลง Supabase `my_macros` ภายใต้ owner RLS; version check ต้องป้องกันการเขียนทับ cloud version ที่ใหม่กว่า
+- **แชร์ Community** เป็นอีก action และอีก visibility boundary: publish snapshot ลง community macro feed ไม่ใช่ผลข้างเคียงของการบันทึก local หรือ Cloud Save. ปุ่ม Save, Cloud Save และ Publish ต้องสื่อความต่างให้ชัดเจน
+- ถ้า IndexedDB ใช้ไม่ได้ ให้ fallback เป็น memory พร้อมแจ้งผู้ใช้ว่า reload แล้วข้อมูลอาจหาย; ห้ามแสดงสถานะว่า auto-save สำเร็จถ้าบันทึกได้แค่ memory
+- Scenario JSON ที่นำเข้า/เปิดจาก share ต้องผ่าน `sanitizeScenario` และ schema/size bounds ก่อนนำไป render หรือบันทึก; อย่าเชื่อ JSON จาก URL/Community โดยตรง
+- Interaction: ไม่เลือก drawing tool ไว้ล่วงหน้า; ลากฮีโร่ลงแผนที่ได้ทันที, มี role/lane filters, mobile แสดงฮีโร่ 5 ตัวต่อแถว, map auto-fit, zone เส้นประปรับขนาดได้, undo/redo. ปุ่มและ gesture ต้องมี keyboard/touch alternative และไม่แย่ง vertical scroll บนมือถือ
+
 ## 13. เอกสารที่เกี่ยวข้อง
 
 `README.md` (ฟีเจอร์) · `docs/ARCHITECTURE.md` · `docs/CONTRIBUTING.md` · `docs/DATABASE.md` · `docs/ux-ui-audit-2026-11.md` (ที่มาของกติกา control) · `docs/V1.1.2-theme-fallback.md` · `docs/r2-uploads.md` · `docs/DATA_POLICY.md` / `docs/DATA_SOURCES.md` · `docs/VERSIONING.md` · `docs/MOBILE_APP_PLAN.md` (แผนแอปมือถือ) · `skills/rov-brand-voice/SKILL.md` (น้ำเสียงแบรนด์)
