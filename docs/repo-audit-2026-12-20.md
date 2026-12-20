@@ -137,6 +137,21 @@ Correction to the initial pass: a transactional SQL integration suite does exist
 
 Recommended remediation: keep the transactional fixture approach and automate it against an ephemeral Supabase/Postgres test database or a dedicated local Supabase CI job. Add the missing quota, concurrency, backfill and validation cases. Do not run this fixture script against production unless the stated rollback/fixture assumptions have been independently verified.
 
+## Live Supabase production verification (read-only, 2026-12-21)
+
+The linked production project was checked with migration history, Security Advisor, Performance Advisor, and read-only SQL. No data, schema, auth setting, or migration was changed.
+
+- Production migration history includes `20261218024142_friend_discovery_default_opt_out`, `20261218120000_profile_covers`, `20261218130000_friend_swipe_activity`, `20261218190000_admin_dashboard_friend_swipe_rollups`, and `20261220120000_friend_match_profile_cover`. The default-discoverability change is therefore live.
+- Live column default: `friend_preferences.is_discoverable = true`.
+- Aggregate check: among **5,027** active profiles with a non-empty display name, **5,027 are discoverable**, **0 have opted out**, and **0 are missing a preference row**. This is the actual current state, not just a source-code possibility. The product should surface the setting clearly and decide whether opt-out-by-default remains the intended consent model.
+- Direct `SELECT` privilege checks for `anon` and `authenticated` are false on `friend_preferences`, `friend_swipes`, `friend_matches`, `friend_blocks`, and `friend_reports`; only `service_role` has direct SELECT. These five tables have RLS enabled with no policies, which is an intentional deny-by-default design.
+- `friend_blocks` has a unique `(blocker_id, blocked_id)` constraint plus a reverse index, but no primary key. This is not a duplicate-block vulnerability; a composite primary key is an optional integrity improvement.
+- Security Advisor: 17 anon-executable SECURITY DEFINER functions, 94 authenticated-executable SECURITY DEFINER functions, leaked-password protection disabled, pg_net installed in `public`, and GraphQL schema visibility warnings (44 tables for anon, 60 for authenticated). The 17 anon functions are mostly deliberate public-read/utility RPCs. The outlier `admin_update_community_content_report(uuid,text)` is also executable by anon, but its live body checks `public.is_admin()` before any update; `is_admin()` returns false when `auth.uid()` is null. No anon privilege escalation was confirmed. Still, explicitly revoke EXECUTE from anon on this admin RPC to enforce least privilege and remove the misleading Advisor warning.
+- A read-only inventory of admin-prefixed SECURITY DEFINER functions found the apparent wrappers without an inline `is_admin` check delegate to guarded functions (`admin_import_pro_stats_v2`, `admin_set_role`) or use `is_moderator()` / `is_super_admin()`. Keep those checks as the first operation in each privileged function.
+- GraphQL schema visibility warnings do not themselves bypass RLS. If the app does not use Supabase GraphQL, consider disabling the extension or narrowing role grants after checking dependencies; do not revoke table privileges blindly.
+- Performance Advisor: 5 RLS init-plan warnings (`community_draft_reactions`, `community_drafts`, `community_tier_list_reactions`, `community_tier_lists`, `user_tier_lists`); 13 multiple-permissive-policy warnings; 36 unindexed foreign keys; 21 unused indexes; and one no-primary-key warning (`friend_blocks`). Prioritize `(select auth.uid())` fixes and indexes for measured hot joins/FK deletes. Do not drop unused indexes based only on low-traffic advisor statistics; first check query plans and a representative traffic window.
+- Leaked Password Protection is currently disabled in Supabase Auth. Recommend enabling after reviewing the signup/password-reset UX and communicating any policy impact; no setting was changed during this audit.
+
 ## Positive controls observed
 
 - Supabase tables for Find Your Friend have RLS enabled and direct client table grants revoked; narrow RPCs are used for private reads and writes.
