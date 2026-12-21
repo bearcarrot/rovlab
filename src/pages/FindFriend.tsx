@@ -539,8 +539,6 @@ export function FindFriend() {
           </div>
         </Modal>
       )}
-        </div>
-      )}
 
       {tab === "matches" && (
         matchesState === "loading" ? <div className="h-40 animate-pulse rounded-2xl bg-bg-raised" /> :
