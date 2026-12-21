@@ -55,6 +55,23 @@ export function isPostgrestReadQuery(query: string): boolean {
 }
 // --- end copy
 
+const MAX_PUBLIC_ROWS = 1000;
+const MAX_GUIDE_ROWS = 200;
+
+export function boundedPublicQuery(table: string, query: string): string | null {
+  const params = new URLSearchParams(query);
+  const max = table === "guides" ? MAX_GUIDE_ROWS : MAX_PUBLIC_ROWS;
+  const rawLimit = params.get("limit");
+  if (rawLimit === null) params.set("limit", String(max));
+  else {
+    const limit = Number(rawLimit);
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > max) return null;
+  }
+  return params.toString();
+}
+
+
+
 export const PROXY_TTL: Record<string, [number, number]> = {
   heroes: [1800, 86400],
   hero_stats: [1800, 86400],
@@ -223,11 +240,13 @@ export default async function handler(request: Request): Promise<Response> {
 
   if (!Object.prototype.hasOwnProperty.call(PROXY_TTL, table)) return plain(403, "Table not allowed");
   if (!query || query.length > MAX_QUERY || BAD_QUERY.test(query) || !isPostgrestReadQuery(query)) return plain(400, "Bad query");
+  const boundedQuery = boundedPublicQuery(table, query);
+  if (!boundedQuery) return plain(400, "Row limit exceeds the public proxy cap");
 
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 8000);
   try {
-    const upstream = await fetch(`${base}/rest/v1/${table}?${query}`, { headers: supabaseHeaders(key), signal: ctrl.signal });
+    const upstream = await fetch(`${base}/rest/v1/${table}?${boundedQuery}`, { headers: supabaseHeaders(key), signal: ctrl.signal });
     const body = await upstream.text();
     const type = upstream.headers.get("content-type") ?? "application/json";
     if (!upstream.ok) return new Response(body, { status: upstream.status, headers: { "cache-control": "no-store", "content-type": type } });
