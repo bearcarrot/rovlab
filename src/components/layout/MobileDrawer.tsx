@@ -72,6 +72,7 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
       />
       <div
         ref={panelRef}
+        id="mobile-navigation-drawer"
         role="dialog"
         aria-modal={open ? "true" : undefined}
         aria-labelledby={titleId}
