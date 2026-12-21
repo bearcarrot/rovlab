@@ -121,7 +121,7 @@ test("Worker forwards a default row cap and rejects a caller-supplied excessive 
     return Response.json([{ id: "hero-1" }]);
   }) as typeof fetch;
   try {
-    const env = { SUPABASE_URL: "https://project.supabase.co", SUPABASE_ANON_KEY: "anon-key", WORKERS_CACHE: "off" };
+    const env = { SUPABASE_URL: "https://project.supabase.co", SUPABASE_ANON_KEY: "anon-key", WORKERS_CACHE: "on" };
     const ok = await handler.fetch(new Request("https://rovlab.app/api/sb?t=heroes&q=select%3Did"), env);
     assert.equal(ok.status, 200);
     assert.equal(new URL(urls[0]).searchParams.get("limit"), "1000");
@@ -139,7 +139,7 @@ test("Worker rejects public Supabase responses larger than the configured byte b
     headers: { "content-type": "application/json" },
   })) as typeof fetch;
   try {
-    const env = { SUPABASE_URL: "https://project.supabase.co", SUPABASE_ANON_KEY: "anon-key", WORKERS_CACHE: "off" };
+    const env = { SUPABASE_URL: "https://project.supabase.co", SUPABASE_ANON_KEY: "anon-key", WORKERS_CACHE: "on" };
     const response = await handler.fetch(new Request("https://rovlab.app/api/sb?t=heroes&q=select%3Did"), env);
     assert.equal(response.status, 502);
     assert.match(await response.text(), /too large/i);
