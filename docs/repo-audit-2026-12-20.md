@@ -319,6 +319,10 @@ Files: `supabase/functions/scoreboard-ocr/index.ts`, `src/pages/Matches.tsx`; de
 
 The live database function `consume_ocr_quota` correctly bypasses personal quota/cooldown for admin and super_admin users and returns `user_unlimited=true` with `user_remaining=null`. The current repo Edge Function includes `unlimited: q.user_unlimited === true` in both legacy and batch responses, but deployed v30 omits that field. The Matches page uses `res.unlimited === true` to show “โควต้าส่วนตัวไม่จำกัด”; with the deployed response, an admin instead sees “เหลือโควต้าวิเคราะห์วันนี้ 0 รูป”. The server still allows the admin request, so this is a misleading quota indicator rather than a quota bypass/failure. Deploy the current entrypoint and verify an admin sees the unlimited state while regular users still see their remaining quota.
 
+### Low — Seasonal Events Worker has no automated regression tests
+
+The live `rovlab-seasonal-events` Worker source matches `workers/seasonal-events/index.js`, and the implementation has good input/rate/retention controls, but the repository contains no tests for this Worker. Its 2 KiB request cap, Unicode/profanity normalization, URL/control-character rejection, HMAC IP hashing, 8-second atomic rate limit, one-day D1 cleanup trigger, and CORS preview policy are all security-sensitive behaviors that could regress silently. Add a Worker test harness with D1 mocks/miniflare and include it in CI. The Discord Bot has the larger source-of-truth/testing gap noted above.
+
 ### Low — retired legacy Supabase Edge Function remains deployed
 
 The live project lists an additional active function, `make-server-b2992ca8`, which is not tracked in the repository. Its deployed source is only a 162-byte stub returning HTTP 410 and contains a comment identifying it as a retired Figma Make KV prototype that is safe to delete. It currently exposes no data or behavior, but leaving an untracked function deployed makes the live function inventory differ from source control. Remove it from the Supabase dashboard after confirming no client or old bookmark still calls it, or add a tracked retirement note if it must remain for compatibility.
