@@ -130,7 +130,7 @@ export function CounterPick() {
         <h1 className="font-display text-xl font-semibold sm:text-2xl">Counter Pick</h1>
           <p className="mt-1 text-sm text-text-muted">{tr("เลือกฮีโร่ศัตรู แล้วดูว่าใครชนะทางและเพราะอะไร")}</p>
       </div>
-      <div className="flex w-fit gap-2" role="tablist" aria-label={tr("หมวด Counter")}>
+      <div className="flex w-fit gap-2" role="group" aria-label={tr("หมวด Counter")}>
         <Chip active={tab === "recommended"} onClick={() => setTab("recommended")} label={tr("Counter แนะนำ")} />
         <Chip active={tab === "mine"} onClick={() => setTab("mine")} label={tr("Counter ของฉัน")} />
       </div>
