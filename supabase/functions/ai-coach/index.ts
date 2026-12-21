@@ -181,6 +181,7 @@ function callGemini(model: string, key: string, payload: string) {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: payload,
+      signal: AbortSignal.timeout(45_000),
     },
   );
 }
