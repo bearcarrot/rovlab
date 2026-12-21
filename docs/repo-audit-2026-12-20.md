@@ -199,6 +199,10 @@ Live SQL shows `pg_net` is installed in the `public` extension namespace; its `n
 
 Recommended remediation: confirm `net` is not in Supabase API > Exposed schemas; revoke EXECUTE and queue-table privileges from anon/authenticated regardless, keeping only the database/cron roles that require them. Move the extension metadata out of `public` if supported by the current pg_net deployment and test the scheduled push flow afterward. No function or grant was changed during this audit.
 
+### Medium — Supabase leaked-password protection is disabled
+
+The live Supabase Security Advisor reports leaked-password protection disabled. This does not expose existing passwords, but it means Auth does not reject passwords known to appear in breach datasets during password creation/change. Enable leaked-password protection in Supabase Auth settings after checking the project's current password policy and user messaging; test registration, password reset and password-change flows so affected users receive a clear, actionable message.
+
 ### Medium — Production security_hardening assertion fails for two trigger functions with API EXECUTE grants
 
 Files: `supabase/tests/security_hardening.sql`, `supabase/migrations/20261121040000_pro_tournament_sources.sql`, `supabase/migrations/20261215035640_community_macros_moderation_guard.sql`.
