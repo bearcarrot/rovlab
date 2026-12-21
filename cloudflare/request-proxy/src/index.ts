@@ -625,6 +625,13 @@ async function handleSbRest(request: Request, env: Env): Promise<Response> {
   const [cacheTtl, cacheSwr] = PROXY_TTL[table] ?? [300, 1800];
   // A cached read is fetched with fixed headers, so nothing the caller sent can shape the copy other visitors receive.
   const upstreamHeaders = isPublicAnonRead ? supabaseHeaders(env.SUPABASE_ANON_KEY) : headers;
+  if (isPublicAnonRead) {
+    const rawQuery = incoming.search.slice(1);
+    if (rawQuery.length > MAX_QUERY) return plain(400, "Query too large");
+    const bounded = boundedPublicQuery(table, rawQuery);
+    if (!bounded) return plain(400, "Row limit exceeds the public proxy cap");
+    target.search = bounded;
+  }
   const load = async () => {
     try {
       const upstream = await fetch(target, {
@@ -640,7 +647,12 @@ async function handleSbRest(request: Request, env: Env): Promise<Response> {
       }
       const responseHeaders = new Headers(upstream.headers);
       responseHeaders.delete("set-cookie");
-      if (isPublicAnonRead && upstream.ok) responseHeaders.set("cache-control", `public, max-age=0, s-maxage=${cacheTtl}, stale-while-revalidate=${cacheSwr}`);
+      if (isPublicAnonRead && upstream.ok) {
+        responseHeaders.set("cache-control", `public, max-age=0, s-maxage=${cacheTtl}, stale-while-revalidate=${cacheSwr}`);
+        const body = await readResponseTextBounded(upstream);
+        if (body === null) return plain(502, "Upstream response too large");
+        return new Response(body, { status: upstream.status, statusText: upstream.statusText, headers: responseHeaders });
+      }
       return new Response(request.method === "HEAD" ? null : upstream.body, {
         status: upstream.status,
         statusText: upstream.statusText,
