@@ -443,3 +443,11 @@ At the time of this check, PR #586 is still open and draft. Its current head is 
 GitHub Actions returned no pull-request workflow runs for the current head when queried. The combined commit status reports Vercel failure, and the PR timeline contains a deployment-rate-limit error (`api-deployments-free-per-day`). Therefore the latest confirmed validation remains the earlier successful full CI/Security run on `61ab303`; current-head CI has not been independently confirmed. The successful Preview build on `8a2b1144` is useful evidence for that earlier documentation snapshot only.
 
 No application code, production configuration, database, or user data was changed during this continued verification.
+
+### Medium — Profile editor labels are not programmatically associated with their controls
+
+File: `src/pages/Profile.tsx`.
+
+The shared local `Field` wrapper renders its `label` in a sibling `div`, but it does not accept an `id`/ `htmlFor` pair and does not wrap the child control. The Display Name, Bio and In-game Name fields render `Input`/textarea elements without an `id` or `aria-label`. Their visible text therefore does not provide a programmatic accessible name for screen-reader users; placeholders are not a substitute for labels.
+
+Recommended remediation: make `Field` require a stable control ID and render `<label htmlFor={id}>`, pass that ID to the child input/textarea, and add an explicit accessible-name contract for compound controls such as `ContactLinksEditor`. Add a test that checks every Profile form control has an associated label or accessible name.
