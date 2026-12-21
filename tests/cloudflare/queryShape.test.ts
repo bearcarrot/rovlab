@@ -4,7 +4,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { PostgrestClient } from "@supabase/postgrest-js";
 import handler from "../../cloudflare/request-proxy/src/index.ts";
 import { boundedPublicQuery, isPostgrestReadQuery } from "../../cloudflare/request-proxy/src/query.ts";
-import { isPostgrestReadQuery as vercelIsPostgrestReadQuery } from "../../api/sb.ts";
+import { boundedPublicQuery as vercelBoundedPublicQuery, isPostgrestReadQuery as vercelIsPostgrestReadQuery } from "../../api/sb.ts";
 
 // Run: node --experimental-strip-types --test tests/cloudflare/queryShape.test.ts
 
@@ -108,6 +108,9 @@ test("public proxy applies safe default row caps and rejects oversized limits", 
   assert.equal(boundedPublicQuery("heroes", "select=id&limit=1001"), null);
   assert.equal(boundedPublicQuery("guides", "select=id&limit=201"), null);
   assert.equal(boundedPublicQuery("heroes", "select=id&limit=100"), "select=id&limit=100");
+  for (const [table, query] of [["heroes", "select=id"], ["guides", "select=id"], ["heroes", "select=id&limit=1001"]] as const) {
+    assert.equal(vercelBoundedPublicQuery(table, query), boundedPublicQuery(table, query));
+  }
 });
 
 test("Worker forwards a default row cap and rejects a caller-supplied excessive limit", async () => {
