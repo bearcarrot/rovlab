@@ -541,3 +541,8 @@ Revalidation confirmed that the Edge Function ignored client-supplied `model` an
 
 - New avatar/profile-cover and community-guide-cover uploads now use `max-age=0, s-maxage=300, stale-while-revalidate=60` instead of a one-year immutable cache. Static catalog assets retain their long immutable cache policy. This reduces the stale-copy window after a user-media deletion; already-cached legacy objects with the old one-year policy are not globally purged by this code change.
 - Build Editor and Community Guide Editor now detect unsaved form changes, show an inline status, and attach a browser `beforeunload` warning while dirty. Internal SPA route changes are not yet blocked; a router-level confirmation flow remains open.
+
+
+### Additional unsaved-change coverage
+
+Profile Editor now tracks its editable fields and warns before browser unload when there are unsaved changes; in-progress avatar/cover uploads also trigger the warning. The Build and Community Guide editors have the same unload warning, including while a cover upload is in progress. These guards do not yet intercept internal SPA navigation links; a router-level blocker remains open.
