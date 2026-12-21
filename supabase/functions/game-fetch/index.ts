@@ -1,4 +1,5 @@
 import { withCors } from "../_shared/cors.ts";
+import { readJsonBounded } from "../_shared/request.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { epError, itopError, parseEpList, type EpItem } from "./eplist.ts";
 
@@ -103,7 +104,10 @@ Deno.serve(withCors(async (req) => {
 
   let body: Record<string, unknown>;
   try {
-    body = await req.json();
+    const parsed = await readJsonBounded(req, 2_500_000);
+    if (!parsed.ok) return json({ error: parsed.reason === "too_large" ? "คำขอใหญ่เกินไป" : "คำขอไม่ใช่ JSON" }, parsed.reason === "too_large" ? 413 : 400);
+    if (!parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value)) return json({ error: "คำขอไม่ใช่ JSON" }, 400);
+    body = parsed.value as Record<string, unknown>;
   } catch {
     return json({ error: "คำขอไม่ใช่ JSON" }, 400);
   }
