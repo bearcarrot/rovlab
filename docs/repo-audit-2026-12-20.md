@@ -424,3 +424,22 @@ The linked production project was checked with migration history, Security Advis
 ## Safety boundary
 
 Do not apply migrations, change production Supabase settings, deploy Workers, modify production data, or merge this audit branch without a separate explicit go-ahead after review.
+
+## Continued verification — 2026-12-21
+
+### Low/Medium — production-entry JavaScript chunk exceeds Vite's 500 kB warning threshold
+
+The latest available Vercel Preview build for this branch completed successfully on commit `8a2b1144` (deployment `dpl_Gq7wwaEBJPjmGyokEwMkfrkiqnou`). Its build output reports:
+- Main entry `index-C2wnKzAs.js`: **747.55 kB minified / 230.59 kB gzip**.
+- `AdminHub` route chunk: **339.24 kB / 84.24 kB gzip**.
+- Vite emitted the standard warning that some chunks exceed 500 kB after minification.
+
+The app already uses route-level lazy loading, so the AdminHub chunk is not necessarily part of the initial transfer. The main entry is the higher-priority target: inspect its dependency graph and move non-critical/heavy modules behind dynamic imports or deliberate manual chunks where that improves first-load parse/execute time. Measure on a representative mid-range mobile device before changing chunk boundaries; do not split blindly or increase request count for small modules.
+
+### Validation state — Preview is not built from the current PR head
+
+At the time of this check, PR #586 is still open and draft. Its current head is `9bff8b678b1c8806a980371b5871281cf37994d4`, while the latest READY Vercel Preview was built from `8a2b1144a4b1166daf8958fdb9b0196cf3327c40`, which is **four commits behind** the PR head. The four intervening commits only update `docs/repo-audit-2026-12-20.md`, but the READY deployment must not be described as a build of the current head.
+
+GitHub Actions returned no pull-request workflow runs for the current head when queried. The combined commit status reports Vercel failure, and the PR timeline contains a deployment-rate-limit error (`api-deployments-free-per-day`). Therefore the latest confirmed validation remains the earlier successful full CI/Security run on `61ab303`; current-head CI has not been independently confirmed. The successful Preview build on `8a2b1144` is useful evidence for that earlier documentation snapshot only.
+
+No application code, production configuration, database, or user data was changed during this continued verification.
