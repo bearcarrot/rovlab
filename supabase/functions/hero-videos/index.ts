@@ -84,7 +84,34 @@ Deno.serve(withCors(async (req) => {
   const heroId = hero.id;
   let p = inflight.get(heroId);
   if (!p) {
-    p = refresh(hero, cached, admin, fallback).finally(() => inflight.delete(heroId));
+    p = (async (): Promise<Result> => {
+      if (!Deno.env.get("YOUTUBE_API_KEY")?.trim()) return fallback("not_configured");
+      if (Date.now() < cooldownUntil) return fallback("unavailable");
+
+      // A per-isolate promise avoids duplicate work locally; this database lease
+      // also prevents separate Edge Function instances from refreshing together.
+      const owner = crypto.randomUUID();
+      const { data: acquired, error: acquireError } = await admin.rpc("try_acquire_hero_video_refresh_lock", {
+        p_hero_id: heroId,
+        p_owner: owner,
+        p_lease_seconds: 180,
+      });
+      if (acquireError) {
+        console.error("hero-videos refresh lease acquire failed", acquireError.message);
+        return fallback("unavailable");
+      }
+      if (acquired !== true) return fallback("unavailable");
+
+      try {
+        return await refresh(hero, cached, admin, fallback);
+      } finally {
+        const { error: releaseError } = await admin.rpc("release_hero_video_refresh_lock", {
+          p_hero_id: heroId,
+          p_owner: owner,
+        });
+        if (releaseError) console.error("hero-videos refresh lease release failed", releaseError.message);
+      }
+    })().finally(() => inflight.delete(heroId));
     inflight.set(heroId, p);
   }
   const result: Result = await p;
