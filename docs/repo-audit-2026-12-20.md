@@ -73,15 +73,15 @@ Files: `public/sitemap.xml`, `public/robots.txt`, `tests/security/seoRoutes.test
 
 `/find-friend` is wrapped in `RequireAuth`, but the public sitemap explicitly lists it and robots.txt does not disallow it. The SEO test's private-route list also omits `/find-friend`, so CI currently accepts this mismatch. Search engines cannot read the authenticated page content, but the route is unnecessarily advertised for crawling and may expose the feature's existence to crawlers. Remove it from the sitemap, add `Disallow: /find-friend`, and include it in both sitemap and robots regression assertions. This does not replace the separate product-consent finding about default discoverability.
 
-### Low — README contained stale brand and product information
+### Resolved in this branch — README contained stale brand and product information
 
 `README.md` still displayed the retired slogan “Better Tools, Better Wins”, linked the legacy `rovlab.vercel.app` hostname as the live site, and omitted the shipped Macro Planner, Find Your Friend and Discord LFG workflows. The README has been refreshed to use `https://rovlab.app`, remove the retired slogan, and describe the current feature set and privacy boundaries of mutual matching.
 
-### Low — Architecture route inventory had fallen behind App.tsx
+### Resolved in this branch — Architecture route inventory had fallen behind App.tsx
 
 `docs/Design.md` previously omitted active Macro Planner/community/share routes, Discord account linking, build detail/editor, guide create/edit/my, and several account/legal routes. `docs/ARCHITECTURE.md` listed only a small sample and did not identify the canonical inventory. Both documents have now been aligned: Design.md §1 is the complete inventory, and ARCHITECTURE.md points to it rather than maintaining a second partial list.
 
-### Medium — Design.md drifted from the shipped application
+### Resolved in this branch — Design.md drifted from the shipped application
 
 File: `docs/Design.md`.
 
@@ -199,14 +199,6 @@ The shared `Modal` sets `role="dialog"` and `aria-modal="true"`, closes on Escap
 
 Recommended remediation: replace the custom modal/drawer wrappers with Radix Dialog (or implement the complete focus lifecycle), add an accessible title relationship and `aria-expanded`/`aria-controls` on the trigger, and test initial focus, Tab wrap, Escape, outside click and focus restoration on desktop and mobile.
 
-### Medium — Profile form labels are not programmatically associated with their controls
-
-Files: `src/pages/Profile.tsx` (shared `Field` around lines 36–47) and `src/pages/AdminGameData.tsx` (shared `Field` around lines 84–95).
-
-The Profile `Field` renders a standalone `<label>` without `htmlFor`, then renders its input/textarea as a sibling; the inspected call sites do not provide matching control IDs. AdminGameData's `Field` renders the visible label as a `<span>` and likewise does not connect it to the input/select/textarea. These controls may therefore lack a programmatic accessible name, and clicking the visible field name will not focus the control.
-
-Recommended remediation: give each field a stable unique `id`, pass it to `Field` as `htmlFor`, and set the same `id` on the control; alternatively render the control inside the `label`. Add tests that verify every Profile and AdminGameData form control has an accessible name.
-
 ### Low — Date picker popover exposes an unnamed dialog
 
 Files: `src/components/ui/popover.tsx`, `src/components/ui/date-picker.tsx`.
@@ -214,14 +206,6 @@ Files: `src/components/ui/popover.tsx`, `src/components/ui/date-picker.tsx`.
 The shared Popover renders its content as `role="dialog"` but does not expose an `aria-label` or `aria-labelledby` prop. The DatePicker labels its trigger, but that accessible name is not automatically inherited by the separate dialog. Screen-reader users can therefore enter a dialog with no announced purpose.
 
 Recommended remediation: allow Popover content to receive `aria-label`/ `aria-labelledby` and provide a localized label such as the date field's name. Add a screen-reader semantics test for the date picker.
-
-### Low — Profile editing can become permanently blocked after friend-preference fetch failure
-
-File: `src/pages/Profile.tsx` (preference load around lines 100–115; save buttons around lines 374, 422 and 440).
-
-The profile form intentionally waits for the shared friend-preference record before saving, which prevents an unrelated profile save from overwriting undiscovered preference fields. However, if `getProfileFriendPreferences()` rejects, the catch handler only shows a toast and never changes `friendPrefsReady` or exposes a retry control. All profile save buttons remain disabled for the lifetime of that mounted page, with no recovery path other than reloading/navigating away and back.
-
-Recommended remediation: retain the fail-closed save guard, but expose a visible inline error with a retry action that reloads preferences; consider separating profile fields from friend preferences only if the persistence contract can guarantee no accidental preference overwrite.
 
 ### Medium — Find Your Friend SQL security suite exists but is not part of CI, with quota/concurrency gaps
 
