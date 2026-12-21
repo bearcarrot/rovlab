@@ -239,6 +239,16 @@ Recommended remediation: create a **new** migration (do not edit already-applied
 
 ## Live Cloudflare Workers and D1 review (read-only, 2026-12-21)
 
+### Medium — Cloudflare zone has no managed WAF ruleset entrypoint
+
+Read-only inspection of the live `rovlab.app` zone on 2026-12-21 found no entrypoint in `http_request_firewall_managed`. The only custom WAF ruleset contains one enabled rule blocking the Ahrefs User-Agent. The only Cloudflare rate-limit rule is 5 POST requests to `/api/upload` per IP per 10 seconds. Zone `security_level` is `medium`, and Browser Integrity Check is enabled. This means there is no active Cloudflare managed-rule baseline at the zone level; app-level authorization/RLS and the request proxy still provide important protections, but do not replace common exploit-signature filtering.
+
+Recommended remediation: evaluate enabling the Cloudflare Managed Ruleset available to the current plan, beginning in log/simulate mode if available, then review false positives before blocking. Add narrowly scoped rate limits for public high-cost endpoints only where application-level quotas do not already provide sufficient protection. Do not challenge every API route indiscriminately because that could break Supabase auth, Discord callbacks and share rendering.
+
+### Low — Cloudflare minimum TLS version is 1.0
+
+Live zone settings report `min_tls_version=1.0`, `tls_1_3=on`, SSL mode `strict`, and an active certificate with no validation errors. The apex HTTP URL was independently checked and redirects to HTTPS despite the Cloudflare `always_use_https` setting being off, so the redirect currently works through the hosting path. Minimum TLS 1.0 still permits legacy protocol negotiation; consider raising it to TLS 1.2 after checking traffic/compatibility, then verify TLS 1.3 remains available. No TLS or redirect setting was changed.
+
 ### Low/Medium — request-proxy Worker deployment settings drift from Wrangler config
 
 Cloudflare live settings for `rovlab-request-proxy` show `workers_dev_enabled=false` and `preview_urls_enabled=false`, while `cloudflare/request-proxy/wrangler.toml` sets both `workers_dev=true` and `preview_urls=true`. A future `wrangler deploy` could therefore expose additional workers.dev/preview hostnames that are not currently enabled. Align the file with the intended production posture or document why the live dashboard overrides are deliberate.
