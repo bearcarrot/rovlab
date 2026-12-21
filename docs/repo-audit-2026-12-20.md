@@ -530,3 +530,8 @@ The user approved implementation and explicitly chose automatic Find Your Friend
 ### Deployment limit encountered
 
 A manual Preview build request for current audit head 83a5c23f3993bc65e797c588c6f013c2c32c0395 was rejected by Vercel with HTTP 402 api-deployments-free-per-day: more than 100 deployments, retry after 24 hours. No plan/billing setting was changed and no CLI fallback was available in the working environment. The latest available Preview therefore remains the earlier failed build at fa3e3e7; later fixes have not been build-verified. Wait for the limit reset before requesting another Preview deployment.
+
+
+### AI model-routing safety gate
+
+Revalidation confirmed that the Edge Function ignored client-supplied `model` and `complex` fields, but still used client-supplied `action` and page `context` to qualify for the shared Flash quota and the special Draft model path. Added `safeRouteRequest`: browser-provided context can no longer select Flash. Complex actions temporarily use the Lite route until the Edge Function can verify the relevant context server-side. The special Draft model path is gated by the same verified Flash route. Regression tests cover forged draft/pick contexts and the explicit server-verified path.
