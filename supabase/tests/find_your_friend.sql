@@ -138,7 +138,7 @@ update public.friend_preferences
 set is_discoverable = false
 where user_id = zz_friend_test.id_d();
 update public.profiles
-set bio = 'friend test profile edit after opt-out'
+set display_name = 'Friend Test D Updated'
 where id = zz_friend_test.id_d();
 select zz_friend_test.ok(
   (select not is_discoverable
