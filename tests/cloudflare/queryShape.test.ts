@@ -107,6 +107,8 @@ test("public proxy applies safe default row caps and rejects oversized limits", 
   assert.match(boundedPublicQuery("guides", "select=id") ?? "", /(?:^|&)limit=200(?:&|$)/);
   assert.equal(boundedPublicQuery("heroes", "select=id&limit=1001"), null);
   assert.equal(boundedPublicQuery("guides", "select=id&limit=201"), null);
+  assert.equal(boundedPublicQuery("heroes", "select=id&limit=100&limit=1000"), null);
+  assert.equal(boundedPublicQuery("heroes", "select=id&offset=100001"), null);
   assert.equal(boundedPublicQuery("heroes", "select=id&limit=100"), "select=id&limit=100");
   for (const [table, query] of [["heroes", "select=id"], ["guides", "select=id"], ["heroes", "select=id&limit=1001"]] as const) {
     assert.equal(vercelBoundedPublicQuery(table, query), boundedPublicQuery(table, query));
