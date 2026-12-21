@@ -1,4 +1,4 @@
-import { isPostgrestReadQuery } from "./query.ts";
+import { boundedPublicQuery, isPostgrestReadQuery } from "./query.ts";
 
 export interface Env {
   SUPABASE_URL: string;
@@ -503,11 +503,13 @@ async function handleApiSb(request: Request, env: Env, ctx?: Ctx): Promise<Respo
   }
   if (!Object.prototype.hasOwnProperty.call(PROXY_TTL, table)) return plain(403, "Table not allowed");
   if (!query || query.length > MAX_QUERY || BAD_QUERY.test(query) || !isPostgrestReadQuery(query)) return plain(400, "Bad query");
+  const boundedQuery = boundedPublicQuery(table, query);
+  if (!boundedQuery) return plain(400, "Row limit exceeds the public proxy cap");
   const [ttl, swr] = PROXY_TTL[table];
-  if (!edge) return cachedPublicRead(request, ttl, swr, () => loadTable(env, table, query, ttl, swr));
-  const response = await loadTable(env, table, query, ttl, swr);
+  if (!edge) return cachedPublicRead(request, ttl, swr, () => loadTable(env, table, boundedQuery, ttl, swr));
+  const response = await loadTable(env, table, boundedQuery, ttl, swr);
   const [tableTtl, tableSwr] = EDGE_TABLE_TTL[table] ?? [EDGE_TTL, EDGE_SWR];
-  return response.ok ? edgeCached(response, tableTtl, tableSwr, tagsForQuery(table, query)) : response;
+  return response.ok ? edgeCached(response, tableTtl, tableSwr, tagsForQuery(table, boundedQuery)) : response;
 }
 
 // POST /api/sb with { purge: "all" | string[] } and the admin's own Supabase access token. Reuses the existing /api/sb route,
