@@ -7,6 +7,7 @@
 
 import { DATASETS, MANIFEST_KEY, historyKey, parseManifest, publish, rollback, disable, isDatasetName, type DatasetDef, type Manifest, type ManifestRead, type Outcome, type PublishDeps } from "./_publish/core";
 import { r2Fetch } from "../supabase/functions/_shared/r2";
+import { readJsonBounded, readResponseTextBounded } from "../supabase/functions/_shared/request";
 
 export const config = { runtime: "edge" };
 
@@ -52,12 +53,15 @@ export default async function handler(request: Request): Promise<Response> {
     return json(503, { error: "AUTH_UNAVAILABLE", message: "ตรวจสอบสิทธิ์ไม่ได้ในขณะนี้" });
   }
 
-  let body: { action?: unknown; datasets?: unknown; dataset?: unknown; generation?: unknown; force?: unknown };
-  try {
-    body = await request.json();
-  } catch {
+  const parsed = await readJsonBounded(request, 8_192);
+  if (!parsed.ok) return json(parsed.reason === "too_large" ? 413 : 400, {
+    error: parsed.reason === "too_large" ? "PAYLOAD_TOO_LARGE" : "BAD_REQUEST",
+    message: parsed.reason === "too_large" ? "คำขอมีขนาดใหญ่เกินไป" : "รูปแบบคำขอไม่ถูกต้อง",
+  });
+  if (!parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value)) {
     return json(400, { error: "BAD_REQUEST", message: "รูปแบบคำขอไม่ถูกต้อง" });
   }
+  const body = parsed.value as { action?: unknown; datasets?: unknown; dataset?: unknown; generation?: unknown; force?: unknown };
 
   const put = async (key: string, text: string, headers: Record<string, string>) =>
     r2Fetch(cfg, "PUT", key, { body: new TextEncoder().encode(text), headers: { "content-type": "application/json; charset=utf-8", ...headers } });
@@ -71,7 +75,9 @@ export default async function handler(request: Request): Promise<Response> {
         console.error("r2 get failed", res.status);
         return "error";
       }
-      return { value: JSON.parse(await res.text()), etag: res.headers.get("etag") };
+      const text = await readResponseTextBounded(res, 4_000_000);
+      if (text === null) return "error";
+      return { value: JSON.parse(text), etag: res.headers.get("etag") };
     } catch {
       return "error";
     }
@@ -83,8 +89,10 @@ export default async function handler(request: Request): Promise<Response> {
       const qs = `select=${def.columns.join(",")}&order=${def.order}`;
       const res = await fetch(`${sbUrl}/rest/v1/${def.table}?${qs}`, { headers: { apikey: anon, Authorization: `Bearer ${anon}`, accept: "application/json" } });
       if (!res.ok) throw new Error(`supabase ${res.status}`);
-      const rows = await res.json();
-      if (!Array.isArray(rows)) throw new Error("not an array");
+      const text = await readResponseTextBounded(res, 8_000_000);
+      if (text === null) throw new Error("snapshot response too large");
+      const rows = JSON.parse(text);
+      if (!Array.isArray(rows) || rows.length > 5_000) throw new Error("not an array or row cap exceeded");
       return rows;
     },
     async putData(key, text) {
