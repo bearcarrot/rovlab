@@ -124,6 +124,30 @@ select zz_friend_test.ok(
   'newly eligible profiles are discoverable by default'
 );
 
+select zz_friend_test.ok(
+  (select column_default like '%true%'
+   from information_schema.columns
+   where table_schema = 'public'
+     and table_name = 'friend_preferences'
+     and column_name = 'is_discoverable'),
+  'new friend preferences default to discoverable'
+);
+
+-- Explicit opt-outs must survive later profile edits; profile triggers must not silently re-enable discovery.
+update public.friend_preferences
+set is_discoverable = false
+where user_id = zz_friend_test.id_d();
+update public.profiles
+set bio = 'friend test profile edit after opt-out'
+where id = zz_friend_test.id_d();
+select zz_friend_test.ok(
+  (select not is_discoverable
+   from public.friend_preferences
+   where user_id = zz_friend_test.id_d()),
+  'explicit discovery opt-out survives later profile edits'
+);
+
+
 insert into public.admin_users(user_id, role)
 values (zz_friend_test.id_admin(), 'admin');
 
