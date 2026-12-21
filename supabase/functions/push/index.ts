@@ -1,4 +1,5 @@
 import { withCors } from "../_shared/cors.ts";
+import { readJsonBounded } from "../_shared/request.ts";
 import { buildMessage, type Claim } from "./message.ts";
 import { generateVapidKeys, safeEqual, sendWebPush, vapidAuthorizer, type PushOutcome, type PushTarget, type VapidKeys } from "./webpush.ts";
 
@@ -107,12 +108,11 @@ Deno.serve(withCors(async (req) => {
   const given = req.headers.get("x-push-secret") ?? "";
   if (!expected || !given || !safeEqual(given, expected)) return json({ error: "FORBIDDEN" }, 403);
 
-  let job: unknown;
-  try {
-    ({ job } = await req.json());
-  } catch {
-    return json({ error: "BAD_REQUEST" }, 400);
-  }
+  const parsed = await readJsonBounded(req, 4_096);
+  if (!parsed.ok) return json({ error: parsed.reason === "too_large" ? "PAYLOAD_TOO_LARGE" : "BAD_REQUEST" }, parsed.reason === "too_large" ? 413 : 400);
+  const job = parsed.value && typeof parsed.value === "object" && !Array.isArray(parsed.value)
+    ? (parsed.value as { job?: unknown }).job
+    : undefined;
   if (typeof job !== "number" || !Number.isSafeInteger(job) || job <= 0) return json({ error: "BAD_REQUEST" }, 400);
 
   const work = runJob(job).then(
