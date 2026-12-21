@@ -50,3 +50,19 @@ export function isPostgrestReadQuery(query: string): boolean {
   }
   return selects === 1;
 }
+
+const MAX_PUBLIC_ROWS = 1000;
+const MAX_GUIDE_ROWS = 200;
+
+export function boundedPublicQuery(table: string, query: string): string | null {
+  const params = new URLSearchParams(query);
+  const max = table === "guides" ? MAX_GUIDE_ROWS : MAX_PUBLIC_ROWS;
+  const rawLimit = params.get("limit");
+  if (rawLimit === null) params.set("limit", String(max));
+  else {
+    const limit = Number(rawLimit);
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > max) return null;
+  }
+  return params.toString();
+}
+
