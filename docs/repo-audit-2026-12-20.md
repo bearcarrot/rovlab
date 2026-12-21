@@ -348,6 +348,7 @@ The linked production project was checked with migration history, Security Advis
 
 - Supabase tables for Find Your Friend have RLS enabled and direct client table grants revoked; narrow RPCs are used for private reads and writes.
 - `rank-verification-submit` already enforces a 2.1 MB raw request limit using both a declared-length check and a bounded stream, before parsing JSON; the deployed version 17 entrypoint was fetched and matches the repo exactly. This is a positive control and is excluded from the unbounded-body finding.
+- Web Push stores endpoints through an RPC that validates against known push-service hostnames; the sender repeats the same allowlist, disables redirects (`redirect: "manual"`), applies a 10-second timeout, caps encrypted payload size, and uses a constant-time webhook-secret comparison.
 - Live Supabase deployment parity: deployed `avatar` v32, `ai-coach` v51, `game-fetch` v26, `push` v2, and `rank-verification-evidence` v12 entrypoints match the current repo. `pro-stats` v27 retains its `is_admin()` guard (the initial missing-admin finding was incorrect) but lacks the current version-2 compatibility guard; `hero-videos` v31 has a stale server-side filter.
 - Candidate queries exclude prior passes/swipes, blocked pairs, inactive profiles and existing matches. Discoverability is enabled by default for eligible existing profiles; this is tracked as a high-priority privacy finding above.
 - Game name/contact links are returned by the Match RPC, not the candidate RPC; this aligns with the mutual-match disclosure requirement.
