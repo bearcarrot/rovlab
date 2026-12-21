@@ -121,6 +121,14 @@ Tapping 👍 immediately stores the question and answer in `coach_feedback`; sub
 
 Recommended remediation: add concise consent copy before both feedback actions explaining exactly what is stored and who can review it; update the Privacy Policy with the feedback purpose, admin access and retention/deletion schedule. Consider omitting context unless needed for a dislike report.
 
+### Medium — public Hero Videos endpoint can bypass the Cloudflare cache and fan out YouTube refreshes
+
+Files: `supabase/functions/hero-videos/index.ts`, `cloudflare/request-proxy/src/index.ts`, `src/services/heroVideos.ts`.
+
+The browser normally requests `/api/sb?t=hero_videos`, which Cloudflare caches for 12 hours with stale-while-revalidate. However, the underlying Supabase Edge Function is intentionally `verify_jwt = false` and can be called directly with the public anon key, bypassing the Worker cache. The function has only per-isolate in-memory `inflight`, memo and cooldown maps; the persistent `hero_video_cache` table has no refresh lease/lock. Multiple Edge Function isolates can all observe an expired row and issue the same 100-unit YouTube `search.list` call before any upsert completes. Unknown but syntactically valid slugs are not negatively cached and cause a fresh Supabase `heroes` lookup on every request. This is a public resource/YouTube quota exhaustion surface, especially during cold starts or deliberate direct calls.
+
+Recommended remediation: move the refresh decision into an atomic DB RPC/lease (only one isolate claims a hero refresh; others return the stale row), persist a global cooldown on quota errors, and negatively cache unknown slugs briefly. Add conservative per-IP or per-token request limits at the Worker and/or function edge; do not rely on the Worker cache as authorization. Keep the current public response read-only and the YouTube API key server-side.
+
 ### Low — AI Coach Gemini requests have no explicit upstream timeout
 
 File: `supabase/functions/ai-coach/index.ts`, `callGemini()`.
