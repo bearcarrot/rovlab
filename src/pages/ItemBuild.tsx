@@ -162,7 +162,7 @@ function Recommended({ hero }: { hero: HeroSummary }) {
         <span className="rounded-full border border-border px-2 py-0.5 text-[11px] text-text-muted">Patch {build.patch}</span>
       </div>
       {list.length > 1 && (
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label={tr("เลือกบิลด์")}>
+        <div className="flex flex-wrap gap-2" role="group" aria-label={tr("เลือกบิลด์")}>
           {list.map((b, i) => (
             <Chip key={b.id ?? i} active={i === index} onClick={() => setIndex(i)} label={tr("บิลด์ {v}", { v: i + 1 })} />
           ))}
@@ -337,7 +337,7 @@ export function ItemBuild() {
 
       {heroesQ.status === "success" && (
         <section ref={resultRef} aria-label={tr("รายละเอียดบิลด์")} className="scroll-mt-20 space-y-4 rounded-2xl border border-border bg-bg-surface p-3 sm:p-4">
-          <div className="flex flex-wrap gap-2" role="tablist" aria-label={tr("หมวดบิลด์")}>
+          <div className="flex flex-wrap gap-2" role="group" aria-label={tr("หมวดบิลด์")}>
             {TABS.map(([t, label]) => (
               <Chip key={t} active={tab === t} onClick={() => update("tab", t)} label={tr(label)} />
             ))}
