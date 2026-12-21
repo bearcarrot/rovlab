@@ -31,11 +31,11 @@ const PLAY_TIMES = [["morning", "ช่วงเช้า"], ["afternoon", "ช�
 const INPUT_CLASS =
   "w-full rounded-lg border border-border bg-bg px-3 py-2.5 text-base outline-none placeholder:text-text-faint focus:border-accent/60 sm:py-2 sm:text-sm";
 
-function Field({ label, hint, counter, children }: { label: string; hint?: string; counter?: string; children: ReactNode }) {
+function Field({ id, label, hint, counter, children }: { id?: string; label: string; hint?: string; counter?: string; children: ReactNode }) {
   return (
     <div className="space-y-1.5">
       <div className="flex items-baseline justify-between gap-2">
-        <label className="text-sm font-medium">{label}</label>
+        <label htmlFor={id} className="text-sm font-medium">{label}</label>
         {counter && <span className="text-[11px] text-text-faint">{counter}</span>}
       </div>
       {children}
@@ -168,17 +168,8 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
   }
 
   async function save() {
-    if (!friendPrefsReady || !friendPrefs) {
-      toast.error(t("โหลดข้อมูลการหาเพื่อนไม่สำเร็จ"));
-      return;
-    }
     setSaving(true);
     try {
-      try {
-        await saveProfileFriendPreferences({ ...friendPrefs, play_styles: playStyles, play_times: playTimes });
-      } catch {
-        throw new Error(t("บันทึกโปรไฟล์ไม่สำเร็จ"));
-      }
       await updateProfile(profile.id, {
         displayName,
         bio,
@@ -189,7 +180,16 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
       });
       setSavedName(displayName.trim());
       setSavedBio(bio);
-      toast.success(t("บันทึกโปรไฟล์แล้ว"));
+      if (friendPrefsReady && friendPrefs) {
+        try {
+          await saveProfileFriendPreferences({ ...friendPrefs, play_styles: playStyles, play_times: playTimes });
+          toast.success(t("บันทึกโปรไฟล์แล้ว"));
+        } catch {
+          toast.error(t("บันทึกโปรไฟล์แล้ว แต่บันทึกการตั้งค่าหาเพื่อนไม่สำเร็จ"));
+        }
+      } else {
+        toast.success(t("บันทึกโปรไฟล์แล้ว"));
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t("บันทึกโปรไฟล์ไม่สำเร็จ"));
     } finally {
@@ -347,11 +347,13 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
               {t("ชื่อที่แสดงตอนนี้มาจากอีเมลของคุณ และจะปรากฏในความคิดเห็นและโปรไฟล์สาธารณะ แนะนำให้เปลี่ยนเป็นชื่อเล่นหรือชื่อในเกม")}</p>
           )}
           <Field
+            id="profile-display-name"
             label={t("ชื่อที่แสดง")}
             counter={`${displayName.trim().length}/${PROFILE_LIMITS.displayNameMax}`}
             hint={t("แสดงในความคิดเห็นและโปรไฟล์สาธารณะ")}
           >
             <Input
+              id="profile-display-name"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               maxLength={PROFILE_LIMITS.displayNameMax}
@@ -360,8 +362,9 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
             />
           </Field>
           <HandleCard userId={profile.id} />
-          <Field label={t("แนะนำตัว")} counter={`${bio.length}/${PROFILE_LIMITS.bio}`}>
+          <Field id="profile-bio" label={t("แนะนำตัว")} counter={`${bio.length}/${PROFILE_LIMITS.bio}`}>
             <textarea
+              id="profile-bio"
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               maxLength={PROFILE_LIMITS.bio}
@@ -371,8 +374,8 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
             />
           </Field>
           <div className="space-y-2 border-t border-border pt-4">
-            <button type="button" onClick={save} disabled={saving || nameIncomplete || !friendPrefsReady} className="w-full rounded-lg bg-accent py-2.5 text-sm font-medium text-accent-fg disabled:opacity-50">
-              {saving ? t("กำลังบันทึก...") : !friendPrefsReady ? t("กำลังโหลดข้อมูลการหาเพื่อน...") : t("บันทึกโปรไฟล์")}
+            <button type="button" onClick={save} disabled={saving || nameIncomplete} className="w-full rounded-lg bg-accent py-2.5 text-sm font-medium text-accent-fg disabled:opacity-50">
+              {saving ? t("กำลังบันทึก...") : t("บันทึกโปรไฟล์")}
             </button>
             {nameIncomplete && <p className="text-xs text-text-faint">{generatedDefaultName ? t("กรุณาเปลี่ยนชื่อเริ่มต้นที่ระบบสร้างให้อัตโนมัติเป็นชื่อที่คุณต้องการใช้") : t("ชื่อที่แสดงต้องยาวอย่างน้อย {displayNameMin} ตัวอักษร", { displayNameMin: PROFILE_LIMITS.displayNameMin })}</p>}
           </div>
@@ -382,8 +385,8 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
         {activeSection === "profile-game" && (
         <section id="profile-game" role="tabpanel" className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
             <header className="space-y-1"><h2 className="font-display text-base font-semibold">{t("ข้อมูลเกม")}</h2><p className="text-xs text-text-faint">{t("ข้อมูลในเกม ตำแหน่ง และฮีโร่ที่คุณถนัด")}</p></header>
-            <Field label={t("ชื่อในเกม (RoV)")} hint={t("ชื่อในเกมและช่องทางติดต่อจะเปิดเผยหลัง Match กันเท่านั้น")} counter={`${gameName.length}/${PROFILE_LIMITS.gameName}`}>
-              <Input value={gameName} onChange={(e) => setGameName(e.target.value)} maxLength={PROFILE_LIMITS.gameName} className={INPUT_CLASS} />
+            <Field id="profile-game-name" label={t("ชื่อในเกม (RoV)")} hint={t("ชื่อในเกมและช่องทางติดต่อจะเปิดเผยหลัง Match กันเท่านั้น")} counter={`${gameName.length}/${PROFILE_LIMITS.gameName}`}>
+              <Input id="profile-game-name" value={gameName} onChange={(e) => setGameName(e.target.value)} maxLength={PROFILE_LIMITS.gameName} className={INPUT_CLASS} />
             </Field>
             <VerifiedRankRequestCard onRankChange={setRankCode} />
             <div>
@@ -434,7 +437,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
               label={t("ช่องทางติดต่อ")}
               hint={t("แสดงเฉพาะผู้เล่นที่ Match กับคุณและยัง active เท่านั้น รับเฉพาะลิงก์ทางการของแอปที่เลือก และคนที่กดจะเห็นคำเตือนก่อนเปิดลิงก์")}
             >
-              <ContactLinksEditor value={contactLinks} onChange={setContactLinks} />
+              <ContactLinksEditor ariaLabel={t("ช่องทางติดต่อที่ต้องการแสดงหลัง Match")} value={contactLinks} onChange={setContactLinks} />
             </Field>
           <div className="space-y-2 border-t border-border pt-4">
             <button type="button" onClick={save} disabled={saving || nameIncomplete || !friendPrefsReady} className="w-full rounded-lg bg-accent py-2.5 text-sm font-medium text-accent-fg disabled:opacity-50">
