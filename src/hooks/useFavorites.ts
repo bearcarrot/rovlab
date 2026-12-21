@@ -67,6 +67,12 @@ export function useFavorites() {
   // ล็อกอินอยู่แต่ยังไม่มีผลของผู้ใช้คนนี้ = กำลังโหลด (กันหน้า Favorites วาบ "ยังไม่มีฮีโร่โปรด")
   const loading = Boolean(userId && isConfigured) && !(mine && (state.status === "ready" || state.status === "error"));
 
+  const retry = useCallback(() => {
+    if (userId) loadFavorites(userId);
+  }, [userId]);
+
+  const error = Boolean(userId && isConfigured && mine && state.status === "error");
+
   const toggle = useCallback(
     async (heroSlug: string) => {
       if (!userId) return;
@@ -96,6 +102,8 @@ export function useFavorites() {
     isFavorite: (slug: string) => slugs.has(slug),
     toggle,
     loading,
+    error,
+    retry,
     canToggle: Boolean(user),
   };
 }
