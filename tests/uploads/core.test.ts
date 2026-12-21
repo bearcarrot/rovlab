@@ -69,13 +69,11 @@ test("rejects wrong type, MIME/bytes mismatch, empty, oversize", async () => {
   assert.equal((await handleUpload(post("kind=announcement", new TextEncoder().encode("<svg xmlns='x'/>"), "image/svg+xml"), d)).status, 415, "svg not allowed for announcements");
   assert.equal(puts.length, 0);
 });
-test("SVG: plain icon accepted for catalog, script/handler SVG rejected", async () => {
-  const { d } = setup();
-  const ok = new TextEncoder().encode('<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0"/></svg>');
-  assert.equal((await handleUpload(post("kind=catalog&folder=enchantment_trees&name=t.svg", ok, "image/svg+xml"), d)).status, 200);
-  for (const bad of ['<svg xmlns="x"><script>alert(1)</script></svg>', '<svg onload="alert(1)"/>', '<svg><a href="javascript:alert(1)"/></svg>', "<html><svg/></html>"]) {
-    assert.equal((await handleUpload(post("kind=catalog&folder=items", new TextEncoder().encode(bad), "image/svg+xml"), d)).status, 415, bad);
-  }
+test("SVG uploads are rejected for catalog assets; use raster images instead", async () => {
+  const { d, puts } = setup();
+  const svg = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"><path d="M0 0"/></svg>');
+  assert.equal((await handleUpload(post("kind=catalog&folder=enchantment_trees&name=t.svg", svg, "image/svg+xml"), d)).status, 415);
+  assert.equal(puts.length, 0);
 });
 test("R2 failure -> 502 and NO url in the response", async () => {
   const { d } = setup("admin", false);
