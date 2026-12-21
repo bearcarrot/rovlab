@@ -16,6 +16,8 @@ export function Modal({
   wide?: boolean;
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const titleId = useId();
 
   useEffect(() => {
@@ -30,7 +32,7 @@ export function Modal({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (e.key !== "Tab") return;
@@ -58,7 +60,7 @@ export function Modal({
       document.body.style.overflow = prev;
       previousFocus?.focus();
     };
-  }, [onClose]);
+  }, []);
 
   return (
     <div
