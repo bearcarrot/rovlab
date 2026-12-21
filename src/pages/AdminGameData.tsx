@@ -333,7 +333,7 @@ function EditorModal({ kind, row, trees, onClose, onSaved }: { kind: CatalogKind
               </div>
               <label className={`${btnSecondary} w-full cursor-pointer sm:w-auto`}>
                 อัปโหลดรูป
-                <input type="file" accept="image/*" hidden onChange={async (e) => {
+                <input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={async (e) => {
                   const input = e.target;
                   const file = input.files?.[0];
                   if (!file) return;
