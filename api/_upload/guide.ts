@@ -41,6 +41,32 @@ const QUOTA_REPLY: Record<Exclude<QuotaResult, "ok">, [number, string, string]> 
   error: [503, "QUOTA_UNAVAILABLE", "ตรวจสอบโควต้าไม่สำเร็จ กรุณาลองใหม่"],
 };
 
+async function readRequestBytesBounded(request: Request, maxBytes: number): Promise<Uint8Array | null> {
+  const declared = Number(request.headers.get("content-length") ?? 0);
+  if (Number.isFinite(declared) && declared > maxBytes) return null;
+  if (!request.body) return new Uint8Array();
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) { await reader.cancel(); return null; }
+      chunks.push(value);
+    }
+  } catch {
+    return null;
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return bytes;
+}
+
 export async function handleGuideUpload(request: Request, d: GuideUploadDeps): Promise<Response> {
   if (request.method !== "POST") return json(405, { error: "METHOD_NOT_ALLOWED", message: "Method not allowed" });
 
@@ -51,17 +77,9 @@ export async function handleGuideUpload(request: Request, d: GuideUploadDeps): P
   if (who === "error") return json(503, { error: "AUTH_UNAVAILABLE", message: "ตรวจสอบบัญชีไม่สำเร็จ กรุณาลองใหม่" });
   if (who === "anon" || !UUID.test(who.id)) return json(401, { error: "UNAUTHENTICATED", message: "เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่" });
 
-  const declared = Number(request.headers.get("content-length") ?? 0);
-  if (declared > MAX_GUIDE_COVER_BYTES) return json(413, { error: "TOO_LARGE", message: "รูปภาพต้องมีขนาดไม่เกิน 2 MB" });
-
-  let bytes: Uint8Array;
-  try {
-    bytes = new Uint8Array(await request.arrayBuffer());
-  } catch {
-    return json(400, { error: "BAD_REQUEST", message: "อ่านไฟล์ไม่สำเร็จ" });
-  }
+  const bytes = await readRequestBytesBounded(request, MAX_GUIDE_COVER_BYTES);
+  if (!bytes) return json(413, { error: "TOO_LARGE", message: "รูปภาพต้องมีขนาดไม่เกิน 2 MB" });
   if (!bytes.length) return json(400, { error: "EMPTY", message: "กรุณาเลือกไฟล์รูปภาพ" });
-  if (bytes.length > MAX_GUIDE_COVER_BYTES) return json(413, { error: "TOO_LARGE", message: "รูปภาพต้องมีขนาดไม่เกิน 2 MB" });
 
   const actual = imageType(bytes);
   const claimed = (request.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
