@@ -72,6 +72,35 @@ export function announcementKeyFromUrl(url: string, base: string): string | null
   }
 }
 
+async function readRequestBytesBounded(request: Request, maxBytes: number): Promise<Uint8Array | null> {
+  const declared = Number(request.headers.get("content-length") ?? 0);
+  if (Number.isFinite(declared) && declared > maxBytes) return null;
+  if (!request.body) return new Uint8Array();
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return null;
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return bytes;
+}
+
 export async function handleUpload(req: Request, d: Deps): Promise<Response> {
   if (req.method !== "POST" && req.method !== "DELETE") return json(405, { error: "METHOD_NOT_ALLOWED" });
   const token = /^Bearer\s+(\S+)$/i.exec(req.headers.get("authorization") ?? "")?.[1];
@@ -95,11 +124,9 @@ export async function handleUpload(req: Request, d: Deps): Promise<Response> {
   if (kind === "catalog" && !CATALOG_FOLDERS.has(folder)) return fail("BAD_REQUEST");
 
   const max = kind === "catalog" ? MAX_CATALOG_BYTES : MAX_ANNOUNCEMENT_BYTES;
-  const declared = Number(req.headers.get("content-length") ?? 0);
-  if (declared > max) return fail("TOO_LARGE");
-  const bytes = new Uint8Array(await req.arrayBuffer());
+  const bytes = await readRequestBytesBounded(req, max);
+  if (!bytes) return fail("TOO_LARGE");
   if (bytes.length === 0) return fail("EMPTY");
-  if (bytes.length > max) return fail("TOO_LARGE");
 
   const claimed = (req.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase() as Mime;
   if (!(claimed in EXT) || (kind === "announcement" && claimed === "image/svg+xml")) return fail("BAD_TYPE");
