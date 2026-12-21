@@ -8,7 +8,7 @@ import { UserAvatar } from "@/components/UserAvatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { t } from "@/i18n";
 
-export function Header({ onOpenDrawer }: { onOpenDrawer: () => void }) {
+export function Header({ onOpenDrawer, drawerOpen }: { onOpenDrawer: () => void; drawerOpen: boolean }) {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const avatarUrl = useMyAvatar();
@@ -22,6 +22,9 @@ export function Header({ onOpenDrawer }: { onOpenDrawer: () => void }) {
         onClick={onOpenDrawer}
         className="-ml-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-bg-surface/70 text-text-muted transition hover:border-accent/40 hover:bg-bg-raised hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:hidden"
         aria-label={t("เปิดเมนู")}
+        aria-haspopup="dialog"
+        aria-expanded={drawerOpen}
+        aria-controls="mobile-navigation-drawer"
       >
         <Menu className="h-5 w-5" />
       </button>
