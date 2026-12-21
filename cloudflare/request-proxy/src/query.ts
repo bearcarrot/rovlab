@@ -69,7 +69,8 @@ export function boundedPublicQuery(table: string, query: string): string | null 
   const offsets = params.getAll("offset");
   if (offsets.length > 1) return null;
   if (offsets.length === 1 && (!NUMBER.test(offsets[0]) || Number(offsets[0]) > 100_000)) return null;
-  if (params.size > MAX_PARAMS) return null;
+  let count = 0;
+  for (const _ of params) if (++count > MAX_PARAMS) return null;
   return params.toString();
 }
 
