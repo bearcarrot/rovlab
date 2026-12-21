@@ -73,6 +73,10 @@ Files: `public/sitemap.xml`, `public/robots.txt`, `tests/security/seoRoutes.test
 
 `/find-friend` is wrapped in `RequireAuth`, but the public sitemap explicitly lists it and robots.txt does not disallow it. The SEO test's private-route list also omits `/find-friend`, so CI currently accepts this mismatch. Search engines cannot read the authenticated page content, but the route is unnecessarily advertised for crawling and may expose the feature's existence to crawlers. Remove it from the sitemap, add `Disallow: /find-friend`, and include it in both sitemap and robots regression assertions. This does not replace the separate product-consent finding about default discoverability.
 
+### Low — README contained stale brand and product information
+
+`README.md` still displayed the retired slogan “Better Tools, Better Wins”, linked the legacy `rovlab.vercel.app` hostname as the live site, and omitted the shipped Macro Planner, Find Your Friend and Discord LFG workflows. The README has been refreshed to use `https://rovlab.app`, remove the retired slogan, and describe the current feature set and privacy boundaries of mutual matching.
+
 ### Low — Architecture route inventory had fallen behind App.tsx
 
 `docs/Design.md` previously omitted active Macro Planner/community/share routes, Discord account linking, build detail/editor, guide create/edit/my, and several account/legal routes. `docs/ARCHITECTURE.md` listed only a small sample and did not identify the canonical inventory. Both documents have now been aligned: Design.md §1 is the complete inventory, and ARCHITECTURE.md points to it rather than maintaining a second partial list.
