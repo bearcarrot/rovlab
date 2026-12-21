@@ -135,6 +135,8 @@ const pack: Pack = {
   "ชื่อผู้ใช้อาจไม่ถูกต้อง หรือผู้ใช้เปลี่ยนชื่อไปแล้ว": "The username may be wrong, or the user changed it",
   "ไม่พบหน้าที่คุณกำลังค้นหา": "The page you're looking for wasn't found",
   "กดเพื่อดูรูปโปรไฟล์ขนาดใหญ่": "Tap to view a larger profile picture",
+  "บันทึกโปรไฟล์แล้ว แต่บันทึกการตั้งค่าหาเพื่อนไม่สำเร็จ": "Profile saved, but Find Your Friend preferences could not be saved.",
+  "ช่องทางติดต่อที่ต้องการแสดงหลัง Match": "Contact methods to reveal after a match",
 };
 
 export default pack;
