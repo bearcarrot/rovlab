@@ -145,7 +145,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
     JSON.stringify(playTimes) !== JSON.stringify(savedPlayTimes);
 
   useEffect(() => {
-    if (!profileDirty || saving || avatarBusy || coverBusy) return;
+    if ((!profileDirty && !avatarBusy && !coverBusy) || saving) return;
     const warn = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = "";
