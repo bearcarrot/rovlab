@@ -651,7 +651,7 @@ async function handleSbRest(request: Request, env: Env): Promise<Response> {
   const upstreamHeaders = isPublicAnonRead ? supabaseHeaders(env.SUPABASE_ANON_KEY) : headers;
   if (isPublicAnonRead) {
     const rawQuery = incoming.search.slice(1);
-    if (rawQuery.length > MAX_QUERY) return plain(400, "Query too large");
+    if (rawQuery.length > MAX_QUERY || !isPostgrestReadQuery(rawQuery)) return plain(400, "Bad public query");
     const bounded = boundedPublicQuery(table, rawQuery);
     if (!bounded) return plain(400, "Row limit exceeds the public proxy cap");
     target.search = bounded;
