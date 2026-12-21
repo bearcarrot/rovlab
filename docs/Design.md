@@ -280,7 +280,7 @@ Import alias: `@/` = `src/`
 | `EffectTagList` / `EffectTagBadge` | `components/` | แท็กเอฟเฟกต์สกิลหรือไอเทม (สีจากแอดมิน, inline style) |
 | `CoachText`, `CoachFeedback`, `CoachIcon` | `components/` | แสดงคำตอบ Coach AI (markdown แบบปลอดภัย), feedback, ไอคอน · การถามใช้ Coach FAB (`features/coach/`) ผ่าน `useCoachQuickChats` |
 | `LazySection` | `components/` | เลื่อนการ mount หรือยิง request ของ section ใต้ fold |
-| `Modal` | `features/community/Modal.tsx` | legacy dialog ของ Draft / Tier List; ยังขาด focus trap / focus restore — งานใหม่ห้ามใช้ และควรย้าย flow เดิมไป Radix Dialog |
+| `Modal` | `features/community/Modal.tsx` | legacy dialog ของ Draft / Tier List; ยังขาด focus trap / focus restore — งานใหม่ห้ามใช้ และควรย้าย flow เดิมไป Radix Dialog. `AdminGameData.tsx` ยังมี custom modal อีกชุดที่ต้องย้ายด้วย. `MobileDrawer` ต้องใช้ Radix Dialog เพื่อให้มี focus lifecycle ครบ |
 | `confirmDialog()` | `features/community/confirm.tsx` | confirm แบบ Promise ใช้ได้ทุกหน้า (`await confirmDialog({ title, message, confirmLabel, danger })`) · `ConfirmHost` ถูก mount ใน AppShell ครั้งเดียวแล้ว **ห้าม mount ซ้ำในหน้า** |
 | `timeAgo()` | `lib/timeAgo.ts` | เวลาสัมพัทธ์ภาษาไทยชุดเดียวทั้งแอป (`features/community/format.ts` re-export) |
 | `Switch` | `features/community/Switch.tsx` | toggle เปิด/ปิด (`role="switch"`) เช่น Public/Private, Global BP |
