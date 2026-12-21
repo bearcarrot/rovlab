@@ -55,7 +55,7 @@ export function DatePicker({ label, value, onChange, min, max }: DatePickerProps
         </button>
       }
     >
-      <div className="space-y-2 p-3">
+      <div className="space-y-2 p-3" aria-label={label}>
         <Calendar
           key={value}
           selected={selected}
