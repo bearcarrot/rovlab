@@ -109,6 +109,8 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
     let cancelled = false;
     getFollowerCount(id).then((n) => {
       if (!cancelled) setFollowers(n);
+    }).catch(() => {
+      if (!cancelled) toast.error(t("โหลดจำนวนผู้ติดตามไม่สำเร็จ"));
     });
     return () => {
       cancelled = true;
