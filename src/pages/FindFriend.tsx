@@ -484,7 +484,8 @@ export function FindFriend() {
             <FriendSwipeCard candidate={current} heroes={heroChips} onAvatarClick={() => setAvatarOpen(true)} scoreInfoOpen={scoreInfoOpen} onScoreClick={() => setScoreInfoOpen(open => !open)} onReport={() => { setReportTarget({ userId: current.user_id, displayName: current.display_name }); setReportOpen(true); }} acting={acting || !!swipeExit} showSpinner={acting && actingUserId === current.user_id} onPass={() => void choose("pass")} onLike={() => void choose("like")} />
           </article>
           </div>
-        )
+        )}
+        </div>
       )}
 
       {onboarding.open && <DraftOnboarding onClose={onboarding.close} steps={FRIEND_ONBOARDING_STEPS} />}
