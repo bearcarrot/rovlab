@@ -175,16 +175,22 @@ function EditorModal({ kind, row, trees, onClose, onSaved }: { kind: CatalogKind
 
   async function run(fn: () => PromiseLike<{ error: any }>, okMsg: string, failMsg: string) {
     setBusy(true);
-    const { error } = await fn();
-    setBusy(false);
-    if (error) {
-      toast.error(`${failMsg}: ${explainDbError(error)}`);
+    try {
+      const { error } = await fn();
+      if (error) {
+        toast.error(`${failMsg}: ${explainDbError(error)}`);
+        return false;
+      }
+      queueEdgePurge([table]); // Cloudflare copy of the public catalog
+      toast.success(okMsg);
+      onSaved();
+      return true;
+    } catch (error) {
+      toast.error(`${failMsg}: ${error instanceof Error ? error.message : t("ลองใหม่อีกครั้ง")}`);
       return false;
+    } finally {
+      setBusy(false);
     }
-    queueEdgePurge([table]); // Cloudflare copy of the public catalog
-    toast.success(okMsg);
-    onSaved();
-    return true;
   }
 
   async function save() {
