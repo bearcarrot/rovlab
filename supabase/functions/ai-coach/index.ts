@@ -1,4 +1,5 @@
 import { withCors } from "../_shared/cors.ts";
+import { readJsonBounded } from "../_shared/request.ts";
 import { coachSystemPrompt } from "./prompt.ts";
 import { runGeminiLiveDraft } from "./liveDraft.ts";
 import { runGeminiLiveCoach } from "./liveCoach.ts";
@@ -304,7 +305,11 @@ Deno.serve(withCors(async (req) => {
 
   try {
     // อ่านเฉพาะ prompt/context/action/lang: field "model" หรือ flag ความซับซ้อนจาก client ถูกมองข้ามเสมอ
-    const { prompt, context, action, lang } = await req.json();
+    const parsed = await readJsonBounded(req, 128_000);
+    if (!parsed.ok) return done(json({ error: parsed.reason === "too_large" ? "request too large" : "invalid request" }, parsed.reason === "too_large" ? 413 : 400), parsed.reason);
+    if (!parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value)) return done(json({ error: "invalid request" }, 400), "invalid_request");
+    const { prompt, context, action, lang } = parsed.value as { prompt?: unknown; context?: unknown; action?: unknown; lang?: unknown };
+    if (context !== undefined && JSON.stringify(context).length > 60_000) return done(json({ error: "context too large" }, 413), "context_too_large");
     // ภาษาคำตอบตาม UI ของผู้เล่น: ค่าอื่นทั้งหมดถือเป็นไทย (prompt ต่างกัน = cache key ต่างกันเอง)
     const system = coachSystemPrompt(lang === "en" ? "en" : "th");
     if (typeof prompt !== "string" || !prompt.trim() || prompt.length > 2000) {
