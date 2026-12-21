@@ -285,6 +285,7 @@ const pack: Pack = {
   "โหลดสถานะการติดตามไม่สำเร็จ": "Could not load follow status.",
   "โหลดจำนวนผู้ติดตามไม่สำเร็จ": "Could not load follower count.",
   "ค้นหาชื่อผู้ใช้ไม่สำเร็จ": "Could not search usernames.",
+  "มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก": "You have unsaved changes.",
 };
 
 export default pack;
