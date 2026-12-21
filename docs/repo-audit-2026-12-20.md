@@ -55,6 +55,12 @@ The prior report records CI typecheck as `continue-on-error`; current `.github/w
 
 Recommended remediation: maintain dated audit snapshots, update current controls when CI/security workflows change, and distinguish repository controls from settings that require live Supabase/Cloudflare verification.
 
+### Medium — authenticated Find Your Friend route is listed in the public sitemap and omitted from robots exclusions
+
+Files: `public/sitemap.xml`, `public/robots.txt`, `tests/security/seoRoutes.test.ts`, `src/App.tsx`.
+
+`/find-friend` is wrapped in `RequireAuth`, but the public sitemap explicitly lists it and robots.txt does not disallow it. The SEO test's private-route list also omits `/find-friend`, so CI currently accepts this mismatch. Search engines cannot read the authenticated page content, but the route is unnecessarily advertised for crawling and may expose the feature's existence to crawlers. Remove it from the sitemap, add `Disallow: /find-friend`, and include it in both sitemap and robots regression assertions. This does not replace the separate product-consent finding about default discoverability.
+
 ### Low — Architecture route inventory had fallen behind App.tsx
 
 `docs/Design.md` previously omitted active Macro Planner/community/share routes, Discord account linking, build detail/editor, guide create/edit/my, and several account/legal routes. `docs/ARCHITECTURE.md` listed only a small sample and did not identify the canonical inventory. Both documents have now been aligned: Design.md §1 is the complete inventory, and ARCHITECTURE.md points to it rather than maintaining a second partial list.
