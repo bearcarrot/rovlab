@@ -544,7 +544,7 @@ export function getThings(): Promise<Thing[]> {
 4. SEO: หน้าสาธารณะ → `public/sitemap.xml` · หน้าส่วนตัว → `Disallow` ใน `public/robots.txt` (เทสต์ `tests/security/seoRoutes.test.ts`)
 5. ถ้าเป็นเมนู → แก้ `src/components/layout/nav.tsx` ที่เดียว
 6. ถ้าต้องการ preview ลิงก์แชร์จาก server → `vercel.json` rewrites + `api/share-meta`
-7. อัปเดต route list ใน `docs/ARCHITECTURE.md`
+7. อัปเดต route inventory ที่ `docs/Design.md` §1 (แหล่งจริงเพียงที่เดียว); `docs/ARCHITECTURE.md` ต้องชี้กลับมาที่ §1 ไม่สร้าง route list ซ้ำ
 
 ## 11. Checklist ก่อนส่งงาน (ทุกการแก้ UI)
 
