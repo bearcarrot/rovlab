@@ -8,6 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { getCommunityGuideEditorOptions, getCommunityGuideForEdit, saveCommunityGuide } from "@/services/communityGuides";
 import type { CommunityGuideEditRow, GuideEditorOptions } from "@/services/communityGuides";
 import { useToast } from "@/components/ui/toast";
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { t } from "@/i18n";
 
@@ -151,6 +152,7 @@ export function GuideEditor() {
   const dirty = !loading && baseline !== null && baseline !== guideEditorSnapshot({
     title, excerpt, categoryId, difficulty, patchId, coverUrl, heroRefs, itemRefs, blocks, hidden,
   });
+  useUnsavedChanges("guide-editor", (dirty || uploadingCover) && !saving);
   useEffect(() => {
     if ((!dirty && !uploadingCover) || saving) return;
     const warn = (event: BeforeUnloadEvent) => {

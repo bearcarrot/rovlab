@@ -9,6 +9,7 @@ import {
   type CatalogEnchantment, type CatalogItem, type CatalogRune, type CatalogSpell, type EnchantmentTree,
 } from "@/services/gameCatalog";
 import { buildError, getBuild, saveBuild } from "@/services/userBuilds";
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useAsync } from "@/hooks/useAsync";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
@@ -120,6 +121,7 @@ export function BuildEditor() {
   }, [existing, catalog, hydrated]);
 
   const dirty = hydrated && baseline !== buildEditorSnapshot(name, note, isPublic, spellId, itemRows, runeRows, enchRows);
+  useUnsavedChanges("build-editor", dirty && !busy);
   useEffect(() => {
     if (!dirty || busy) return;
     const warn = (event: BeforeUnloadEvent) => {

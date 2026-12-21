@@ -2,7 +2,7 @@
 import "@/features/whatsNew/firstVisit";
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { BrowserRouter } from "react-router-dom";
+import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import App from "./App";
 import { AuthProvider } from "@/features/auth/AuthContext";
 import { NotificationsProvider } from "@/features/notifications/NotificationsContext";
@@ -22,18 +22,18 @@ document.documentElement.lang = lang;
 // ErrorBoundary ชั้นนอกสุด: กันจอดำเมื่อเกิด error นอก layout (เช่น ใน AuthProvider)
 // ToastProvider อยู่เหนือ AuthProvider/App เพื่อให้ toast ไม่หายตอนหน้าถูก remount (AppShell ใช้ key={rank})
 function render() {
+  // A data router is required for React Router navigation blockers.
+  const router = createBrowserRouter([{ path: "*", element: <App /> }]);
   ReactDOM.createRoot(document.getElementById("root")!).render(
     <React.StrictMode>
       <ErrorBoundary>
-        <BrowserRouter>
-          <ToastProvider>
-            <AuthProvider>
-              <NotificationsProvider>
-                <App />
-              </NotificationsProvider>
-            </AuthProvider>
-          </ToastProvider>
-        </BrowserRouter>
+        <ToastProvider>
+          <AuthProvider>
+            <NotificationsProvider>
+              <RouterProvider router={router} />
+            </NotificationsProvider>
+          </AuthProvider>
+        </ToastProvider>
       </ErrorBoundary>
     </React.StrictMode>
   );

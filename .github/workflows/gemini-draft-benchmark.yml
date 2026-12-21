@@ -6,6 +6,8 @@ on:
     paths:
       - "scripts/**"
       - "supabase/functions/ai-coach/**"
+      - "supabase/functions/hero-videos/**"
+      - "supabase/migrations/*hero_video_refresh_lease.sql"
       - "src/features/draft/coachContext.ts"
       - "tests/fixtures/gemini-draft-benchmark.json"
       - "tests/test_gemini_live_quality.py"
@@ -95,8 +97,8 @@ jobs:
         with:
           deno-version: v2.x
 
-      - name: Check production Live adapter types
-        run: deno check scripts/bench-gemini-live-edge.ts scripts/bench-gemini-live-coach-edge.ts supabase/functions/ai-coach/liveDraft.ts supabase/functions/ai-coach/liveCoach.ts supabase/functions/ai-coach/liveAdmission.ts supabase/functions/ai-coach/liveWebSocket.ts
+      - name: Check production Deno Edge Function types
+        run: deno check scripts/bench-gemini-live-edge.ts scripts/bench-gemini-live-coach-edge.ts supabase/functions/ai-coach/liveDraft.ts supabase/functions/ai-coach/liveCoach.ts supabase/functions/ai-coach/liveAdmission.ts supabase/functions/ai-coach/liveWebSocket.ts supabase/functions/hero-videos/index.ts
 
       - name: Run production Live adapter smoke
         if: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'run-live-benchmark') || (github.event_name == 'issue_comment' && github.event.issue.pull_request && github.event.comment.user.login == 'bearcarrot' && github.event.comment.body == '/run-live-benchmark') }}

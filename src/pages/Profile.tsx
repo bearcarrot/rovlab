@@ -24,6 +24,7 @@ import { PROFILE_LIMITS } from "@/types/profile";
 import type { ContactLink, Profile as ProfileData } from "@/types/profile";
 import type { HeroSummary } from "@/types/hero";
 import { t } from "@/i18n";
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 
 const PLAY_STYLES = [["casual", "เล่นสบาย ๆ"], ["competitive", "เล่นจริงจัง / ไต่แรงก์"], ["learning", "เล่นเพื่อฝึกฝน / เรียนรู้"]] as const;
 const PLAY_TIMES = [["morning", "ช่วงเช้า"], ["afternoon", "ช่วงบ่าย"], ["evening", "ช่วงเย็น"], ["late_night", "ช่วงดึก"]] as const;
@@ -143,6 +144,8 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
     JSON.stringify(heroIds) !== JSON.stringify(savedHeroIds) ||
     JSON.stringify(playStyles) !== JSON.stringify(savedPlayStyles) ||
     JSON.stringify(playTimes) !== JSON.stringify(savedPlayTimes);
+
+  useUnsavedChanges("profile", (profileDirty || !!avatarBusy || !!coverBusy) && !saving);
 
   useEffect(() => {
     if ((!profileDirty && !avatarBusy && !coverBusy) || saving) return;

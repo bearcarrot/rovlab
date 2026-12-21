@@ -1,4 +1,7 @@
 import { lazy, useEffect, type ComponentType, type ReactNode } from "react";
+import { useBlocker } from "react-router-dom";
+import { confirmDialog } from "@/features/community/confirm";
+import { useHasUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { syncReducedMotionPreference, syncThemePreference } from "@/features/settings/preferences";
 import { Routes, Route } from "react-router-dom";
 import { AppShell } from "@/layouts/AppShell";
@@ -6,7 +9,7 @@ import { PageNav, type Crumb } from "@/components/layout/PageNav";
 import { RouteMeta } from "@/components/RouteMeta";
 import { RequireAuth } from "@/features/auth/RequireAuth";
 import { MaintenanceGate } from "@/features/maintenance/MaintenanceGate";
-import { loadPacks, type PackName } from "@/i18n";
+import { loadPacks, t, type PackName } from "@/i18n";
 // Home เป็นหน้าแรก/LCP จึง import แบบปกติ (ไม่ lazy) เพื่อไม่ให้เกิด request ซ้อนกัน
 import { Home } from "@/pages/Home";
 
@@ -79,6 +82,23 @@ function WithNav({ crumbs, fallback = "/", children }: { crumbs: Crumb[]; fallba
 }
 
 export default function App() {
+  const hasUnsavedChanges = useHasUnsavedChanges();
+  const blocker = useBlocker(({ currentLocation, nextLocation }) =>
+    hasUnsavedChanges && (
+      currentLocation.pathname !== nextLocation.pathname ||
+      currentLocation.search !== nextLocation.search ||
+      currentLocation.hash !== nextLocation.hash
+    )
+  );
+
+  useEffect(() => {
+    if (blocker.state !== "blocked") return;
+    void confirmDialog({ title: t("ออกจากหน้านี้และทิ้งการเปลี่ยนแปลงที่ยังไม่ได้บันทึก?") }).then((confirmed) => {
+      if (confirmed) blocker.proceed();
+      else blocker.reset();
+    });
+  }, [blocker.state]);
+
   useEffect(() => {
     syncReducedMotionPreference();
     syncThemePreference();
