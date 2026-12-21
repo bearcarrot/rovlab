@@ -249,8 +249,31 @@ export function GameData() {
 
       <section aria-label={tr("ค้นหาและเลือกหมวดข้อมูล")} className="space-y-3 rounded-2xl border border-border bg-bg-surface p-3 sm:p-4">
         <div role="tablist" aria-label={tr("หมวดข้อมูล")} className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {TABS.map(([t, label]) => (
-            <button key={t} type="button" role="tab" id={`gamedata-tab-${t}`} aria-selected={tab === t} aria-controls={PANEL_ID} className={chip(tab === t)} onClick={() => setParams({ tab: t }, { replace: true })}>{tr(label)}</button>
+          {TABS.map(([t, label], index) => (
+            <button
+              key={t}
+              type="button"
+              role="tab"
+              id={`gamedata-tab-${t}`}
+              aria-selected={tab === t}
+              aria-controls={PANEL_ID}
+              tabIndex={tab === t ? 0 : -1}
+              className={chip(tab === t)}
+              onClick={() => setParams({ tab: t }, { replace: true })}
+              onKeyDown={(event) => {
+                const nextIndex = event.key === "ArrowRight" ? (index + 1) % TABS.length
+                  : event.key === "ArrowLeft" ? (index - 1 + TABS.length) % TABS.length
+                  : event.key === "Home" ? 0
+                  : event.key === "End" ? TABS.length - 1 : -1;
+                if (nextIndex < 0) return;
+                event.preventDefault();
+                const nextTab = TABS[nextIndex][0];
+                setParams({ tab: nextTab }, { replace: true });
+                document.getElementById(`gamedata-tab-${nextTab}`)?.focus();
+              }}
+            >
+              {tr(label)}
+            </button>
           ))}
         </div>
         <SearchField
@@ -263,7 +286,7 @@ export function GameData() {
         />
       </section>
 
-      <div id={PANEL_ID} role="tabpanel" aria-labelledby={`gamedata-tab-${tab}`}>
+      <div id={PANEL_ID} role="tabpanel" aria-labelledby={`gamedata-tab-${tab}`} tabIndex={0}>
         {tab === "items" && <ItemsTab q={nq} />}
         {tab === "runes" && <RunesTab q={nq} />}
         {tab === "spells" && <SpellsTab q={nq} />}
