@@ -135,6 +135,12 @@ Several pages declare `role="tablist"` but use the shared `FilterChip` component
 
 Recommended remediation: use the existing `FilterChip` pattern inside `role="group"` when the control is a simple view toggle, or implement the complete WAI-ARIA tabs pattern (tab IDs, panel IDs, selected state, roving tabindex, ArrowLeft/ArrowRight, Home/End and focus management). Prefer the existing Radix Tabs primitive if it meets the visual requirements. Add keyboard and accessibility tests for every tab surface.
 
+### Low — Profile and Admin Game Data forms have unassociated visible labels
+
+Files: `src/pages/Profile.tsx`, `src/pages/AdminGameData.tsx`.
+
+Profile's shared `Field` renders a standalone `<label>` without `htmlFor`, then renders the control as a sibling. AdminGameData's `Field` renders the visible label as a `<span>` and likewise does not connect it to the nested Input/Select/Textarea. The controls may have no programmatic accessible name, and clicking the visible label does not focus the corresponding field. Wrap the control in the label or pass a stable `id` and matching `htmlFor`; associate validation messages using `aria-describedby`.
+
 ### Medium — shared custom Modal does not implement modal focus management
 
 Files: `src/features/community/Modal.tsx`, `src/components/layout/MobileDrawer.tsx`, `src/components/layout/Header.tsx`, `src/pages/AdminGameData.tsx`.
