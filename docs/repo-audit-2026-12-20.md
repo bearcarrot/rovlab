@@ -317,7 +317,7 @@ The linked production project was checked with migration history, Security Advis
 ## Positive controls observed
 
 - Supabase tables for Find Your Friend have RLS enabled and direct client table grants revoked; narrow RPCs are used for private reads and writes.
-- `rank-verification-submit` already enforces a 2.1 MB raw request limit using both a declared-length check and a bounded stream, before parsing JSON; this is a positive control and is excluded from the unbounded-body finding.
+- `rank-verification-submit` already enforces a 2.1 MB raw request limit using both a declared-length check and a bounded stream, before parsing JSON; the deployed version 17 entrypoint was fetched and matches the repo exactly. This is a positive control and is excluded from the unbounded-body finding.
 - Candidate queries exclude prior passes/swipes, blocked pairs, inactive profiles and existing matches. Discoverability is enabled by default for eligible existing profiles; this is tracked as a high-priority privacy finding above.
 - Game name/contact links are returned by the Match RPC, not the candidate RPC; this aligns with the mutual-match disclosure requirement.
 - Friend swipe writes use an advisory lock and a 120-actions-per-24-hour server-side limit.
