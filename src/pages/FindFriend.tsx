@@ -541,10 +541,12 @@ export function FindFriend() {
       )}
 
       {tab === "matches" && (
-        matchesState === "loading" ? <div className="h-40 animate-pulse rounded-2xl bg-bg-raised" /> :
-        matchesState === "error" ? <div className="rounded-xl border border-loss/30 p-4 text-sm text-loss">{t("โหลดรายการ Match ไม่สำเร็จ")} <button type="button" onClick={() => void refreshMatches()} className="ml-2 underline">{t("ลองอีกครั้ง")}</button></div> :
-        matches.length === 0 ? <section className="rounded-2xl border border-dashed border-border p-7 text-center"><UsersRound className="mx-auto h-8 w-8 text-text-faint" /><h2 className="mt-3 font-semibold">{t("ยังไม่มี Match")}</h2><p className="mt-1 text-sm text-text-muted">{t("เมื่อคุณและผู้เล่นอีกคนกด Like ให้กัน จะปรากฏที่นี่")}</p><button type="button" onClick={() => setTab("discover")} className="mt-4 min-h-10 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-fg">{t("ค้นหาเพื่อน")}</button></section> :
-        <div id="friend-panel-matches" role="tabpanel" aria-labelledby="friend-tab-matches" tabIndex={0} className="space-y-3">{matches.map((match) => <MatchCard key={match.match_id} match={match} onRefresh={() => void refreshMatches()} onReport={() => { setReportTarget({ userId: match.user_id, displayName: match.display_name }); setReportOpen(true); }} />)}</div>
+        <div id="friend-panel-matches" role="tabpanel" aria-labelledby="friend-tab-matches" tabIndex={0} className="space-y-3">
+          {matchesState === "loading" ? <div className="h-40 animate-pulse rounded-2xl bg-bg-raised" /> :
+          matchesState === "error" ? <div className="rounded-xl border border-loss/30 p-4 text-sm text-loss">{t("โหลดรายการ Match ไม่สำเร็จ")} <button type="button" onClick={() => void refreshMatches()} className="ml-2 underline">{t("ลองอีกครั้ง")}</button></div> :
+          matches.length === 0 ? <section className="rounded-2xl border border-dashed border-border p-7 text-center"><UsersRound className="mx-auto h-8 w-8 text-text-faint" /><h2 className="mt-3 font-semibold">{t("ยังไม่มี Match")}</h2><p className="mt-1 text-sm text-text-muted">{t("เมื่อคุณและผู้เล่นอีกคนกด Like ให้กัน จะปรากฏที่นี่")}</p><button type="button" onClick={() => setTab("discover")} className="mt-4 min-h-10 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-fg">{t("ค้นหาเพื่อน")}</button></section> :
+          matches.map((match) => <MatchCard key={match.match_id} match={match} onRefresh={() => void refreshMatches()} onReport={() => { setReportTarget({ userId: match.user_id, displayName: match.display_name }); setReportOpen(true); }} />)}
+        </div>
       )}
 
       {tab === "preferences" && (
