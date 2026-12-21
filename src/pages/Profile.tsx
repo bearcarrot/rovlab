@@ -188,7 +188,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
           toast.error(t("บันทึกโปรไฟล์แล้ว แต่บันทึกการตั้งค่าหาเพื่อนไม่สำเร็จ"));
         }
       } else {
-        toast.success(t("บันทึกโปรไฟล์แล้ว"));
+        toast.error(t("บันทึกโปรไฟล์แล้ว แต่บันทึกการตั้งค่าหาเพื่อนไม่สำเร็จ"));
       }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t("บันทึกโปรไฟล์ไม่สำเร็จ"));
