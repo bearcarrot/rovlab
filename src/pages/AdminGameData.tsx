@@ -81,10 +81,10 @@ const btnSecondary = `${btn} border border-border bg-bg-raised text-text hover:b
 const btnDanger = `${btn} border border-loss/40 bg-loss/10 text-loss hover:bg-loss/20`;
 const btnDangerSolid = `${btn} bg-loss text-white hover:brightness-110`;
 
-function Field({ label, error, hint, children, wide }: { label: string; error?: string; hint?: string; children: ReactNode; wide?: boolean }) {
+function Field({ id, label, error, hint, children, wide }: { id?: string; label: string; error?: string; hint?: string; children: ReactNode; wide?: boolean }) {
   return (
-    <div className={`min-w-0 ${wide ? "sm:col-span-2" : ""}`}>
-      <span className="mb-1.5 block text-xs font-medium text-text-muted">{label}</span>
+    <div className={`min-w-0 ${wide ? "sm:col-span-2" : ""}`} role={id ? undefined : "group"} aria-label={id ? undefined : label}>
+      <label htmlFor={id} className="mb-1.5 block text-xs font-medium text-text-muted">{label}</label>
       {children}
       {hint && !error && <p className="mt-1 text-xs text-text-faint">{hint}</p>}
       {error && (
@@ -225,13 +225,13 @@ function EditorModal({ kind, row, trees, onClose, onSaved }: { kind: CatalogKind
   const del = () => run(() => db.from(table).delete().eq("id", row!.id), "ลบแล้ว", "ลบไม่สำเร็จ");
 
   const text = (k: string, label: string, opt?: { hint?: string; type?: string; wide?: boolean; ph?: string }) => (
-    <Field label={label} error={errs[k]} hint={opt?.hint} wide={opt?.wide}>
-      <Input className={inp} type={opt?.type ?? "text"} inputMode={opt?.type === "number" ? "numeric" : undefined} placeholder={opt?.ph} value={f[k] ?? ""} onChange={(e) => set(k, e.target.value)} aria-invalid={!!errs[k]} />
+    <Field id={`admin-catalog-${k}`} label={label} error={errs[k]} hint={opt?.hint} wide={opt?.wide}>
+      <Input id={`admin-catalog-${k}`} className={inp} type={opt?.type ?? "text"} inputMode={opt?.type === "number" ? "numeric" : undefined} placeholder={opt?.ph} value={f[k] ?? ""} onChange={(e) => set(k, e.target.value)} aria-invalid={!!errs[k]} />
     </Field>
   );
   const select = (k: string, label: string, opts: { value: string; label: string }[], blank?: string, wide?: boolean) => (
-    <Field label={label} error={errs[k]} wide={wide}>
-      <Select className={inp} value={f[k] ?? ""} onChange={(e) => set(k, e.target.value)} aria-invalid={!!errs[k]}>
+    <Field id={`admin-catalog-${k}`} label={label} error={errs[k]} wide={wide}>
+      <Select id={`admin-catalog-${k}`} className={inp} value={f[k] ?? ""} onChange={(e) => set(k, e.target.value)} aria-invalid={!!errs[k]}>
         {blank !== undefined && <option value="">{blank}</option>}
         {opts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </Select>
