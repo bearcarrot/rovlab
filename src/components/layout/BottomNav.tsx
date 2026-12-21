@@ -16,7 +16,7 @@ const ITEMS = [
 // so labels use leading-tight + text-center and may wrap to two lines.
 const LABEL_CLS = "min-w-0 px-0.5 text-center text-[11px] leading-tight";
 
-export function BottomNav({ onOpenDrawer }: { onOpenDrawer: () => void }) {
+export function BottomNav({ onOpenDrawer, drawerOpen }: { onOpenDrawer: () => void; drawerOpen: boolean }) {
   return (
     // The safe-area inset is padding on the outer <nav>; the button row inside has its
     // own fixed h-16. Previously h-16 + paddingBottom lived on the same box (border-box),
@@ -44,7 +44,12 @@ export function BottomNav({ onOpenDrawer }: { onOpenDrawer: () => void }) {
           </NavLink>
         ))}
         <button
+          type="button"
           onClick={onOpenDrawer}
+          aria-label={t("เพิ่มเติม")}
+          aria-haspopup="dialog"
+          aria-expanded={drawerOpen}
+          aria-controls="mobile-navigation-drawer"
           className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 border-t-2 border-transparent pt-0.5 text-text-faint transition-colors hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
         >
           <Menu className="h-5 w-5 shrink-0" strokeWidth={2} />

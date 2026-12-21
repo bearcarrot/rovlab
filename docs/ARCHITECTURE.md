@@ -50,26 +50,15 @@ The site footer should remain part of `AppShell` so legal, attribution, and proj
 
 ## Main Routes
 
-The application currently includes or is designed around routes such as:
+Current route inventory is maintained in `docs/Design.md` §1 and implemented in `src/App.tsx`. Major route families include:
 
-- `/`
-- `/heroes`
-- `/heroes/:slug`
-- `/tier-list`
-- `/stats`
-- `/counter-pick`
-- `/matchup`
-- `/draft`
-- `/build`
-- `/learn`
-- `/learn/:slug`
-- `/favorites`
-- `/profile`
-- `/players/:id`
-- `/login`
-- `/admin`
+- Core tools: `/draft`, `/tier-list`, `/counter-pick`, `/combo`, `/matchup`, `/macro` (including community/shared views)
+- Game data: `/heroes`, `/build`, `/game-data`, `/patch-notes`, `/stats`
+- Community and learning: `/learn`, `/feed`, `/find-friend`, `/notifications`, public player profiles
+- Account/admin: `/profile`, `/matches`, `/settings`, `/discord/link`, `/admin`
+- Auth/legal: login, registration, password recovery, privacy, terms, disclaimer, data sources, community guidelines and contact
 
-Routes may change as the project evolves. When adding or removing major routes, update this document.
+Use `docs/Design.md` §1 as the complete route list rather than duplicating a partial inventory here. When adding or removing major routes, update the Design route inventory and sitemap/SEO policy.
 
 ## Data Flow
 

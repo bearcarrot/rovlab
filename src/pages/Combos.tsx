@@ -163,7 +163,7 @@ export function Combos() {
         <span className="hidden shrink-0 rounded-full border border-border bg-bg-surface px-3 py-1.5 text-xs text-text-faint sm:inline-flex">{tr("2–5 ฮีโร่ · Team Synergy")}</span>
       </header>
 
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0" role="tablist" aria-label={tr("หมวด Combo")}>
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0" role="group" aria-label={tr("หมวด Combo")}>
         {TABS.map(([t, label]) => (
           <Chip key={t} active={tab === t} onClick={() => setTab(t)} label={tr(label)} />
         ))}

@@ -1,6 +1,8 @@
 import type { Pack } from "../t.ts";
 
 const pack: Pack = {
+  "เมื่อคุณกดรีวิวคำตอบ Coach AI เราจัดเก็บคำถาม คำตอบ ความเห็น และบริบทที่หน้าเว็บแนบมา (หากมี) เพื่อให้ทีมงานตรวจสอบและปรับปรุงคุณภาพ": "When you submit feedback on a Coach AI answer, we store your question, the answer, your comment and any context supplied by the page so the team can review it and improve quality.",
+  "ตรวจสอบรีวิว Coach AI ที่ผู้ใช้ส่งมา เพื่อแก้ไขคุณภาพคำตอบและข้อมูลอ้างอิง": "Review Coach AI feedback submitted by users to improve answer quality and references.",
   "หากพบเนื้อหาหรือโปรไฟล์ผู้เล่นที่ไม่เหมาะสม ให้ใช้ปุ่มรายงานในหน้าที่เกี่ยวข้อง หรือ": "If you find inappropriate content or a player profile, use the report control on the relevant page or",
   "ชุมชน": "Community",  // Legal pages (Task 13). The Thai text is the official version; this is a translation.
   "ปรับปรุงล่าสุด:": "Last updated:",
@@ -166,6 +168,7 @@ const pack: Pack = {
   "ข้อมูลอาจไม่ตรงกับแพตช์ล่าสุดในเกมเสมอไป": "Data may not always match the latest in-game patch.",
   "Tier, Counter, Synergy, Matchup และบิลด์เป็นข้อมูลเชิงวิเคราะห์ ไม่ใช่ข้อมูลต้นฉบับจากผู้ให้บริการเกม": "Tiers, counters, synergies, matchups and builds are analysis, not original data from the game's publisher.",
   "ชื่อ โลโก้ ตัวละคร ภาพ ไอคอน และทรัพย์สินทางปัญญาที่เกี่ยวข้องกับเกมเป็นของ Garena หรือเจ้าของสิทธิ์ที่เกี่ยวข้อง": "Names, logos, characters, images, icons and other intellectual property related to the game belong to Garena or the relevant rights holders.",
+  "โปรไฟล์ของบัญชีที่ใช้งานอยู่และมีชื่อแสดงจะเปิดให้ค้นหาใน Find Your Friend โดยอัตโนมัติ ผู้ใช้ปิดการค้นหาได้ทุกเมื่อในแท็บตั้งค่า": "Profiles of active accounts with a display name are discoverable in Find Your Friend by default. Users can turn discovery off at any time in the Preferences tab.",
 };
 
 export default pack;

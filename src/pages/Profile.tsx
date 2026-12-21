@@ -24,6 +24,7 @@ import { PROFILE_LIMITS } from "@/types/profile";
 import type { ContactLink, Profile as ProfileData } from "@/types/profile";
 import type { HeroSummary } from "@/types/hero";
 import { t } from "@/i18n";
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 
 const PLAY_STYLES = [["casual", "เล่นสบาย ๆ"], ["competitive", "เล่นจริงจัง / ไต่แรงก์"], ["learning", "เล่นเพื่อฝึกฝน / เรียนรู้"]] as const;
 const PLAY_TIMES = [["morning", "ช่วงเช้า"], ["afternoon", "ช่วงบ่าย"], ["evening", "ช่วงเย็น"], ["late_night", "ช่วงดึก"]] as const;
@@ -31,11 +32,11 @@ const PLAY_TIMES = [["morning", "ช่วงเช้า"], ["afternoon", "ช�
 const INPUT_CLASS =
   "w-full rounded-lg border border-border bg-bg px-3 py-2.5 text-base outline-none placeholder:text-text-faint focus:border-accent/60 sm:py-2 sm:text-sm";
 
-function Field({ label, hint, counter, children }: { label: string; hint?: string; counter?: string; children: ReactNode }) {
+function Field({ id, label, hint, counter, children }: { id?: string; label: string; hint?: string; counter?: string; children: ReactNode }) {
   return (
     <div className="space-y-1.5">
       <div className="flex items-baseline justify-between gap-2">
-        <label className="text-sm font-medium">{label}</label>
+        <label htmlFor={id} className="text-sm font-medium">{label}</label>
         {counter && <span className="text-[11px] text-text-faint">{counter}</span>}
       </div>
       {children}
@@ -80,11 +81,14 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
   const [bio, setBio] = useState(profile.bio ?? "");
   const [savedBio, setSavedBio] = useState(profile.bio ?? "");
   const [gameName, setGameName] = useState(profile.gameName ?? "");
+  const [savedGameName, setSavedGameName] = useState(profile.gameName ?? "");
   const [contactLinks, setContactLinks] = useState<ContactLink[]>(profile.contactLinks);
+  const [savedContactLinks, setSavedContactLinks] = useState<ContactLink[]>(profile.contactLinks);
   const [lanes, setLanes] = useState<string[]>(profile.preferredLanes);
-  const [heroIds, setHeroIds] = useState<string[]>(
-    profile.preferredHeroes.filter((id) => heroes.some((h) => h.id === id))
-  );
+  const [savedLanes, setSavedLanes] = useState<string[]>(profile.preferredLanes);
+  const initialHeroIds = profile.preferredHeroes.filter((id) => heroes.some((h) => h.id === id));
+  const [heroIds, setHeroIds] = useState<string[]>(initialHeroIds);
+  const [savedHeroIds, setSavedHeroIds] = useState<string[]>(initialHeroIds);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(profile.avatarUrl);
   const [coverUrl, setCoverUrl] = useState<string | null>(profile.coverUrl ?? null);
   const [rankCode, setRankCode] = useState<string | null>(profile.rankCode ?? null);
@@ -93,7 +97,9 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
   const [friendPrefs, setFriendPrefs] = useState<ProfileFriendPreferences | null>(null);
   const [friendPrefsReady, setFriendPrefsReady] = useState(false);
   const [playStyles, setPlayStyles] = useState<string[]>([]);
+  const [savedPlayStyles, setSavedPlayStyles] = useState<string[]>([]);
   const [playTimes, setPlayTimes] = useState<string[]>([]);
+  const [savedPlayTimes, setSavedPlayTimes] = useState<string[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -115,7 +121,9 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
         voice_preference: "any",
       });
       setPlayStyles(data?.play_styles ?? []);
+      setSavedPlayStyles(data?.play_styles ?? []);
       setPlayTimes(data?.play_times ?? []);
+      setSavedPlayTimes(data?.play_times ?? []);
       setFriendPrefsReady(true);
     }).catch(() => {
       if (active) toast.error(t("โหลดข้อมูลการหาเพื่อนไม่สำเร็จ"));
@@ -126,6 +134,28 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
   const [saving, setSaving] = useState(false);
   const [avatarBusy, setAvatarBusy] = useState<"upload" | "remove" | null>(null);
   const [coverBusy, setCoverBusy] = useState<"upload" | "remove" | null>(null);
+
+  const profileDirty =
+    displayName.trim() !== savedName ||
+    bio !== savedBio ||
+    gameName !== savedGameName ||
+    JSON.stringify(contactLinks) !== JSON.stringify(savedContactLinks) ||
+    JSON.stringify(lanes) !== JSON.stringify(savedLanes) ||
+    JSON.stringify(heroIds) !== JSON.stringify(savedHeroIds) ||
+    JSON.stringify(playStyles) !== JSON.stringify(savedPlayStyles) ||
+    JSON.stringify(playTimes) !== JSON.stringify(savedPlayTimes);
+
+  useUnsavedChanges("profile", (profileDirty || !!avatarBusy || !!coverBusy) && !saving);
+
+  useEffect(() => {
+    if ((!profileDirty && !avatarBusy && !coverBusy) || saving) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [profileDirty, saving, avatarBusy, coverBusy]);
 
   const emailPrefix = (email.split("@")[0] ?? "").toLowerCase();
   const nameFromEmail = emailPrefix !== "" && savedName.trim().toLowerCase() === emailPrefix;
@@ -168,17 +198,8 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
   }
 
   async function save() {
-    if (!friendPrefsReady || !friendPrefs) {
-      toast.error(t("โหลดข้อมูลการหาเพื่อนไม่สำเร็จ"));
-      return;
-    }
     setSaving(true);
     try {
-      try {
-        await saveProfileFriendPreferences({ ...friendPrefs, play_styles: playStyles, play_times: playTimes });
-      } catch {
-        throw new Error(t("บันทึกโปรไฟล์ไม่สำเร็จ"));
-      }
       await updateProfile(profile.id, {
         displayName,
         bio,
@@ -189,7 +210,22 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
       });
       setSavedName(displayName.trim());
       setSavedBio(bio);
-      toast.success(t("บันทึกโปรไฟล์แล้ว"));
+      setSavedGameName(gameName);
+      setSavedContactLinks(contactLinks);
+      setSavedLanes([...lanes]);
+      setSavedHeroIds([...heroIds]);
+      if (friendPrefsReady && friendPrefs) {
+        try {
+          await saveProfileFriendPreferences({ ...friendPrefs, play_styles: playStyles, play_times: playTimes });
+          setSavedPlayStyles([...playStyles]);
+          setSavedPlayTimes([...playTimes]);
+          toast.success(t("บันทึกโปรไฟล์แล้ว"));
+        } catch {
+          toast.error(t("บันทึกโปรไฟล์แล้ว แต่บันทึกการตั้งค่าหาเพื่อนไม่สำเร็จ"));
+        }
+      } else {
+        toast.error(t("บันทึกโปรไฟล์แล้ว แต่บันทึกการตั้งค่าหาเพื่อนไม่สำเร็จ"));
+      }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : t("บันทึกโปรไฟล์ไม่สำเร็จ"));
     } finally {
@@ -327,31 +363,55 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
         <p>{t("ภาพปกจะครอปตรงกลางเป็นสัดส่วน 3:1 ขนาดไม่เกิน 1 MB และอัปโหลดได้สูงสุด 10 ครั้งต่อวัน")}</p>
       </div>
 
+      {profileDirty && <p className="text-xs text-warning" role="status">{t("มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก")}</p>}
       <div className="sticky top-16 z-20 grid grid-cols-3 gap-1 rounded-xl border border-border bg-bg-surface p-1" role="tablist" aria-label={t("เมนูหัวข้อโปรไฟล์")}>
         {([
           ["profile-basic", t("ข้อมูลพื้นฐาน"), UserRound],
           ["profile-game", t("ข้อมูลเกม"), Gamepad2],
           ["profile-contact", t("ช่องทางติดต่อ"), MessageCircle],
-        ] as const).map(([id, label, Icon]) => (
-          <button key={id} type="button" role="tab" aria-selected={activeSection === id} onClick={() => setActiveSection(id)} className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium transition-colors sm:text-sm ${activeSection === id ? "bg-accent/10 text-accent" : "text-text-muted hover:bg-bg-raised"}`}>
+        ] as const).map(([id, label, Icon], index, tabs) => (
+          <button
+            key={id}
+            id={`profile-tab-${id}`}
+            type="button"
+            role="tab"
+            aria-selected={activeSection === id}
+            aria-controls={id}
+            tabIndex={activeSection === id ? 0 : -1}
+            onClick={() => setActiveSection(id)}
+            onKeyDown={(event) => {
+              const nextIndex = event.key === "ArrowRight" ? (index + 1) % tabs.length
+                : event.key === "ArrowLeft" ? (index - 1 + tabs.length) % tabs.length
+                : event.key === "Home" ? 0
+                : event.key === "End" ? tabs.length - 1 : -1;
+              if (nextIndex < 0) return;
+              event.preventDefault();
+              const nextId = tabs[nextIndex][0];
+              setActiveSection(nextId);
+              document.getElementById(`profile-tab-${nextId}`)?.focus();
+            }}
+            className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium transition-colors sm:text-sm ${activeSection === id ? "bg-accent/10 text-accent" : "text-text-muted hover:bg-bg-raised"}`}
+          >
             <Icon className="h-4 w-4" />{label}
           </button>
         ))}
       </div>
 
       {activeSection === "profile-basic" && (
-        <section id="profile-basic" role="tabpanel" className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
+        <section id="profile-basic" role="tabpanel" aria-labelledby="profile-tab-profile-basic" tabIndex={0} className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
           <header className="space-y-1"><h2 className="font-display text-base font-semibold">{t("ข้อมูลพื้นฐาน")}</h2><p className="text-xs text-text-faint">{t("ชื่อที่แสดงและคำแนะนำตัวบนโปรไฟล์สาธารณะ")}</p></header>
           {nameFromEmail && (
             <p className="rounded-lg border border-accent/30 bg-accent/5 px-3 py-2 text-xs text-accent">
               {t("ชื่อที่แสดงตอนนี้มาจากอีเมลของคุณ และจะปรากฏในความคิดเห็นและโปรไฟล์สาธารณะ แนะนำให้เปลี่ยนเป็นชื่อเล่นหรือชื่อในเกม")}</p>
           )}
           <Field
+            id="profile-display-name"
             label={t("ชื่อที่แสดง")}
             counter={`${displayName.trim().length}/${PROFILE_LIMITS.displayNameMax}`}
             hint={t("แสดงในความคิดเห็นและโปรไฟล์สาธารณะ")}
           >
             <Input
+              id="profile-display-name"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               maxLength={PROFILE_LIMITS.displayNameMax}
@@ -360,8 +420,9 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
             />
           </Field>
           <HandleCard userId={profile.id} />
-          <Field label={t("แนะนำตัว")} counter={`${bio.length}/${PROFILE_LIMITS.bio}`}>
+          <Field id="profile-bio" label={t("แนะนำตัว")} counter={`${bio.length}/${PROFILE_LIMITS.bio}`}>
             <textarea
+              id="profile-bio"
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               maxLength={PROFILE_LIMITS.bio}
@@ -371,8 +432,8 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
             />
           </Field>
           <div className="space-y-2 border-t border-border pt-4">
-            <button type="button" onClick={save} disabled={saving || nameIncomplete || !friendPrefsReady} className="w-full rounded-lg bg-accent py-2.5 text-sm font-medium text-accent-fg disabled:opacity-50">
-              {saving ? t("กำลังบันทึก...") : !friendPrefsReady ? t("กำลังโหลดข้อมูลการหาเพื่อน...") : t("บันทึกโปรไฟล์")}
+            <button type="button" onClick={save} disabled={saving || nameIncomplete} className="w-full rounded-lg bg-accent py-2.5 text-sm font-medium text-accent-fg disabled:opacity-50">
+              {saving ? t("กำลังบันทึก...") : t("บันทึกโปรไฟล์")}
             </button>
             {nameIncomplete && <p className="text-xs text-text-faint">{generatedDefaultName ? t("กรุณาเปลี่ยนชื่อเริ่มต้นที่ระบบสร้างให้อัตโนมัติเป็นชื่อที่คุณต้องการใช้") : t("ชื่อที่แสดงต้องยาวอย่างน้อย {displayNameMin} ตัวอักษร", { displayNameMin: PROFILE_LIMITS.displayNameMin })}</p>}
           </div>
@@ -380,10 +441,10 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
       )}
 
         {activeSection === "profile-game" && (
-        <section id="profile-game" role="tabpanel" className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
+        <section id="profile-game" role="tabpanel" aria-labelledby="profile-tab-profile-game" tabIndex={0} className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
             <header className="space-y-1"><h2 className="font-display text-base font-semibold">{t("ข้อมูลเกม")}</h2><p className="text-xs text-text-faint">{t("ข้อมูลในเกม ตำแหน่ง และฮีโร่ที่คุณถนัด")}</p></header>
-            <Field label={t("ชื่อในเกม (RoV)")} hint={t("ชื่อในเกมและช่องทางติดต่อจะเปิดเผยหลัง Match กันเท่านั้น")} counter={`${gameName.length}/${PROFILE_LIMITS.gameName}`}>
-              <Input value={gameName} onChange={(e) => setGameName(e.target.value)} maxLength={PROFILE_LIMITS.gameName} className={INPUT_CLASS} />
+            <Field id="profile-game-name" label={t("ชื่อในเกม (RoV)")} hint={t("ชื่อในเกมและช่องทางติดต่อจะเปิดเผยหลัง Match กันเท่านั้น")} counter={`${gameName.length}/${PROFILE_LIMITS.gameName}`}>
+              <Input id="profile-game-name" value={gameName} onChange={(e) => setGameName(e.target.value)} maxLength={PROFILE_LIMITS.gameName} className={INPUT_CLASS} />
             </Field>
             <VerifiedRankRequestCard onRankChange={setRankCode} />
             <div>
@@ -428,13 +489,13 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
       )}
 
         {activeSection === "profile-contact" && (
-        <section id="profile-contact" role="tabpanel" className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
+        <section id="profile-contact" role="tabpanel" aria-labelledby="profile-tab-profile-contact" tabIndex={0} className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
             <header className="space-y-1"><h2 className="font-display text-base font-semibold">{t("ช่องทางติดต่อ")}</h2><p className="text-xs text-text-faint">{t("เลือกช่องทางที่ต้องการให้ผู้อื่นใช้ติดต่อคุณ")}</p></header>
             <Field
               label={t("ช่องทางติดต่อ")}
               hint={t("แสดงเฉพาะผู้เล่นที่ Match กับคุณและยัง active เท่านั้น รับเฉพาะลิงก์ทางการของแอปที่เลือก และคนที่กดจะเห็นคำเตือนก่อนเปิดลิงก์")}
             >
-              <ContactLinksEditor value={contactLinks} onChange={setContactLinks} />
+              <ContactLinksEditor ariaLabel={t("ช่องทางติดต่อที่ต้องการแสดงหลัง Match")} value={contactLinks} onChange={setContactLinks} />
             </Field>
           <div className="space-y-2 border-t border-border pt-4">
             <button type="button" onClick={save} disabled={saving || nameIncomplete || !friendPrefsReady} className="w-full rounded-lg bg-accent py-2.5 text-sm font-medium text-accent-fg disabled:opacity-50">

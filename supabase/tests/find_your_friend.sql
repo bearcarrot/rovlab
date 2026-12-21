@@ -1,5 +1,7 @@
 -- Find Your Friend production-safe transactional integration checks.
--- Run ONLY after applying 20261217000000_find_your_friend.sql.
+-- Run ONLY after applying both 20261217000000_find_your_friend.sql and
+-- 20261218024142_friend_discovery_default_opt_out.sql. The second migration
+-- creates the trigger/default that makes newly eligible profiles discoverable.
 -- Execute this entire file as one SQL batch using the Supabase SQL Editor / postgres role.
 -- Every fixture (including auth.users, trigger-created profiles, admin_users, and helper schema)
 -- is created inside this transaction and is explicitly rolled back at the end.
@@ -121,6 +123,30 @@ select zz_friend_test.ok(
    ) and is_discoverable),
   'newly eligible profiles are discoverable by default'
 );
+
+select zz_friend_test.ok(
+  (select column_default like '%true%'
+   from information_schema.columns
+   where table_schema = 'public'
+     and table_name = 'friend_preferences'
+     and column_name = 'is_discoverable'),
+  'new friend preferences default to discoverable'
+);
+
+-- Explicit opt-outs must survive later profile edits; profile triggers must not silently re-enable discovery.
+update public.friend_preferences
+set is_discoverable = false
+where user_id = zz_friend_test.id_d();
+update public.profiles
+set display_name = 'Friend Test D Updated'
+where id = zz_friend_test.id_d();
+select zz_friend_test.ok(
+  (select not is_discoverable
+   from public.friend_preferences
+   where user_id = zz_friend_test.id_d()),
+  'explicit discovery opt-out survives later profile edits'
+);
+
 
 insert into public.admin_users(user_id, role)
 values (zz_friend_test.id_admin(), 'admin');

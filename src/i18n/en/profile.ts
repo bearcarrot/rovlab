@@ -57,6 +57,9 @@ const pack: Pack = {
   "ส่งภาพยืนยันแรงค์": "Send rank proof",
   "หลักฐานจะถูกเก็บเป็นไฟล์ส่วนตัว เฉพาะผู้ดูแลที่มีสิทธิ์เท่านั้นที่เปิดดูได้": "Your proof is stored privately. Only authorized admins can open it.",
   "เปิดใช้งานได้หลังตั้งค่า .env และเข้าสู่ระบบ": "Available after setting up .env and logging in",
+  "โหลดรายการโปรดไม่สำเร็จ": "Could not load your favourites.",
+  "โหลดสถานะการติดตามไม่สำเร็จ": "Could not load follow status.",
+  "โหลดจำนวนผู้ติดตามไม่สำเร็จ": "Could not load follower count.",
   "เข้าสู่ระบบเพื่อบันทึกฮีโร่ที่ชอบไว้ดูภายหลัง": "Log in to save your favorite heroes for later",
   "ยังไม่มีฮีโร่โปรด": "No favorite heroes yet",
   "กดรูปหัวใจที่การ์ดฮีโร่เพื่อบันทึกไว้ที่นี่": "Tap the heart on a hero card to save it here",
@@ -135,6 +138,8 @@ const pack: Pack = {
   "ชื่อผู้ใช้อาจไม่ถูกต้อง หรือผู้ใช้เปลี่ยนชื่อไปแล้ว": "The username may be wrong, or the user changed it",
   "ไม่พบหน้าที่คุณกำลังค้นหา": "The page you're looking for wasn't found",
   "กดเพื่อดูรูปโปรไฟล์ขนาดใหญ่": "Tap to view a larger profile picture",
+  "บันทึกโปรไฟล์แล้ว แต่บันทึกการตั้งค่าหาเพื่อนไม่สำเร็จ": "Profile saved, but Find Your Friend preferences could not be saved.",
+  "ช่องทางติดต่อที่ต้องการแสดงหลัง Match": "Contact methods to reveal after a match",
 };
 
 export default pack;

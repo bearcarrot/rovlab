@@ -92,5 +92,7 @@ const pack: Pack = {
   "เหตุผลในการรายงาน": "Report reason",
   "คุกคาม / รบกวน": "Harassment",
   "หลอกลวง": "Scam",
-};
+  "โปรไฟล์ของคุณเปิดให้ค้นหาอัตโนมัติ": "Your profile is discoverable automatically",
+  "ผู้เล่นที่ตรงเงื่อนไขสามารถพบโปรไฟล์ของคุณได้ คุณปิดการค้นหาได้ทุกเมื่อในการตั้งค่า": "Players who match your preferences can find your profile. You can turn discovery off at any time in Preferences.",
+ };
 export default pack;

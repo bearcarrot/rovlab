@@ -2,8 +2,8 @@
 // Security model: every request needs a Supabase session that is_admin(); keys are built here (never taken from the client);
 // only announcements/<uuid>.<ext> may be deleted. Avatars do NOT go through here (supabase/functions/avatar owns them).
 
-export type Mime = "image/jpeg" | "image/png" | "image/webp" | "image/svg+xml";
-const EXT: Record<Mime, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/svg+xml": "svg" };
+export type Mime = "image/jpeg" | "image/png" | "image/webp";
+const EXT: Record<Mime, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
 // Folder names = the admin table names the old Supabase uploads used under the hero-icons bucket.
 export const CATALOG_FOLDERS = new Set([
@@ -28,7 +28,7 @@ const MESSAGE: Record<string, string> = {
   UNAUTHENTICATED: "กรุณาเข้าสู่ระบบใหม่",
   FORBIDDEN: "ไม่มีสิทธิ์อัปโหลด (ต้องเป็นแอดมิน)",
   BAD_REQUEST: "คำขอไม่ถูกต้อง",
-  BAD_TYPE: "รองรับเฉพาะไฟล์ JPEG, PNG, WebP หรือ SVG",
+  BAD_TYPE: "รองรับเฉพาะไฟล์ JPEG, PNG หรือ WebP",
   BAD_CONTENT: "เนื้อไฟล์ไม่ตรงกับชนิดไฟล์ที่เลือก",
   TOO_LARGE: "ไฟล์ใหญ่เกินไป",
   EMPTY: "ไฟล์ว่างเปล่า",
@@ -51,11 +51,6 @@ export function sniff(b: Uint8Array): Mime | null {
   if (startsWith(b, [0x52, 0x49, 0x46, 0x46]) && startsWith(b, [0x57, 0x45, 0x42, 0x50], 8)) return "image/webp";
   return null;
 }
-// SVG is allowed for admin catalog icons only (the old flow accepted it). Reject anything that can run script.
-const SVG_OK = /^\s*(?:<\?xml[^>]*>\s*)?(?:<!--[\s\S]*?-->\s*)*(?:<!DOCTYPE[^>]*>\s*)?<svg[\s>]/i;
-const SVG_BAD = /<script|javascript:|<foreignObject|<iframe|<embed|\son[a-z]+\s*=/i;
-export const svgIsSafe = (text: string) => SVG_OK.test(text) && !SVG_BAD.test(text);
-
 // File name part of the key: letters, digits, _ and - only (no dots/slashes), extension comes from the validated MIME type.
 export function safeStem(name: string | null): string {
   const stem = (name ?? "").replace(/\.[^.]*$/, "").replace(/[^\w-]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 60);
@@ -75,6 +70,35 @@ export function announcementKeyFromUrl(url: string, base: string): string | null
   } catch {
     return null;
   }
+}
+
+async function readRequestBytesBounded(request: Request, maxBytes: number): Promise<Uint8Array | null> {
+  const declared = Number(request.headers.get("content-length") ?? 0);
+  if (Number.isFinite(declared) && declared > maxBytes) return null;
+  if (!request.body) return new Uint8Array();
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return null;
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return bytes;
 }
 
 export async function handleUpload(req: Request, d: Deps): Promise<Response> {
@@ -100,15 +124,13 @@ export async function handleUpload(req: Request, d: Deps): Promise<Response> {
   if (kind === "catalog" && !CATALOG_FOLDERS.has(folder)) return fail("BAD_REQUEST");
 
   const max = kind === "catalog" ? MAX_CATALOG_BYTES : MAX_ANNOUNCEMENT_BYTES;
-  const declared = Number(req.headers.get("content-length") ?? 0);
-  if (declared > max) return fail("TOO_LARGE");
-  const bytes = new Uint8Array(await req.arrayBuffer());
+  const bytes = await readRequestBytesBounded(req, max);
+  if (!bytes) return fail("TOO_LARGE");
   if (bytes.length === 0) return fail("EMPTY");
-  if (bytes.length > max) return fail("TOO_LARGE");
 
   const claimed = (req.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase() as Mime;
-  if (!(claimed in EXT) || (kind === "announcement" && claimed === "image/svg+xml")) return fail("BAD_TYPE");
-  const actual = claimed === "image/svg+xml" ? (svgIsSafe(new TextDecoder().decode(bytes)) ? claimed : null) : sniff(bytes);
+  if (!(claimed in EXT)) return fail("BAD_TYPE");
+  const actual = sniff(bytes);
   if (actual !== claimed) return fail("BAD_CONTENT");
 
   const ext = EXT[claimed];

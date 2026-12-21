@@ -49,7 +49,8 @@ export function CoachFeedback({ question, answer, context, className, children }
     "disabled:pointer-events-none disabled:opacity-60";
 
   return (
-    <div className={cn("flex items-center gap-0.5", className)}>
+    <div className={cn("flex flex-col items-start gap-1", className)}>
+      <div className="flex items-center gap-0.5">
       <button
         type="button"
         onClick={() => void send("like")}
@@ -92,7 +93,7 @@ export function CoachFeedback({ question, answer, context, className, children }
               <div className="min-w-0">
                 <Dialog.Title className="font-display text-base font-semibold">{t("ผิดตรงไหน?")}</Dialog.Title>
                 <Dialog.Description className="mt-0.5 text-xs text-text-faint">
-                  {t("บอกเราว่าคำตอบนี้ไม่ถูกตรงไหน ทีมงานจะตรวจสอบและแก้ไข")}</Dialog.Description>
+                  {t("รายงานนี้จะส่งคำถาม คำตอบ ความเห็น และบริบทที่หน้าเว็บแนบมาให้ทีมงานตรวจสอบ อย่าใส่ข้อมูลส่วนตัว")}</Dialog.Description>
               </div>
               <Dialog.Close aria-label={t("ปิด")} className="rounded-lg p-1.5 text-text-muted hover:bg-bg-raised hover:text-text">
                 <X className="h-5 w-5" />
@@ -141,6 +142,8 @@ export function CoachFeedback({ question, answer, context, className, children }
       </Dialog.Root>
 
       {children}
+      </div>
+      <p className="text-[10px] leading-4 text-text-faint">{t("เมื่อส่งรีวิว ระบบจะส่งคำถาม คำตอบ และบริบทที่หน้าเว็บแนบมา (ถ้ามี) ให้ทีมงานตรวจสอบ")}</p>
 
       {sent && (
         <span role="status" className="ml-1.5 text-xs text-text-faint">

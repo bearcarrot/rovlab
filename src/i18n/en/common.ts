@@ -279,6 +279,7 @@ const pack: Pack = {
 "ทีมแดง": "Red team",
 "ทำซ้ำ": "Redo",
   "ตัวเลือกโปรไฟล์": "Profile options",
+   "มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก": "You have unsaved changes.",
 };
 
 export default pack;

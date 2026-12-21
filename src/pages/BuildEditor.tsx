@@ -9,6 +9,7 @@ import {
   type CatalogEnchantment, type CatalogItem, type CatalogRune, type CatalogSpell, type EnchantmentTree,
 } from "@/services/gameCatalog";
 import { buildError, getBuild, saveBuild } from "@/services/userBuilds";
+import { useUnsavedChanges } from "@/hooks/useUnsavedChanges";
 import { useAuth } from "@/features/auth/AuthContext";
 import { useAsync } from "@/hooks/useAsync";
 import { useDocumentMeta } from "@/hooks/useDocumentMeta";
@@ -42,6 +43,23 @@ const nextOrder = (rows: { sort_order: number }[]) => rows.reduce((m, r) => Math
 
 // บิลด์ที่บันทึกไว้เก็บพลังแฝงเป็นลำดับในสาย (ไม่เก็บหมายเลขช่อง) จึงคืนช่องจากกติกาของเกม:
 // สายหลักช่อง n = พลังแฝง Tier n, สายรองเรียงตามลำดับที่บันทึก (ช่อง 1, 2)
+function buildEditorSnapshot(
+  name: string,
+  note: string,
+  isPublic: boolean,
+  spellId: string,
+  itemRows: ItemRow[],
+  runeRows: RuneRow[],
+  enchRows: BoardRow[],
+): string {
+  return JSON.stringify({
+    name, note, isPublic, spellId,
+    items: itemRows.map(({ item_id, phase, sort_order }) => ({ item_id, phase, sort_order })),
+    runes: runeRows.map(({ rune_id, quantity, sort_order }) => ({ rune_id, quantity, sort_order })),
+    enchants: enchRows.map(({ id, selection_type, sort_order }) => ({ id, selection_type, sort_order })),
+  });
+}
+
 function toBoardRows(saved: { id: string; type: SelectionType }[], tierOf: Map<string, number | null>): BoardRow[] {
   const rows: BoardRow[] = [];
   let primary = 0;
@@ -82,20 +100,37 @@ export function BuildEditor() {
   const [enchRows, setEnchRows] = useState<BoardRow[]>([]);
   const [busy, setBusy] = useState(false);
   const [hydrated, setHydrated] = useState(isNew);
+  const [baseline, setBaseline] = useState<string | null>(isNew ? buildEditorSnapshot("", "", false, "", [], [], []) : null);
 
   // รอแคตตาล็อกโหลดก่อน เพราะต้องใช้ Tier ของพลังแฝงเพื่อคืนช่องในกระดาน
   useEffect(() => {
     if (hydrated || existing.status !== "success" || !existing.data || catalog.status !== "success") return;
     const b = existing.data;
+    const nextItems = b.ids.items.map((x, i) => ({ id: uid(), item_id: x.itemId, phase: x.phase, sort_order: i + 1 }));
+    const nextRunes = b.ids.runes.map((x, i) => ({ id: uid(), rune_id: x.runeId, quantity: x.quantity, sort_order: i + 1 }));
+    const nextEnchants = toBoardRows(b.ids.enchants, new Map(catalog.data[3].list.map((e) => [e.id, e.tier])));
     setName(b.name);
     setNote(b.note);
     setIsPublic(b.isPublic);
     setSpellId(b.spellId ?? "");
-    setItemRows(b.ids.items.map((x, i) => ({ id: uid(), item_id: x.itemId, phase: x.phase, sort_order: i + 1 })));
-    setRuneRows(b.ids.runes.map((x, i) => ({ id: uid(), rune_id: x.runeId, quantity: x.quantity, sort_order: i + 1 })));
-    setEnchRows(toBoardRows(b.ids.enchants, new Map(catalog.data[3].list.map((e) => [e.id, e.tier]))));
+    setItemRows(nextItems);
+    setRuneRows(nextRunes);
+    setEnchRows(nextEnchants);
+    setBaseline(buildEditorSnapshot(b.name, b.note, b.isPublic, b.spellId ?? "", nextItems, nextRunes, nextEnchants));
     setHydrated(true);
   }, [existing, catalog, hydrated]);
+
+  const dirty = hydrated && baseline !== buildEditorSnapshot(name, note, isPublic, spellId, itemRows, runeRows, enchRows);
+  useUnsavedChanges("build-editor", dirty && !busy);
+  useEffect(() => {
+    if (!dirty || busy) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty, busy]);
 
   const [items, runes, spells, enchData] = catalog.status === "success" ? catalog.data : EMPTY_CATALOG;
   const itemOpts: ItemOpt[] = useMemo(
@@ -323,6 +358,7 @@ export function BuildEditor() {
 
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <Link to="/build?tab=mine" className={`${btn} border border-border bg-bg-raised text-text`}>{tr("ยกเลิก")}</Link>
+        {dirty && <p className="text-xs text-warning" role="status">{tr("มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก")}</p>}
         <Button type="button" variant="primary" disabled={busy} onClick={() => void save()} className={btn}>
           {busy && <Loader2 className="h-4 w-4 animate-spin" />}{tr("บันทึกบิลด์")}</Button>
       </div>

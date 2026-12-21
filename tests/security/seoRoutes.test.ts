@@ -11,7 +11,7 @@ test("sitemap contains the public tool routes and no private app routes", async 
   for (const route of ["/", "/heroes", "/build", "/game-data", "/contact", "/tier-list", "/stats"]) {
     assert.ok(urls.includes(`https://rovlab.app${route}`), `missing public route ${route}`);
   }
-  for (const route of ["/admin", "/profile", "/settings", "/matches", "/login", "/register", "/notifications"]) {
+  for (const route of ["/admin", "/profile", "/settings", "/matches", "/find-friend", "/login", "/register", "/notifications"]) {
     assert.equal(urls.some((url) => url.includes(route)), false, `private route ${route} must not be indexed`);
   }
   assert.ok(urls.every((url) => url.startsWith("https://rovlab.app/")));
@@ -19,7 +19,7 @@ test("sitemap contains the public tool routes and no private app routes", async 
 
 test("robots.txt excludes private routes from crawling", async () => {
   const robots = await read("../../public/robots.txt");
-  for (const route of ["/admin", "/profile", "/settings", "/matches", "/login", "/register", "/build/edit", "/learn/edit"]) {
+  for (const route of ["/admin", "/profile", "/settings", "/matches", "/find-friend", "/login", "/register", "/build/edit", "/learn/edit"]) {
     assert.ok(robots.includes(`Disallow: ${route}`), `missing robots rule for ${route}`);
   }
 });

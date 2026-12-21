@@ -414,15 +414,47 @@ export function FindFriend() {
           ["discover", t("ค้นหา"), Heart],
           ["matches", "Match", UsersRound],
           ["preferences", t("ตั้งค่า"), SlidersHorizontal],
-        ] as const).map(([key, label, Icon]) => (
-          <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)} data-tour={key === "preferences" ? "find-friend-preferences" : undefined} className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium transition-colors sm:text-sm ${tab === key ? "bg-accent/10 text-accent" : "text-text-muted hover:bg-bg-raised"}`}>
+        ] as const).map(([key, label, Icon], index, tabs) => (
+          <button
+            key={key}
+            id={`friend-tab-${key}`}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            aria-controls={`friend-panel-${key}`}
+            tabIndex={tab === key ? 0 : -1}
+            onClick={() => setTab(key)}
+            onKeyDown={(event) => {
+              const nextIndex = event.key === "ArrowRight" ? (index + 1) % tabs.length
+                : event.key === "ArrowLeft" ? (index - 1 + tabs.length) % tabs.length
+                : event.key === "Home" ? 0
+                : event.key === "End" ? tabs.length - 1 : -1;
+              if (nextIndex < 0) return;
+              event.preventDefault();
+              const nextKey = tabs[nextIndex][0];
+              setTab(nextKey);
+              document.getElementById(`friend-tab-${nextKey}`)?.focus();
+            }}
+            data-tour={key === "preferences" ? "find-friend-preferences" : undefined}
+            className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium transition-colors sm:text-sm ${tab === key ? "bg-accent/10 text-accent" : "text-text-muted hover:bg-bg-raised"}`}
+          >
             <Icon className="h-4 w-4" />{label}
           </button>
         ))}
       </div>
 
       {tab === "discover" && (
-        !prefs.is_discoverable ? (
+        <div id="friend-panel-discover" role="tabpanel" aria-labelledby="friend-tab-discover" tabIndex={0} className="space-y-3">
+        {prefs.is_discoverable && (
+          <div className="flex items-start justify-between gap-3 rounded-xl border border-accent/30 bg-accent/5 px-3 py-3">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-text">{t("โปรไฟล์ของคุณเปิดให้ค้นหาอัตโนมัติ")}</p>
+              <p className="mt-0.5 text-xs leading-5 text-text-muted">{t("ผู้เล่นที่ตรงเงื่อนไขสามารถพบโปรไฟล์ของคุณได้ คุณปิดการค้นหาได้ทุกเมื่อในการตั้งค่า")}</p>
+            </div>
+            <button type="button" onClick={() => setTab("preferences")} className="min-h-9 shrink-0 rounded-lg border border-accent/30 px-3 text-xs font-semibold text-accent">{t("ตั้งค่า")}</button>
+          </div>
+        )}
+        {!prefs.is_discoverable ? (
           <section className="rounded-2xl border border-dashed border-border bg-bg-surface p-6 text-center">
             <SlidersHorizontal className="mx-auto h-8 w-8 text-accent" />
             <h2 className="mt-3 font-semibold">{t("เปิดการค้นหาเพื่อเริ่มหาเพื่อน")}</h2>
@@ -474,7 +506,8 @@ export function FindFriend() {
             <FriendSwipeCard candidate={current} heroes={heroChips} onAvatarClick={() => setAvatarOpen(true)} scoreInfoOpen={scoreInfoOpen} onScoreClick={() => setScoreInfoOpen(open => !open)} onReport={() => { setReportTarget({ userId: current.user_id, displayName: current.display_name }); setReportOpen(true); }} acting={acting || !!swipeExit} showSpinner={acting && actingUserId === current.user_id} onPass={() => void choose("pass")} onLike={() => void choose("like")} />
           </article>
           </div>
-        )
+        )}
+        </div>
       )}
 
       {onboarding.open && <DraftOnboarding onClose={onboarding.close} steps={FRIEND_ONBOARDING_STEPS} />}
@@ -508,14 +541,16 @@ export function FindFriend() {
       )}
 
       {tab === "matches" && (
-        matchesState === "loading" ? <div className="h-40 animate-pulse rounded-2xl bg-bg-raised" /> :
-        matchesState === "error" ? <div className="rounded-xl border border-loss/30 p-4 text-sm text-loss">{t("โหลดรายการ Match ไม่สำเร็จ")} <button type="button" onClick={() => void refreshMatches()} className="ml-2 underline">{t("ลองอีกครั้ง")}</button></div> :
-        matches.length === 0 ? <section className="rounded-2xl border border-dashed border-border p-7 text-center"><UsersRound className="mx-auto h-8 w-8 text-text-faint" /><h2 className="mt-3 font-semibold">{t("ยังไม่มี Match")}</h2><p className="mt-1 text-sm text-text-muted">{t("เมื่อคุณและผู้เล่นอีกคนกด Like ให้กัน จะปรากฏที่นี่")}</p><button type="button" onClick={() => setTab("discover")} className="mt-4 min-h-10 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-fg">{t("ค้นหาเพื่อน")}</button></section> :
-        <div className="space-y-3">{matches.map((match) => <MatchCard key={match.match_id} match={match} onRefresh={() => void refreshMatches()} onReport={() => { setReportTarget({ userId: match.user_id, displayName: match.display_name }); setReportOpen(true); }} />)}</div>
+        <div id="friend-panel-matches" role="tabpanel" aria-labelledby="friend-tab-matches" tabIndex={0} className="space-y-3">
+          {matchesState === "loading" ? <div className="h-40 animate-pulse rounded-2xl bg-bg-raised" /> :
+          matchesState === "error" ? <div className="rounded-xl border border-loss/30 p-4 text-sm text-loss">{t("โหลดรายการ Match ไม่สำเร็จ")} <button type="button" onClick={() => void refreshMatches()} className="ml-2 underline">{t("ลองอีกครั้ง")}</button></div> :
+          matches.length === 0 ? <section className="rounded-2xl border border-dashed border-border p-7 text-center"><UsersRound className="mx-auto h-8 w-8 text-text-faint" /><h2 className="mt-3 font-semibold">{t("ยังไม่มี Match")}</h2><p className="mt-1 text-sm text-text-muted">{t("เมื่อคุณและผู้เล่นอีกคนกด Like ให้กัน จะปรากฏที่นี่")}</p><button type="button" onClick={() => setTab("discover")} className="mt-4 min-h-10 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-fg">{t("ค้นหาเพื่อน")}</button></section> :
+          matches.map((match) => <MatchCard key={match.match_id} match={match} onRefresh={() => void refreshMatches()} onReport={() => { setReportTarget({ userId: match.user_id, displayName: match.display_name }); setReportOpen(true); }} />)}
+        </div>
       )}
 
       {tab === "preferences" && (
-        <section className="space-y-5 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
+        <section id="friend-panel-preferences" role="tabpanel" aria-labelledby="friend-tab-preferences" tabIndex={0} className="space-y-5 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
           <div>
             <h2 className="font-semibold">{t("การมองเห็นโปรไฟล์")}</h2>
             <label className="mt-3 flex min-h-12 items-center gap-3 rounded-xl border border-border bg-bg-raised px-3">

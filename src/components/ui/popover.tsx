@@ -1,4 +1,4 @@
-import { cloneElement, isValidElement, useEffect, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { cloneElement, isValidElement, useEffect, useLayoutEffect, useId, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
 type PopoverProps = {
@@ -7,15 +7,17 @@ type PopoverProps = {
   trigger: ReactNode;
   children: ReactNode;
   align?: "start" | "center" | "end";
+  ariaLabel?: string;
 };
 
 type Position = { top: number; left: number };
 
-export function Popover({ open, onOpenChange, trigger, children, align = "start" }: PopoverProps) {
+export function Popover({ open, onOpenChange, trigger, children, align = "start", ariaLabel }: PopoverProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<Position | null>(null);
+  const contentId = useId();
 
   useLayoutEffect(() => {
     if (!open) {
@@ -56,6 +58,11 @@ export function Popover({ open, onOpenChange, trigger, children, align = "start"
 
   useEffect(() => {
     if (!open) return;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const firstFocusable = contentRef.current?.querySelector<HTMLElement>(
+      'button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
+    );
+    firstFocusable?.focus();
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target;
       if (!(target instanceof Node)) return;
@@ -63,23 +70,32 @@ export function Popover({ open, onOpenChange, trigger, children, align = "start"
       onOpenChange(false);
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onOpenChange(false);
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onOpenChange(false);
+        (triggerRef.current?.querySelector<HTMLElement>("button,[href],[tabindex]:not([tabindex='-1'])"))?.focus();
+      }
     };
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
+      if (contentRef.current?.contains(document.activeElement) || triggerRef.current?.contains(document.activeElement)) {
+        previousFocus?.focus();
+      }
     };
   }, [open, onOpenChange]);
 
   const triggerElement = isValidElement(trigger)
-    ? cloneElement(trigger as ReactElement<{ onClick?: () => void; "aria-expanded"?: boolean }>, {
+    ? cloneElement(trigger as ReactElement<{ onClick?: () => void; "aria-expanded"?: boolean; "aria-haspopup"?: string; "aria-controls"?: string }>, {
         onClick: () => {
           (trigger as ReactElement<{ onClick?: () => void }>).props.onClick?.();
           onOpenChange(!open);
         },
         "aria-expanded": open,
+        "aria-haspopup": "dialog",
+        "aria-controls": contentId,
       })
     : trigger;
 
@@ -89,9 +105,11 @@ export function Popover({ open, onOpenChange, trigger, children, align = "start"
       {open && typeof document !== "undefined" && createPortal(
         <div
           ref={contentRef}
+          id={contentId}
           className="fixed z-[9999] max-h-[min(24rem,calc(100dvh-1.5rem))] overflow-y-auto rounded-xl border border-border bg-bg-surface shadow-2xl"
           style={{ top: position?.top ?? -10000, left: position?.left ?? -10000, visibility: position ? "visible" : "hidden" }}
           role="dialog"
+          aria-label={ariaLabel}
         >
           {children}
         </div>,

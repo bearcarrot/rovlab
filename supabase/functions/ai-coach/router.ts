@@ -54,6 +54,16 @@ export const actionKey = (action: unknown): string => {
 // Structured Quick Chats keep strict name grounding against their supplied context.
 export const shouldValidateGroundedNames = (action: unknown): boolean => actionKey(action) !== "coach-chat";
 
+// Flash routing must only use server-verified context. Browser-provided action/context
+// can be forged, so callers default to Lite unless the Edge Function has verified it.
+export function safeRouteRequest(action: unknown, context: Ctx, contextVerifiedByServer = false): Route {
+  const requested = routeRequest(action, context);
+  if (requested.tier === "flash" && !contextVerifiedByServer) {
+    return { tier: "lite", reason: "client_context_unverified" };
+  }
+  return requested;
+}
+
 export function routeRequest(action: unknown, context: Ctx): Route {
   const key = actionKey(action);
   if (key === "none") return { tier: "lite", reason: "no_action_default" };

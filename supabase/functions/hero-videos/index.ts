@@ -1,4 +1,5 @@
 import { withCors } from "../_shared/cors.ts";
+import { readJsonBounded } from "../_shared/request.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { cacheTtlHours, pickVideos, sanitizeCached, type HeroVideo, type YtSearchItem } from "./filter.ts";
 
@@ -42,12 +43,11 @@ const rememberFresh = (heroId: string, cached: Cached) => {
 Deno.serve(withCors(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
 
-  let slug: unknown;
-  try {
-    ({ slug } = await req.json());
-  } catch {
-    return json({ error: "bad request" }, 400);
-  }
+  const parsed = await readJsonBounded(req, 4_096);
+  if (!parsed.ok) return json({ error: parsed.reason === "too_large" ? "payload too large" : "bad request" }, parsed.reason === "too_large" ? 413 : 400);
+  const slug = parsed.value && typeof parsed.value === "object" && !Array.isArray(parsed.value)
+    ? (parsed.value as { slug?: unknown }).slug
+    : undefined;
   if (typeof slug !== "string" || !/^[a-z0-9][a-z0-9-]{0,63}$/.test(slug)) return json({ error: "invalid slug" }, 400);
 
   const url = Deno.env.get("SUPABASE_URL")!;
@@ -84,7 +84,34 @@ Deno.serve(withCors(async (req) => {
   const heroId = hero.id;
   let p = inflight.get(heroId);
   if (!p) {
-    p = refresh(hero, cached, admin, fallback).finally(() => inflight.delete(heroId));
+    p = (async (): Promise<Result> => {
+      if (!Deno.env.get("YOUTUBE_API_KEY")?.trim()) return fallback("not_configured");
+      if (Date.now() < cooldownUntil) return fallback("unavailable");
+
+      // A per-isolate promise avoids duplicate work locally; this database lease
+      // also prevents separate Edge Function instances from refreshing together.
+      const owner = crypto.randomUUID();
+      const { data: acquired, error: acquireError } = await admin.rpc("try_acquire_hero_video_refresh_lock", {
+        p_hero_id: heroId,
+        p_owner: owner,
+        p_lease_seconds: 180,
+      });
+      if (acquireError) {
+        console.error("hero-videos refresh lease acquire failed", acquireError.message);
+        return fallback("unavailable");
+      }
+      if (acquired !== true) return fallback("unavailable");
+
+      try {
+        return await refresh(hero, cached, admin, fallback);
+      } finally {
+        const { error: releaseError } = await admin.rpc("release_hero_video_refresh_lock", {
+          p_hero_id: heroId,
+          p_owner: owner,
+        });
+        if (releaseError) console.error("hero-videos refresh lease release failed", releaseError.message);
+      }
+    })().finally(() => inflight.delete(heroId));
     inflight.set(heroId, p);
   }
   const result: Result = await p;

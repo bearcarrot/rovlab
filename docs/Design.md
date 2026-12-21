@@ -1,7 +1,7 @@
 # RoV LAB — Design.md
 
 > **ใช้ไฟล์นี้ (`docs/Design.md`) เป็นแหล่งอ้างอิงหลักทุกครั้งที่สร้างหน้าใหม่หรือแก้หน้าเดิม** (ทั้งคนและ AI agent)
-> สรุปจากโค้ดจริงใน `main` @ `81cc2bf` (2026-11-27 หลัง PR #508) และอัปเดตตามงานจัดระเบียบของ V1.1.6 ไม่ได้คัดลอกจากเอกสารเก่า
+> ตรวจทานกับ `main` ณ 2026-12-20 (RoV LAB 1.8.0) โดยอ้างอิงโค้ดจริงเป็นหลัก; ประเด็นที่ยังไม่ได้ตรวจครบระบุไว้ใน `docs/repo-audit-2026-12-20.md`
 > ถ้าเอกสารนี้ขัดกับโค้ด **ให้เชื่อโค้ด** แล้วอัปเดตไฟล์นี้ใน PR เดียวกัน
 
 ---
@@ -25,7 +25,7 @@
 
 ## 1. ภาพรวมโปรเจกต์
 
-**RoV LAB — Better Tools, Better Wins · เครื่องมือดี มีชัยไปกว่าครึ่ง**
+**RoV LAB — เครื่องมือวิเคราะห์และช่วยตัดสินใจสำหรับผู้เล่น RoV**
 แพลตฟอร์มวิเคราะห์และเครื่องมือสำหรับผู้เล่น RoV (Arena of Valor) ชาวไทย เป็นโปรเจกต์ชุมชนอิสระ ไม่ใช่ผลิตภัณฑ์ทางการของ Garena/Tencent
 
 - Production: `https://rovlab.app` (โดเมน `*.vercel.app` redirect มาที่นี่) · รูปและ asset: `https://assets.rovlab.app` (Cloudflare R2)
@@ -37,11 +37,12 @@
 | กลุ่ม | หน้า (route) |
 |---|---|
 | หน้าหลัก | หน้าแรก `/` |
-| เครื่องมือการแข่งขัน | Draft Assistant `/draft`, Tier List `/tier-list`, Counter Pick `/counter-pick`, Combo `/combo`, Matchup `/matchup` |
-| ข้อมูลเกม | ฮีโร่ทั้งหมด `/heroes` (+ `/heroes/:slug`), Item Build `/build`, คลังข้อมูลเกม `/game-data`, Patch Notes `/patch-notes` |
-| วิเคราะห์และเรียนรู้ | สถิติ `/stats`, วิเคราะห์เกม `/matches` 🔒, คู่มือ `/learn` |
-| ของฉัน | รายการโปรด `/favorites` 🔒, ตั้งค่า `/settings`, แอดมิน `/admin` 🔒 (เห็นเฉพาะแอดมิน) |
-| อื่น ๆ | `/feed`, `/notifications`, `/profile`, `/players/:id`, `/:handle`, `/login`, `/register`, `/contact`, หน้า legal 5 หน้า |
+| เครื่องมือการแข่งขัน | Draft Assistant `/draft` + shared `/draft/:shareId`, Tier List `/tier-list` + shared `/tier-list/:shareId`, Counter Pick `/counter-pick`, Combo `/combo`, Matchup `/matchup`, Macro Planner `/macro` + Community `/macro/community` + shared `/macro/:shareId` |
+| ข้อมูลเกม | ฮีโร่ `/heroes` + `/heroes/:slug`, Item Build `/build` + detail `/build/view/:id` + editor `/build/edit/:id`, คลังข้อมูลเกม `/game-data` + `/game-data/:kind/:key`, Patch Notes `/patch-notes` |
+| วิเคราะห์และเรียนรู้ | สถิติ `/stats`, วิเคราะห์เกม `/matches` 🔒, คู่มือ `/learn` + detail `/learn/:slug` + create/edit/my 🔒 |
+| ของฉันและบัญชี | รายการโปรด `/favorites` 🔒, ตั้งค่า `/settings`, โปรไฟล์ `/profile` 🔒, การแจ้งเตือน `/notifications` 🔒, ฟีด `/feed` 🔒, เชื่อม Discord `/discord/link`, แอดมิน `/admin` 🔒 (ตรวจ role ใน AdminHub/RLS) |
+| ชุมชนและโปรไฟล์สาธารณะ | หาเพื่อน `/find-friend` 🔒, โปรไฟล์ `/players/:id` และ `/:handle`, legacy alias `/u/:handle` |
+| Auth และข้อมูลกฎหมาย | `/login`, `/register`, `/forgot-password`, `/reset-password`, `/privacy`, `/terms`, `/disclaimer`, `/data-sources`, `/community-guidelines`, `/contact`, fallback `*` |
 
 🔒 = ห่อด้วย `RequireAuth` · รายการ route ทั้งหมดอยู่ใน `src/App.tsx`
 
@@ -279,7 +280,7 @@ Import alias: `@/` = `src/`
 | `EffectTagList` / `EffectTagBadge` | `components/` | แท็กเอฟเฟกต์สกิลหรือไอเทม (สีจากแอดมิน, inline style) |
 | `CoachText`, `CoachFeedback`, `CoachIcon` | `components/` | แสดงคำตอบ Coach AI (markdown แบบปลอดภัย), feedback, ไอคอน · การถามใช้ Coach FAB (`features/coach/`) ผ่าน `useCoachQuickChats` |
 | `LazySection` | `components/` | เลื่อนการ mount หรือยิง request ของ section ใต้ fold |
-| `Modal` | `features/community/Modal.tsx` | dialog เบา ๆ ที่ flow Draft / Tier List ใช้ (Esc ปิด, lock scroll) |
+| `Modal` | `features/community/Modal.tsx` | legacy dialog ของ Draft / Tier List; ยังขาด focus trap / focus restore — งานใหม่ห้ามใช้ และควรย้าย flow เดิมไป Radix Dialog. `AdminGameData.tsx` ยังมี custom modal อีกชุดที่ต้องย้ายด้วย. `MobileDrawer` ต้องใช้ Radix Dialog เพื่อให้มี focus lifecycle ครบ |
 | `confirmDialog()` | `features/community/confirm.tsx` | confirm แบบ Promise ใช้ได้ทุกหน้า (`await confirmDialog({ title, message, confirmLabel, danger })`) · `ConfirmHost` ถูก mount ใน AppShell ครั้งเดียวแล้ว **ห้าม mount ซ้ำในหน้า** |
 | `timeAgo()` | `lib/timeAgo.ts` | เวลาสัมพัทธ์ภาษาไทยชุดเดียวทั้งแอป (`features/community/format.ts` re-export) |
 | `Switch` | `features/community/Switch.tsx` | toggle เปิด/ปิด (`role="switch"`) เช่น Public/Private, Global BP |
@@ -389,7 +390,7 @@ export function Things() {
 
 - ลบหรือทำสิ่งที่ย้อนไม่ได้ → `await confirmDialog({ …, danger: true })` ใน handler หรือ `<ConfirmDialog destructive busy>` เมื่อต้องแสดงสถานะกำลังทำในกล่อง **ห้ามใช้ `window.confirm`** (มีเทสต์ `tests/ui/designSystem.test.ts`)
 - Dialog บนมือถือ: กว้าง `w-[calc(100%-2rem)]` + `max-w-sm|md` กลางจอ หรือ bottom sheet (`inset-x-0 bottom-0 rounded-t-card max-h-[85vh] overflow-y-auto` แล้วเป็นกลางจอที่ `sm:`)
-- Dialog ต้องมี title, ปิดด้วย Esc ได้, focus trap (Radix Dialog ทำให้แล้ว)
+- Dialog และ mobile drawer ที่บังหน้าอยู่ด้านหลังต้องมี accessible name, trigger ระบุ `aria-expanded`/`aria-controls`, ย้าย focus เข้า, trap Tab/Shift+Tab, ปิดด้วย Esc, ป้องกัน focus ไป background และ restore focus ไป trigger เมื่อปิด; ใช้ Radix Dialog เป็นค่าเริ่มต้น ห้ามสร้าง modal/drawer เองแบบมีแค่ `role="dialog"` หรือ overlay
 
 ### 6.7 ฟอร์ม
 
@@ -522,9 +523,12 @@ export function getThings(): Promise<Thing[]> {
 - Touch target ≥ 44px (`min-h-11`, `h-11 w-11`) · ชิป ≥ 36px (`min-h-9`)
 - Focus: ใช้ outline ทองอัตโนมัติจาก `index.css` หรือ `focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-bg` ห้ามลบ focus โดยไม่มีตัวแทน
 - Semantic: `<header>`, `<section aria-label="…">`, `<nav aria-label>`, หัวข้อเรียง h1 → h2 → h3, 1 `h1` ต่อหน้า
+- Toggle/filter ที่สลับ view แบบง่ายใช้ `role="group"` + ปุ่ม `aria-pressed`; **ห้าม** ใส่ `role="tablist"` ครอบ `FilterChip` เพราะ FilterChip เป็นปุ่ม toggle ไม่ใช่ tab
+- ถ้าเป็น Tabs จริง ต้องครบตาม WAI-ARIA: `role="tablist"` → children `role="tab"` + `aria-selected` + roving `tabIndex`, รองรับ ArrowLeft/ArrowRight และ Home/End, เชื่อม `aria-controls` กับ `role="tabpanel"` และ `aria-labelledby` กลับไปยัง tab; ใช้ Radix Tabs ได้
 - สถานะเลือกต้องมี `aria-pressed` / `aria-selected` / `aria-current` และ **ห้ามใช้สีอย่างเดียว** บอกสถานะ (มีข้อความ ไอคอน หรือ border ประกอบ)
 - ข้อความแจ้งสำหรับ screen reader ใช้ `<span className="sr-only">`
 - ปุ่มห้ามซ้อนใน `<a>` (ดูแบบ HeroCard: FavoriteButton เป็นพี่น้องของ Link)
+- ทุกช่องกรอกต้องมี accessible name: `<label htmlFor="field-id">` ต้องตรงกับ `id="field-id"` ของ control หรือใช้ `<label>` ครอบ control; ห้าม render label เป็น sibling ที่ไม่เชื่อมกัน
 - ช่องกรอกบนมือถือ font ≥ 16px (กัน iOS ซูม)
 
 ---
@@ -540,7 +544,7 @@ export function getThings(): Promise<Thing[]> {
 4. SEO: หน้าสาธารณะ → `public/sitemap.xml` · หน้าส่วนตัว → `Disallow` ใน `public/robots.txt` (เทสต์ `tests/security/seoRoutes.test.ts`)
 5. ถ้าเป็นเมนู → แก้ `src/components/layout/nav.tsx` ที่เดียว
 6. ถ้าต้องการ preview ลิงก์แชร์จาก server → `vercel.json` rewrites + `api/share-meta`
-7. อัปเดต route list ใน `docs/ARCHITECTURE.md`
+7. อัปเดต route inventory ที่ `docs/Design.md` §1 (แหล่งจริงเพียงที่เดียว); `docs/ARCHITECTURE.md` ต้องชี้กลับมาที่ §1 ไม่สร้าง route list ซ้ำ
 
 ## 11. Checklist ก่อนส่งงาน (ทุกการแก้ UI)
 
@@ -588,6 +592,43 @@ export function getThings(): Promise<Thing[]> {
 | Form label | Login ใช้ placeholder แทน label | ใช้ label แบบ Contact (§6.7) |
 
 ---
+
+## 12.1 Interaction patterns — Find Your Friend (1.8.0)
+
+หน้า `/find-friend` เป็น flow จับคู่ผู้เล่นแบบ mutual-match ไม่ใช่แชตหรือระบบ presence; อย่าเรียกว่า opt-in จนกว่าจะเปลี่ยน default discoverability:
+- Migration ปัจจุบันตั้งค่า Discoverability เป็นเปิด (`true`) สำหรับโปรไฟล์ Active ที่มี display name และ backfill ผู้ใช้เดิมที่เข้าเงื่อนไข; ผู้ใช้ปิดได้จาก Preferences. เพราะ toggle อยู่ลึกในแท็บ Preferences และไม่มี first-visit notice ว่าผู้ใช้ถูกเปิดให้ค้นพบแล้ว ต้องเพิ่ม disclosure ที่เห็นชัดใน onboarding/หน้าโปรไฟล์ พร้อมทางลัดปิดได้ทันที หรือเปลี่ยนเป็น opt-in default false หากไม่ต้องการเปิดเผยโดยปริยาย
+- แยก 3 มุมมอง Discover / Matches / Preferences และแสดงเฉพาะเนื้อหาของแท็บที่เลือก
+- การ์ดผู้เล่นใช้ภาพปก + avatar + ข้อมูลแรงก์/เลน/สไตล์/เวลาเล่น; action Like, Pass และเมนูรายงาน/บล็อกต้องอยู่ในตำแหน่งที่คาดเดาได้และมี touch target อย่างน้อย 44px
+- Swipe เป็นทางเลือกเสริม; ปุ่ม Like/Pass ต้องใช้งานได้ครบสำหรับ keyboard, screen reader และผู้ใช้ที่ไม่สะดวก gesture
+- คะแนน Compatibility ต้องอธิบายองค์ประกอบการคำนวณและระบุชัดว่าไม่ใช่คะแนนฝีมือ
+- เปิดเผย game name และ contact links หลัง mutual match เท่านั้น; ห้ามนำข้อมูลเหล่านี้ไปใส่ใน public profile/candidate RPC
+- ไม่เพิ่ม Realtime, GPS, chat หรือ polling ถ้าไม่มี requirement ใหม่ที่ชัดเจน; ใช้ RPC ที่จำกัดข้อมูลและ pagination
+- ทุก mutation ต้องมี pending/disabled state, success/error feedback และป้องกัน double-submit; การยกเลิก Match/Block ต้องมี confirmation ที่ชัดเจน
+- ทดสอบ cover/avatar fallback, รูปโหลดช้า, ไม่มีผู้เล่น, หมด candidate, network error, match ใหม่ และ account ที่ปิด discoverability
+
+## 12.2 Current audit notes (2026-12-20)
+
+- เอกสาร Design.md ต้องตรงกับ route, feature และ component จริงใน main; ห้ามถือรายการ route หรือภาพรวม feature เก่าเป็นแหล่งจริงโดยไม่ตรวจ App.tsx
+- รายงานความสอดคล้องและประเด็นที่ยังต้องตรวจต่ออยู่ใน `docs/repo-audit-2026-12-20.md`; อัปเดตสถานะหลังทดสอบจริงเท่านั้น
+- CI ปัจจุบันบังคับ `npm run typecheck`, `npm test` และ `npx vite build`; อย่าใช้ข้อความใน audit เก่าที่บอกว่า typecheck เป็น continue-on-error
+
+## 12.3 Interaction and storage — Macro Planner
+
+- แผนที่/Scenario ที่กำลังแก้ไข auto-save ลง **IndexedDB บนอุปกรณ์นี้** (ไม่ใช่ Supabase และไม่ใช่ LocalStorage); จำกัด 50 scenarios ต่อ browser profile. การลากฮีโร่/แก้เส้นทางจึงไม่ยิง network request ทุกครั้ง — เป็นแนวทางที่ควรรักษาไว้
+- IndexedDB เป็น local workspace เท่านั้น: **ไม่ sync ข้ามอุปกรณ์อัตโนมัติ**. ถ้าต้องการข้ามเครื่อง ให้ใช้ action **บันทึกบน Cloud** ซึ่งบันทึก private macro ลง Supabase `my_macros` ภายใต้ owner RLS; version check ต้องป้องกันการเขียนทับ cloud version ที่ใหม่กว่า
+- **แชร์ Community** เป็นอีก action และอีก visibility boundary: publish snapshot ลง community macro feed ไม่ใช่ผลข้างเคียงของการบันทึก local หรือ Cloud Save. ปุ่ม Save, Cloud Save และ Publish ต้องสื่อความต่างให้ชัดเจน
+- ถ้า IndexedDB ใช้ไม่ได้ ให้ fallback เป็น memory พร้อมแจ้งผู้ใช้ว่า reload แล้วข้อมูลอาจหาย; ห้ามแสดงสถานะว่า auto-save สำเร็จถ้าบันทึกได้แค่ memory
+- Scenario JSON ที่นำเข้า/เปิดจาก share ต้องผ่าน `sanitizeScenario` และ schema/size bounds ก่อนนำไป render หรือบันทึก; อย่าเชื่อ JSON จาก URL/Community โดยตรง
+- Interaction: ไม่เลือก drawing tool ไว้ล่วงหน้า; ลากฮีโร่ลงแผนที่ได้ทันที, มี role/lane filters, mobile แสดงฮีโร่ 5 ตัวต่อแถว, map auto-fit, zone เส้นประปรับขนาดได้, undo/redo. ปุ่มและ gesture ต้องมี keyboard/touch alternative และไม่แย่ง vertical scroll บนมือถือ
+
+## 12.4 Discord Bot and account-link architecture
+
+- Discord Bot is an isolated Cloudflare Worker using a separate D1 database; it is not a Supabase table/RPC feature. The Discord interaction endpoint verifies Discord Ed25519 signatures and timestamp freshness before processing commands.
+- Account linking flow: Discord `/link` creates a cryptographically random one-time code; only its SHA-256 hash is stored in D1 with a 10-minute expiry. The website reads the code from the URL fragment and sends it with the current Supabase access token to same-origin `/api/discord/link/complete`; the Vercel route validates origin/body size and proxies to the Worker. The Worker validates the Supabase token, reads only the caller's profile, enforces one-to-one Discord/RoV account mapping, consumes the code once, and syncs display name/rank/lane into D1 `player_profiles`.
+- D1 is authoritative for Discord-side LFG posts, teams, membership and bot audit logs. Do not expose D1 credentials or query the D1 database from the browser. All Discord commands/components must derive the actor from the signed Discord interaction, never from user-supplied IDs.
+- LFG invariants must be enforced atomically in D1, not only with preflight SELECTs: one open post per creator, one active team per Discord user, team capacity, and creator-only close/cancel. Closing/expiring a team must also transition its joined member rows to left. Filled posts must remain closable and expire after their deadline. Expiry must run on a schedule even when nobody invokes a command; do not rely only on lazy `expireStale()` calls during interactions.
+- The deployed `rovlab-discord-bot` Worker and D1 schema currently live in Cloudflare but are not tracked in this repository. Before changing/redeploying the bot, export its four source files, D1 schema/migrations and Wrangler bindings into a versioned repo (or dedicated repo) so it can be reviewed, tested and recovered. Keep secret values in Cloudflare secrets only.
+- Public Worker endpoints must enforce a streaming request-body cap before reading the full body; Discord interaction payloads are small, so reject oversized requests before signature verification.
 
 ## 13. เอกสารที่เกี่ยวข้อง
 

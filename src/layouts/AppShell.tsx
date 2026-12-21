@@ -32,7 +32,7 @@ export function AppShell() {
         <ScrollToTop />
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
-          <Header onOpenDrawer={() => setDrawerOpen(true)} />
+          <Header onOpenDrawer={() => setDrawerOpen(true)} drawerOpen={drawerOpen} />
           {/* CLS: min-h = 100dvh − ความสูง Header (h-14 มือถือ / h-16 lg) ให้ Footer เริ่มใต้ขอบจอเสมอ
               ไม่งั้น Footer จะติดก้นจอตอนรอข้อมูล แล้วถูกดันตกจอเมื่อเนื้อหาโหลดเสร็จ (layout shift ก้อนใหญ่บนมือถือ) */}
           <main className="min-h-[calc(100dvh-3.5rem)] flex-1 overflow-x-hidden px-4 pb-8 pt-4 sm:px-5 lg:min-h-[calc(100dvh-4rem)] lg:px-6 lg:pt-6">
@@ -51,7 +51,7 @@ export function AppShell() {
           </main>
           <Footer />
         </div>
-        <BottomNav onOpenDrawer={() => setDrawerOpen(true)} />
+        <BottomNav onOpenDrawer={() => setDrawerOpen(true)} drawerOpen={drawerOpen} />
         <MobileDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
         {/* ปุ่มลอย Coach AI: โผล่เฉพาะหน้าที่ลงทะเบียน Quick Chat (ตอนนี้: รายละเอียดฮีโร่) — โหลดแบบ lazy เฉพาะตอนมี chats */}
         <CoachFabLoader blocked={drawerOpen || pathname === "/find-friend" || pathname === "/profile"} />

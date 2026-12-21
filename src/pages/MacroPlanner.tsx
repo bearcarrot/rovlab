@@ -514,7 +514,7 @@ export function MacroPlanner() {
           {tab === "planner" && !onboarding.open && <Button size="sm" variant="outline" onClick={onboarding.show} className="min-h-10 shrink-0 gap-1.5 rounded-lg border border-border px-3 py-2 text-sm text-text-muted hover:text-text"><HelpCircle size={16}/>{t("วิธีใช้งาน")}</Button>}
         </div>
       </header>
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label={t("โหมด Macro Planner")}>
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t("โหมด Macro Planner")}>
         <Chip active={tab === "planner"} onClick={() => setTab("planner")} label={t("วางแผน")} />
         <Chip active={tab === "mine"} onClick={() => setTab("mine")} label={t("Macro ของฉัน")} />
         <Chip active={tab === "community"} onClick={() => setTab("community")} label="Community" />

@@ -10,12 +10,13 @@ import { RoleFilterRow, LaneFilterRow } from "@/features/heroes/HeroFilters";
 import { heroLanes, heroRoles } from "@/lib/heroPositions";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { Skeleton } from "@/components/layout/Skeleton";
+import { ErrorState } from "@/components/layout/ErrorState";
 import type { HeroLane, HeroRole } from "@/types/hero";
 import { t } from "@/i18n";
 
 export function Favorites() {
   const { user, isConfigured } = useAuth();
-  const { favoriteSlugs, loading } = useFavorites();
+  const { favoriteSlugs, loading, error: favoritesError, retry: retryFavorites } = useFavorites();
   const heroesQ = useAsync(() => getHeroes(), []);
   const [role, setRole] = usePersistedState<HeroRole | null>("rovlab:filter:favorites:role", null);
   const [lane, setLane] = usePersistedState<HeroLane | null>("rovlab:filter:favorites:lane", null);
@@ -53,18 +54,20 @@ export function Favorites() {
           <LaneFilterRow value={lane} onChange={setLane} />
         </div>
       )}
-      {(loading || heroesQ.status === "loading") && (
+      {favoritesError && <ErrorState message={t("โหลดรายการโปรดไม่สำเร็จ")} onRetry={retryFavorites} />}
+      {heroesQ.status === "error" && <ErrorState message={heroesQ.message} onRetry={heroesQ.refetch} />}
+      {!favoritesError && (loading || heroesQ.status === "loading") && (
         <div className="grid grid-cols-4 gap-2 sm:grid-cols-5 sm:gap-3 md:grid-cols-6 xl:grid-cols-8">
           {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="aspect-square" />)}
         </div>
       )}
-      {!loading && heroesQ.status === "success" && favorites.length === 0 && (
+      {!favoritesError && !loading && heroesQ.status === "success" && favorites.length === 0 && (
         <EmptyState icon={Heart} title={t("ยังไม่มีฮีโร่โปรด")} description={t("กดรูปหัวใจที่การ์ดฮีโร่เพื่อบันทึกไว้ที่นี่")} />
       )}
-      {!loading && heroesQ.status === "success" && favorites.length > 0 && heroes.length === 0 && (
+      {!favoritesError && !loading && heroesQ.status === "success" && favorites.length > 0 && heroes.length === 0 && (
         <EmptyState icon={Heart} title={t("ไม่พบฮีโร่โปรดในหมวดนี้")} description={t("ลองเปลี่ยนตัวกรอง Role หรือ Lane")} />
       )}
-      {!loading && heroes.length > 0 && (
+      {!favoritesError && !loading && heroesQ.status === "success" && heroes.length > 0 && (
         <div className="space-y-3">
         <div className="mb-1 flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold">{t("ฮีโร่ที่บันทึกไว้")}</h2>

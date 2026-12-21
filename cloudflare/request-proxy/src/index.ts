@@ -1,4 +1,4 @@
-import { isPostgrestReadQuery } from "./query.ts";
+import { boundedPublicQuery, isPostgrestReadQuery } from "./query.ts";
 
 export interface Env {
   SUPABASE_URL: string;
@@ -409,12 +409,47 @@ function sMaxAge(response: Response): number {
   return response.ok && m ? Number(m[1]) : 0;
 }
 
+const MAX_PUBLIC_RESPONSE_BYTES = 4_000_000;
+
+async function readResponseTextBounded(response: Response, maxBytes = MAX_PUBLIC_RESPONSE_BYTES): Promise<string | null> {
+  const declared = Number(response.headers.get("content-length") ?? 0);
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    await response.body?.cancel();
+    return null;
+  }
+  if (!response.body) return "";
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return null;
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return new TextDecoder().decode(bytes);
+}
+
 async function loadTable(env: Env, table: string, query: string, ttl: number, swr: number): Promise<Response> {
   try {
     const upstream = await fetch(`${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/${table}?${query}`, {
       headers: supabaseHeaders(env.SUPABASE_ANON_KEY),
     });
-    const body = await upstream.text();
+    const body = await readResponseTextBounded(upstream);
+    if (body === null) return plain(502, "Upstream response too large");
     if (!upstream.ok) {
       logProxyError(`supabase:${table}:${upstream.status}`, {
         event: "supabase_proxy_response_error", resource: table, status: upstream.status,
@@ -503,11 +538,40 @@ async function handleApiSb(request: Request, env: Env, ctx?: Ctx): Promise<Respo
   }
   if (!Object.prototype.hasOwnProperty.call(PROXY_TTL, table)) return plain(403, "Table not allowed");
   if (!query || query.length > MAX_QUERY || BAD_QUERY.test(query) || !isPostgrestReadQuery(query)) return plain(400, "Bad query");
+  const boundedQuery = boundedPublicQuery(table, query);
+  if (!boundedQuery) return plain(400, "Row limit exceeds the public proxy cap");
   const [ttl, swr] = PROXY_TTL[table];
-  if (!edge) return cachedPublicRead(request, ttl, swr, () => loadTable(env, table, query, ttl, swr));
-  const response = await loadTable(env, table, query, ttl, swr);
+  if (!edge) return cachedPublicRead(request, ttl, swr, () => loadTable(env, table, boundedQuery, ttl, swr));
+  const response = await loadTable(env, table, boundedQuery, ttl, swr);
   const [tableTtl, tableSwr] = EDGE_TABLE_TTL[table] ?? [EDGE_TTL, EDGE_SWR];
-  return response.ok ? edgeCached(response, tableTtl, tableSwr, tagsForQuery(table, query)) : response;
+  return response.ok ? edgeCached(response, tableTtl, tableSwr, tagsForQuery(table, boundedQuery)) : response;
+}
+
+async function readRequestJsonBounded(request: Request, maxBytes: number): Promise<{ ok: true; value: unknown } | { ok: false; reason: "too_large" | "invalid" }> {
+  const declared = Number(request.headers.get("content-length") ?? 0);
+  if (Number.isFinite(declared) && declared > maxBytes) return { ok: false, reason: "too_large" };
+  if (!request.body) return { ok: false, reason: "invalid" };
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) { await reader.cancel(); return { ok: false, reason: "too_large" }; }
+      chunks.push(value);
+    }
+  } catch {
+    return { ok: false, reason: "invalid" };
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  try { return { ok: true, value: JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) }; }
+  catch { return { ok: false, reason: "invalid" }; }
 }
 
 // POST /api/sb with { purge: "all" | string[] } and the admin's own Supabase access token. Reuses the existing /api/sb route,
@@ -517,12 +581,9 @@ async function handlePurge(request: Request, env: Env, ctx?: Ctx): Promise<Respo
   const auth = request.headers.get("authorization") ?? "";
   const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
   if (!JWT_SHAPE.test(token) || token === env.SUPABASE_ANON_KEY) return json(401, { ok: false, error: "unauthorized" });
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return json(400, { ok: false, error: "bad_request" });
-  }
+  const parsed = await readRequestJsonBounded(request, 8_192);
+  if (!parsed.ok) return json(parsed.reason === "too_large" ? 413 : 400, { ok: false, error: parsed.reason === "too_large" ? "payload_too_large" : "bad_request" });
+  const body = parsed.value;
   const tags = purgeTags(body);
   if (!tags) return json(400, { ok: false, error: "bad_request" });
 
@@ -588,6 +649,13 @@ async function handleSbRest(request: Request, env: Env): Promise<Response> {
   const [cacheTtl, cacheSwr] = PROXY_TTL[table] ?? [300, 1800];
   // A cached read is fetched with fixed headers, so nothing the caller sent can shape the copy other visitors receive.
   const upstreamHeaders = isPublicAnonRead ? supabaseHeaders(env.SUPABASE_ANON_KEY) : headers;
+  if (isPublicAnonRead) {
+    const rawQuery = incoming.search.slice(1);
+    if (rawQuery.length > MAX_QUERY || !isPostgrestReadQuery(rawQuery)) return plain(400, "Bad public query");
+    const bounded = boundedPublicQuery(table, rawQuery);
+    if (!bounded) return plain(400, "Row limit exceeds the public proxy cap");
+    target.search = bounded;
+  }
   const load = async () => {
     try {
       const upstream = await fetch(target, {
@@ -603,7 +671,12 @@ async function handleSbRest(request: Request, env: Env): Promise<Response> {
       }
       const responseHeaders = new Headers(upstream.headers);
       responseHeaders.delete("set-cookie");
-      if (isPublicAnonRead && upstream.ok) responseHeaders.set("cache-control", `public, max-age=0, s-maxage=${cacheTtl}, stale-while-revalidate=${cacheSwr}`);
+      if (isPublicAnonRead && upstream.ok) {
+        responseHeaders.set("cache-control", `public, max-age=0, s-maxage=${cacheTtl}, stale-while-revalidate=${cacheSwr}`);
+        const body = await readResponseTextBounded(upstream);
+        if (body === null) return plain(502, "Upstream response too large");
+        return new Response(body, { status: upstream.status, statusText: upstream.statusText, headers: responseHeaders });
+      }
       return new Response(request.method === "HEAD" ? null : upstream.body, {
         status: upstream.status,
         statusText: upstream.statusText,

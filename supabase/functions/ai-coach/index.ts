@@ -1,4 +1,5 @@
 import { withCors } from "../_shared/cors.ts";
+import { readJsonBounded } from "../_shared/request.ts";
 import { coachSystemPrompt } from "./prompt.ts";
 import { runGeminiLiveDraft } from "./liveDraft.ts";
 import { runGeminiLiveCoach } from "./liveCoach.ts";
@@ -12,7 +13,7 @@ import {
   attemptPlan,
   cacheKey,
   providerErrorCode,
-  routeRequest,
+  safeRouteRequest,
   shouldValidateGroundedNames,
   stopsAll,
   type Tier,
@@ -180,6 +181,7 @@ function callGemini(model: string, key: string, payload: string) {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: payload,
+      signal: AbortSignal.timeout(45_000),
     },
   );
 }
@@ -304,7 +306,11 @@ Deno.serve(withCors(async (req) => {
 
   try {
     // อ่านเฉพาะ prompt/context/action/lang: field "model" หรือ flag ความซับซ้อนจาก client ถูกมองข้ามเสมอ
-    const { prompt, context, action, lang } = await req.json();
+    const parsed = await readJsonBounded(req, 128_000);
+    if (!parsed.ok) return done(json({ error: parsed.reason === "too_large" ? "request too large" : "invalid request" }, parsed.reason === "too_large" ? 413 : 400), parsed.reason);
+    if (!parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value)) return done(json({ error: "invalid request" }, 400), "invalid_request");
+    const { prompt, context, action, lang } = parsed.value as { prompt?: unknown; context?: unknown; action?: unknown; lang?: unknown };
+    if (context !== undefined && JSON.stringify(context).length > 60_000) return done(json({ error: "context too large" }, 413), "context_too_large");
     // ภาษาคำตอบตาม UI ของผู้เล่น: ค่าอื่นทั้งหมดถือเป็นไทย (prompt ต่างกัน = cache key ต่างกันเอง)
     const system = coachSystemPrompt(lang === "en" ? "en" : "th");
     if (typeof prompt !== "string" || !prompt.trim() || prompt.length > 2000) {
@@ -447,13 +453,13 @@ Deno.serve(withCors(async (req) => {
     ].filter(Boolean).join("\n\n");
     const text = ctxText ? `${prompt}\n\nข้อมูล:\n${ctxText}` : prompt;
 
-    // เลือกโมเดลฝั่งเซิร์ฟเวอร์จาก action id + context ที่ตรวจแล้ว (ไม่ใช้ LLM เลือก, ไม่เชื่อ client)
-    let route = routeRequest(action, context);
+    // Client action/context may be forged: safeRouteRequest keeps Flash and the special Draft model disabled until the Edge Function verifies the context server-side.
+    let route = safeRouteRequest(action, context);
     if (route.tier === "flash" && !flashModel) route = { tier: "lite", reason: "flash_not_configured" };
     const liveModel = cleanModel(Deno.env.get("GEMINI_LIVE_COACH_MODEL") ?? Deno.env.get("GEMINI_LIVE_DRAFT_MODEL") ?? "gemini-3.8-live");
     // Live-first by default; explicitly set GEMINI_LIVE_COACH_ENABLED=false to disable during an incident.
     const useLiveCoach = Deno.env.get("GEMINI_LIVE_COACH_ENABLED")?.trim().toLowerCase() !== "false";
-    const isDraftAction = actionKey(action) === "draft-eval";
+    const isDraftAction = route.tier === "flash" && actionKey(action) === "draft-eval";
     Object.assign(log, { action: actionKey(action), tier: route.tier, route: route.reason, liveCoach: useLiveCoach });
 
     // เรียก Gemini ตามแผนที่จำกัดจำนวนครั้ง: Flash 1 ครั้ง (ไม่ retry/ไม่หน่วงเวลา) → Lite (retry 1 ครั้งเมื่อ 5xx)
