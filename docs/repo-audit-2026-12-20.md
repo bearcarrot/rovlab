@@ -263,6 +263,12 @@ A read-only comparison of live Edge Function bundles found different embedded `_
 
 Recommended remediation: verify effective OPTIONS responses from each active Preview origin (or inspect the non-secret CORS_ALLOWED_ORIGINS configuration), then deploy the current shared CORS helper with each function that is intended to support Preview testing. Keep production-only functions intentionally restricted if that is the policy, but document the exception.
 
+### Low — deployed scoreboard OCR omits the admin-unlimited flag returned by the quota RPC
+
+Files: `supabase/functions/scoreboard-ocr/index.ts`, `src/pages/Matches.tsx`; deployed Edge Function `scoreboard-ocr` v30.
+
+The live database function `consume_ocr_quota` correctly bypasses personal quota/cooldown for admin and super_admin users and returns `user_unlimited=true` with `user_remaining=null`. The current repo Edge Function includes `unlimited: q.user_unlimited === true` in both legacy and batch responses, but deployed v30 omits that field. The Matches page uses `res.unlimited === true` to show “โควต้าส่วนตัวไม่จำกัด”; with the deployed response, an admin instead sees “เหลือโควต้าวิเคราะห์วันนี้ 0 รูป”. The server still allows the admin request, so this is a misleading quota indicator rather than a quota bypass/failure. Deploy the current entrypoint and verify an admin sees the unlimited state while regular users still see their remaining quota.
+
 ### Low — retired legacy Supabase Edge Function remains deployed
 
 The live project lists an additional active function, `make-server-b2992ca8`, which is not tracked in the repository. Its deployed source is only a 162-byte stub returning HTTP 410 and contains a comment identifying it as a retired Figma Make KV prototype that is safe to delete. It currently exposes no data or behavior, but leaving an untracked function deployed makes the live function inventory differ from source control. Remove it from the Supabase dashboard after confirming no client or old bookmark still calls it, or add a tracked retirement note if it must remain for compatibility.
