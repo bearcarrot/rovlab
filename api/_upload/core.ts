@@ -129,7 +129,7 @@ export async function handleUpload(req: Request, d: Deps): Promise<Response> {
   if (bytes.length === 0) return fail("EMPTY");
 
   const claimed = (req.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase() as Mime;
-  if (!(claimed in EXT) || (kind === "announcement" && claimed === "image/svg+xml")) return fail("BAD_TYPE");
+  if (!(claimed in EXT)) return fail("BAD_TYPE");
   const actual = sniff(bytes);
   if (actual !== claimed) return fail("BAD_CONTENT");
 
