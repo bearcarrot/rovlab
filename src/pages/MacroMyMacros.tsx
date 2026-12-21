@@ -41,10 +41,16 @@ export function MacroMyMacros(props: MyMacrosProps) {
 function LocalScenarios({ store, currentScenario, onLoad }: MyMacrosProps) {
   const toast = useToast();
   const [list, setList] = useState<ScenarioSummary[] | null>(null);
+  const [readError, setReadError] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
-    try { setList(await store.list()); } catch { setList([]); }
+    setReadError(false);
+    try {
+      setList(await store.list());
+    } catch {
+      setReadError(true);
+    }
   }, [store]);
   useEffect(() => { void refresh(); }, [refresh]);
 
@@ -90,6 +96,12 @@ function LocalScenarios({ store, currentScenario, onLoad }: MyMacrosProps) {
     });
   }
 
+  if (readError) return (
+    <section className="space-y-2">
+      <h2 className="text-sm font-semibold">{t("ในเครื่องนี้")}</h2>
+      <ErrorState message={t("อ่าน Macro ที่บันทึกไว้ในอุปกรณ์นี้ไม่สำเร็จ ข้อมูลอาจยังอยู่ในเครื่อง")} onRetry={() => void refresh()} />
+    </section>
+  );
   if (!list || list.length === 0) return null;
   const disabled = busyId !== null;
   return (
