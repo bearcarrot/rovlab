@@ -161,6 +161,12 @@ Several pages declare `role="tablist"` but use the shared `FilterChip` component
 
 Recommended remediation: use the existing `FilterChip` pattern inside `role="group"` when the control is a simple view toggle, or implement the complete WAI-ARIA tabs pattern (tab IDs, panel IDs, selected state, roving tabindex, ArrowLeft/ArrowRight, Home/End and focus management). Prefer the existing Radix Tabs primitive if it meets the visual requirements. Add keyboard and accessibility tests for every tab surface.
 
+### Medium — Profile save is blocked indefinitely if Find Your Friend preferences fail to load
+
+File: `src/pages/Profile.tsx`.
+
+Profile edit loads the Find Your Friend preference RPC before enabling any of the three Save buttons. If that optional RPC fails, the page only shows a toast; `friendPrefsReady` remains false, no inline retry control is rendered, and every Profile save button stays disabled. A transient failure in the Find Your Friend subsystem can therefore prevent a user from saving unrelated basic profile, game, and contact fields. Add a visible retry state for preference loading, or decouple profile-field saves from preference saves while preserving unknown preference values rather than overwriting them with defaults.
+
 ### Low — Favorites page turns data-load failures into an empty-state message
 
 Files: `src/hooks/useFavorites.ts`, `src/pages/Favorites.tsx`.
