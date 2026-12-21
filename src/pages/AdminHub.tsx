@@ -153,16 +153,32 @@ export function AdminHub() {
           aria-label="โหมดแอดมิน"
           className="relative flex w-max min-w-full gap-1.5 rounded-2xl border border-border bg-bg-surface p-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.10)]"
         >
-          {modes.map(([k, label]) => (
+          {modes.map(([k, label], index) => (
             <button
               key={k}
+              id={`admin-tab-${k}`}
               type="button"
               role="tab"
               aria-selected={mode === k}
+              aria-controls="admin-mode-panel"
+              tabIndex={mode === k ? 0 : -1}
               onClick={() => {
                 setCommunityStart(undefined);
                 setSelectedAdminUserId(null);
                 setMode(k);
+              }}
+              onKeyDown={(event) => {
+                const nextIndex = event.key === "ArrowRight" ? (index + 1) % modes.length
+                  : event.key === "ArrowLeft" ? (index - 1 + modes.length) % modes.length
+                  : event.key === "Home" ? 0
+                  : event.key === "End" ? modes.length - 1 : -1;
+                if (nextIndex < 0) return;
+                event.preventDefault();
+                const nextMode = modes[nextIndex][0];
+                setCommunityStart(undefined);
+                setSelectedAdminUserId(null);
+                setMode(nextMode);
+                document.getElementById(`admin-tab-${nextMode}`)?.focus();
               }}
               className={`min-h-[44px] shrink-0 whitespace-nowrap rounded-md px-3 text-xs transition sm:text-sm ${
                 mode === k ? "bg-accent font-medium text-accent-fg" : "text-text-muted hover:text-text"
@@ -191,6 +207,7 @@ export function AdminHub() {
           ))}
         </div>
       </div>
+      <div id="admin-mode-panel" role="tabpanel" aria-labelledby={`admin-tab-${mode}`} tabIndex={0}>
       {mode === "reports" ? (
         <AdminContentReports />
       ) : mode === "friendReports" ? (
@@ -243,6 +260,7 @@ export function AdminHub() {
       ) : (
         <p className="py-8 text-center text-sm text-text-muted">กำลังตรวจสอบสิทธิ์...</p>
       )}
+      </div>
     </div>
   );
 }
