@@ -175,6 +175,12 @@ File: `src/pages/Profile.tsx`.
 
 Profile edit loads the Find Your Friend preference RPC before enabling any of the three Save buttons. If that optional RPC fails, the page only shows a toast; `friendPrefsReady` remains false, no inline retry control is rendered, and every Profile save button stays disabled. A transient failure in the Find Your Friend subsystem can therefore prevent a user from saving unrelated basic profile, game, and contact fields. Add a visible retry state for preference loading, or decouple profile-field saves from preference saves while preserving unknown preference values rather than overwriting them with defaults.
 
+### Low — Macro local-library read errors appear as an empty collection
+
+File: `src/pages/MacroMyMacros.tsx`, `LocalScenarios.refresh()`.
+
+The local Macro library catches any `store.list()` failure and sets the list to `[]`, which renders the same empty state as a user who has never saved a scenario. IndexedDB is normally probed at planner startup and falls back to in-memory mode with a warning, but a later transaction/quota/storage error is still silently converted to “no macros”. Preserve an error state with a retry action and distinguish “no saved scenarios” from “could not read this device's storage”; never imply data is absent when the read failed.
+
 ### Low — Community follow/handle reads convert API errors into valid-looking empty values
 
 File: `src/services/community.ts`.
