@@ -10,7 +10,7 @@ import { t } from "@/i18n";
 // Shared Input (16px on phones so iOS does not zoom); bg-bg keeps contrast inside the surface card.
 const INPUT_CLASS = "bg-bg";
 
-export function ContactLinksEditor({ value, onChange }: { value: ContactLink[]; onChange: (v: ContactLink[]) => void }) {
+export function ContactLinksEditor({ value, onChange, ariaLabel }: { value: ContactLink[]; onChange: (v: ContactLink[]) => void; ariaLabel?: string }) {
   const [adding, setAdding] = useState(false);
   const [appId, setAppId] = useState<ContactAppId | null>(null);
   const [url, setUrl] = useState("");
@@ -35,7 +35,7 @@ export function ContactLinksEditor({ value, onChange }: { value: ContactLink[]; 
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" role="group" aria-label={ariaLabel ?? t("ช่องทางติดต่อ")}>
       {value.length > 0 && (
         <ul className="space-y-2">
           {value.map((l) => {
