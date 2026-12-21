@@ -491,3 +491,29 @@ PR #586 remains open and draft on `audit/2026-12-20`; the current head at this p
 - Live read-only checks already documented above cover selected Supabase grants/RLS/SECURITY DEFINER settings, Advisor findings, retention job, query stats, Cloudflare R2 settings and selected deployed-function parity. No live write was performed.
 - This is sufficient to close the **static repository audit pass**, not to certify the application as vulnerability-free. Browser/device visual QA, assistive-technology testing, adversarial runtime testing, remaining feature-service deep dives and current-head CI/Preview validation are still outstanding and require an environment with browser access and a fresh successful build.
 - No application source, migration, production setting, production data, deployment configuration or live resource was changed in this pass. Only this audit document was updated.
+
+
+## Implementation pass — 2026-12-21 (in progress)
+
+The user approved implementation and explicitly chose automatic Find Your Friend discoverability. Changes below are committed to this audit branch only; no production deployment, database migration execution, or merge was performed.
+
+### Implemented in the audit branch
+
+- Find Your Friend: retained the existing default-discoverable behavior; added a clear in-product notice and shortcut to Preferences; documented default visibility in the Privacy Policy; added SQL assertions for the new default and for preserving a user's explicit opt-out after later profile edits. Corrected the SQL test's migration prerequisites.
+- Upload hardening: replaced catalog SVG acceptance with raster-only JPEG/PNG/WebP validation at the server boundary; updated both admin file pickers and upload documentation. Existing stored SVG assets are not modified. Catalog, announcement and community-guide raw upload bodies are now streamed with a hard byte cap rather than fully buffered before checking size.
+- Edge request hardening: added a shared bounded JSON reader and applied it to AI Coach, avatar, scoreboard OCR, hero videos, Pro Stats, Game Fetch and push webhook handlers. Added a bounded text reader to the Discord-link proxy. Avatar's raw JSON cap is 1.5 MB so a maximum-size base64 profile cover remains supported.
+- Proxy resource controls: public PostgREST reads now receive a safe default row cap (1,000; 200 for guides), excessive explicit limits are rejected, and public response bodies are capped at 4 MB in the Worker and Vercel fallback. The Worker /sb-rest anonymous-public read path also applies row/response caps. Cloudflare cache-purge JSON bodies are bounded.
+- AI Coach: added a 45-second upstream timeout; page context is capped before quota/provider work; published guide text is explicitly marked as untrusted reference data and the system prompt tells the model not to follow embedded instructions.
+- UX/accessibility: Profile fields now have associated labels; Profile saves no longer depend on the optional Find Your Friend preference read succeeding. Contact links have a named group. Shared Modal and MobileDrawer now move focus, trap Tab, handle Escape and restore focus; DatePicker's popover dialog is named. Find Your Friend, Profile, Player Profile, Game Data and Admin Hub tab controls have roving focus/arrow/Home/End behavior and labelled panels. FilterChip-based selectors in CounterPick, Combos, DraftAssistant, Learn, MacroPlanner and ItemBuild are correctly represented as toggle groups rather than tablists.
+- Error-state correctness: Macro local storage read failures no longer look like an empty library; Favorites exposes read errors/retry and reports hero-catalog failures; follow/follower/handle reads now propagate errors to UI retry/error states; Admin Game Data mutation busy state always clears in finally.
+- SEO: removed authenticated /find-friend from the sitemap and added a robots disallow rule with regression tests.
+- Added bounded-request, public proxy row/response-cap and streaming upload tests. Updated the relevant English i18n packs and docs.
+
+### Validation and remaining work
+
+- Vercel Preview build for commit fa3e3e7 failed on a JSX closing-tag error in src/pages/FindFriend.tsx. That duplicate closing block was removed in later commits (8c029fd and subsequent tab-panel correction), but Vercel has not produced a new deployment for the later branch head. Do not treat the latest branch head as build-verified.
+- GitHub Actions returned no workflow run for the current audit head. Tests have been added but are not yet CI-verified.
+- The existing hero-video refresh uses per-isolate in-flight deduplication and cooldown; it still lacks a database-backed cross-isolate refresh lease. A safe lease requires a new migration and coordinated function deployment.
+- Live Supabase settings/grants (leaked-password protection, pg_net role grants, trigger-function EXECUTE grants) and Cloudflare production zone/cache settings remain unchanged. These need controlled migration/configuration changes and post-change verification; this branch does not silently mutate live resources.
+- The remaining long-form unsaved-change navigation guard, remaining AdminHub/AdminGameData accessibility refinements, full tab/panel QA, and browser/assistive-technology/device tests are still open.
+- No production database, user data, live configuration, or deployment was changed. The audit branch and PR remain draft pending a clean build and test pass.
