@@ -55,6 +55,12 @@ The prior report records CI typecheck as `continue-on-error`; current `.github/w
 
 Recommended remediation: maintain dated audit snapshots, update current controls when CI/security workflows change, and distinguish repository controls from settings that require live Supabase/Cloudflare verification.
 
+### Low — Macro Planner routes use generic document metadata
+
+Files: `src/components/RouteMeta.tsx`, `src/pages/MacroPlanner.tsx`, `src/pages/MacroCommunity.tsx`, `src/pages/MacroSharedView.tsx`.
+
+The public `/macro` and `/macro/community` routes are in the sitemap, but neither has a route-specific entry in `RouteMeta.PAGES`; they therefore inherit the generic site title and description. Shared `/macro/:shareId` is also not included in the dynamic-detail rules and does not set content-specific metadata in the inspected page. Add localized title/description for the planner and community list, and set a title/description for shared scenarios after loading their metadata (or mark them noindex if they are intended only as import links).
+
 ### Medium — authenticated Find Your Friend route is listed in the public sitemap and omitted from robots exclusions
 
 Files: `public/sitemap.xml`, `public/robots.txt`, `tests/security/seoRoutes.test.ts`, `src/App.tsx`.
