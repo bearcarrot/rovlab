@@ -1,4 +1,5 @@
 import { withCors } from "../_shared/cors.ts";
+import { readJsonBounded } from "../_shared/request.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { parseProTable } from "./parse.ts";
 
@@ -32,7 +33,10 @@ Deno.serve(withCors(async (req) => {
 
   let page: string;
   try {
-    const { url, version } = await req.json();
+    const parsed = await readJsonBounded(req, 4_096);
+    if (!parsed.ok) return json({ error: parsed.reason === "too_large" ? "คำขอใหญ่เกินไป" : "คำขอไม่ถูกต้อง" }, parsed.reason === "too_large" ? 413 : 400);
+    if (!parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value)) throw new Error();
+    const { url, version } = parsed.value as { url?: unknown; version?: unknown };
     const u = new URL(String(url));
     const m = u.protocol === "https:" && u.hostname === "liquipedia.net" && !u.username && !u.password
       ? PAGE.exec(u.pathname)
