@@ -46,6 +46,7 @@ const pack: Pack = {
   "ดูการตอบกลับ {replyCount} รายการ": ({ replyCount }) => (Number(replyCount) === 1 ? "View 1 reply" : `View ${replyCount} replies`),
   "โหลดความคิดเห็นเพิ่มไม่สำเร็จ": "Couldn't load more comments",
   "ระบบความคิดเห็นต้องใช้ฐานข้อมูล ตั้งค่า .env เพื่อเปิดใช้งาน": "Comments need a database. Set up .env to turn them on.",
+  "ค้นหาชื่อผู้ใช้ไม่สำเร็จ": "Could not search usernames.",
   "เพื่อแสดงความคิดเห็น": "to comment",
   "ใหม่สุด": "Newest",
   "ความคิดเห็นที่คุณเปิดมา": "The comment you opened",

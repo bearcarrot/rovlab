@@ -7,7 +7,7 @@ const index = readFileSync(new URL("../../supabase/functions/ai-coach/index.ts",
 const ai = readFileSync(new URL("../../src/services/ai.ts", import.meta.url), "utf8");
 
 test("ai-coach reads lang from the request and normalises it", () => {
-  assert.match(index, /const \{ prompt, context, action, lang \} = await req\.json\(\);/);
+  assert.match(index, /const \{ prompt, context, action, lang \} = parsed\.value as \{/);
   assert.match(index, /lang === "en" \? "en" : "th"/);
   assert.match(index, /coachSystemPrompt\(/);
 });

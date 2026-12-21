@@ -24,11 +24,12 @@ const pack: Pack = {
   "{n} ชั่วโมงที่แล้ว": ({ n }) => plural(n, "1 hour ago", "{n} hours ago"),
   "{n} วันที่แล้ว": ({ n }) => plural(n, "1 day ago", "{n} days ago"),
   // shared UI (Task 6)
+  "รายงานนี้จะส่งคำถาม คำตอบ ความเห็น และบริบทที่หน้าเว็บแนบมาให้ทีมงานตรวจสอบ อย่าใส่ข้อมูลส่วนตัว": "This report sends your question, the answer, your comment and any context supplied by the page to the team for review. Do not include personal information.",
+  "เมื่อส่งรีวิว ระบบจะส่งคำถาม คำตอบ และบริบทที่หน้าเว็บแนบมา (ถ้ามี) ให้ทีมงานตรวจสอบ": "Submitting feedback sends your question, the answer and any page context supplied by the current screen for team review.",
   "ส่งรีวิวไม่สำเร็จ ลองใหม่อีกครั้ง": "Couldn't send your review. Try again.",
   "ถูกต้อง": "Correct",
   "ไม่ถูก": "Not right",
   "ผิดตรงไหน?": "What's wrong?",
-  "บอกเราว่าคำตอบนี้ไม่ถูกตรงไหน ทีมงานจะตรวจสอบและแก้ไข": "Tell us what's wrong with this answer. The team will check and fix it.",
   "ปิด": "Close",
   "ผิดตรงไหน": "What's wrong",
   "เช่น บอกว่าสกิล 2 ทำสตัน แต่จริงๆ เป็นแค่ชะลอ": "e.g. it says skill 2 stuns, but it only slows",

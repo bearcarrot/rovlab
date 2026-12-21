@@ -279,13 +279,7 @@ const pack: Pack = {
 "ทีมแดง": "Red team",
 "ทำซ้ำ": "Redo",
   "ตัวเลือกโปรไฟล์": "Profile options",
-  "เมื่อส่งรีวิว ระบบจะส่งคำถาม คำตอบ และบริบทที่หน้าเว็บแนบมา (ถ้ามี) ให้ทีมงานตรวจสอบ": "Submitting feedback sends your question, the answer and any page context supplied by the current screen for team review.",
-  "รายงานนี้จะส่งคำถาม คำตอบ ความเห็น และบริบทที่หน้าเว็บแนบมาให้ทีมงานตรวจสอบ อย่าใส่ข้อมูลส่วนตัว": "This report sends your question, the answer, your comment and any context supplied by the page to the team for review. Do not include personal information.",
-  "โหลดรายการโปรดไม่สำเร็จ": "Could not load your favourites.",
-  "โหลดสถานะการติดตามไม่สำเร็จ": "Could not load follow status.",
-  "โหลดจำนวนผู้ติดตามไม่สำเร็จ": "Could not load follower count.",
-  "ค้นหาชื่อผู้ใช้ไม่สำเร็จ": "Could not search usernames.",
-  "มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก": "You have unsaved changes.",
+   "มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก": "You have unsaved changes.",
 };
 
 export default pack;

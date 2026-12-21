@@ -85,7 +85,7 @@ test("handler: caches a good answer on the CDN, forwards the query, uses only th
     assert.equal(res.status, 200);
     assert.equal(await res.text(), '[{"id":1}]');
     assert.match(res.headers.get("cache-control") ?? "", /s-maxage=1800/);
-    assert.equal(seen?.url, `https://abc.supabase.co/rest/v1/heroes?${qs}`);
+    assert.equal(seen?.url, `https://abc.supabase.co/rest/v1/heroes?${qs}&limit=1000`);
     assert.equal(seen?.headers.apikey, "anon-key");
   }));
 
