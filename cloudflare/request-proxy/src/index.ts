@@ -409,12 +409,47 @@ function sMaxAge(response: Response): number {
   return response.ok && m ? Number(m[1]) : 0;
 }
 
+const MAX_PUBLIC_RESPONSE_BYTES = 4_000_000;
+
+async function readResponseTextBounded(response: Response, maxBytes = MAX_PUBLIC_RESPONSE_BYTES): Promise<string | null> {
+  const declared = Number(response.headers.get("content-length") ?? 0);
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    await response.body?.cancel();
+    return null;
+  }
+  if (!response.body) return "";
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return null;
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return new TextDecoder().decode(bytes);
+}
+
 async function loadTable(env: Env, table: string, query: string, ttl: number, swr: number): Promise<Response> {
   try {
     const upstream = await fetch(`${env.SUPABASE_URL.replace(/\/+$/, "")}/rest/v1/${table}?${query}`, {
       headers: supabaseHeaders(env.SUPABASE_ANON_KEY),
     });
-    const body = await upstream.text();
+    const body = await readResponseTextBounded(upstream);
+    if (body === null) return plain(502, "Upstream response too large");
     if (!upstream.ok) {
       logProxyError(`supabase:${table}:${upstream.status}`, {
         event: "supabase_proxy_response_error", resource: table, status: upstream.status,
