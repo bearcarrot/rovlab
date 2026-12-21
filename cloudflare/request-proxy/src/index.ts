@@ -547,6 +547,33 @@ async function handleApiSb(request: Request, env: Env, ctx?: Ctx): Promise<Respo
   return response.ok ? edgeCached(response, tableTtl, tableSwr, tagsForQuery(table, boundedQuery)) : response;
 }
 
+async function readRequestJsonBounded(request: Request, maxBytes: number): Promise<{ ok: true; value: unknown } | { ok: false }> {
+  const declared = Number(request.headers.get("content-length") ?? 0);
+  if (Number.isFinite(declared) && declared > maxBytes) return { ok: false };
+  if (!request.body) return { ok: false };
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) { await reader.cancel(); return { ok: false }; }
+      chunks.push(value);
+    }
+  } catch {
+    return { ok: false };
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  try { return { ok: true, value: JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) }; }
+  catch { return { ok: false }; }
+}
+
 // POST /api/sb with { purge: "all" | string[] } and the admin's own Supabase access token. Reuses the existing /api/sb route,
 // so no new Cloudflare route is needed. Only admins (Supabase rpc is_admin with their token) may purge; nothing is cached here.
 async function handlePurge(request: Request, env: Env, ctx?: Ctx): Promise<Response> {
@@ -554,12 +581,9 @@ async function handlePurge(request: Request, env: Env, ctx?: Ctx): Promise<Respo
   const auth = request.headers.get("authorization") ?? "";
   const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
   if (!JWT_SHAPE.test(token) || token === env.SUPABASE_ANON_KEY) return json(401, { ok: false, error: "unauthorized" });
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return json(400, { ok: false, error: "bad_request" });
-  }
+  const parsed = await readRequestJsonBounded(request, 8_192);
+  if (!parsed.ok) return json(413, { ok: false, error: "bad_request" });
+  const body = parsed.value;
   const tags = purgeTags(body);
   if (!tags) return json(400, { ok: false, error: "bad_request" });
 
