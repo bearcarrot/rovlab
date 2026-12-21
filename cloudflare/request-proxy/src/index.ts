@@ -547,10 +547,10 @@ async function handleApiSb(request: Request, env: Env, ctx?: Ctx): Promise<Respo
   return response.ok ? edgeCached(response, tableTtl, tableSwr, tagsForQuery(table, boundedQuery)) : response;
 }
 
-async function readRequestJsonBounded(request: Request, maxBytes: number): Promise<{ ok: true; value: unknown } | { ok: false }> {
+async function readRequestJsonBounded(request: Request, maxBytes: number): Promise<{ ok: true; value: unknown } | { ok: false; reason: "too_large" | "invalid" }> {
   const declared = Number(request.headers.get("content-length") ?? 0);
-  if (Number.isFinite(declared) && declared > maxBytes) return { ok: false };
-  if (!request.body) return { ok: false };
+  if (Number.isFinite(declared) && declared > maxBytes) return { ok: false, reason: "too_large" };
+  if (!request.body) return { ok: false, reason: "invalid" };
   const reader = request.body.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
@@ -559,11 +559,11 @@ async function readRequestJsonBounded(request: Request, maxBytes: number): Promi
       const { done, value } = await reader.read();
       if (done) break;
       total += value.byteLength;
-      if (total > maxBytes) { await reader.cancel(); return { ok: false }; }
+      if (total > maxBytes) { await reader.cancel(); return { ok: false, reason: "too_large" }; }
       chunks.push(value);
     }
   } catch {
-    return { ok: false };
+    return { ok: false, reason: "invalid" };
   } finally {
     reader.releaseLock();
   }
@@ -571,7 +571,7 @@ async function readRequestJsonBounded(request: Request, maxBytes: number): Promi
   let offset = 0;
   for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
   try { return { ok: true, value: JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) }; }
-  catch { return { ok: false }; }
+  catch { return { ok: false, reason: "invalid" }; }
 }
 
 // POST /api/sb with { purge: "all" | string[] } and the admin's own Supabase access token. Reuses the existing /api/sb route,
@@ -582,7 +582,7 @@ async function handlePurge(request: Request, env: Env, ctx?: Ctx): Promise<Respo
   const token = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
   if (!JWT_SHAPE.test(token) || token === env.SUPABASE_ANON_KEY) return json(401, { ok: false, error: "unauthorized" });
   const parsed = await readRequestJsonBounded(request, 8_192);
-  if (!parsed.ok) return json(413, { ok: false, error: "bad_request" });
+  if (!parsed.ok) return json(parsed.reason === "too_large" ? 413 : 400, { ok: false, error: parsed.reason === "too_large" ? "payload_too_large" : "bad_request" });
   const body = parsed.value;
   const tags = purgeTags(body);
   if (!tags) return json(400, { ok: false, error: "bad_request" });
