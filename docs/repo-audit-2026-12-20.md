@@ -330,18 +330,18 @@ The linked production project was checked with migration history, Security Advis
 4. Check forms for persistent labels (not placeholder-only), inline validation, clear save/cancel feedback and unsaved-change handling.
 5. Review swipe discoverability and accessibility: gesture must remain optional and equivalent buttons must remain visible and operable.
 6. Review tab behavior on mobile for scroll position, selected-state clarity and whether unrelated panels are fully hidden.
-8. Check long English labels, dynamic counts and profile-cover crops at narrow widths; test reduced motion and keyboard-only flows.
+7. Check long English labels, dynamic counts and profile-cover crops at narrow widths; test reduced motion and keyboard-only flows.
 
 ## Next audit passes
 
-- [x] Inventory and initial source-level scan of all 59 `src/pages/*` route files; reviewed async states, interaction semantics, form controls, and responsive/ARIA signals. A deeper component-by-component review and route-to-Design.md mapping remain in progress.
-- [ ] Inspect shared UI primitives and feature-specific interaction states.
+- [x] Inventory and source-level scan of all 59 `src/pages/*` route files; deeply reviewed the highest-risk flows (Find Your Friend, Profile, Favorites, Item Build, Macro Planner, Match analysis, Admin Game Data) and mapped the route inventory to Design.md. Full visual/browser QA remains outstanding.
+- [x] Reviewed shared input/dialog/date-picker primitives, FilterChip/tab semantics, Modal, MobileDrawer, Header and form label patterns. Further component-by-component review and real assistive-technology tests remain outstanding.
 - [x] Initial pass over all 20 `api/*` endpoints and 27 `supabase/functions/*` source files for auth, ownership, quotas, CORS, input validation, timeouts and error leakage; continue deeper line-by-line verification and adversarial tests.
-- [x] Static source sweep of all 116 migration files for RLS, SECURITY DEFINER functions, grants, triggers, and ordering-sensitive changes; detailed checks covered auth/admin boundaries, quotas, push, retention, community moderation and Find Your Friend. Live Supabase migration history, effective grants, policies and Advisor output remain unverified.
-- [x] Static review of Worker cache keys, purge tags, TTLs, origin handling, cacheable vs authenticated response separation, and request budgets. [ ] Add adversarial cache-variant/cache-poisoning tests and verify deployed Worker configuration at runtime.
-- [x] Run typecheck, full Node tests, Python tests, Vite build and dependency audit on the review branch; CI and Security workflows completed successfully. Browser-level accessibility and visual tests remain outstanding.
+- [x] Static source sweep of all 116 migration files for RLS, SECURITY DEFINER functions, grants, triggers, and ordering-sensitive changes; detailed checks covered auth/admin boundaries, quotas, push, retention, community moderation and Find Your Friend. Read-only live Supabase verification also covered migration history, effective grants, RLS policies, SECURITY DEFINER search_path settings, Security Advisor output, pg_cron runs and selected query statistics.
+- [x] Static review of Worker cache keys, purge tags, TTLs, origin handling, cacheable vs authenticated response separation, and request budgets; read-only live verification of R2 CORS/cache/lifecycle, Worker routes/settings, deployed Seasonal Events source parity, Discord Bot source/D1 and request-proxy fail-open settings. [ ] Add adversarial cache-variant/cache-poisoning tests and verify request-proxy deployed bundle parity.
+- [x] Run typecheck, full Node tests, Python tests, Vite build and Security workflow on the review branch; complete CI and Security runs have succeeded on audit commits through `4165145` (the latest documentation-only commit is queued/in progress and must be rechecked before final sign-off). Browser-level accessibility and visual tests remain outstanding.
 - [ ] Verify iPhone Safari and iPad layouts, light/dark themes, keyboard navigation and reduced motion.
-- [ ] Continue line-by-line review of all API/Edge Function handlers and feature routes; add exact line references and adversarial test evidence as each item is confirmed.
+- [ ] Complete line-by-line review of all API/Edge Function handlers and feature routes; add adversarial tests for the confirmed issues, then rerun CI. Current work is a source/configuration audit, not a full penetration test.
 
 ## Safety boundary
 
