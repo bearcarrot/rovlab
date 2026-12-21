@@ -7,11 +7,12 @@ type PopoverProps = {
   trigger: ReactNode;
   children: ReactNode;
   align?: "start" | "center" | "end";
+  ariaLabel?: string;
 };
 
 type Position = { top: number; left: number };
 
-export function Popover({ open, onOpenChange, trigger, children, align = "start" }: PopoverProps) {
+export function Popover({ open, onOpenChange, trigger, children, align = "start", ariaLabel }: PopoverProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -92,7 +93,7 @@ export function Popover({ open, onOpenChange, trigger, children, align = "start"
           className="fixed z-[9999] max-h-[min(24rem,calc(100dvh-1.5rem))] overflow-y-auto rounded-xl border border-border bg-bg-surface shadow-2xl"
           style={{ top: position?.top ?? -10000, left: position?.left ?? -10000, visibility: position ? "visible" : "hidden" }}
           role="dialog"
-          aria-label={typeof trigger === "object" && trigger && "props" in trigger ? (trigger as ReactElement<{ "aria-label"?: string }>).props["aria-label"] : undefined}
+          aria-label={ariaLabel}
         >
           {children}
         </div>,
