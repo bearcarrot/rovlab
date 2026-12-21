@@ -393,7 +393,7 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
       )}
 
       {activeTab === "style" && (
-        <section className="rounded-2xl border border-border bg-bg-surface p-4 sm:p-5" role="tabpanel">
+        <section id="player-panel-style" aria-labelledby="player-tab-style" tabIndex={0} className="rounded-2xl border border-border bg-bg-surface p-4 sm:p-5" role="tabpanel">
           <SectionHeading eyebrow="PLAYER STYLE" title={t("สไตล์การเล่น")} icon={Swords} />
           {!hasPlayStyle && heroesQ.status !== "loading" ? (
             <p className="rounded-xl border border-dashed border-border px-4 py-5 text-center text-sm text-text-faint">
@@ -447,7 +447,7 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
       )}
 
       {activeTab === "contact" && (
-        <section className="rounded-2xl border border-border bg-bg-surface p-4 sm:p-5" role="tabpanel">
+        <section id="player-panel-contact" aria-labelledby="player-tab-contact" tabIndex={0} className="rounded-2xl border border-border bg-bg-surface p-4 sm:p-5" role="tabpanel">
           <SectionHeading eyebrow="CONTACT" title={t("ช่องทางติดต่อ")} icon={MessageCircle} />
           <div className="rounded-xl border border-dashed border-border bg-bg-raised/50 p-5 text-center">
             <MessageCircle className="mx-auto h-7 w-7 text-accent" />
