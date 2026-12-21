@@ -152,7 +152,7 @@ export function GuideEditor() {
     title, excerpt, categoryId, difficulty, patchId, coverUrl, heroRefs, itemRefs, blocks, hidden,
   });
   useEffect(() => {
-    if (!dirty || saving || uploadingCover) return;
+    if ((!dirty && !uploadingCover) || saving) return;
     const warn = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = "";
