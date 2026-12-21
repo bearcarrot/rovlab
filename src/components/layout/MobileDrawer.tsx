@@ -18,6 +18,8 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
 
   const groups = navGroupsFor(isAdmin);
   const panelRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   const titleId = useId();
 
   useEffect(() => {
@@ -32,7 +34,7 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (event.key !== "Tab") return;
@@ -51,7 +53,7 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
       document.removeEventListener("keydown", onKey);
       previousFocus?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   return (
     // PSI/axe (aria-hidden-focus): ไม่ใช้ aria-hidden กับ wrapper ที่มีลิงก์/ปุ่มข้างใน
