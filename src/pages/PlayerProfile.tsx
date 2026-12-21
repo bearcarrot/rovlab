@@ -217,13 +217,27 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
             ["works", t("ผลงาน"), FolderOpen],
             ["style", t("สไตล์การเล่น"), Swords],
             ["contact", t("ช่องทางติดต่อ"), MessageCircle],
-          ] as const).map(([tab, label, Icon]) => (
+          ] as const).map(([tab, label, Icon], index, tabs) => (
             <button
               key={tab}
+              id={`player-tab-${tab}`}
               type="button"
               role="tab"
               aria-selected={activeTab === tab}
+              aria-controls={`player-panel-${tab}`}
+              tabIndex={activeTab === tab ? 0 : -1}
               onClick={() => setActiveTab(tab)}
+              onKeyDown={(event) => {
+                const nextIndex = event.key === "ArrowRight" ? (index + 1) % tabs.length
+                  : event.key === "ArrowLeft" ? (index - 1 + tabs.length) % tabs.length
+                  : event.key === "Home" ? 0
+                  : event.key === "End" ? tabs.length - 1 : -1;
+                if (nextIndex < 0) return;
+                event.preventDefault();
+                const nextTab = tabs[nextIndex][0];
+                setActiveTab(nextTab);
+                document.getElementById(`player-tab-${nextTab}`)?.focus();
+              }}
               className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-medium transition-colors sm:gap-2 sm:text-sm ${
                 activeTab === tab
                   ? "bg-accent/10 text-accent"
@@ -238,7 +252,7 @@ export function PlayerProfile({ userId }: { userId?: string } = {}) {
       </section>
 
       {activeTab === "works" && (
-        <section className="rounded-2xl border border-border bg-bg-surface p-4 shadow-[0_8px_24px_rgba(0,0,0,0.10)] sm:p-5" role="tabpanel">
+        <section id="player-panel-works" aria-labelledby="player-tab-works" tabIndex={0} className="rounded-2xl border border-border bg-bg-surface p-4 shadow-[0_8px_24px_rgba(0,0,0,0.10)] sm:p-5" role="tabpanel">
           <SectionHeading eyebrow="CREATOR WORKS" title={t("ผลงาน")} icon={FolderOpen} />
           <p className="-mt-2 mb-4 text-xs text-text-faint">{t("แสดงเฉพาะผลงานที่เผยแพร่แล้ว · ล่าสุดประเภทละ 3 รายการ")}</p>
           {worksQ.status === "loading" && (
