@@ -186,7 +186,7 @@ function EditorModal({ kind, row, trees, onClose, onSaved }: { kind: CatalogKind
       onSaved();
       return true;
     } catch (error) {
-      toast.error(`${failMsg}: ${error instanceof Error ? error.message : tr("ลองใหม่อีกครั้ง")}`);
+      toast.error(`${failMsg}: ${error instanceof Error ? error.message : "เกิดข้อผิดพลาดที่ไม่ทราบสาเหตุ"}`);
       return false;
     } finally {
       setBusy(false);
