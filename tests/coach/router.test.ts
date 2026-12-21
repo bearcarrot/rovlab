@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ResponseCache, attemptPlan, cacheKey, providerErrorCode, routeRequest, shouldValidateGroundedNames } from "../../supabase/functions/ai-coach/router.ts";
+import { ResponseCache, attemptPlan, cacheKey, providerErrorCode, routeRequest, safeRouteRequest, shouldValidateGroundedNames } from "../../supabase/functions/ai-coach/router.ts";
 
 const names = (n: number) => Array.from({ length: n }, (_, i) => `H${i}`);
 const draft = (m: number, e: number) => ({ mine: [...names(m), ...Array(5 - m).fill(null)], enemy: [...names(e), ...Array(5 - e).fill(null)] });
@@ -31,6 +31,13 @@ test("unknown / missing action and client-supplied model or complexity flags nev
   assert.equal(routeRequest("whatever", { model: "gemini-3.8-flash", complex: true }).tier, "lite");
   assert.equal(routeRequest(undefined, draft(5, 5)).tier, "lite");
   assert.equal(routeRequest({ toString: () => "draft-eval" }, draft(5, 5)).tier, "lite");
+});
+
+test("Flash requires server-verified context; browser-supplied draft/pick context stays on Lite", () => {
+  assert.equal(safeRouteRequest("draft-eval", draft(5, 5)).tier, "lite");
+  assert.equal(safeRouteRequest("pick-nakroth", { team: { mine: names(5), enemy: names(5) } }).tier, "lite");
+  assert.equal(safeRouteRequest("draft-eval", draft(5, 5), true).tier, "flash");
+  assert.equal(safeRouteRequest("how-to-play", {}, true).tier, "lite");
 });
 
 test("attempt plan is bounded: lite route never touches flash; flash route = flash once + lite", () => {
