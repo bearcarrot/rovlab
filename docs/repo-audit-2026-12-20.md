@@ -135,6 +135,12 @@ Several pages declare `role="tablist"` but use the shared `FilterChip` component
 
 Recommended remediation: use the existing `FilterChip` pattern inside `role="group"` when the control is a simple view toggle, or implement the complete WAI-ARIA tabs pattern (tab IDs, panel IDs, selected state, roving tabindex, ArrowLeft/ArrowRight, Home/End and focus management). Prefer the existing Radix Tabs primitive if it meets the visual requirements. Add keyboard and accessibility tests for every tab surface.
 
+### Low — Admin Game Data mutations can leave the editor permanently busy after a thrown network error
+
+File: `src/pages/AdminGameData.tsx`, `EditorModal.run()`.
+
+The shared mutation helper sets `busy=true`, awaits the Supabase operation, and only then sets `busy=false`. Supabase normally returns an `{ error }` result, which is handled, but a rejected promise (network failure, aborted request, or unexpected client exception) skips the reset and bubbles out of the event handler. The modal's Save/Verify/Deactivate/Delete controls can remain disabled until the page is reloaded. Wrap the operation in `try/catch/finally`, surface a retryable toast, and always clear `busy` in `finally`.
+
 ### Low — Profile and Admin Game Data forms have unassociated visible labels
 
 Files: `src/pages/Profile.tsx`, `src/pages/AdminGameData.tsx`.
