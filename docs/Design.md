@@ -37,12 +37,12 @@
 | กลุ่ม | หน้า (route) |
 |---|---|
 | หน้าหลัก | หน้าแรก `/` |
-| เครื่องมือการแข่งขัน | Draft Assistant `/draft`, Tier List `/tier-list`, Counter Pick `/counter-pick`, Combo `/combo`, Matchup `/matchup` |
-| ข้อมูลเกม | ฮีโร่ทั้งหมด `/heroes` (+ `/heroes/:slug`), Item Build `/build`, คลังข้อมูลเกม `/game-data`, Patch Notes `/patch-notes` |
-| วิเคราะห์และเรียนรู้ | สถิติ `/stats`, วิเคราะห์เกม `/matches` 🔒, คู่มือ `/learn` |
-| ของฉัน | รายการโปรด `/favorites` 🔒, ตั้งค่า `/settings`, แอดมิน `/admin` 🔒 (เห็นเฉพาะแอดมิน) |
-| ชุมชนและโปรไฟล์ | `/find-friend` 🔒, `/feed`, `/notifications`, `/profile`, `/players/:id`, `/:handle` |
-| อื่น ๆ | `/login`, `/register`, `/forgot-password`, `/reset-password`, `/contact`, หน้า legal 5 หน้า |
+| เครื่องมือการแข่งขัน | Draft Assistant `/draft` + shared `/draft/:shareId`, Tier List `/tier-list` + shared `/tier-list/:shareId`, Counter Pick `/counter-pick`, Combo `/combo`, Matchup `/matchup`, Macro Planner `/macro` + Community `/macro/community` + shared `/macro/:shareId` |
+| ข้อมูลเกม | ฮีโร่ `/heroes` + `/heroes/:slug`, Item Build `/build` + detail `/build/view/:id` + editor `/build/edit/:id`, คลังข้อมูลเกม `/game-data` + `/game-data/:kind/:key`, Patch Notes `/patch-notes` |
+| วิเคราะห์และเรียนรู้ | สถิติ `/stats`, วิเคราะห์เกม `/matches` 🔒, คู่มือ `/learn` + detail `/learn/:slug` + create/edit/my 🔒 |
+| ของฉันและบัญชี | รายการโปรด `/favorites` 🔒, ตั้งค่า `/settings`, โปรไฟล์ `/profile` 🔒, การแจ้งเตือน `/notifications` 🔒, ฟีด `/feed` 🔒, เชื่อม Discord `/discord/link`, แอดมิน `/admin` 🔒 (ตรวจ role ใน AdminHub/RLS) |
+| ชุมชนและโปรไฟล์สาธารณะ | หาเพื่อน `/find-friend` 🔒, โปรไฟล์ `/players/:id` และ `/:handle`, legacy alias `/u/:handle` |
+| Auth และข้อมูลกฎหมาย | `/login`, `/register`, `/forgot-password`, `/reset-password`, `/privacy`, `/terms`, `/disclaimer`, `/data-sources`, `/community-guidelines`, `/contact`, fallback `*` |
 
 🔒 = ห่อด้วย `RequireAuth` · รายการ route ทั้งหมดอยู่ใน `src/App.tsx`
 
