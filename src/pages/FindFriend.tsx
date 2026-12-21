@@ -422,7 +422,17 @@ export function FindFriend() {
       </div>
 
       {tab === "discover" && (
-        !prefs.is_discoverable ? (
+        <div className="space-y-3">
+        {prefs.is_discoverable && (
+          <div className="flex items-start justify-between gap-3 rounded-xl border border-accent/30 bg-accent/5 px-3 py-3">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-text">{t("โปรไฟล์ของคุณเปิดให้ค้นหาอัตโนมัติ")}</p>
+              <p className="mt-0.5 text-xs leading-5 text-text-muted">{t("ผู้เล่นที่ตรงเงื่อนไขสามารถพบโปรไฟล์ของคุณได้ คุณปิดการค้นหาได้ทุกเมื่อในการตั้งค่า")}</p>
+            </div>
+            <button type="button" onClick={() => setTab("preferences")} className="min-h-9 shrink-0 rounded-lg border border-accent/30 px-3 text-xs font-semibold text-accent">{t("ตั้งค่า")}</button>
+          </div>
+        )}
+        {!prefs.is_discoverable ? (
           <section className="rounded-2xl border border-dashed border-border bg-bg-surface p-6 text-center">
             <SlidersHorizontal className="mx-auto h-8 w-8 text-accent" />
             <h2 className="mt-3 font-semibold">{t("เปิดการค้นหาเพื่อเริ่มหาเพื่อน")}</h2>
@@ -505,6 +515,8 @@ export function FindFriend() {
             </div>
           </div>
         </Modal>
+      )}
+        </div>
       )}
 
       {tab === "matches" && (
