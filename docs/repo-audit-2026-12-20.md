@@ -89,6 +89,14 @@ The document header still referenced a 2026-11-27 snapshot and an older slogan. 
 
 Remediation in this branch: refreshed the document snapshot and product description, added the missing routes and documented the Find Your Friend interaction/privacy patterns. A full visual audit of every route remains outstanding.
 
+### Medium — public Supabase read proxy has no application-level row or response-byte cap
+
+Files: `cloudflare/request-proxy/src/index.ts`, `api/sb.ts`.
+
+The public `/api/sb` read proxy correctly allowlists tables, restricts requests to GET-style PostgREST queries, limits query length to 2,000 characters and parameter count to 24, and uses cache TTLs. However, the validator accepts a numeric `limit` up to six digits without applying a per-table maximum, and both the Worker and Vercel fallback read the complete upstream response with `response.text()` without a byte cap. There is no per-IP rate limit for these public read routes. Supabase PostgREST may impose a server-side `max_rows` cap, but that setting was not verified. Query variations can create distinct cache keys and repeatedly fetch large public tables (especially guide content), increasing Supabase egress and Worker memory use.
+
+Recommended remediation: set a small per-table maximum row limit in both proxy paths (e.g. 100–200 for large/content tables, tuned to actual page requirements), enforce a bounded response-byte limit before caching/returning, and add a conservative IP rate limit only if cache/query metrics show abuse. Keep the Worker and Vercel fallback behavior identical and add tests for oversized `limit`, large bodies, and cache-busting query variants.
+
 ### Low — duplicated public-read proxy implementations need continued parity checks
 
 Files: `api/sb.ts`, `cloudflare/request-proxy/src/query.ts`, `cloudflare/request-proxy/src/index.ts`.
@@ -339,7 +347,7 @@ The linked production project was checked with migration history, Security Advis
 - Game name/contact links are returned by the Match RPC, not the candidate RPC; this aligns with the mutual-match disclosure requirement.
 - Friend swipe writes use an advisory lock and a 120-actions-per-24-hour server-side limit.
 - Vercel upload authorization calls `is_admin()` using the caller's own bearer token; object keys are generated server-side and announcement deletion is restricted to the expected owned URL shape.
-- Public Supabase proxy tables are allowlisted, read queries are constrained, response sizes/queries have explicit limits, and the Worker distinguishes public anonymous cacheable reads from authenticated pass-through responses.
+- Public Supabase proxy tables are allowlisted and read query shape/length are constrained; however, there is no application-level row/response-byte cap (tracked above). The Worker distinguishes public anonymous cacheable reads from authenticated pass-through responses.
 - Security workflow runs dependency audit and full-history Gitleaks scans; CI uses `npm ci`.
 
 ## UX/UI review — initial pass
