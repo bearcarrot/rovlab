@@ -173,6 +173,12 @@ Files: `src/hooks/useFavorites.ts`, `src/pages/Favorites.tsx`.
 
 The favorites store tracks `status: "error"` after `getFavoriteHeroSlugs()` fails, but `useFavorites()` does not expose that status to callers. It sets `loading=false` and returns an empty slug set, so Favorites renders “ยังไม่มีฮีโร่โปรด” even though the query failed. Separately, if `getHeroes()` fails, the page renders neither an error nor a retry action because it only handles loading/success. Expose the favorites error state and render a retryable `ErrorState` for both favorite IDs and hero catalog failures; do not equate failed reads with an empty list.
 
+### Low — long-form editors do not warn about unsaved changes
+
+Files: `src/pages/BuildEditor.tsx`, `src/pages/GuideEditor.tsx`, `src/pages/Profile.tsx`.
+
+These pages hold multi-field edits locally and save only after an explicit action. The inspected components do not register a `beforeunload` guard or an in-app navigation confirmation when the form is dirty. Accidental Back/navigation or tab close can discard substantial build/guide/profile edits. Add a dirty-state comparison and a shared discard-confirmation pattern; avoid warning when the form matches its last saved snapshot or after a successful save.
+
 ### Low — Admin Game Data mutations can leave the editor permanently busy after a thrown network error
 
 File: `src/pages/AdminGameData.tsx`, `EditorModal.run()`.
