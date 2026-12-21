@@ -279,6 +279,8 @@ const pack: Pack = {
 "ทีมแดง": "Red team",
 "ทำซ้ำ": "Redo",
   "ตัวเลือกโปรไฟล์": "Profile options",
+  "เมื่อส่งรีวิว คำถามและคำตอบจะถูกเก็บให้ทีมงานตรวจสอบ และหากรายงานว่าไม่ถูกต้องจะส่งบริบทหน้าปัจจุบันไปด้วย": "Submitting feedback stores your question and the answer for team review. A report that the answer is incorrect also includes the current page context.",
+  "รายงานนี้จะส่งคำถาม คำตอบ ความเห็น และบริบทหน้าปัจจุบันให้ทีมงานตรวจสอบ อย่าใส่ข้อมูลส่วนตัว": "This report sends your question, the answer, your comment and current page context to the team for review. Do not include personal information.",
 };
 
 export default pack;
