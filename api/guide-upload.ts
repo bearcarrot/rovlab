@@ -60,7 +60,7 @@ export default async function handler(request: Request): Promise<Response> {
         body,
         headers: {
           "content-type": contentType,
-          "cache-control": "public, max-age=31536000, immutable",
+          "cache-control": "public, max-age=0, s-maxage=300, stale-while-revalidate=60",
           "if-none-match": "*",
         },
       });
