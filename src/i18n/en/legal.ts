@@ -166,6 +166,7 @@ const pack: Pack = {
   "ข้อมูลอาจไม่ตรงกับแพตช์ล่าสุดในเกมเสมอไป": "Data may not always match the latest in-game patch.",
   "Tier, Counter, Synergy, Matchup และบิลด์เป็นข้อมูลเชิงวิเคราะห์ ไม่ใช่ข้อมูลต้นฉบับจากผู้ให้บริการเกม": "Tiers, counters, synergies, matchups and builds are analysis, not original data from the game's publisher.",
   "ชื่อ โลโก้ ตัวละคร ภาพ ไอคอน และทรัพย์สินทางปัญญาที่เกี่ยวข้องกับเกมเป็นของ Garena หรือเจ้าของสิทธิ์ที่เกี่ยวข้อง": "Names, logos, characters, images, icons and other intellectual property related to the game belong to Garena or the relevant rights holders.",
+  "โปรไฟล์ของบัญชีที่ใช้งานอยู่และมีชื่อแสดงจะเปิดให้ค้นหาใน Find Your Friend โดยอัตโนมัติ ผู้ใช้ปิดการค้นหาได้ทุกเมื่อในแท็บตั้งค่า": "Profiles of active accounts with a display name are discoverable in Find Your Friend by default. Users can turn discovery off at any time in the Preferences tab.",
 };
 
 export default pack;
