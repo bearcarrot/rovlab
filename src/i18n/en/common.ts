@@ -284,6 +284,7 @@ const pack: Pack = {
   "โหลดรายการโปรดไม่สำเร็จ": "Could not load your favourites.",
   "โหลดสถานะการติดตามไม่สำเร็จ": "Could not load follow status.",
   "โหลดจำนวนผู้ติดตามไม่สำเร็จ": "Could not load follower count.",
+  "ค้นหาชื่อผู้ใช้ไม่สำเร็จ": "Could not search usernames.",
 };
 
 export default pack;
