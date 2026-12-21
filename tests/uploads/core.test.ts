@@ -100,3 +100,21 @@ test("safeStem / announcementKeyFromUrl edge cases", () => {
   assert.equal(safeStem("a".repeat(200)).length, 60);
   assert.equal(announcementKeyFromUrl(`${BASE}/announcements/${UUID}.png`, BASE), `announcements/${UUID}.png`);
 });
+
+test("catalog upload enforces streaming byte cap without trusting Content-Length", async () => {
+  const { d, puts } = setup();
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new Uint8Array(4_000_001).fill(1));
+      controller.close();
+    },
+  });
+  const req = new Request("https://x.test/api/upload?kind=catalog&folder=items", {
+    method: "POST",
+    headers: { authorization: "Bearer tok", "content-type": "image/png" },
+    body,
+    duplex: "half",
+  } as RequestInit);
+  assert.equal((await handleUpload(req, d)).status, 413);
+  assert.equal(puts.length, 0);
+});
