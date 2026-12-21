@@ -175,6 +175,12 @@ File: `src/pages/Profile.tsx`.
 
 Profile edit loads the Find Your Friend preference RPC before enabling any of the three Save buttons. If that optional RPC fails, the page only shows a toast; `friendPrefsReady` remains false, no inline retry control is rendered, and every Profile save button stays disabled. A transient failure in the Find Your Friend subsystem can therefore prevent a user from saving unrelated basic profile, game, and contact fields. Add a visible retry state for preference loading, or decouple profile-field saves from preference saves while preserving unknown preference values rather than overwriting them with defaults.
 
+### Low — community reactions use two writes where one atomic upsert is sufficient
+
+Files: `src/services/draftSeries.ts`, `src/services/userBuilds.ts`, `src/services/userTierLists.ts`, `src/services/combos.ts`.
+
+The four `reactTo*` helpers first delete the current user's reaction and then issue an `upsert` with the new value. Because each table has a unique key on the content ID plus user ID and the requested operation is “set reaction to like/dislike” (not toggle-to-none), the delete is redundant. It doubles database requests, creates a window where a failed second request leaves no reaction, and allows two devices to race through delete/insert. Replace each pair with a single `upsert(..., { onConflict: ... })`; if a future UI needs an explicit “clear reaction” action, implement that as a separate delete.
+
 ### Low — Macro local-library read errors appear as an empty collection
 
 File: `src/pages/MacroMyMacros.tsx`, `LocalScenarios.refresh()`.
