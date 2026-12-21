@@ -47,7 +47,7 @@ Several JSON endpoints still parse the full request before enforcing their decod
 
 Recommended remediation: enforce per-endpoint request-body byte limits before JSON parsing or text conversion by reading a bounded stream (reject once the byte budget is exceeded), then parse the bounded bytes. For AI Coach, validate the context schema and bound its serialized size before passing it into routing or prompt construction. Keep decoded image limits as a second independent validation layer. Add tests for oversized Content-Length and chunked bodies without Content-Length.
 
-### Medium — security audit document is stale
+### Informational — November security audit is a historical snapshot
 
 File: `docs/security-audit-2026-11.md`.
 
