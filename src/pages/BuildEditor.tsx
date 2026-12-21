@@ -55,7 +55,7 @@ function buildEditorSnapshot(
     name, note, isPublic, spellId,
     items: itemRows.map(({ item_id, phase, sort_order }) => ({ item_id, phase, sort_order })),
     runes: runeRows.map(({ rune_id, quantity, sort_order }) => ({ rune_id, quantity, sort_order })),
-    enchants: enchRows.map(({ id, type }) => ({ id, type })),
+    enchants: enchRows.map(({ id, selection_type, sort_order }) => ({ id, selection_type, sort_order })),
   });
 }
 

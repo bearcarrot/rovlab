@@ -129,7 +129,7 @@ export function CommentComposer({ placeholder, initialValue = "", submitLabel = 
         >
           <Send className="h-4 w-4" />
         </button>
-        {suggestionError && <p role="status" className="px-3 py-2 text-xs text-text-faint">{t("ค้นหาชื่อผู้ใช้ไม่สำเร็จ")}</p>}
+        {suggestionError && <p role="status" className="px-3 py-2 text-xs text-text-faint">{tr("ค้นหาชื่อผู้ใช้ไม่สำเร็จ")}</p>}
         {suggestions.length > 0 && (
           <ul className="absolute left-0 right-0 top-full z-20 mt-1 overflow-hidden rounded-lg border border-border bg-bg-surface shadow-card">
             {suggestions.map((p) => (
