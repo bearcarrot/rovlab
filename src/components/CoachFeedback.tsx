@@ -93,7 +93,7 @@ export function CoachFeedback({ question, answer, context, className, children }
               <div className="min-w-0">
                 <Dialog.Title className="font-display text-base font-semibold">{t("ผิดตรงไหน?")}</Dialog.Title>
                 <Dialog.Description className="mt-0.5 text-xs text-text-faint">
-                  {t("รายงานนี้จะส่งคำถาม คำตอบ ความเห็น และบริบทหน้าปัจจุบันให้ทีมงานตรวจสอบ อย่าใส่ข้อมูลส่วนตัว")}</Dialog.Description>
+                  {t("รายงานนี้จะส่งคำถาม คำตอบ ความเห็น และบริบทที่หน้าเว็บแนบมาให้ทีมงานตรวจสอบ อย่าใส่ข้อมูลส่วนตัว")}</Dialog.Description>
               </div>
               <Dialog.Close aria-label={t("ปิด")} className="rounded-lg p-1.5 text-text-muted hover:bg-bg-raised hover:text-text">
                 <X className="h-5 w-5" />
@@ -143,7 +143,7 @@ export function CoachFeedback({ question, answer, context, className, children }
 
       {children}
       </div>
-      <p className="text-[10px] leading-4 text-text-faint">{t("เมื่อส่งรีวิว คำถามและคำตอบจะถูกเก็บให้ทีมงานตรวจสอบ และหากรายงานว่าไม่ถูกต้องจะส่งบริบทหน้าปัจจุบันไปด้วย")}</p>
+      <p className="text-[10px] leading-4 text-text-faint">{t("เมื่อส่งรีวิว ระบบจะส่งคำถาม คำตอบ และบริบทที่หน้าเว็บแนบมา (ถ้ามี) ให้ทีมงานตรวจสอบ")}</p>
 
       {sent && (
         <span role="status" className="ml-1.5 text-xs text-text-faint">
