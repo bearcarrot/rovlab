@@ -332,15 +332,36 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
           ["profile-basic", t("ข้อมูลพื้นฐาน"), UserRound],
           ["profile-game", t("ข้อมูลเกม"), Gamepad2],
           ["profile-contact", t("ช่องทางติดต่อ"), MessageCircle],
-        ] as const).map(([id, label, Icon]) => (
-          <button key={id} type="button" role="tab" aria-selected={activeSection === id} onClick={() => setActiveSection(id)} className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium transition-colors sm:text-sm ${activeSection === id ? "bg-accent/10 text-accent" : "text-text-muted hover:bg-bg-raised"}`}>
+        ] as const).map(([id, label, Icon], index, tabs) => (
+          <button
+            key={id}
+            id={`profile-tab-${id}`}
+            type="button"
+            role="tab"
+            aria-selected={activeSection === id}
+            aria-controls={id}
+            tabIndex={activeSection === id ? 0 : -1}
+            onClick={() => setActiveSection(id)}
+            onKeyDown={(event) => {
+              const nextIndex = event.key === "ArrowRight" ? (index + 1) % tabs.length
+                : event.key === "ArrowLeft" ? (index - 1 + tabs.length) % tabs.length
+                : event.key === "Home" ? 0
+                : event.key === "End" ? tabs.length - 1 : -1;
+              if (nextIndex < 0) return;
+              event.preventDefault();
+              const nextId = tabs[nextIndex][0];
+              setActiveSection(nextId);
+              document.getElementById(`profile-tab-${nextId}`)?.focus();
+            }}
+            className={`flex min-h-11 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-medium transition-colors sm:text-sm ${activeSection === id ? "bg-accent/10 text-accent" : "text-text-muted hover:bg-bg-raised"}`}
+          >
             <Icon className="h-4 w-4" />{label}
           </button>
         ))}
       </div>
 
       {activeSection === "profile-basic" && (
-        <section id="profile-basic" role="tabpanel" className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
+        <section id="profile-basic" role="tabpanel" aria-labelledby="profile-tab-profile-basic" tabIndex={0} className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
           <header className="space-y-1"><h2 className="font-display text-base font-semibold">{t("ข้อมูลพื้นฐาน")}</h2><p className="text-xs text-text-faint">{t("ชื่อที่แสดงและคำแนะนำตัวบนโปรไฟล์สาธารณะ")}</p></header>
           {nameFromEmail && (
             <p className="rounded-lg border border-accent/30 bg-accent/5 px-3 py-2 text-xs text-accent">
@@ -383,7 +404,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
       )}
 
         {activeSection === "profile-game" && (
-        <section id="profile-game" role="tabpanel" className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
+        <section id="profile-game" role="tabpanel" aria-labelledby="profile-tab-profile-game" tabIndex={0} className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
             <header className="space-y-1"><h2 className="font-display text-base font-semibold">{t("ข้อมูลเกม")}</h2><p className="text-xs text-text-faint">{t("ข้อมูลในเกม ตำแหน่ง และฮีโร่ที่คุณถนัด")}</p></header>
             <Field id="profile-game-name" label={t("ชื่อในเกม (RoV)")} hint={t("ชื่อในเกมและช่องทางติดต่อจะเปิดเผยหลัง Match กันเท่านั้น")} counter={`${gameName.length}/${PROFILE_LIMITS.gameName}`}>
               <Input id="profile-game-name" value={gameName} onChange={(e) => setGameName(e.target.value)} maxLength={PROFILE_LIMITS.gameName} className={INPUT_CLASS} />
@@ -431,7 +452,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
       )}
 
         {activeSection === "profile-contact" && (
-        <section id="profile-contact" role="tabpanel" className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
+        <section id="profile-contact" role="tabpanel" aria-labelledby="profile-tab-profile-contact" tabIndex={0} className="space-y-4 rounded-2xl border border-border bg-bg-surface p-4 sm:p-5">
             <header className="space-y-1"><h2 className="font-display text-base font-semibold">{t("ช่องทางติดต่อ")}</h2><p className="text-xs text-text-faint">{t("เลือกช่องทางที่ต้องการให้ผู้อื่นใช้ติดต่อคุณ")}</p></header>
             <Field
               label={t("ช่องทางติดต่อ")}
