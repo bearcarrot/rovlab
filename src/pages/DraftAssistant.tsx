@@ -711,7 +711,7 @@ export function DraftAssistant() {
         )}
       </div>
 
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label={tr("โหมด Draft")}>
+      <div className="flex flex-wrap gap-2" role="group" aria-label={tr("โหมด Draft")}>
         <Chip active={tab === "editor"} onClick={() => setTab("editor")} label={tr("ดราฟต์")} />
         <Chip active={tab === "my"} onClick={() => setTab("my")} label={tr("Draft ของฉัน")} />
         <Chip active={tab === "community"} onClick={() => setTab("community")} label="Community" />
