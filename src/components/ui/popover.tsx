@@ -92,6 +92,7 @@ export function Popover({ open, onOpenChange, trigger, children, align = "start"
           className="fixed z-[9999] max-h-[min(24rem,calc(100dvh-1.5rem))] overflow-y-auto rounded-xl border border-border bg-bg-surface shadow-2xl"
           style={{ top: position?.top ?? -10000, left: position?.left ?? -10000, visibility: position ? "visible" : "hidden" }}
           role="dialog"
+          aria-label={typeof trigger === "object" && trigger && "props" in trigger ? (trigger as ReactElement<{ "aria-label"?: string }>).props["aria-label"] : undefined}
         >
           {children}
         </div>,
