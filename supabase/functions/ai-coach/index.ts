@@ -13,7 +13,7 @@ import {
   attemptPlan,
   cacheKey,
   providerErrorCode,
-  routeRequest,
+  safeRouteRequest,
   shouldValidateGroundedNames,
   stopsAll,
   type Tier,
@@ -454,7 +454,7 @@ Deno.serve(withCors(async (req) => {
     const text = ctxText ? `${prompt}\n\nข้อมูล:\n${ctxText}` : prompt;
 
     // เลือกโมเดลฝั่งเซิร์ฟเวอร์จาก action id + context ที่ตรวจแล้ว (ไม่ใช้ LLM เลือก, ไม่เชื่อ client)
-    let route = routeRequest(action, context);
+    let route = safeRouteRequest(action, context);
     if (route.tier === "flash" && !flashModel) route = { tier: "lite", reason: "flash_not_configured" };
     const liveModel = cleanModel(Deno.env.get("GEMINI_LIVE_COACH_MODEL") ?? Deno.env.get("GEMINI_LIVE_DRAFT_MODEL") ?? "gemini-3.8-live");
     // Live-first by default; explicitly set GEMINI_LIVE_COACH_ENABLED=false to disable during an incident.
