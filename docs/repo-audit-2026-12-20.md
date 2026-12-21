@@ -121,6 +121,12 @@ Tapping 👍 immediately stores the question and answer in `coach_feedback`; sub
 
 Recommended remediation: add concise consent copy before both feedback actions explaining exactly what is stored and who can review it; update the Privacy Policy with the feedback purpose, admin access and retention/deletion schedule. Consider omitting context unless needed for a dislike report.
 
+### Low — AI Coach Gemini requests have no explicit upstream timeout
+
+File: `supabase/functions/ai-coach/index.ts`, `callGemini()`.
+
+The Edge Function calls Gemini with `fetch()` but does not attach an `AbortSignal` or an explicit timeout. A slow or stalled upstream request can hold the function invocation and the user's loading state until the platform runtime limit is reached. Add a server-side timeout (e.g. 45–60 seconds, tuned to the selected model/tier), map timeout errors to a retryable response, and ensure quota refunds occur only for upstream failures as intended. Keep model response-token limits aligned with the user's latency budget.
+
 ### Low — published community guide text is inserted into Coach AI without an explicit untrusted-data boundary
 
 Files: `supabase/functions/ai-coach/index.ts`, `supabase/functions/ai-coach/knowledgeContext.ts`, `supabase/functions/ai-coach/prompt.ts`, migration `20261107_community_guides.sql`.
