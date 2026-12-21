@@ -179,7 +179,7 @@ export async function searchHandles(query: string): Promise<HandleSuggestion[]> 
   const q = query.replace(/[^A-Za-z0-9_]/g, "").slice(0, 20);
   if (!q) return [];
   const { data, error } = await supabase.rpc("search_handles", { p_q: q });
-  if (error) return [];
+  if (error) throw error;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return (data ?? []).map((p: any) => ({
     id: p.id,
@@ -215,7 +215,7 @@ export async function getFollowState(me: string, target: string): Promise<boolea
     .select("follower_id", { count: "exact", head: true })
     .eq("follower_id", me)
     .eq("followee_id", target);
-  if (error) return false;
+  if (error) throw error;
   return (count ?? 0) > 0;
 }
 
@@ -224,7 +224,7 @@ export async function getFollowerCount(userId: string): Promise<number> {
     .from("follows")
     .select("follower_id", { count: "exact", head: true })
     .eq("followee_id", userId);
-  if (error) return 0;
+  if (error) throw error;
   return count ?? 0;
 }
 
