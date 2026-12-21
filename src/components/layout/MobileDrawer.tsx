@@ -27,7 +27,8 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
     const focusable = () => Array.from(panel?.querySelectorAll<HTMLElement>(
       'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
     ) ?? []).filter((el) => el.getAttribute("aria-hidden") !== "true");
-    focusable()[0]?.focus() ?? panel?.focus();
+    const firstFocusable = focusable()[0];
+    if (firstFocusable) firstFocusable.focus(); else panel?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
