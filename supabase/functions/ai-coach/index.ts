@@ -453,7 +453,7 @@ Deno.serve(withCors(async (req) => {
     ].filter(Boolean).join("\n\n");
     const text = ctxText ? `${prompt}\n\nข้อมูล:\n${ctxText}` : prompt;
 
-    // เลือกโมเดลฝั่งเซิร์ฟเวอร์จาก action id + context ที่ตรวจแล้ว (ไม่ใช้ LLM เลือก, ไม่เชื่อ client)
+    // Client action/context may be forged: safeRouteRequest keeps Flash and the special Draft model disabled until the Edge Function verifies the context server-side.
     let route = safeRouteRequest(action, context);
     if (route.tier === "flash" && !flashModel) route = { tier: "lite", reason: "flash_not_configured" };
     const liveModel = cleanModel(Deno.env.get("GEMINI_LIVE_COACH_MODEL") ?? Deno.env.get("GEMINI_LIVE_DRAFT_MODEL") ?? "gemini-3.8-live");
