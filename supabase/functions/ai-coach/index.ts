@@ -459,7 +459,7 @@ Deno.serve(withCors(async (req) => {
     const liveModel = cleanModel(Deno.env.get("GEMINI_LIVE_COACH_MODEL") ?? Deno.env.get("GEMINI_LIVE_DRAFT_MODEL") ?? "gemini-3.8-live");
     // Live-first by default; explicitly set GEMINI_LIVE_COACH_ENABLED=false to disable during an incident.
     const useLiveCoach = Deno.env.get("GEMINI_LIVE_COACH_ENABLED")?.trim().toLowerCase() !== "false";
-    const isDraftAction = actionKey(action) === "draft-eval";
+    const isDraftAction = route.tier === "flash" && actionKey(action) === "draft-eval";
     Object.assign(log, { action: actionKey(action), tier: route.tier, route: route.reason, liveCoach: useLiveCoach });
 
     // เรียก Gemini ตามแผนที่จำกัดจำนวนครั้ง: Flash 1 ครั้ง (ไม่ retry/ไม่หน่วงเวลา) → Lite (retry 1 ครั้งเมื่อ 5xx)
