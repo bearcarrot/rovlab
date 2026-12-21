@@ -44,6 +44,7 @@ export function DatePicker({ label, value, onChange, min, max }: DatePickerProps
     <Popover
       open={open}
       onOpenChange={setOpen}
+      ariaLabel={label}
       trigger={
         <button
           type="button"
