@@ -517,3 +517,16 @@ The user approved implementation and explicitly chose automatic Find Your Friend
 - Live Supabase settings/grants (leaked-password protection, pg_net role grants, trigger-function EXECUTE grants) and Cloudflare production zone/cache settings remain unchanged. These need controlled migration/configuration changes and post-change verification; this branch does not silently mutate live resources.
 - The remaining long-form unsaved-change navigation guard, remaining AdminHub/AdminGameData accessibility refinements, full tab/panel QA, and browser/assistive-technology/device tests are still open.
 - No production database, user data, live configuration, or deployment was changed. The audit branch and PR remain draft pending a clean build and test pass.
+
+
+### Follow-up implementation — additional hardening
+
+- Added bounded request/response handling to the admin R2 snapshot publisher and bounded the Discord-link proxy's upstream response.
+- Added row-limit validation to the Worker's anonymous /sb-rest path, including duplicate limit/offset rejection, a maximum public offset, and a total query-parameter cap. Kept the Vercel fallback's query-validation code byte-for-byte synchronized with the Worker; a regression test compares the copies.
+- Added a focus target and Escape-to-trigger behavior to the shared Popover; both mobile menu triggers now expose aria-expanded and aria-controls for the drawer dialog.
+- Corrected the Find Your Friend opt-out SQL test to update display_name, the actual column that fires the profile eligibility trigger.
+- Coach AI feedback disclosure now accurately says that page context is sent when the page supplies it, for either feedback rating.
+
+### Deployment limit encountered
+
+A manual Preview build request for current audit head 83a5c23f3993bc65e797c588c6f013c2c32c0395 was rejected by Vercel with HTTP 402 api-deployments-free-per-day: more than 100 deployments, retry after 24 hours. No plan/billing setting was changed and no CLI fallback was available in the working environment. The latest available Preview therefore remains the earlier failed build at fa3e3e7; later fixes have not been build-verified. Wait for the limit reset before requesting another Preview deployment.
