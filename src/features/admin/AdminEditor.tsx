@@ -489,7 +489,7 @@ export function Cell({
           <ImagePlus className="h-4 w-4" /> อัปโหลดรูป
           <input
             type="file"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp"
             hidden
             onChange={async (e) => {
               const input = e.target;
