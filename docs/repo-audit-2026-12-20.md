@@ -55,6 +55,10 @@ The prior report records CI typecheck as `continue-on-error`; current `.github/w
 
 Recommended remediation: maintain dated audit snapshots, update current controls when CI/security workflows change, and distinguish repository controls from settings that require live Supabase/Cloudflare verification.
 
+### Low — Architecture route inventory had fallen behind App.tsx
+
+`docs/Design.md` previously omitted active Macro Planner/community/share routes, Discord account linking, build detail/editor, guide create/edit/my, and several account/legal routes. `docs/ARCHITECTURE.md` listed only a small sample and did not identify the canonical inventory. Both documents have now been aligned: Design.md §1 is the complete inventory, and ARCHITECTURE.md points to it rather than maintaining a second partial list.
+
 ### Medium — Design.md drifted from the shipped application
 
 File: `docs/Design.md`.
