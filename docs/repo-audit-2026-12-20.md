@@ -451,3 +451,43 @@ File: `src/pages/Profile.tsx`.
 The shared local `Field` wrapper renders its `label` in a sibling `div`, but it does not accept an `id`/ `htmlFor` pair and does not wrap the child control. The Display Name, Bio and In-game Name fields render `Input`/textarea elements without an `id` or `aria-label`. Their visible text therefore does not provide a programmatic accessible name for screen-reader users; placeholders are not a substitute for labels.
 
 Recommended remediation: make `Field` require a stable control ID and render `<label htmlFor={id}>`, pass that ID to the child input/textarea, and add an explicit accessible-name contract for compound controls such as `ContactLinksEditor`. Add a test that checks every Profile form control has an associated label or accessible name.
+
+
+## Continued verification — 2026-12-21 (pass 2)
+
+### Medium — several JSON endpoints enforce field/decoded-image limits only after parsing the request body
+
+Confirmed in the current branch source:
+- `supabase/functions/ai-coach/index.ts`: authenticates first, then calls `req.json()`; prompt is capped at 2,000 characters, but the raw body and client-provided `context` do not have a corresponding byte cap before parsing.
+- `supabase/functions/avatar/index.ts`: authenticates first, parses JSON, then checks base64/decoded image size (500 KB avatar / 1 MB cover). The decoded-image cap does not bound the JSON parser's initial allocation.
+- `supabase/functions/scoreboard-ocr/index.ts`: authenticates first, parses JSON, then checks 3-image, per-image 1.5 MB and aggregate 4 MB decoded limits. Again, these checks occur after JSON parsing.
+- `supabase/functions/hero-videos/index.ts`: public POST parses JSON before validating the short hero slug; the expected payload is tiny but no raw-body cap is present.
+- Admin-only `pro-stats` and `game-fetch` handlers also parse JSON without an explicit raw-body cap. Their authorization checks run first, which reduces exposure but does not replace a request-size limit.
+
+Recommendation: add a shared bounded JSON reader (Content-Length precheck plus streaming byte cap; do not trust Content-Length alone) with endpoint-specific small limits. For image endpoints, retain the existing decoded-byte and MIME-signature checks after bounded parsing. For AI Coach, validate the shape and size of `context` independently before quota consumption/provider work. This is a resource-exhaustion hardening item; no exploit was executed and no production behavior was changed.
+
+### Low/Medium — Find Your Friend migration naming and integration-test prerequisites are misleading
+
+- `20261218024142_friend_discovery_default_opt_out.sql` says “discoverable by default” in its SQL comment, changes the column default to `true`, backfills eligible existing profiles as discoverable, and creates a trigger that enables discovery for newly eligible profiles. The filename says `default_opt_out`, which communicates the opposite behavior. Rename the migration only if the migration system permits it safely; otherwise correct the naming/documentation in a follow-up migration note and product copy.
+- `supabase/tests/find_your_friend.sql` says it should run only after `20261217000000_find_your_friend.sql`, but its assertion that newly eligible profiles are discoverable depends on the later `20261218024142_friend_discovery_default_opt_out.sql` trigger. Running it after only the first migration is expected to fail. Update the test header to require both migrations (and confirm the rollback fixture still works on a disposable database).
+
+### Worker cache review — additional positive controls confirmed
+
+- `/api/sb` restricts public table reads to an explicit table allowlist, rejects malformed/oversized query strings, and validates PostgREST query shape.
+- The legacy per-data-center cache refuses variant requests carrying `Range`, `Prefer`, profile headers or non-JSON Accept values, preventing one response representation from contaminating another cache entry.
+- `/sb-rest/*` only caches recognized anonymous public reads with the fixed public key/header set. Authenticated and other pass-through responses are marked `private, no-store` when Workers Cache is enabled, avoiding cross-user cache leakage.
+- Cache purge requires a bearer token, checks `is_admin()` using that caller's JWT, limits purge tags, and returns errors without caching the purge response.
+- The query parser caps parameter count and validates reserved PostgREST parameters. Existing tests include a parity check between the Worker query parser and its test copy.
+
+These are source-level controls; adversarial cache poisoning/variant tests and deployed Worker bundle parity remain unverified.
+
+### Current branch validation snapshot
+
+PR #586 remains open and draft on `audit/2026-12-20`; the current head at this pass is `ebbea6054a535da3e154767a0c50b3cc2a3d7f38`. The current-head Vercel deployment was cancelled by the Ignored Build Step because the diff contains documentation only; this is an intentional build skip, not a failed application build. The latest READY Preview remains based on `8a2b1144`, before the documentation-only commits. No GitHub Actions run was returned for the current head at the time of this check. Do not report the current head as having a fresh CI or Preview build.
+
+### Scope close-out
+
+- Source inventory/static pass: 20 API files, 27 repo-tracked Edge Function files (including shared modules), 116 Supabase migration files, 59 page route files and 204 test files were counted from the current branch tree. Selected high-risk paths were reviewed in detail; the rest received a source-level pattern/ownership scan.
+- Live read-only checks already documented above cover selected Supabase grants/RLS/SECURITY DEFINER settings, Advisor findings, retention job, query stats, Cloudflare R2 settings and selected deployed-function parity. No live write was performed.
+- This is sufficient to close the **static repository audit pass**, not to certify the application as vulnerability-free. Browser/device visual QA, assistive-technology testing, adversarial runtime testing, remaining feature-service deep dives and current-head CI/Preview validation are still outstanding and require an environment with browser access and a fresh successful build.
+- No application source, migration, production setting, production data, deployment configuration or live resource was changed in this pass. Only this audit document was updated.
