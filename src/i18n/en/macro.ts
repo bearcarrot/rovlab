@@ -134,6 +134,7 @@ const pack: Pack = {
   "นำเข้าเป็นสำเนาแล้ว": "Imported as a copy",
   "นำเข้า Scenario ไม่สำเร็จ": "Couldn't import the scenario",
   "กลับไป Macro Planner": "Back to Macro Planner",
+  "อ่าน Macro ที่บันทึกไว้ในอุปกรณ์นี้ไม่สำเร็จ ข้อมูลอาจยังอยู่ในเครื่อง": "Could not read the macros saved on this device. Your data may still be stored locally.",
 };
 
 export default pack;
