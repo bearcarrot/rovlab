@@ -1,3 +1,5 @@
+import { readTextBounded } from "../../../supabase/functions/_shared/request";
+
 // Same-origin proxy for Discord account linking.
 // Keeps the browser request on rovlab.app, avoiding Safari cross-origin fetch/CORS failures.
 // The Worker remains responsible for validating the Supabase access token and one-time D1 link token.
@@ -35,20 +37,15 @@ export default async function handler(request: Request): Promise<Response> {
     return reply(415, JSON.stringify({ error: "Unsupported content type" }), "application/json; charset=utf-8");
   }
 
-  const declaredLength = Number(request.headers.get("content-length") ?? "0");
-  if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
-    return reply(413, JSON.stringify({ error: "Request too large" }), "application/json; charset=utf-8");
+  const bounded = await readTextBounded(request, MAX_BODY_BYTES);
+  if (!bounded.ok) {
+    return reply(
+      bounded.reason === "too_large" ? 413 : 400,
+      JSON.stringify({ error: bounded.reason === "too_large" ? "Request too large" : "Invalid request body" }),
+      "application/json; charset=utf-8",
+    );
   }
-
-  let body: string;
-  try {
-    body = await request.text();
-  } catch {
-    return reply(400, JSON.stringify({ error: "Invalid request body" }), "application/json; charset=utf-8");
-  }
-  if (new TextEncoder().encode(body).byteLength > MAX_BODY_BYTES) {
-    return reply(413, JSON.stringify({ error: "Request too large" }), "application/json; charset=utf-8");
-  }
+  const body = bounded.value;
 
   const params = new URLSearchParams(body);
   const code = params.get("code") ?? "";
