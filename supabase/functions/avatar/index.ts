@@ -134,7 +134,7 @@ Deno.serve(withCors(async (req) => {
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return json({ error: "unauthorized" }, 401);
 
-  const parsed = await readJsonBounded(req, 800_000);
+  const parsed = await readJsonBounded(req, 1_500_000);
   if (!parsed.ok) return json({ error: parsed.reason === "too_large" ? "payload too large" : "bad request" }, parsed.reason === "too_large" ? 413 : 400);
   if (!parsed.value || typeof parsed.value !== "object" || Array.isArray(parsed.value)) return json({ error: "bad request" }, 400);
   const body = parsed.value as { action?: string; image?: string; targetUserId?: string };
