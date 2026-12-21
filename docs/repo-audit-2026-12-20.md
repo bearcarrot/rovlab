@@ -535,3 +535,9 @@ A manual Preview build request for current audit head 83a5c23f3993bc65e797c588c6
 ### AI model-routing safety gate
 
 Revalidation confirmed that the Edge Function ignored client-supplied `model` and `complex` fields, but still used client-supplied `action` and page `context` to qualify for the shared Flash quota and the special Draft model path. Added `safeRouteRequest`: browser-provided context can no longer select Flash. Complex actions temporarily use the Lite route until the Edge Function can verify the relevant context server-side. The special Draft model path is gated by the same verified Flash route. Regression tests cover forged draft/pick contexts and the explicit server-verified path.
+
+
+### User-media cache and unsaved editor protection
+
+- New avatar/profile-cover and community-guide-cover uploads now use `max-age=0, s-maxage=300, stale-while-revalidate=60` instead of a one-year immutable cache. Static catalog assets retain their long immutable cache policy. This reduces the stale-copy window after a user-media deletion; already-cached legacy objects with the old one-year policy are not globally purged by this code change.
+- Build Editor and Community Guide Editor now detect unsaved form changes, show an inline status, and attach a browser `beforeunload` warning while dirty. Internal SPA route changes are not yet blocked; a router-level confirmation flow remains open.
