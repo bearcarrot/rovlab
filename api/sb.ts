@@ -218,6 +218,40 @@ async function maintenanceSnapshot(base: string, key: string): Promise<Response>
   }
 }
 
+const MAX_PUBLIC_RESPONSE_BYTES = 4_000_000;
+
+async function readResponseTextBounded(response: Response, maxBytes = MAX_PUBLIC_RESPONSE_BYTES): Promise<string | null> {
+  const declared = Number(response.headers.get("content-length") ?? 0);
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    await response.body?.cancel();
+    return null;
+  }
+  if (!response.body) return "";
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return null;
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+  return new TextDecoder().decode(bytes);
+}
+
 export default async function handler(request: Request): Promise<Response> {
   if (request.method !== "GET") return plain(405, "Method not allowed", { allow: "GET" });
   const url = new URL(request.url);
@@ -247,7 +281,8 @@ export default async function handler(request: Request): Promise<Response> {
   const timer = setTimeout(() => ctrl.abort(), 8000);
   try {
     const upstream = await fetch(`${base}/rest/v1/${table}?${boundedQuery}`, { headers: supabaseHeaders(key), signal: ctrl.signal });
-    const body = await upstream.text();
+    const body = await readResponseTextBounded(upstream);
+    if (body === null) return plain(502, "Upstream response too large");
     const type = upstream.headers.get("content-type") ?? "application/json";
     if (!upstream.ok) return new Response(body, { status: upstream.status, headers: { "cache-control": "no-store", "content-type": type } });
     const [maxAge, swr] = PROXY_TTL[table];
