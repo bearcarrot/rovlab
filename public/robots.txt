@@ -4,6 +4,7 @@ Disallow: /
 User-agent: *
 Allow: /
 Disallow: /admin
+Disallow: /find-friend
 Disallow: /profile
 Disallow: /favorites
 Disallow: /notifications
