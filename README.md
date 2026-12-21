@@ -367,6 +367,3 @@ The platform provides tools and information to support research, planning, and d
 
 Always consider the current game version, source quality, team composition, and actual match conditions when applying recommendations.
 
----
-
-**RoV LAB — Better Tools, Better Wins.**
