@@ -50,6 +50,13 @@ function serializeContent(blocks: EditorBlock[]): string {
     .join("\n\n");
 }
 
+function guideEditorSnapshot(value: {
+  title: string; excerpt: string; categoryId: string; difficulty: string; patchId: string;
+  coverUrl: string; heroRefs: string[]; itemRefs: string[]; blocks: EditorBlock[]; hidden: boolean;
+}): string {
+  return JSON.stringify(value);
+}
+
 function applyRow(row: CommunityGuideEditRow) {
   return {
     title: row.title,
@@ -93,6 +100,7 @@ export function GuideEditor() {
   const [heroRefs, setHeroRefs] = useState<string[]>([]);
   const [itemRefs, setItemRefs] = useState<string[]>([]);
   const [blocks, setBlocks] = useState<EditorBlock[]>([newBlock()]);
+  const [baseline, setBaseline] = useState<string | null>(null);
 
   useEffect(() => {
     if (authLoading || !userId) return;
@@ -123,8 +131,14 @@ export function GuideEditor() {
         setHeroRefs(v.heroRefs);
         setItemRefs(v.itemRefs);
         setBlocks(v.blocks);
+        setBaseline(guideEditorSnapshot({ ...v, hidden: row.status === "hidden" }));
       } else {
-        setPatchId(editorOptions.patches[0]?.id ?? "");
+        const defaultPatch = editorOptions.patches[0]?.id ?? "";
+        setPatchId(defaultPatch);
+        setBaseline(guideEditorSnapshot({
+          title: "", excerpt: "", categoryId: "", difficulty: "", patchId: defaultPatch,
+          coverUrl: "", heroRefs: [], itemRefs: [], blocks, hidden: false,
+        }));
       }
     }).catch((e) => {
       if (active) setError(e instanceof Error ? e.message : t("โหลดคู่มือไม่สำเร็จ"));
@@ -133,6 +147,19 @@ export function GuideEditor() {
     });
     return () => { active = false; };
   }, [id, userId, authLoading]);
+
+  const dirty = !loading && baseline !== null && baseline !== guideEditorSnapshot({
+    title, excerpt, categoryId, difficulty, patchId, coverUrl, heroRefs, itemRefs, blocks, hidden,
+  });
+  useEffect(() => {
+    if (!dirty || saving || uploadingCover) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty, saving, uploadingCover]);
 
   function toggleRef(value: string, current: string[], setter: (next: string[]) => void, max: number) {
     if (current.includes(value)) {
@@ -295,6 +322,7 @@ export function GuideEditor() {
       </section>
 
       <div className="sticky bottom-2 z-10 flex flex-wrap gap-2 rounded-xl border border-border bg-bg-surface/95 p-2 shadow-lg backdrop-blur">
+        {dirty && <p className="text-xs text-warning" role="status">{t("มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก")}</p>}
         <button type="button" disabled={saving || hidden} onClick={() => void save("draft")} className={BUTTON}>{saving ? t("กำลังบันทึก...") : t("บันทึกฉบับร่าง")}</button>
         <button type="button" disabled={saving || hidden} onClick={() => void save("published")} className="min-h-10 flex-1 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-fg disabled:opacity-50">{saving ? t("กำลังบันทึก...") : t("เผยแพร่ทันที")}</button>
       </div>
