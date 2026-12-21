@@ -60,7 +60,7 @@ export function Learn() {
         <p className="mt-1 text-sm text-text-muted">{t("เรียนรู้ Macro, Micro, การเล่นแต่ละเลน, Objective และการดราฟต์")}</p>
       </div>
 
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label={t("คู่มือ")}>
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t("คู่มือ")}>
         <Chip active={tab === "official"} onClick={() => setTab("official")} label={t("คู่มือแนะนำ")} />
         <Chip active={tab === "mine"} onClick={() => { setShowMine(true); setTab("mine"); }} label={t("คู่มือของฉัน")} />
         <Chip active={tab === "community"} onClick={() => setTab("community")} label="Community" />
