@@ -135,6 +135,12 @@ Several pages declare `role="tablist"` but use the shared `FilterChip` component
 
 Recommended remediation: use the existing `FilterChip` pattern inside `role="group"` when the control is a simple view toggle, or implement the complete WAI-ARIA tabs pattern (tab IDs, panel IDs, selected state, roving tabindex, ArrowLeft/ArrowRight, Home/End and focus management). Prefer the existing Radix Tabs primitive if it meets the visual requirements. Add keyboard and accessibility tests for every tab surface.
 
+### Low — Favorites page turns data-load failures into an empty-state message
+
+Files: `src/hooks/useFavorites.ts`, `src/pages/Favorites.tsx`.
+
+The favorites store tracks `status: "error"` after `getFavoriteHeroSlugs()` fails, but `useFavorites()` does not expose that status to callers. It sets `loading=false` and returns an empty slug set, so Favorites renders “ยังไม่มีฮีโร่โปรด” even though the query failed. Separately, if `getHeroes()` fails, the page renders neither an error nor a retry action because it only handles loading/success. Expose the favorites error state and render a retryable `ErrorState` for both favorite IDs and hero catalog failures; do not equate failed reads with an empty list.
+
 ### Low — Admin Game Data mutations can leave the editor permanently busy after a thrown network error
 
 File: `src/pages/AdminGameData.tsx`, `EditorModal.run()`.
