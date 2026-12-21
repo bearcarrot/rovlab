@@ -24,7 +24,8 @@ export function Modal({
     const focusable = () => Array.from(dialog?.querySelectorAll<HTMLElement>(
       'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
     ) ?? []).filter((el) => !el.hasAttribute("hidden") && el.getAttribute("aria-hidden") !== "true");
-    focusable()[0]?.focus() ?? dialog?.focus();
+    const firstFocusable = focusable()[0];
+    if (firstFocusable) firstFocusable.focus(); else dialog?.focus();
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
