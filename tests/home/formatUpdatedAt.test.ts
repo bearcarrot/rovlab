@@ -11,7 +11,7 @@ test("formats ISO timestamps without appending a second time component", () => {
 });
 
 test("omits empty and invalid timestamps", () => {
-  assert.equal(formatUpdatedAt(null), null);
-  assert.equal(formatUpdatedAt(""), null);
-  assert.equal(formatUpdatedAt("not-a-date"), null);
+  assert.equal(formatUpdatedAt(null, "en-US"), null);
+  assert.equal(formatUpdatedAt("", "en-US"), null);
+  assert.equal(formatUpdatedAt("not-a-date", "en-US"), null);
 });
