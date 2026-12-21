@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { PostgrestClient } from "@supabase/postgrest-js";
 import handler from "../../cloudflare/request-proxy/src/index.ts";
-import { isPostgrestReadQuery } from "../../cloudflare/request-proxy/src/query.ts";
+import { boundedPublicQuery, isPostgrestReadQuery } from "../../cloudflare/request-proxy/src/query.ts";
 import { isPostgrestReadQuery as vercelIsPostgrestReadQuery } from "../../api/sb.ts";
 
 // Run: node --experimental-strip-types --test tests/cloudflare/queryShape.test.ts
@@ -98,5 +98,49 @@ test("no Vercel function imports a .ts specifier", () => {
   for (const file of walk("api")) {
     const src = readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
     assert.doesNotMatch(src, /^import[^;]*from "\.{1,2}\/[^"]*\.ts";/m, file);
+  }
+});
+
+
+test("public proxy applies safe default row caps and rejects oversized limits", () => {
+  assert.match(boundedPublicQuery("heroes", "select=id") ?? "", /(?:^|&)limit=1000(?:&|$)/);
+  assert.match(boundedPublicQuery("guides", "select=id") ?? "", /(?:^|&)limit=200(?:&|$)/);
+  assert.equal(boundedPublicQuery("heroes", "select=id&limit=1001"), null);
+  assert.equal(boundedPublicQuery("guides", "select=id&limit=201"), null);
+  assert.equal(boundedPublicQuery("heroes", "select=id&limit=100"), "select=id&limit=100");
+});
+
+test("Worker forwards a default row cap and rejects a caller-supplied excessive limit", async () => {
+  const previousFetch = globalThis.fetch;
+  const urls: string[] = [];
+  globalThis.fetch = (async (input: RequestInfo | URL) => {
+    urls.push(String(input));
+    return Response.json([{ id: "hero-1" }]);
+  }) as typeof fetch;
+  try {
+    const env = { SUPABASE_URL: "https://project.supabase.co", SUPABASE_ANON_KEY: "anon-key", WORKERS_CACHE: "off" };
+    const ok = await handler.fetch(new Request("https://rovlab.app/api/sb?t=heroes&q=select%3Did"), env);
+    assert.equal(ok.status, 200);
+    assert.equal(new URL(urls[0]).searchParams.get("limit"), "1000");
+    const rejected = await handler.fetch(new Request("https://rovlab.app/api/sb?t=heroes&q=select%3Did%26limit%3D1001"), env);
+    assert.equal(rejected.status, 400);
+    assert.equal(urls.length, 1);
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+});
+
+test("Worker rejects public Supabase responses larger than the configured byte budget", async () => {
+  const previousFetch = globalThis.fetch;
+  globalThis.fetch = (async () => new Response("x".repeat(4_000_001), {
+    headers: { "content-type": "application/json" },
+  })) as typeof fetch;
+  try {
+    const env = { SUPABASE_URL: "https://project.supabase.co", SUPABASE_ANON_KEY: "anon-key", WORKERS_CACHE: "off" };
+    const response = await handler.fetch(new Request("https://rovlab.app/api/sb?t=heroes&q=select%3Did"), env);
+    assert.equal(response.status, 502);
+    assert.match(await response.text(), /too large/i);
+  } finally {
+    globalThis.fetch = previousFetch;
   }
 });
