@@ -1,11 +1,8 @@
 # RoV LAB
 
-**Better Tools, Better Wins**
-เครื่องมือดี มีชัยไปกว่าครึ่ง
-
 RoV LAB is an independent, Thai-first strategy and analytics platform for Arena of Valor (RoV). It brings hero research, tier lists, counter picks, matchup analysis, draft planning, build management, game data, match analytics, and AI-assisted coaching into one web application.
 
-**Live Site:** https://rovlab.vercel.app
+**Live Site:** https://rovlab.app
 
 ## Overview
 
@@ -214,9 +211,11 @@ Depending on account status and feature availability, these include:
 
 * User profiles and public player pages.
 * Community feed and notifications.
-* Shared tier lists and draft scenarios.
+* Shared tier lists, draft scenarios, and visual Macro Planner scenarios.
 * Supported build and strategy links.
 * Favorites and personal match records.
+* Player discovery and mutual matching through Find Your Friend (no in-app chat; contact details are revealed only after a mutual match and remain subject to block/unmatch controls).
+* Discord account linking and community LFG workflows through the separate Discord bot.
 * Feedback and moderation workflows.
 
 User-generated content should be handled according to the application’s authorization and community rules.
@@ -235,6 +234,27 @@ The application includes supported account workflows such as:
 
 Administrative actions require appropriate authorization. Access to administrative functionality must not rely solely on hiding controls in the client interface.
 
+### 13. Macro Planner
+
+The Macro Planner provides a visual map-based workspace for planning team movement and tactical scenarios.
+
+* Place heroes on the map and draw paths, lines, zones, and vision markers.
+* Organize plans into named steps and use undo/redo while editing.
+* Keep working scenarios in browser-local IndexedDB to avoid sending every map edit to the backend.
+* Save personal cloud copies and optionally publish community scenarios.
+* Import a shared community scenario as a separate editable copy.
+
+### 14. Find Your Friend and Discord
+
+Find Your Friend helps signed-in players discover compatible teammates.
+
+* Filter by rank, preferred lanes, play style, and play time.
+* Like or pass on player cards; a match is created only when both players like each other.
+* There is no in-app chat. Contact links and in-game name are exposed only after a mutual match, subject to block and unmatch controls.
+* Users can report or block profiles and manage their discoverability preferences.
+
+Discord account linking connects a RoV LAB profile to the separate Cloudflare Worker/D1-backed Discord bot, which provides supported LFG posts and team workflows. The bot is a separate service and does not share its database directly with the browser.
+
 ## Application Areas
 
 | Area | Purpose |
@@ -245,12 +265,15 @@ Administrative actions require appropriate authorization. Access to administrati
 | Counter Pick | Counter-pick research |
 | Matchup | Hero matchup analysis |
 | Draft | Team composition planning |
+| Macro Planner | Visual map-based scenario planning, steps, paths, zones, and community sharing |
 | Builds / Item Build | Build browsing, item build statistics, and build management |
 | Game Data | Structured game information |
 | Stats | Available statistical views |
 | Learn | Learning resources and guides |
 | Matches | Match history and analytics |
 | Feed | Community content |
+| Find Your Friend | Player discovery, preferences, mutual matches, and safety controls |
+| Discord | Account linking and Discord LFG integration |
 | Profile / Players | User and player profiles |
 | Favorites | Saved content |
 | Notifications | User notifications |
