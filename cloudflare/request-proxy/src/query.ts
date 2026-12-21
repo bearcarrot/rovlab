@@ -64,7 +64,7 @@ export function boundedPublicQuery(table: string, query: string): string | null 
   else {
     if (!NUMBER.test(rawLimit)) return null;
     const limit = Number(rawLimit);
-    if (!Number.isSafeInteger(limit) || limit < 1 || limit > max) return null;
+    if (!Number.isSafeInteger(limit) || limit < 0 || limit > max) return null;
   }
   const offsets = params.getAll("offset");
   if (offsets.length > 1) return null;
