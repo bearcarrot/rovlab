@@ -55,6 +55,12 @@ The prior report records CI typecheck as `continue-on-error`; current `.github/w
 
 Recommended remediation: maintain dated audit snapshots, update current controls when CI/security workflows change, and distinguish repository controls from settings that require live Supabase/Cloudflare verification.
 
+### Low — shared Macro links do not generate social preview metadata
+
+Files: `api/_share/resolvers.ts`, `api/share-meta.ts`, `api/share-image.ts`, `vercel.json`, `src/pages/MacroSharedView.tsx`.
+
+Server-rendered Open Graph/Twitter metadata and preview images currently support only Draft and Tier List share URLs. Macro Planner shares use `/macro/:shareId`, but that route is not rewritten through `api/share-meta`, has no resolver/image renderer, and the client page does not set content-specific document metadata. A copied Macro link therefore falls back to generic site metadata/logo in crawlers and messaging-app previews. If social sharing is part of the intended Macro workflow, add a public-safe Macro resolver and preview renderer; otherwise document that Macro links are import links without rich previews.
+
 ### Low — Macro Planner routes use generic document metadata
 
 Files: `src/components/RouteMeta.tsx`, `src/pages/MacroPlanner.tsx`, `src/pages/MacroCommunity.tsx`, `src/pages/MacroSharedView.tsx`.
