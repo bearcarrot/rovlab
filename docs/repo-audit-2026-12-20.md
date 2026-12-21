@@ -135,13 +135,13 @@ Avatar replacement/removal, profile-cover removal, admin cover removal, and anno
 
 Recommended remediation: keep one-year immutable caching for static catalog assets, but use a shorter browser TTL for user-generated avatars/covers and moderation-sensitive announcement images, with a targeted purge of the exact URL on deletion when immediate removal is required. Document that deleting an R2 object alone does not revoke already-cached copies. Do not purge the entire asset hostname for a single deletion.
 
-### Medium — deployed Pro Stats Edge Function is not admin-gated
+### Corrected — deployed Pro Stats Edge Function is admin-gated, but behind the current request contract
 
-Files: `supabase/functions/pro-stats/index.ts` (repo), deployed `pro-stats` version 27.
+Files: `supabase/functions/pro-stats/index.ts`, deployed `pro-stats` version 27.
 
-The current repository checks `sb.rpc("is_admin")` before parsing the request or contacting Liquipedia. The deployed version 27 does not perform this check; `verify_jwt = true` only requires a valid signed-in user, not an admin role. Any authenticated account can therefore invoke the Liquipedia parser for allowed Statistics pages, consuming Edge Function compute and Liquipedia request budget. It cannot write database stats directly because the subsequent `admin_import_pro_stats_v2` RPC is admin-guarded, so this is a resource-abuse surface rather than a data-write privilege escalation.
+A live `get_edge_function` read on 2026-12-21 confirms the deployed version **does** call `sb.rpc("is_admin")` and returns 403 before parsing the body or contacting Liquipedia. The earlier finding that it was not admin-gated was incorrect and is withdrawn. However, the deployed entrypoint is older than the current repo version: it does not enforce the `version === 2` request contract / legacy-page compatibility guard, and its bundled CORS allowlist lacks the current Vercel Preview origins. The parser file matches the repo exactly; the deployed entrypoint and CORS helper do not. Production admin imports remain protected; the drift primarily affects old-client data-integrity protection and Preview functionality.
 
-Recommended remediation: redeploy the repo version and verify a normal authenticated user receives 403 before request parsing or upstream fetch, while an admin can still import through the current version-2 flow. Add a server-side per-admin rate limit if imports are expected to be rare.
+Recommended remediation: deploy the current repo version after a normal admin import smoke test, and verify a regular authenticated user still receives 403. Keep the version-2 guard so stale clients cannot submit a non-legacy tournament page into the old import flow.
 
 ### Medium — AI Coach fallback tier can be forced by client-supplied action/context
 
