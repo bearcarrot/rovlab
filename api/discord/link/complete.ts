@@ -1,4 +1,4 @@
-import { readTextBounded } from "../../../supabase/functions/_shared/request";
+import { readResponseTextBounded, readTextBounded } from "../../../supabase/functions/_shared/request";
 
 // Same-origin proxy for Discord account linking.
 // Keeps the browser request on rovlab.app, avoiding Safari cross-origin fetch/CORS failures.
@@ -67,7 +67,8 @@ export default async function handler(request: Request): Promise<Response> {
       body,
       signal: controller.signal,
     });
-    const responseBody = await upstream.text();
+    const responseBody = await readResponseTextBounded(upstream, 64 * 1024);
+    if (responseBody === null) return reply(502, JSON.stringify({ error: "Discord link service returned an invalid response" }), "application/json; charset=utf-8");
     return reply(upstream.status, responseBody, upstream.headers.get("content-type") ?? "application/json; charset=utf-8");
   } catch {
     return reply(502, JSON.stringify({ error: "Discord link service temporarily unavailable" }), "application/json; charset=utf-8");
