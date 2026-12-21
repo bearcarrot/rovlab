@@ -1,5 +1,7 @@
 -- Find Your Friend production-safe transactional integration checks.
--- Run ONLY after applying 20261217000000_find_your_friend.sql.
+-- Run ONLY after applying both 20261217000000_find_your_friend.sql and
+-- 20261218024142_friend_discovery_default_opt_out.sql. The second migration
+-- creates the trigger/default that makes newly eligible profiles discoverable.
 -- Execute this entire file as one SQL batch using the Supabase SQL Editor / postgres role.
 -- Every fixture (including auth.users, trigger-created profiles, admin_users, and helper schema)
 -- is created inside this transaction and is explicitly rolled back at the end.
