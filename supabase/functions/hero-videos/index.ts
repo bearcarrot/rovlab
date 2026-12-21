@@ -1,4 +1,5 @@
 import { withCors } from "../_shared/cors.ts";
+import { readJsonBounded } from "../_shared/request.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { cacheTtlHours, pickVideos, sanitizeCached, type HeroVideo, type YtSearchItem } from "./filter.ts";
 
@@ -42,12 +43,11 @@ const rememberFresh = (heroId: string, cached: Cached) => {
 Deno.serve(withCors(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
 
-  let slug: unknown;
-  try {
-    ({ slug } = await req.json());
-  } catch {
-    return json({ error: "bad request" }, 400);
-  }
+  const parsed = await readJsonBounded(req, 4_096);
+  if (!parsed.ok) return json({ error: parsed.reason === "too_large" ? "payload too large" : "bad request" }, parsed.reason === "too_large" ? 413 : 400);
+  const slug = parsed.value && typeof parsed.value === "object" && !Array.isArray(parsed.value)
+    ? (parsed.value as { slug?: unknown }).slug
+    : undefined;
   if (typeof slug !== "string" || !/^[a-z0-9][a-z0-9-]{0,63}$/.test(slug)) return json({ error: "invalid slug" }, 400);
 
   const url = Deno.env.get("SUPABASE_URL")!;
