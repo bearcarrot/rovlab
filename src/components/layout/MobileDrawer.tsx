@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, useEffect, useId, useRef } from "react";
 import { NavLink } from "react-router-dom";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -17,6 +17,40 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
   const patchUnread = usePatchUnread();
 
   const groups = navGroupsFor(isAdmin);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const panel = panelRef.current;
+    const focusable = () => Array.from(panel?.querySelectorAll<HTMLElement>(
+      'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
+    ) ?? []).filter((el) => el.getAttribute("aria-hidden") !== "true");
+    focusable()[0]?.focus() ?? panel?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose();
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const items = focusable();
+      if (!items.length) { event.preventDefault(); panel?.focus(); return; }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !panel?.contains(document.activeElement))) {
+        event.preventDefault(); last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !panel?.contains(document.activeElement))) {
+        event.preventDefault(); first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      previousFocus?.focus();
+    };
+  }, [open, onClose]);
 
   return (
     // PSI/axe (aria-hidden-focus): ไม่ใช้ aria-hidden กับ wrapper ที่มีลิงก์/ปุ่มข้างใน
@@ -36,6 +70,11 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
         )}
       />
       <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal={open ? "true" : undefined}
+        aria-labelledby={titleId}
+        tabIndex={-1}
         className={cn(
           // text-size-adjust is inherited: menu text keeps its size when a modal / Coach AI locks page scroll (tests/ui/menuTextSize)
           "absolute inset-y-0 left-0 flex w-[min(19rem,88vw)] flex-col overflow-y-auto border-r border-border/80 bg-bg-surface shadow-[20px_0_60px_rgba(0,0,0,0.28)] transition-transform duration-200 [text-size-adjust:none] [-webkit-text-size-adjust:none]",
@@ -46,7 +85,7 @@ export function MobileDrawer({ open, onClose }: { open: boolean; onClose: () => 
         <div className="flex h-16 shrink-0 items-center justify-between border-b border-border/70 px-4">
           <div translate="no" className="flex items-center gap-2.5">
             <img src={LOGO_64_URL} alt="RoV LAB" width={32} height={32} className="h-8 w-8 shrink-0" />
-            <span className="block font-display text-base font-semibold">RoV LAB</span>
+            <span id={titleId} className="block font-display text-base font-semibold">RoV LAB</span>
           </div>
           <button
             onClick={onClose}
