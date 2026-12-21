@@ -313,6 +313,10 @@ A read-only comparison of live Edge Function bundles found different embedded `_
 
 Recommended remediation: verify effective OPTIONS responses from each active Preview origin (or inspect the non-secret CORS_ALLOWED_ORIGINS configuration), then deploy the current shared CORS helper with each function that is intended to support Preview testing. Keep production-only functions intentionally restricted if that is the policy, but document the exception.
 
+### Low — deployed Hero Videos filter still accepts Mod Skill videos
+
+The live `hero-videos` v31 `filter.ts` is older than the repo copy. The current repo adds `isModSkillTitle()` and applies it both to fresh YouTube results and `sanitizeCached()`; the deployed copy does neither. Consequently, Mod Skill clips can still enter the live result/cache even though the current repository intentionally excludes them. Deploy the current filter and invalidate or allow the existing per-hero cache to refresh under the new filter; test both fresh results and stale-cache fallback.
+
 ### Low — deployed scoreboard OCR omits the admin-unlimited flag returned by the quota RPC
 
 Files: `supabase/functions/scoreboard-ocr/index.ts`, `src/pages/Matches.tsx`; deployed Edge Function `scoreboard-ocr` v30.
