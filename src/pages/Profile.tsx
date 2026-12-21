@@ -80,11 +80,14 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
   const [bio, setBio] = useState(profile.bio ?? "");
   const [savedBio, setSavedBio] = useState(profile.bio ?? "");
   const [gameName, setGameName] = useState(profile.gameName ?? "");
+  const [savedGameName, setSavedGameName] = useState(profile.gameName ?? "");
   const [contactLinks, setContactLinks] = useState<ContactLink[]>(profile.contactLinks);
+  const [savedContactLinks, setSavedContactLinks] = useState<ContactLink[]>(profile.contactLinks);
   const [lanes, setLanes] = useState<string[]>(profile.preferredLanes);
-  const [heroIds, setHeroIds] = useState<string[]>(
-    profile.preferredHeroes.filter((id) => heroes.some((h) => h.id === id))
-  );
+  const [savedLanes, setSavedLanes] = useState<string[]>(profile.preferredLanes);
+  const initialHeroIds = profile.preferredHeroes.filter((id) => heroes.some((h) => h.id === id));
+  const [heroIds, setHeroIds] = useState<string[]>(initialHeroIds);
+  const [savedHeroIds, setSavedHeroIds] = useState<string[]>(initialHeroIds);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(profile.avatarUrl);
   const [coverUrl, setCoverUrl] = useState<string | null>(profile.coverUrl ?? null);
   const [rankCode, setRankCode] = useState<string | null>(profile.rankCode ?? null);
@@ -93,7 +96,9 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
   const [friendPrefs, setFriendPrefs] = useState<ProfileFriendPreferences | null>(null);
   const [friendPrefsReady, setFriendPrefsReady] = useState(false);
   const [playStyles, setPlayStyles] = useState<string[]>([]);
+  const [savedPlayStyles, setSavedPlayStyles] = useState<string[]>([]);
   const [playTimes, setPlayTimes] = useState<string[]>([]);
+  const [savedPlayTimes, setSavedPlayTimes] = useState<string[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -115,7 +120,9 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
         voice_preference: "any",
       });
       setPlayStyles(data?.play_styles ?? []);
+      setSavedPlayStyles(data?.play_styles ?? []);
       setPlayTimes(data?.play_times ?? []);
+      setSavedPlayTimes(data?.play_times ?? []);
       setFriendPrefsReady(true);
     }).catch(() => {
       if (active) toast.error(t("โหลดข้อมูลการหาเพื่อนไม่สำเร็จ"));
@@ -126,6 +133,26 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
   const [saving, setSaving] = useState(false);
   const [avatarBusy, setAvatarBusy] = useState<"upload" | "remove" | null>(null);
   const [coverBusy, setCoverBusy] = useState<"upload" | "remove" | null>(null);
+
+  const profileDirty =
+    displayName.trim() !== savedName ||
+    bio !== savedBio ||
+    gameName !== savedGameName ||
+    JSON.stringify(contactLinks) !== JSON.stringify(savedContactLinks) ||
+    JSON.stringify(lanes) !== JSON.stringify(savedLanes) ||
+    JSON.stringify(heroIds) !== JSON.stringify(savedHeroIds) ||
+    JSON.stringify(playStyles) !== JSON.stringify(savedPlayStyles) ||
+    JSON.stringify(playTimes) !== JSON.stringify(savedPlayTimes);
+
+  useEffect(() => {
+    if (!profileDirty || saving || avatarBusy || coverBusy) return;
+    const warn = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [profileDirty, saving, avatarBusy, coverBusy]);
 
   const emailPrefix = (email.split("@")[0] ?? "").toLowerCase();
   const nameFromEmail = emailPrefix !== "" && savedName.trim().toLowerCase() === emailPrefix;
@@ -180,9 +207,15 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
       });
       setSavedName(displayName.trim());
       setSavedBio(bio);
+      setSavedGameName(gameName);
+      setSavedContactLinks(contactLinks);
+      setSavedLanes([...lanes]);
+      setSavedHeroIds([...heroIds]);
       if (friendPrefsReady && friendPrefs) {
         try {
           await saveProfileFriendPreferences({ ...friendPrefs, play_styles: playStyles, play_times: playTimes });
+          setSavedPlayStyles([...playStyles]);
+          setSavedPlayTimes([...playTimes]);
           toast.success(t("บันทึกโปรไฟล์แล้ว"));
         } catch {
           toast.error(t("บันทึกโปรไฟล์แล้ว แต่บันทึกการตั้งค่าหาเพื่อนไม่สำเร็จ"));
@@ -327,6 +360,7 @@ function ProfileForm({ profile, heroes, email }: { profile: ProfileData; heroes:
         <p>{t("ภาพปกจะครอปตรงกลางเป็นสัดส่วน 3:1 ขนาดไม่เกิน 1 MB และอัปโหลดได้สูงสุด 10 ครั้งต่อวัน")}</p>
       </div>
 
+      {profileDirty && <p className="text-xs text-warning" role="status">{t("มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก")}</p>}
       <div className="sticky top-16 z-20 grid grid-cols-3 gap-1 rounded-xl border border-border bg-bg-surface p-1" role="tablist" aria-label={t("เมนูหัวข้อโปรไฟล์")}>
         {([
           ["profile-basic", t("ข้อมูลพื้นฐาน"), UserRound],
