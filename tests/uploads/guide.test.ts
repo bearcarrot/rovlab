@@ -92,3 +92,22 @@ test("only POST", async () => {
   const res = await handleGuideUpload(new Request("https://rovlab.app/api/guide-upload"), d);
   assert.equal(res.status, 405);
 });
+
+test("guide upload enforces streaming byte cap without trusting Content-Length", async () => {
+  const { d, calls } = deps();
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new Uint8Array(MAX_GUIDE_COVER_BYTES + 1).fill(1));
+      controller.close();
+    },
+  });
+  const req = new Request("https://rovlab.app/api/guide-upload", {
+    method: "POST",
+    headers: { authorization: "Bearer member-token", "content-type": "image/png" },
+    body,
+    duplex: "half",
+  } as RequestInit);
+  assert.equal((await handleGuideUpload(req, d)).status, 413);
+  assert.equal(calls.quota, 0);
+  assert.deepEqual(calls.put, []);
+});
