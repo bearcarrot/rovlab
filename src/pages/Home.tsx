@@ -37,6 +37,7 @@ import type { HeroSummary, Tier } from "@/types/hero";
 import { locale } from "@/i18n";
 import { t as tr } from "@/i18n";
 import { readSeasonalEventsEnabled } from "@/features/settings/preferences";
+import { formatUpdatedAt } from "@/features/home/formatUpdatedAt";
 
 // ---------------------------------------------------------------------------
 // Every destination below exists in App.tsx. Do not add a link here before the
@@ -113,9 +114,7 @@ export function Home() {
   const curatedTiers = curated.status === "success" ? curated.data : null;
   const curatedLoading = curated.status === "loading";
   const statUpdatedAt = data?.find((hero) => hero.stat.hasStats)?.stat.gameUpdatedAt ?? null;
-  const statUpdatedAtLabel = statUpdatedAt
-    ? new Date(`${statUpdatedAt}T00:00:00`).toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" })
-    : null;
+  const statUpdatedAtLabel = formatUpdatedAt(statUpdatedAt, locale);
 
   const meta = useMemo(() => {
     if (!data) return {
