@@ -93,6 +93,14 @@ $function$;
 REVOKE EXECUTE ON FUNCTION public.admin_update_community_content_report(uuid, text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.admin_update_community_content_report(uuid, text) TO authenticated;
 
+-- pg_net is only used by the SECURITY DEFINER push_enqueue() trigger (owned by postgres).
+-- Anonymous/authenticated clients must not be able to queue arbitrary outbound HTTP requests.
+REVOKE USAGE ON SCHEMA net FROM PUBLIC, anon, authenticated, service_role;
+REVOKE EXECUTE ON FUNCTION net.http_collect_response(bigint, boolean) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE EXECUTE ON FUNCTION net.http_delete(text, jsonb, jsonb, integer, jsonb) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE EXECUTE ON FUNCTION net.http_get(text, jsonb, jsonb, integer) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE EXECUTE ON FUNCTION net.http_post(text, jsonb, jsonb, jsonb, integer) FROM PUBLIC, anon, authenticated, service_role;
+
 -- Fail the migration if either security invariant is not present after applying it.
 DO $migration_check$
 DECLARE
@@ -112,6 +120,18 @@ BEGIN
 
   IF NOT has_function_privilege('authenticated', v_admin_rpc, 'EXECUTE') THEN
     RAISE EXCEPTION 'authenticated must retain admin_update_community_content_report access';
+  END IF;
+
+  IF has_schema_privilege('anon', 'net', 'USAGE')
+     OR has_schema_privilege('authenticated', 'net', 'USAGE')
+     OR has_schema_privilege('service_role', 'net', 'USAGE') THEN
+    RAISE EXCEPTION 'net schema must not be directly accessible to API roles';
+  END IF;
+
+  IF has_function_privilege('anon', 'net.http_post(text,jsonb,jsonb,jsonb,integer)', 'EXECUTE')
+     OR has_function_privilege('authenticated', 'net.http_post(text,jsonb,jsonb,jsonb,integer)', 'EXECUTE')
+     OR has_function_privilege('service_role', 'net.http_post(text,jsonb,jsonb,jsonb,integer)', 'EXECUTE') THEN
+    RAISE EXCEPTION 'API roles must not queue arbitrary pg_net HTTP requests';
   END IF;
 END
 $migration_check$;
