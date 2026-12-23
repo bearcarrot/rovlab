@@ -99,7 +99,7 @@ DECLARE
   v_definition text;
   v_admin_rpc regprocedure := 'public.admin_update_community_content_report(uuid,text)'::regprocedure;
 BEGIN
-  SELECT regexp_replace(lower(pg_get_functiondef('public.hero_item_stats(uuid,date,date,uuid,integer)'::regprocedure)), '\\s+', '', 'g')
+  SELECT regexp_replace(lower(pg_get_functiondef('public.hero_item_stats(uuid,date,date,uuid,integer)'::regprocedure)), '\s+', '', 'g')
     INTO v_definition;
 
   IF position('greatest(coalesce(p_min_users,5),5)' IN v_definition) = 0 THEN
