@@ -6,13 +6,13 @@ const root = new URL("../../", import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, root), "utf8");
 
 test("hero_item_stats cannot lower its privacy cohort below five players", () => {
-  const sql = read("supabase/migrations/20261223003500_security_hardening_185.sql");
+  const sql = read("supabase/migrations/20261223005538_security_hardening_185.sql");
   assert.match(sql, /greatest\(coalesce\(p_min_users,\s*5\),\s*5\)/i);
   assert.match(sql, /RAISE EXCEPTION 'hero_item_stats privacy threshold is not clamped to five'/);
 });
 
 test("admin-only community report RPC is not executable by anon", () => {
-  const sql = read("supabase/migrations/20261223003500_security_hardening_185.sql");
+  const sql = read("supabase/migrations/20261223005538_security_hardening_185.sql");
   assert.match(sql, /REVOKE EXECUTE ON FUNCTION public\.admin_update_community_content_report\(uuid,\s*text\) FROM PUBLIC, anon/i);
   assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.admin_update_community_content_report\(uuid,\s*text\) TO authenticated/i);
   assert.match(sql, /has_function_privilege\('anon',\s*v_admin_rpc,\s*'EXECUTE'\)/i);
