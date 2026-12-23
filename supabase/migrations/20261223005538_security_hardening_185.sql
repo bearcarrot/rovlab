@@ -99,10 +99,10 @@ DECLARE
   v_definition text;
   v_admin_rpc regprocedure := 'public.admin_update_community_content_report(uuid,text)'::regprocedure;
 BEGIN
-  SELECT pg_get_functiondef('public.hero_item_stats(uuid,date,date,uuid,integer)'::regprocedure)
+  SELECT regexp_replace(lower(pg_get_functiondef('public.hero_item_stats(uuid,date,date,uuid,integer)'::regprocedure)), '\\s+', '', 'g')
     INTO v_definition;
 
-  IF position('greatest(coalesce(p_min_users, 5), 5)' IN lower(v_definition)) = 0 THEN
+  IF position('greatest(coalesce(p_min_users,5),5)' IN v_definition) = 0 THEN
     RAISE EXCEPTION 'hero_item_stats privacy threshold is not clamped to five';
   END IF;
 
