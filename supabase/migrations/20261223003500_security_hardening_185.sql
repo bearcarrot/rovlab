@@ -102,8 +102,7 @@ BEGIN
   SELECT pg_get_functiondef('public.hero_item_stats(uuid,date,date,uuid,integer)'::regprocedure)
     INTO v_definition;
 
-  IF position('greatest(COALESCE(p_min_users, 5), 5)' IN upper(v_definition)) = 0
-     AND position('greatest(coalesce(p_min_users, 5), 5)' IN v_definition) = 0 THEN
+  IF position('greatest(coalesce(p_min_users, 5), 5)' IN lower(v_definition)) = 0 THEN
     RAISE EXCEPTION 'hero_item_stats privacy threshold is not clamped to five';
   END IF;
 
