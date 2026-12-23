@@ -8,6 +8,8 @@ const read = (path: string) => readFileSync(new URL(path, root), "utf8");
 test("hero_item_stats cannot lower its privacy cohort below five players", () => {
   const sql = read("supabase/migrations/20261223005538_security_hardening_185.sql");
   assert.match(sql, /greatest\(coalesce\(p_min_users,\s*5\),\s*5\)/i);
+  assert.match(sql, /regexp_replace\(lower\(pg_get_functiondef/i);
+  assert.match(sql, /greatest\(coalesce\(p_min_users,5\),5\)/i);
   assert.match(sql, /RAISE EXCEPTION 'hero_item_stats privacy threshold is not clamped to five'/);
 });
 
