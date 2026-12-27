@@ -10,12 +10,18 @@ export const isSupabaseConfigured = Boolean(url && anonKey);
 
 const REST_BASE = `${url ?? ""}/rest/v1/`;
 
+// Cloudflare Pages branch previews have no /sb-rest or /api/sb proxy routes.
+// Use Supabase directly on *.pages.dev; the Preview origin is explicitly CORS-allowlisted.
+function isCloudflarePagesPreview(): boolean {
+  return typeof window !== "undefined" && window.location.hostname.endsWith(".pages.dev");
+}
+
 // Every other PostgREST call goes through the same-origin `/sb-rest/*` proxy in production.
 // If Cloudflare's Worker/Pages proxy is unavailable, Pages may return the SPA HTML shell (200).
 // That response proves the request never reached PostgREST, so it is safe to retry directly against Supabase,
 // including writes. Reads may also retry on 429/5xx. Never retry a write after an ambiguous API error.
 function restFetch(input: string, init?: RequestInit): Promise<Response> {
-  if (!import.meta.env.PROD || !input.startsWith(REST_BASE)) return fetch(input, init);
+  if (!import.meta.env.PROD || isCloudflarePagesPreview() || !input.startsWith(REST_BASE)) return fetch(input, init);
   const method = (init?.method ?? "GET").toUpperCase();
   return fetch("/sb-rest/" + input.slice(REST_BASE.length), init).then(
     async (res) => await shouldFallbackToDirectSupabase(res, method) ? fetch(input, init) : res,
@@ -32,7 +38,7 @@ function restFetch(input: string, init?: RequestInit): Promise<Response> {
 // Unavailable/non-JSON proxy responses (429/5xx, Pages SPA HTML, network error) fall back directly; JSON authorization/validation errors stay intact.
 function fetchPublic(input: string, init?: RequestInit): Promise<Response> {
   try {
-    if (import.meta.env.PROD && (!init?.method || init.method === "GET")) {
+    if (import.meta.env.PROD && !isCloudflarePagesPreview() && (!init?.method || init.method === "GET")) {
       const h = new Headers(init?.headers);
       const auth = h.get("authorization") ?? "";
       if (auth === `Bearer ${anonKey}` || (auth.startsWith("Bearer ") && !isCacheBypassed())) {
