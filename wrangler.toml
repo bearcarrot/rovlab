@@ -2,6 +2,7 @@ name = "rovlab-pages"
 compatibility_date = "2026-12-27"
 pages_build_output_dir = "./dist"
 
+# Cloudflare Pages watches this config as a deployment trigger for the branch preview.
 # Plain runtime values are declared here because this Wrangler file is the
 # source of truth for Pages Functions configuration.
 [vars]
