@@ -35,3 +35,8 @@ R2_PUBLIC_BASE_URL = ""
 [[env.preview.r2_buckets]]
 binding = "R2"
 bucket_name = "rovlab-assets-preview"
+
+# Production writes use the existing production assets bucket only.
+[[env.production.r2_buckets]]
+binding = "R2"
+bucket_name = "rovlab-assets"
