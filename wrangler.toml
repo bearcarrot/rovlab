@@ -26,7 +26,12 @@ VERCEL_FALLBACK_ORIGIN = "https://rovlab-origin.vercel.app"
 VITE_GOOGLE_CLIENT_ID = "235868627471-ueu7g9pu72hc03fusamn6k0eo6g3ub4g.apps.googleusercontent.com"
 R2_ACCOUNT_ID = ""
 R2_BUCKET_NAME = ""
-R2_PUBLIC_BASE_URL = ""
+R2_PUBLIC_BASE_URL = "https://assets.rovlab.app"
 
 # The existing request-proxy Worker keeps its independent config at
 # cloudflare/request-proxy/wrangler.toml.
+
+# Native Pages R2 binding: no long-lived S3 credentials are stored in Pages.
+[[env.preview.r2_buckets]]
+binding = "R2"
+bucket_name = "rovlab-assets"
