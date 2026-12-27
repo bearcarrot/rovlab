@@ -54,23 +54,26 @@ export function proxyUrlFor(input: string, restBase: string, headers: Headers): 
   return `/api/sb?t=${table}&q=${encodeURIComponent(rest.slice(q + 1))}`;
 }
 
-
-// When the Cloudflare request-proxy Worker reaches its Free daily limit, Pages serves the SPA shell for
-// excluded API paths. That HTML response proves the request never reached PostgREST, so it is safe to retry
-// directly against Supabase. Reads may also retry on 429/5xx; writes only retry on the unmistakable SPA/404 HTML.
+// When the Cloudflare request-proxy Worker reaches its Free daily limit, Pages serves the SPA shell for excluded API paths.
+// Preview deployments also intentionally exclude /api/sb and /sb-rest/* from Pages Functions. Depending on the Pages fallback,
+// an unhandled path can return HTML, plain-text 404, or the JSON NOT_FOUND response from a catch-all. Those responses prove
+// PostgREST did not process the request, so retry directly against Supabase. Reads may also retry on 429/5xx; writes only retry
+// on unmistakable missing-route responses (HTML or non-JSON 404), never on an ambiguous JSON/API error.
 export function shouldFallbackToDirectSupabase(response: Response, method: string): boolean {
   const verb = method.toUpperCase();
   const contentType = (response.headers.get("content-type") ?? "").toLowerCase();
-  const htmlFallback = contentType.includes("text/html") && (response.status === 200 || response.status === 404 || response.status === 405);
-  if (htmlFallback) return true;
+  const htmlFallback = contentType.includes("text/html") && [200, 404, 405].includes(response.status);
+  const missingRoute = response.status === 404 && !contentType.includes("json");
+  if (htmlFallback || missingRoute) return true;
   if (verb === "GET" || verb === "HEAD") return response.status === 429 || response.status >= 500;
   return false;
 }
 
-
+// /api/sb is a read-only GET proxy. A 404 here means the optional proxy route is absent on Pages
+// (or the table/query is genuinely invalid); retrying PostgREST directly preserves the real API result.
 export function shouldFallbackPublicProxy(response: Response): boolean {
   const contentType = (response.headers.get("content-type") ?? "").toLowerCase();
   const htmlFallback = contentType.includes("text/html") && [200, 404, 405].includes(response.status);
-  return response.status === 429 || response.status >= 500 || htmlFallback ||
+  return response.status === 404 || response.status === 429 || response.status >= 500 || htmlFallback ||
     (response.ok && !contentType.includes("json"));
 }

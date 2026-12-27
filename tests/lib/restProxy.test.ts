@@ -132,6 +132,8 @@ test("direct Supabase fallback only retries safe proxy failures", () => {
   assert.equal(shouldFallbackToDirectSupabase(new Response("<!doctype html>", { status: 405, headers: { "content-type": "text/html" } }), "POST"), true);
   assert.equal(shouldFallbackToDirectSupabase(new Response("rate limited", { status: 429 }), "GET"), true);
   assert.equal(shouldFallbackToDirectSupabase(new Response("upstream failed", { status: 503 }), "HEAD"), true);
+  assert.equal(shouldFallbackToDirectSupabase(new Response("Not Found", { status: 404, headers: { "content-type": "text/plain" } }), "POST"), true);
+  assert.equal(shouldFallbackToDirectSupabase(new Response('{"error":"not_found"}', { status: 404, headers: { "content-type": "application/json" } }), "POST"), false);
   assert.equal(shouldFallbackToDirectSupabase(new Response('{"error":"forbidden"}', { status: 403, headers: { "content-type": "application/json" } }), "GET"), false);
   assert.equal(shouldFallbackToDirectSupabase(new Response("challenge", { status: 403, headers: { "content-type": "text/html" } }), "GET"), false);
   assert.equal(shouldFallbackToDirectSupabase(new Response('{"error":"bad request"}', { status: 400, headers: { "content-type": "application/json" } }), "POST"), false);
@@ -144,6 +146,7 @@ test("public proxy fallback bypasses only unavailable or non-JSON responses", ()
   assert.equal(shouldFallbackPublicProxy(new Response("rate limited", { status: 429 })), true);
   assert.equal(shouldFallbackPublicProxy(new Response("upstream failed", { status: 503, headers: { "content-type": "application/json" } })), true);
   assert.equal(shouldFallbackPublicProxy(new Response('{"error":"forbidden"}', { status: 403, headers: { "content-type": "application/json" } })), false);
-  assert.equal(shouldFallbackPublicProxy(new Response('{"error":"bad request"}', { status: 404, headers: { "content-type": "application/json" } })), false);
+  // Pages may answer the excluded /api/sb route with JSON NOT_FOUND; it must fall back to PostgREST.
+  assert.equal(shouldFallbackPublicProxy(new Response('{"error":"NOT_FOUND"}', { status: 404, headers: { "content-type": "application/json" } })), true);
   assert.equal(shouldFallbackPublicProxy(new Response("challenge", { status: 403, headers: { "content-type": "text/html" } })), false);
 });

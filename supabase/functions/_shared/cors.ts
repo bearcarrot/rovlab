@@ -7,6 +7,8 @@ const DEFAULT_ALLOWED_ORIGINS = [
   "https://rovlab-9wkwk4104-bearcarrot.vercel.app",
   "https://rovlab-git-183-bearcarrot.vercel.app",
   "https://rovlab-git-113-bearcarrot.vercel.app",
+  // Stable Cloudflare Pages branch preview used for authenticated QA; do not allow arbitrary *.pages.dev origins.
+  "https://1-8-6.rovlab-pages.pages.dev",
   "http://localhost:5173",
   "http://127.0.0.1:5173",
 ];
