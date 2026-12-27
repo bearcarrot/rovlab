@@ -8,6 +8,7 @@ import { r2Fetch, type R2BucketBinding } from "../_shared/r2.ts";
 type Env = {
   SUPABASE_URL?: string;
   SUPABASE_ANON_KEY?: string;
+  VITE_SUPABASE_ANON_KEY?: string;
   R2?: R2BucketBinding;
   R2_PUBLIC_BASE_URL?: string;
 };
@@ -23,7 +24,7 @@ export const onRequest = async ({ request, env }: { request: Request; env: Env }
   const anon = env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || "";
   const bucket = env.R2;
   const publicBase = (env.R2_PUBLIC_BASE_URL ?? "").replace(/\/+$/, "");
-  if (!sbUrl || !anon || !bucket || publicBase !== "https://assets.rovlab.app") return unavailable();
+  if (!sbUrl || !anon || !bucket || !(publicBase === "https://assets.rovlab.app" || publicBase === "https://preview-assets.rovlab.app")) return unavailable();
 
   const cfg = { bucket };
   return handleUpload(request, {
