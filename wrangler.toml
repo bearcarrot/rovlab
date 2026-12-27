@@ -14,12 +14,13 @@ R2_PUBLIC_BASE_URL = "https://assets.rovlab.app"
 VERCEL_FALLBACK_ORIGIN = "https://rovlab-origin.vercel.app"
 
 # Preview uses the same read-only Supabase endpoint and Vercel fallback.
+# The legacy anon key is public by design and is needed at build time by Vite.
 # Do not add production R2 write credentials here.
 [env.preview.vars]
 SUPABASE_URL = "https://mttcdaiwuasnkqlxbeqs.supabase.co"
 VITE_SUPABASE_URL = "https://mttcdaiwuasnkqlxbeqs.supabase.co"
+VITE_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im10dGNkYWl3dWFzbmtxbHhiZXFzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU0NzQ4ODQsImV4cCI6MjA5MTA1MDg4NH0.ikM_TDG49FoSQzBbyLevhRrzH4MoLzR-xrZBibWMufM"
 VITE_GOOGLE_CLIENT_ID = "235868627471-ueu7g9pu72hc03fusamn6k0eo6g3ub4g.apps.googleusercontent.com"
-VERCEL_FALLBACK_ORIGIN = "https://rovlab-origin.vercel.app"
 R2_ACCOUNT_ID = ""
 R2_BUCKET_NAME = ""
 R2_PUBLIC_BASE_URL = ""
