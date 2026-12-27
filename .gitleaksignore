@@ -7,3 +7,5 @@
 7b7b52d088a3fb6bdfe400257c9fb342440a9187:tests/lib/supabaseClient.test.ts:generic-api-key:41
 # Public Supabase anon JWT used as the Cloudflare Preview Vite build variable; role=anon, never a service-role credential.
 bcd392f8fec4ab3ac8f11b6a6498c8b6d5ba16ee:wrangler.toml:jwt:22
+# Same public anon JWT reintroduced briefly in the global Wrangler vars; it is configured only in Pages Preview settings now.
+b6e26b2a97a514676ffb279285985312c808b897:wrangler.toml:jwt:10
