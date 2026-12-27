@@ -59,12 +59,24 @@ export function proxyUrlFor(input: string, restBase: string, headers: Headers): 
 // an unhandled path can return HTML, plain-text 404, or the JSON NOT_FOUND response from a catch-all. Those responses prove
 // PostgREST did not process the request, so retry directly against Supabase. Reads may also retry on 429/5xx; writes only retry
 // on unmistakable missing-route responses (HTML or non-JSON 404), never on an ambiguous JSON/API error.
-export function shouldFallbackToDirectSupabase(response: Response, method: string): boolean {
+export async function shouldFallbackToDirectSupabase(response: Response, method: string): Promise<boolean> {
   const verb = method.toUpperCase();
   const contentType = (response.headers.get("content-type") ?? "").toLowerCase();
   const htmlFallback = contentType.includes("text/html") && [200, 404, 405].includes(response.status);
   const missingRoute = response.status === 404 && !contentType.includes("json");
   if (htmlFallback || missingRoute) return true;
+
+  // Pages may return a JSON NOT_FOUND envelope for an excluded Functions route.
+  // Only retry this exact router sentinel; real PostgREST JSON errors (e.g. PGRST202) must remain untouched,
+  // especially for POSTs whose outcome must never be guessed.
+  if (response.status === 404 && contentType.includes("json")) {
+    const body = await response.clone().json().catch(() => null) as
+      | { error?: unknown; code?: unknown; message?: unknown }
+      | null;
+    const marker = [body?.error, body?.code, body?.message].find((v) => typeof v === "string");
+    if (marker === "NOT_FOUND") return true;
+  }
+
   if (verb === "GET" || verb === "HEAD") return response.status === 429 || response.status >= 500;
   return false;
 }
