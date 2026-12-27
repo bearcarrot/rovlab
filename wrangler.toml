@@ -12,7 +12,7 @@ VITE_SUPABASE_URL = "https://mttcdaiwuasnkqlxbeqs.supabase.co"
 VITE_GOOGLE_CLIENT_ID = "235868627471-ueu7g9pu72hc03fusamn6k0eo6g3ub4g.apps.googleusercontent.com"
 R2_ACCOUNT_ID = "660407988d1399020dff9b3124f4ab28"
 R2_BUCKET_NAME = "rovlab-assets"
-R2_PUBLIC_BASE_URL = "https://assets.rovlab.app"
+R2_PUBLIC_BASE_URL = ""
 VERCEL_FALLBACK_ORIGIN = "https://rovlab-origin.vercel.app"
 
 # Preview uses the same read-only Supabase endpoint and Vercel fallback.
@@ -34,4 +34,4 @@ R2_PUBLIC_BASE_URL = "https://assets.rovlab.app"
 # Native Pages R2 binding: no long-lived S3 credentials are stored in Pages.
 [[env.preview.r2_buckets]]
 binding = "R2"
-bucket_name = "rovlab-assets"
+bucket_name = "rovlab-assets-preview"
