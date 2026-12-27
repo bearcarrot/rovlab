@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "include": [
+    "/api/upload",
+    "/api/guide-upload",
+    "/api/publish-data",
+    "/api/share-image",
+    "/api/discord/link/complete",
+    "/draft/*",
+    "/tier-list/*",
+    "/heroes/*"
+  ],
+  "exclude": []
+}
