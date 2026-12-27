@@ -95,3 +95,58 @@ test("the app uses only auth, from, rpc and functions, and loads supabase-js for
     }
   }
 });
+
+
+test("Edge Function 401 refreshes the session and retries exactly once", async () => {
+  let currentToken = "stale-member-jwt";
+  let refreshCalls = 0;
+  const requests: string[] = [];
+  const fetchFn = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+    const authorization = new Headers(init?.headers).get("authorization") ?? "";
+    requests.push(authorization);
+    return requests.length === 1
+      ? Response.json({ error: "unauthorized" }, { status: 401 })
+      : Response.json({ ok: true });
+  }) as typeof fetch;
+  const client = createThinClient(URL_, FAKE_PUBLISHABLE, { fetch: fetchFn });
+  await client.auth.stopAutoRefresh();
+  (client.auth as unknown as { getSession: () => Promise<unknown> }).getSession = async () => ({
+    data: { session: { access_token: currentToken, refresh_token: "refresh-token" } },
+    error: null,
+  });
+  (client.auth as unknown as { refreshSession: () => Promise<unknown> }).refreshSession = async () => {
+    refreshCalls++;
+    currentToken = "fresh-member-jwt";
+    return { data: { session: { access_token: currentToken } }, error: null };
+  };
+
+  const { data, error } = await client.functions.invoke("avatar", { body: { action: "remove" } });
+  assert.equal(error, null);
+  assert.deepEqual(data, { ok: true });
+  assert.equal(refreshCalls, 1);
+  assert.deepEqual(requests, ["Bearer stale-member-jwt", "Bearer fresh-member-jwt"]);
+});
+
+test("Edge Function 401 does not retry more than once", async () => {
+  let requests = 0;
+  let refreshCalls = 0;
+  const fetchFn = (async () => {
+    requests++;
+    return Response.json({ error: "unauthorized" }, { status: 401 });
+  }) as typeof fetch;
+  const client = createThinClient(URL_, FAKE_PUBLISHABLE, { fetch: fetchFn });
+  await client.auth.stopAutoRefresh();
+  (client.auth as unknown as { getSession: () => Promise<unknown> }).getSession = async () => ({
+    data: { session: { access_token: "stale-member-jwt", refresh_token: "refresh-token" } },
+    error: null,
+  });
+  (client.auth as unknown as { refreshSession: () => Promise<unknown> }).refreshSession = async () => {
+    refreshCalls++;
+    return { data: { session: { access_token: "fresh-member-jwt" } }, error: null };
+  };
+
+  const { error } = await client.functions.invoke("avatar", { body: { action: "remove" } });
+  assert.ok(error);
+  assert.equal(requests, 2);
+  assert.equal(refreshCalls, 1);
+});
