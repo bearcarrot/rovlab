@@ -125,18 +125,20 @@ test("admin-managed reference tables (rank icons, matchups, pro tournaments, gui
 });
 
 
-test("direct Supabase fallback only retries safe proxy failures", () => {
-  assert.equal(shouldFallbackToDirectSupabase(new Response("[]", { status: 200, headers: { "content-type": "application/json" } }), "GET"), false);
-  assert.equal(shouldFallbackToDirectSupabase(new Response("<!doctype html>", { status: 200, headers: { "content-type": "text/html" } }), "GET"), true);
-  assert.equal(shouldFallbackToDirectSupabase(new Response("<!doctype html>", { status: 200, headers: { "content-type": "text/html" } }), "PATCH"), true);
-  assert.equal(shouldFallbackToDirectSupabase(new Response("<!doctype html>", { status: 405, headers: { "content-type": "text/html" } }), "POST"), true);
-  assert.equal(shouldFallbackToDirectSupabase(new Response("rate limited", { status: 429 }), "GET"), true);
-  assert.equal(shouldFallbackToDirectSupabase(new Response("upstream failed", { status: 503 }), "HEAD"), true);
-  assert.equal(shouldFallbackToDirectSupabase(new Response("Not Found", { status: 404, headers: { "content-type": "text/plain" } }), "POST"), true);
-  assert.equal(shouldFallbackToDirectSupabase(new Response('{"error":"not_found"}', { status: 404, headers: { "content-type": "application/json" } }), "POST"), false);
-  assert.equal(shouldFallbackToDirectSupabase(new Response('{"error":"forbidden"}', { status: 403, headers: { "content-type": "application/json" } }), "GET"), false);
-  assert.equal(shouldFallbackToDirectSupabase(new Response("challenge", { status: 403, headers: { "content-type": "text/html" } }), "GET"), false);
-  assert.equal(shouldFallbackToDirectSupabase(new Response('{"error":"bad request"}', { status: 400, headers: { "content-type": "application/json" } }), "POST"), false);
+test("direct Supabase fallback retries Pages JSON NOT_FOUND but preserves real PostgREST errors", async () => {
+  assert.equal(await shouldFallbackToDirectSupabase(new Response("[]", { status: 200, headers: { "content-type": "application/json" } }), "GET"), false);
+  assert.equal(await shouldFallbackToDirectSupabase(new Response("<!doctype html>", { status: 200, headers: { "content-type": "text/html" } }), "GET"), true);
+  assert.equal(await shouldFallbackToDirectSupabase(new Response("<!doctype html>", { status: 200, headers: { "content-type": "text/html" } }), "PATCH"), true);
+  assert.equal(await shouldFallbackToDirectSupabase(new Response("<!doctype html>", { status: 405, headers: { "content-type": "text/html" } }), "POST"), true);
+  assert.equal(await shouldFallbackToDirectSupabase(new Response("rate limited", { status: 429 }), "GET"), true);
+  assert.equal(await shouldFallbackToDirectSupabase(new Response("upstream failed", { status: 503 }), "HEAD"), true);
+  assert.equal(await shouldFallbackToDirectSupabase(new Response("Not Found", { status: 404, headers: { "content-type": "text/plain" } }), "POST"), true);
+  assert.equal(await shouldFallbackToDirectSupabase(new Response('{"error":"NOT_FOUND"}', { status: 404, headers: { "content-type": "application/json" } }), "POST"), true);
+  assert.equal(await shouldFallbackToDirectSupabase(new Response('{"error":"not_found"}', { status: 404, headers: { "content-type": "application/json" } }), "POST"), false);
+  assert.equal(await shouldFallbackToDirectSupabase(new Response('{"code":"PGRST202","message":"function not found"}', { status: 404, headers: { "content-type": "application/json" } }), "POST"), false);
+  assert.equal(await shouldFallbackToDirectSupabase(new Response('{"error":"forbidden"}', { status: 403, headers: { "content-type": "application/json" } }), "GET"), false);
+  assert.equal(await shouldFallbackToDirectSupabase(new Response("challenge", { status: 403, headers: { "content-type": "text/html" } }), "GET"), false);
+  assert.equal(await shouldFallbackToDirectSupabase(new Response('{"error":"bad request"}', { status: 400, headers: { "content-type": "application/json" } }), "POST"), false);
 });
 
 
