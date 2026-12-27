@@ -3,11 +3,12 @@
 // Env names match scripts/prerender-meta.mjs, so no new Vercel configuration is needed.
 // Returns null on ANY failure (missing env, network, timeout, non-2xx) so callers can fall back to default metadata.
 
-type Env = Record<string, string | undefined>;
+export type ShareEnv = Record<string, string | undefined>;
+type Env = ShareEnv;
 const readEnv = (): Env => (globalThis as { process?: { env?: Env } }).process?.env ?? {};
 
-export async function restSelect<T>(table: string, query: string, timeoutMs = 3000): Promise<T[] | null> {
-  const env = readEnv();
+export async function restSelect<T>(table: string, query: string, timeoutMs = 3000, envOverride?: ShareEnv): Promise<T[] | null> {
+  const env = envOverride ?? readEnv();
   const base = env.VITE_SUPABASE_URL || env.SUPABASE_URL;
   const key = env.VITE_SUPABASE_ANON_KEY || env.SUPABASE_ANON_KEY;
   if (!base || !key) return null;

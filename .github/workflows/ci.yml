@@ -6,7 +6,7 @@ permissions:
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, "1.8.6"]
 
 jobs:
   check:

@@ -11,7 +11,7 @@ import {
   BORDER, brandHeader, cardTitle, CACHE, DISCLAIMER_TH, el, FAINT, footer, heroTile, ICON_STROKE, iconDataUri, loadFont, loadLogo, LOSS, MUTED, rootStyle,
   SLUG, SURFACE, WIN, type El, type HeroRow,
 } from "./imageKit";
-import { restSelect } from "./supabase";
+import { restSelect, type ShareEnv } from "./supabase";
 
 const ICON = 58;
 const ROW_H = 68;
@@ -44,10 +44,10 @@ function teamCard(label: string, color: string, slots: (string | null)[], heroes
 }
 
 /** Returns null when the Draft is invalid / unpublished; throws when the backend is unreachable. */
-export async function renderDraftImage(rawId: string): Promise<Response | null> {
+export async function renderDraftImage(rawId: string, env?: ShareEnv): Promise<Response | null> {
   const uuid = shortIdToUuid(rawId);
   if (!uuid) return null;
-  const rows = await restSelect<DraftRow>("community_drafts", `select=title,format,global_ban_pick,series&id=eq.${uuid}&limit=1`);
+  const rows = await restSelect<DraftRow>("community_drafts", `select=title,format,global_ban_pick,series&id=eq.${uuid}&limit=1`, 3000, env);
   if (rows === null) throw new Error("draft lookup failed");
   const row = rows[0];
   if (!row) return null;
@@ -71,7 +71,7 @@ export async function renderDraftImage(rawId: string): Promise<Response | null> 
   const labels = `${TEAM_TH}${ENEMY_TH}${DISCLAIMER_TH} DRAFT ASSISTANT Empty Slot RoV LAB GLOBAL BAN/PICK SINGLE GAME BO3 BO5 BO7 0123456789 · /`;
 
   const [heroRows, font, logo] = await Promise.all([
-    slugs.length ? restSelect<HeroRow>("heroes", `select=id,slug,name,icon_url&slug=in.(${slugs.join(",")})`) : Promise.resolve([] as HeroRow[]),
+    slugs.length ? restSelect<HeroRow>("heroes", `select=id,slug,name,icon_url&slug=in.(${slugs.join(",")})`, 3000, env) : Promise.resolve([] as HeroRow[]),
     loadFont(`${title}${labels}`),
     loadLogo(),
   ]);

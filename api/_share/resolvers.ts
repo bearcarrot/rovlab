@@ -5,7 +5,7 @@
 import { shortIdToUuid, uuidToShortId } from "../../src/features/share/shareId";
 import { parseTierData, tierHeroCount } from "../../src/features/tierlist/tierData";
 import { SITE } from "./html";
-import { restSelect } from "./supabase";
+import { restSelect, type ShareEnv } from "./supabase";
 
 export type ShareKind = "draft" | "tier-list";
 export const SHARE_PATH: Record<ShareKind, string> = { draft: "/draft", "tier-list": "/tier-list" };
@@ -36,13 +36,13 @@ interface DraftRow {
   version: number | null;
 }
 
-async function resolveDraft(rawId: string): Promise<ShareLookup> {
+async function resolveDraft(rawId: string, env?: ShareEnv): Promise<ShareLookup> {
   const uuid = shortIdToUuid(rawId); // accepts the 22-char short id and legacy full UUIDs
   if (!uuid) return { status: "missing" };
   // Public columns only (no owner / author). RLS ("read visible community drafts") hides hidden rows from anon.
   const rows = await restSelect<DraftRow>(
     "community_drafts",
-    `select=id,title,description,format,global_ban_pick,version&id=eq.${uuid}&limit=1`
+    `select=id,title,description,format,global_ban_pick,version&id=eq.${uuid}&limit=1`, 3000, env
   );
   if (rows === null) return { status: "error" };
   const row = rows[0];
@@ -74,13 +74,13 @@ interface TierListRow {
   data: unknown;
 }
 
-async function resolveTierList(rawId: string): Promise<ShareLookup> {
+async function resolveTierList(rawId: string, env?: ShareEnv): Promise<ShareLookup> {
   const uuid = shortIdToUuid(rawId);
   if (!uuid) return { status: "missing" };
   // Public columns only (no owner / author). RLS ("read visible community tier lists") hides hidden rows from anon.
   const rows = await restSelect<TierListRow>(
     "community_tier_lists",
-    `select=id,title,description,patch,version,data&id=eq.${uuid}&limit=1`
+    `select=id,title,description,patch,version,data&id=eq.${uuid}&limit=1`, 3000, env
   );
   if (rows === null) return { status: "error" };
   const row = rows[0];
@@ -103,11 +103,11 @@ async function resolveTierList(rawId: string): Promise<ShareLookup> {
   };
 }
 
-export function resolveShare(kind: ShareKind, rawId: string): Promise<ShareLookup> {
+export function resolveShare(kind: ShareKind, rawId: string, env?: ShareEnv): Promise<ShareLookup> {
   switch (kind) {
     case "draft":
-      return resolveDraft(rawId);
+      return resolveDraft(rawId, env);
     case "tier-list":
-      return resolveTierList(rawId);
+      return resolveTierList(rawId, env);
   }
 }

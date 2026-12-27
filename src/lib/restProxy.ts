@@ -53,3 +53,24 @@ export function proxyUrlFor(input: string, restBase: string, headers: Headers): 
   if (headers.has("prefer") || headers.has("range")) return null;
   return `/api/sb?t=${table}&q=${encodeURIComponent(rest.slice(q + 1))}`;
 }
+
+
+// When the Cloudflare request-proxy Worker reaches its Free daily limit, Pages serves the SPA shell for
+// excluded API paths. That HTML response proves the request never reached PostgREST, so it is safe to retry
+// directly against Supabase. Reads may also retry on 429/5xx; writes only retry on the unmistakable SPA/404 HTML.
+export function shouldFallbackToDirectSupabase(response: Response, method: string): boolean {
+  const verb = method.toUpperCase();
+  const contentType = (response.headers.get("content-type") ?? "").toLowerCase();
+  const htmlFallback = contentType.includes("text/html") && (response.status === 200 || response.status === 404 || response.status === 405);
+  if (htmlFallback) return true;
+  if (verb === "GET" || verb === "HEAD") return response.status === 429 || response.status >= 500;
+  return false;
+}
+
+
+export function shouldFallbackPublicProxy(response: Response): boolean {
+  const contentType = (response.headers.get("content-type") ?? "").toLowerCase();
+  const htmlFallback = contentType.includes("text/html") && [200, 404, 405].includes(response.status);
+  return response.status === 429 || response.status >= 500 || htmlFallback ||
+    (response.ok && !contentType.includes("json"));
+}

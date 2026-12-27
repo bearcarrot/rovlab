@@ -4,11 +4,13 @@
     "/api/upload",
     "/api/guide-upload",
     "/api/publish-data",
-    "/api/share-image",
     "/api/discord/link/complete",
+    "/api/share-image",
+    "/api/public-visitors",
+    "/api/public-stats",
+    "/api/public-sponsors",
     "/draft/*",
-    "/tier-list/*",
-    "/heroes/*"
+    "/tier-list/*"
   ],
   "exclude": []
 }

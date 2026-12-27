@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createThinClient } from "@/lib/supabaseClient";
-import { proxyUrlFor, acceptsPlainJson } from "@/lib/restProxy";
+import { proxyUrlFor, acceptsPlainJson, shouldFallbackToDirectSupabase, shouldFallbackPublicProxy } from "@/lib/restProxy";
 import { isCacheBypassed } from "@/lib/ttlCache";
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
@@ -10,24 +10,26 @@ export const isSupabaseConfigured = Boolean(url && anonKey);
 
 const REST_BASE = `${url ?? ""}/rest/v1/`;
 
-// Every other PostgREST call (user data, RPCs, writes) goes out through the same-origin `/sb-rest/*` rewrite in vercel.json, which Vercel
-// forwards to Supabase /rest/v1/*. Same origin means the browser sends no CORS preflight, and each preflight was its own API-gateway log
-// line (about 40% of all lines). Production builds only; auth/storage/functions/realtime are untouched. If the same-origin request itself
-// fails to connect, a GET/HEAD is retried straight against Supabase (never a write, which could already have been applied).
+// Every other PostgREST call goes through the same-origin `/sb-rest/*` proxy in production.
+// If Cloudflare's Worker/Pages proxy is unavailable, Pages may return the SPA HTML shell (200).
+// That response proves the request never reached PostgREST, so it is safe to retry directly against Supabase,
+// including writes. Reads may also retry on 429/5xx. Never retry a write after an ambiguous API error.
 function restFetch(input: string, init?: RequestInit): Promise<Response> {
   if (!import.meta.env.PROD || !input.startsWith(REST_BASE)) return fetch(input, init);
   const method = (init?.method ?? "GET").toUpperCase();
-  return fetch(`/sb-rest/${input.slice(REST_BASE.length)}`, init).catch((e) => {
-    if (method === "GET" || method === "HEAD") return fetch(input, init);
-    throw e;
-  });
+  return fetch("/sb-rest/" + input.slice(REST_BASE.length), init).then(
+    (res) => shouldFallbackToDirectSupabase(res, method) ? fetch(input, init) : res,
+    (e) => {
+      if (method === "GET" || method === "HEAD") return fetch(input, init);
+      throw e;
+    },
+  );
 }
-
 // Public reads of a few shared tables (hero list, stats, tier lists, draft relations, balance changes) go through /api/sb, an edge
 // handler whose responses Vercel's CDN keeps for several minutes, so Supabase serves a cache miss instead of every visitor.
 // For logged-out visitors (Authorization = anon key) and for signed-in non-admins: every proxied table is `using (true)` for all roles,
 // so the rows are the same for everyone. Admins (cache bypass, see useIsAdmin) always go direct so they see their own edits. Production builds only.
-// Any problem with the proxy (not deployed, 4xx/5xx, not JSON, network error) falls back to the normal direct request.
+// Unavailable/non-JSON proxy responses (429/5xx, Pages SPA HTML, network error) fall back directly; JSON authorization/validation errors stay intact.
 function fetchPublic(input: string, init?: RequestInit): Promise<Response> {
   try {
     if (import.meta.env.PROD && (!init?.method || init.method === "GET")) {
@@ -37,8 +39,8 @@ function fetchPublic(input: string, init?: RequestInit): Promise<Response> {
         const proxy = proxyUrlFor(input, REST_BASE, h);
         if (proxy) {
           return fetch(proxy, { headers: { Accept: "application/json" }, signal: init?.signal ?? undefined }).then(
-            (res) => (res.ok && (res.headers.get("content-type") ?? "").includes("json") ? res : restFetch(input, init)),
-            () => restFetch(input, init),
+            (res) => (shouldFallbackPublicProxy(res) ? fetch(input, init) : res),
+            () => fetch(input, init),
           );
         }
       }
@@ -65,7 +67,10 @@ const earlyAwareFetch: typeof fetch = (input, init) => {
         delete store[input];
         const h = new Headers(init?.headers);
         if (Date.now() - hit.t < EARLY_MAX_AGE_MS && acceptsPlainJson(h) && h.get("authorization") === `Bearer ${anonKey}`) {
-          return hit.p.catch(() => fetchPublic(input, init));
+          return hit.p.then(
+            (res) => shouldFallbackPublicProxy(res) ? fetch(input, init) : res,
+            () => fetch(input, init),
+          );
         }
       }
     }

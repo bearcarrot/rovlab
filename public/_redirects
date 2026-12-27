@@ -1,0 +1,3 @@
+# Preserve the existing temporary AI catalog URL.
+# Pages Functions are not involved in this static redirect.
+/ai-catalog.json /.well-known/ai-catalog.json 302
