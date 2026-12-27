@@ -12,3 +12,5 @@ b6e26b2a97a514676ffb279285985312c808b897:wrangler.toml:jwt:10
 # Public Supabase anon JWT is intentionally present only in the Preview vars block; the global duplicate in this commit is removed next.
 62ee7d31efb9c0e8381dc981ffc7ac5860ce7799:wrangler.toml:jwt:10
 62ee7d31efb9c0e8381dc981ffc7ac5860ce7799:wrangler.toml:jwt:23
+# Supabase publishable API keys are intended for browser clients; they are not service-role secrets.
+957c03048438a3c1f98c88f31662bcd6eadf5648:wrangler.toml:generic-api-key:43
