@@ -9,3 +9,6 @@
 bcd392f8fec4ab3ac8f11b6a6498c8b6d5ba16ee:wrangler.toml:jwt:22
 # Same public anon JWT reintroduced briefly in the global Wrangler vars; it is configured only in Pages Preview settings now.
 b6e26b2a97a514676ffb279285985312c808b897:wrangler.toml:jwt:10
+# Public Supabase anon JWT is intentionally present only in the Preview vars block; the global duplicate in this commit is removed next.
+62ee7d31efb9c0e8381dc981ffc7ac5860ce7799:wrangler.toml:jwt:10
+62ee7d31efb9c0e8381dc981ffc7ac5860ce7799:wrangler.toml:jwt:23

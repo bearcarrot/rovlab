@@ -7,7 +7,7 @@ pages_build_output_dir = "./dist"
 [vars]
 SUPABASE_URL = "https://mttcdaiwuasnkqlxbeqs.supabase.co"
 VITE_SUPABASE_URL = "https://mttcdaiwuasnkqlxbeqs.supabase.co"
-VITE_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im10dGNkYWl3dWFzbmtxbHhiZXFzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU0NzQ4ODQsImV4cCI6MjA5MTA1MDg4NH0.ikM_TDG49FoSQzBbyLevhRrzH4MoLzR-xrZBibWMufM"
+
 VITE_GOOGLE_CLIENT_ID = "235868627471-ueu7g9pu72hc03fusamn6k0eo6g3ub4g.apps.googleusercontent.com"
 R2_ACCOUNT_ID = "660407988d1399020dff9b3124f4ab28"
 R2_BUCKET_NAME = "rovlab-assets"
