@@ -18,7 +18,7 @@ function restFetch(input: string, init?: RequestInit): Promise<Response> {
   if (!import.meta.env.PROD || !input.startsWith(REST_BASE)) return fetch(input, init);
   const method = (init?.method ?? "GET").toUpperCase();
   return fetch("/sb-rest/" + input.slice(REST_BASE.length), init).then(
-    (res) => shouldFallbackToDirectSupabase(res, method) ? fetch(input, init) : res,
+    async (res) => await shouldFallbackToDirectSupabase(res, method) ? fetch(input, init) : res,
     (e) => {
       if (method === "GET" || method === "HEAD") return fetch(input, init);
       throw e;
