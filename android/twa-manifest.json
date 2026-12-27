@@ -21,8 +21,8 @@
     "path": "./upload-keystore.jks",
     "alias": "upload"
   },
-  "appVersion": "1.8.5",
-  "appVersionName": "1.8.5",
+  "appVersion": "1.8.6",
+  "appVersionName": "1.8.6",
   "appVersionCode": 8,
   "shortcuts": [
     {

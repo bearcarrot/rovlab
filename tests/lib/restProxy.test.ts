@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { PROXY_TABLES, proxyUrlFor } from "../../src/lib/restProxy.ts";
+import { PROXY_TABLES, proxyUrlFor, shouldFallbackToDirectSupabase, shouldFallbackPublicProxy } from "../../src/lib/restProxy.ts";
 import handler, { PROXY_TTL } from "../../api/sb.ts";
 
 // Run: node --experimental-strip-types --test tests/lib/restProxy.test.ts
@@ -122,4 +122,33 @@ test("admin-managed reference tables (rank icons, matchups, pro tournaments, gui
   // a matchup lookup filters by both hero ids; the whole filter is part of the cached query
   const mq = "select=lane%2Ctips&or=%28and%28hero_a_id.eq.a%2Chero_b_id.eq.b%29%29&limit=2";
   assert.equal(proxyUrlFor(`${BASE}matchups?${mq}`, BASE, json()), `/api/sb?t=matchups&q=${encodeURIComponent(mq)}`);
+});
+
+
+test("direct Supabase fallback retries Pages JSON NOT_FOUND but preserves real PostgREST errors", async () => {
+  assert.equal(await shouldFallbackToDirectSupabase(new Response("[]", { status: 200, headers: { "content-type": "application/json" } }), "GET"), false);
+  assert.equal(await shouldFallbackToDirectSupabase(new Response("<!doctype html>", { status: 200, headers: { "content-type": "text/html" } }), "GET"), true);
+  assert.equal(await shouldFallbackToDirectSupabase(new Response("<!doctype html>", { status: 200, headers: { "content-type": "text/html" } }), "PATCH"), true);
+  assert.equal(await shouldFallbackToDirectSupabase(new Response("<!doctype html>", { status: 405, headers: { "content-type": "text/html" } }), "POST"), true);
+  assert.equal(await shouldFallbackToDirectSupabase(new Response("rate limited", { status: 429 }), "GET"), true);
+  assert.equal(await shouldFallbackToDirectSupabase(new Response("upstream failed", { status: 503 }), "HEAD"), true);
+  assert.equal(await shouldFallbackToDirectSupabase(new Response("Not Found", { status: 404, headers: { "content-type": "text/plain" } }), "POST"), true);
+  assert.equal(await shouldFallbackToDirectSupabase(new Response('{"error":"NOT_FOUND"}', { status: 404, headers: { "content-type": "application/json" } }), "POST"), true);
+  assert.equal(await shouldFallbackToDirectSupabase(new Response('{"error":"not_found"}', { status: 404, headers: { "content-type": "application/json" } }), "POST"), false);
+  assert.equal(await shouldFallbackToDirectSupabase(new Response('{"code":"PGRST202","message":"function not found"}', { status: 404, headers: { "content-type": "application/json" } }), "POST"), false);
+  assert.equal(await shouldFallbackToDirectSupabase(new Response('{"error":"forbidden"}', { status: 403, headers: { "content-type": "application/json" } }), "GET"), false);
+  assert.equal(await shouldFallbackToDirectSupabase(new Response("challenge", { status: 403, headers: { "content-type": "text/html" } }), "GET"), false);
+  assert.equal(await shouldFallbackToDirectSupabase(new Response('{"error":"bad request"}', { status: 400, headers: { "content-type": "application/json" } }), "POST"), false);
+});
+
+
+test("public proxy fallback bypasses only unavailable or non-JSON responses", () => {
+  assert.equal(shouldFallbackPublicProxy(new Response("[]", { status: 200, headers: { "content-type": "application/json" } })), false);
+  assert.equal(shouldFallbackPublicProxy(new Response("<!doctype html>", { status: 200, headers: { "content-type": "text/html" } })), true);
+  assert.equal(shouldFallbackPublicProxy(new Response("rate limited", { status: 429 })), true);
+  assert.equal(shouldFallbackPublicProxy(new Response("upstream failed", { status: 503, headers: { "content-type": "application/json" } })), true);
+  assert.equal(shouldFallbackPublicProxy(new Response('{"error":"forbidden"}', { status: 403, headers: { "content-type": "application/json" } })), false);
+  // Pages may answer the excluded /api/sb route with JSON NOT_FOUND; it must fall back to PostgREST.
+  assert.equal(shouldFallbackPublicProxy(new Response('{"error":"NOT_FOUND"}', { status: 404, headers: { "content-type": "application/json" } })), true);
+  assert.equal(shouldFallbackPublicProxy(new Response("challenge", { status: 403, headers: { "content-type": "text/html" } })), false);
 });

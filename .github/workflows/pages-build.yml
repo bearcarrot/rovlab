@@ -1,0 +1,29 @@
+name: Cloudflare Pages Functions build
+
+on:
+  push:
+    branches: ["1.8.6"]
+  pull_request:
+    paths:
+      - "functions/**"
+      - "public/_routes.json"
+      - "wrangler.toml"
+      - ".github/workflows/pages-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  pages-functions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - name: Bundle Pages Functions without deploying
+        run: npx --yes @cloudflare/pages-functions build ./functions --outdir /tmp/rovlab-pages-functions --routes-output /tmp/rovlab-pages-routes.json

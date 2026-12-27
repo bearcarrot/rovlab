@@ -1,0 +1,42 @@
+name = "rovlab-pages"
+compatibility_date = "2026-12-27"
+pages_build_output_dir = "./dist"
+
+# Cloudflare Pages watches this config as a deployment trigger for the branch preview.
+# Plain runtime values are declared here because this Wrangler file is the
+# source of truth for Pages Functions configuration.
+[vars]
+SUPABASE_URL = "https://mttcdaiwuasnkqlxbeqs.supabase.co"
+VITE_SUPABASE_URL = "https://mttcdaiwuasnkqlxbeqs.supabase.co"
+
+VITE_GOOGLE_CLIENT_ID = "235868627471-ueu7g9pu72hc03fusamn6k0eo6g3ub4g.apps.googleusercontent.com"
+R2_ACCOUNT_ID = "660407988d1399020dff9b3124f4ab28"
+R2_BUCKET_NAME = "rovlab-assets"
+R2_PUBLIC_BASE_URL = "https://assets.rovlab.app"
+VERCEL_FALLBACK_ORIGIN = "https://rovlab-origin.vercel.app"
+
+# Preview uses the same read-only Supabase endpoint and Vercel fallback.
+# Set VITE_SUPABASE_ANON_KEY in Cloudflare Pages Preview build variables; keep public keys out of committed config.
+# Do not add production R2 write credentials here.
+[env.preview.vars]
+SUPABASE_URL = "https://mttcdaiwuasnkqlxbeqs.supabase.co"
+VITE_SUPABASE_URL = "https://mttcdaiwuasnkqlxbeqs.supabase.co"
+VITE_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im10dGNkYWl3dWFzbmtxbHhiZXFzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU0NzQ4ODQsImV4cCI6MjA5MTA1MDg4NH0.ikM_TDG49FoSQzBbyLevhRrzH4MoLzR-xrZBibWMufM"
+VERCEL_FALLBACK_ORIGIN = "https://rovlab-origin.vercel.app"
+VITE_GOOGLE_CLIENT_ID = "235868627471-ueu7g9pu72hc03fusamn6k0eo6g3ub4g.apps.googleusercontent.com"
+R2_ACCOUNT_ID = ""
+R2_BUCKET_NAME = ""
+R2_PUBLIC_BASE_URL = ""
+
+# The existing request-proxy Worker keeps its independent config at
+# cloudflare/request-proxy/wrangler.toml.
+
+# Native Pages R2 binding: no long-lived S3 credentials are stored in Pages.
+[[env.preview.r2_buckets]]
+binding = "R2"
+bucket_name = "rovlab-assets-preview"
+
+# Production writes use the existing production assets bucket only.
+[[env.production.r2_buckets]]
+binding = "R2"
+bucket_name = "rovlab-assets"

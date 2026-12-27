@@ -149,7 +149,7 @@
             store[u] = { p: p, t: Date.now() };
             return p;
           }
-          function json(p) { return p.then(function (r) { return r.clone().json(); }); }
+          function json(p) { return p.then(function (r) { return r.clone().json(); }).catch(function () { return null; }); }
           // heroes:<rank> / heroes:pro:<source> (รายชื่อ + สถิติ + tier) สดอยู่ = แอปไม่ยิง heroes/patches/hero_stats/tier_lists เลย จึงไม่ prefetch ชุดนี้
           var heroesKey = rank === "pro" ? "heroes:pro:" + proSource : "heroes:" + rank;
           var heroesFresh = fresh(heroesKey, 21600000);

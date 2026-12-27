@@ -14,7 +14,7 @@ import {
   BORDER, brandHeader, cardTitle, CACHE, DISCLAIMER_TH, el, FAINT, footer, heroTile, ICON_STROKE, iconDataUri, loadFont, loadLogo, MUTED, rootStyle,
   SLUG, SURFACE, UUID_RE, type El, type HeroRow,
 } from "./imageKit";
-import { restSelect } from "./supabase";
+import { restSelect, type ShareEnv } from "./supabase";
 
 const ICON = 50;
 const ROW_H = 66;
@@ -120,10 +120,10 @@ const laneColumns = (lanes: LaneAssign): string[] =>
   [...LANE_ORDER.filter((c) => c in lanes), ...Object.keys(lanes).filter((c) => !LANE_ORDER.includes(c)).sort()].slice(0, LANE_COLS_MAX);
 
 /** Returns null when the Tier List is invalid / unpublished; throws when the backend is unreachable. */
-export async function renderTierListImage(rawId: string): Promise<Response | null> {
+export async function renderTierListImage(rawId: string, env?: ShareEnv): Promise<Response | null> {
   const uuid = shortIdToUuid(rawId);
   if (!uuid) return null;
-  const rows = await restSelect<TierListRow>("community_tier_lists", `select=title,patch,data&id=eq.${uuid}&limit=1`);
+  const rows = await restSelect<TierListRow>("community_tier_lists", `select=title,patch,data&id=eq.${uuid}&limit=1`, 3000, env);
   if (rows === null) throw new Error("tier list lookup failed");
   const row = rows[0];
   if (!row) return null;
@@ -166,7 +166,7 @@ export async function renderTierListImage(rawId: string): Promise<Response | nul
   const labels = `RoV LAB TIER LIST Patch S+ S A B C 0123456789 · .+${patch}${rowLabels}${codes.join("")}${FILTER_TH}${LANES_TH}${EMPTY_TH}${HEROES_TH}${ROWS_TH}${DISCLAIMER_TH}`;
 
   const [heroRows, font, logo] = await Promise.all([
-    filters.length ? restSelect<HeroRow>("heroes", `select=id,slug,name,icon_url&or=(${filters.join(",")})`) : Promise.resolve([] as HeroRow[]),
+    filters.length ? restSelect<HeroRow>("heroes", `select=id,slug,name,icon_url&or=(${filters.join(",")})`, 3000, env) : Promise.resolve([] as HeroRow[]),
     loadFont(`${title}${labels}`),
     loadLogo(),
   ]);
