@@ -76,7 +76,7 @@ test("Pages preview cannot write to the production R2 bucket", () => {
   assert.match(wrangler, /^R2_ACCOUNT_ID = "[a-f0-9]{32}"$/m);
   assert.match(preview, /^R2_ACCOUNT_ID = ""$/m);
   assert.match(preview, /^R2_BUCKET_NAME = ""$/m);
-  assert.match(preview, /^R2_PUBLIC_BASE_URL = "https:\/\/preview-assets\.rovlab\.app"$/m);
+  assert.match(preview, /^R2_PUBLIC_BASE_URL = ""$/m);
   assert.match(wrangler, /^\[\[env\.preview\.r2_buckets\]\]$/m);
   assert.match(preview + wrangler.split("[[env.preview.r2_buckets]]")[1], /bucket_name = "rovlab-assets-preview"/);
   assert.match(wrangler, /^VERCEL_FALLBACK_ORIGIN = "https:\/\/rovlab-origin\.vercel\.app"$/m);

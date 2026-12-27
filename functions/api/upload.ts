@@ -11,6 +11,7 @@ type Env = {
   VITE_SUPABASE_ANON_KEY?: string;
   R2?: R2BucketBinding;
   R2_PUBLIC_BASE_URL?: string;
+  CF_PAGES_BRANCH?: string;
 };
 
 const unavailable = () =>
@@ -23,8 +24,10 @@ export const onRequest = async ({ request, env }: { request: Request; env: Env }
   const sbUrl = (env.SUPABASE_URL ?? "").replace(/\/+$/, "");
   const anon = env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || "";
   const bucket = env.R2;
-  const publicBase = (env.R2_PUBLIC_BASE_URL ?? "").replace(/\/+$/, "");
-  if (!sbUrl || !anon || !bucket || !(publicBase === "https://assets.rovlab.app" || publicBase === "https://preview-assets.rovlab.app")) return unavailable();
+  const publicBase = env.CF_PAGES_BRANCH && env.CF_PAGES_BRANCH !== "main"
+    ? "https://preview-assets.rovlab.app"
+    : (env.R2_PUBLIC_BASE_URL || "https://assets.rovlab.app").replace(/\/+$/, "");
+  if (!sbUrl || !anon || !bucket) return unavailable();
 
   const cfg = { bucket };
   return handleUpload(request, {
