@@ -50,7 +50,30 @@ export function createThinClient(supabaseUrl: string, supabaseKey: string, optio
     };
   };
   const restFetch = withAuth(false);
-  const functionsFetch = withAuth(true);
+  // A stored access token can become invalid after auth/JWT configuration changes even while the
+  // refresh token is still valid. Edge Functions return 401 from inside the handler in that case.
+  // Refresh once and replay the same request; never loop or retry non-auth failures.
+  const functionsFetch: typeof fetch = async (input, init) => {
+    const token = await sessionToken();
+    const h = new Headers(init?.headers);
+    if (!h.has("apikey")) h.set("apikey", supabaseKey);
+    if (!h.has("Authorization")) {
+      const bearer = token ?? (isNewApiKey(supabaseKey) ? null : supabaseKey);
+      if (bearer) h.set("Authorization", `Bearer ${bearer}`);
+    }
+    const first = await doFetch(input, { ...init, headers: h });
+    if (first.status !== 401 || !token) return first;
+
+    // auth-js coordinates concurrent refreshes and persists the rotated token pair.
+    const { data, error } = await auth.refreshSession();
+    const refreshed = data.session?.access_token;
+    if (error || !refreshed || refreshed === token) return first;
+
+    const retryHeaders = new Headers(init?.headers);
+    if (!retryHeaders.has("apikey")) retryHeaders.set("apikey", supabaseKey);
+    retryHeaders.set("Authorization", `Bearer ${refreshed}`);
+    return doFetch(input, { ...init, headers: retryHeaders });
+  };
   const rest = new PostgrestClient(new URL("rest/v1", base).href, { headers, schema: "public", fetch: restFetch });
   const functionsUrl = new URL("functions/v1", base).href;
 
