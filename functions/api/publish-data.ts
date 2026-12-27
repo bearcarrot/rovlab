@@ -6,7 +6,7 @@
 // Rows are read with the ANON key and explicit column lists, so a snapshot can only ever contain what any visitor can already read.
 
 import { DATASETS, MANIFEST_KEY, historyKey, parseManifest, publish, rollback, disable, isDatasetName, type DatasetDef, type Manifest, type ManifestRead, type Outcome, type PublishDeps } from "../../api/_publish/core.ts";
-import { r2Fetch } from "../../supabase/functions/_shared/r2.ts";
+import { r2Fetch, type R2BucketBinding } from "../_shared/r2.ts";
 import { readJsonBounded, readResponseTextBounded } from "../../supabase/functions/_shared/request.ts";
 
 type Env = {
@@ -14,10 +14,7 @@ type Env = {
   VITE_SUPABASE_ANON_KEY?: string;
   SUPABASE_URL?: string;
   SUPABASE_ANON_KEY?: string;
-  R2_ACCOUNT_ID?: string;
-  R2_ACCESS_KEY_ID?: string;
-  R2_SECRET_ACCESS_KEY?: string;
-  R2_BUCKET_NAME?: string;
+  R2?: R2BucketBinding;
 };
 
 const json = (status: number, body: unknown): Response =>
@@ -35,12 +32,12 @@ export const onRequest = async ({ request, env: e }: { request: Request; env: En
 
   const sbUrl = (e.VITE_SUPABASE_URL || e.SUPABASE_URL || "").replace(/\/+$/, "");
   const anon = e.VITE_SUPABASE_ANON_KEY || e.SUPABASE_ANON_KEY || "";
-  const { R2_ACCOUNT_ID: account, R2_ACCESS_KEY_ID: keyId, R2_SECRET_ACCESS_KEY: secret, R2_BUCKET_NAME: bucket } = e;
-  if (!sbUrl || !anon || !account || !keyId || !secret || !bucket) {
+  const bucket = e.R2;
+  if (!sbUrl || !anon || !bucket) {
     console.error("publish-data: missing env (need R2_* and Supabase URL/anon key)"); // names only, never values
     return json(503, { error: "NOT_CONFIGURED", message: "ระบบเผยแพร่ข้อมูลยังไม่พร้อมใช้งาน" });
   }
-  const cfg = { accountId: account, accessKeyId: keyId, secretAccessKey: secret, bucket };
+  const cfg = { bucket };
 
   // Auth before the body is read. is_admin() runs as the caller, so Supabase itself decides; 401 = bad/expired token.
   const token = (request.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");

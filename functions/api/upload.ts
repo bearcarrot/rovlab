@@ -3,15 +3,12 @@
 // remain in the shared, tested handler. Never expose R2 credentials to the browser.
 
 import { handleUpload, type AdminCheck } from "../../api/_upload/core.ts";
-import { r2Fetch } from "../../supabase/functions/_shared/r2.ts";
+import { r2Fetch, type R2BucketBinding } from "../_shared/r2.ts";
 
 type Env = {
   SUPABASE_URL?: string;
   SUPABASE_ANON_KEY?: string;
-  R2_ACCOUNT_ID?: string;
-  R2_ACCESS_KEY_ID?: string;
-  R2_SECRET_ACCESS_KEY?: string;
-  R2_BUCKET_NAME?: string;
+  R2?: R2BucketBinding;
   R2_PUBLIC_BASE_URL?: string;
 };
 
@@ -23,15 +20,12 @@ const unavailable = () =>
 
 export const onRequest = async ({ request, env }: { request: Request; env: Env }): Promise<Response> => {
   const sbUrl = (env.SUPABASE_URL ?? "").replace(/\/+$/, "");
-  const anon = env.SUPABASE_ANON_KEY ?? "";
-  const account = env.R2_ACCOUNT_ID ?? "";
-  const keyId = env.R2_ACCESS_KEY_ID ?? "";
-  const secret = env.R2_SECRET_ACCESS_KEY ?? "";
-  const bucket = env.R2_BUCKET_NAME ?? "";
+  const anon = env.SUPABASE_ANON_KEY || env.VITE_SUPABASE_ANON_KEY || "";
+  const bucket = env.R2;
   const publicBase = (env.R2_PUBLIC_BASE_URL ?? "").replace(/\/+$/, "");
-  if (!sbUrl || !anon || !account || !keyId || !secret || !bucket || publicBase !== "https://assets.rovlab.app") return unavailable();
+  if (!sbUrl || !anon || !bucket || publicBase !== "https://assets.rovlab.app") return unavailable();
 
-  const cfg = { accountId: account, accessKeyId: keyId, secretAccessKey: secret, bucket };
+  const cfg = { bucket };
   return handleUpload(request, {
     publicBase,
     now: () => Date.now(),
