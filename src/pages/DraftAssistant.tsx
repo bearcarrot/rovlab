@@ -1123,7 +1123,7 @@ export function DraftAssistant() {
               <p className="text-xs text-text-faint">
                 {tr("ตั้งค่าตำแหน่งที่ถนัดใน")}{" "}
                 <Link to="/profile" className="text-accent hover:underline">{tr("โปรไฟล์")}</Link>
-                {tr(" เพื่อกรองคำแนะนำ")}
+                { " "}{tr("เพื่อกรองคำแนะนำ")}
               </p>
             )}
             {rank && profileQ.status === "loading" && (
