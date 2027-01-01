@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { FilterChip as Chip } from "@/components/ui/filter-chip";
+import { Star } from "lucide-react";
+import { FilterChip as Chip, filterChipClass } from "@/components/ui/filter-chip";
 import { getCachedFilterIcons, getFilterIcons, sortByOrder, type FilterIcons } from "@/services/filterIcons";
 import type { HeroLane, HeroPhase, HeroRole, Tier } from "@/types/hero";
 import { lang } from "@/i18n";
@@ -83,7 +84,7 @@ export function RoleFilterRow({ value, onChange }: { value: HeroRole | null; onC
   );
 }
 
-export function LaneFilterRow({ value, onChange }: { value: HeroLane | null; onChange: (v: HeroLane | null) => void }) {
+export function LaneFilterRow({ value, onChange, preferredLanes = [], preferredLaneOnly = false, onPreferredLaneOnly }: { value: HeroLane | null; onChange: (v: HeroLane | null) => void; preferredLanes?: string[]; preferredLaneOnly?: boolean; onPreferredLaneOnly?: (v: boolean) => void }) {
   const icons = useFilterIcons();
   return (
     <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
@@ -98,6 +99,11 @@ export function LaneFilterRow({ value, onChange }: { value: HeroLane | null; onC
           reserveIconSpace
         />
       ))}
+      {preferredLanes.length > 0 && onPreferredLaneOnly && (
+        <button type="button" aria-label={tr("กรองเลนที่ถนัด")} title={tr("กรองเลนที่ถนัด")} aria-pressed={preferredLaneOnly} onClick={() => onPreferredLaneOnly(!preferredLaneOnly)} className={filterChipClass(preferredLaneOnly)}>
+          <Star className="h-4 w-4" aria-hidden="true" />
+        </button>
+      )}
     </div>
   );
 }

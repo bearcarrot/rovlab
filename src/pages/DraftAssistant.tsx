@@ -2,7 +2,6 @@ import { Fragment, useCallback, useDeferredValue, useEffect, useMemo, useRef, us
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Bookmark, ChevronDown, ChevronUp, FilePlus2, HelpCircle, Link2, Swords, Users } from "lucide-react";
 import { getHeroes } from "@/services/heroes";
-import { getProfile } from "@/services/profile";
 import { getDraftRelations } from "@/services/draft";
 import { getAllAbilities } from "@/services/abilities";
 import { saveDraft, type MyDraft } from "@/services/draftSeries";
@@ -180,17 +179,9 @@ export function DraftAssistant() {
   // เก็บแค่ธง UI (sessionStorage เหมือน session) ไม่เปลี่ยนรูปแบบข้อมูลที่บันทึก: ใช้ได้เฉพาะเมื่อ series เป็น single เท่านั้น
   // จึงไม่มีทางตีความ Draft การแข่งขัน (BO3/5/7) ที่โหลดมาเป็นแรงค์โดยไม่ตั้งใจ
   const [rankOn, setRankOn] = usePersistedState<boolean>("rovlab:draft:rank:v2", true);
-  // Optional display-only filter for ranked recommendations; the draft and recommendation scoring stay unchanged.
-  const [preferredLaneFilterOn, setPreferredLaneFilterOn] = useState(false);
   const [rankBanSkipped, setRankBanSkipped] = usePersistedState<Record<number, boolean>>("rovlab:draft:rank:ban-skipped", {});
   const skipRankBan = !!rankBanSkipped[ds.gameNumber];
   const rank = rankOn && ds.series.format === "single";
-  // Load the signed-in player's existing preferred lanes only in ranked mode; no new profile field or write is needed.
-  const profileQ = useAsync(
-    () => (rank && user ? getProfile(user.id) : Promise.resolve(null)),
-    [user?.id, rank]
-  );
-  const preferredLanes = profileQ.status === "success" ? profileQ.data?.preferredLanes ?? [] : [];
   // แรงค์ไม่ใช้โหมดจับเวลาการแข่งขัน
   useEffect(() => {
     if (rank && comp.on) setComp({ ...comp, on: false });
@@ -321,23 +312,21 @@ export function DraftAssistant() {
   } = useMemo(() => splitRecs(allRecs, RELATION_LIMIT, 5), [allRecs]);
   // กรองตามตัวกรอง Role/เลนของกริดฮีโร่ (filters.match ตัวเดียวกัน) เฉพาะรายการที่ "แสดงบนหน้า": กรองก่อนแยกหมวดให้ยังได้ตัวที่ตรงเต็มโควตา
   // ไม่ตั้งตัวกรอง = ใช้ผลเดิมตรงๆ; ตัวแปรด้านบน (allRecs/recs/counterRecs/synergyRecs) ไม่ถูกแตะ จึงไม่กระทบ Coach AI / รูปแชร์ / AI
-  const filterOn = filters.role !== null || filters.lane !== null || filters.phase !== null;
-  const preferredLaneFilterActive = rank && preferredLaneFilterOn && preferredLanes.length > 0;
-  const recommendationFilterOn = filterOn || preferredLaneFilterActive;
+  const filterOn = filters.role !== null || filters.lane !== null || filters.phase !== null || filters.preferredLaneOnly;
+  const recommendationFilterOn = filterOn;
   const shown = useMemo(
     () =>
       recommendationFilterOn
         ? splitRecs(
             allRecs.filter(
               (r) =>
-                (!filterOn || filters.match(r.hero)) &&
-                (!preferredLaneFilterActive || heroLanes(r.hero).some((lane) => preferredLanes.includes(lane)))
+                (!filterOn || filters.match(r.hero))
             ),
             RELATION_LIMIT,
             5
           )
         : { counter: counterRecs, synergy: synergyRecs, overall: overallRecs },
-    [recommendationFilterOn, filterOn, filters.match, preferredLaneFilterActive, preferredLanes, allRecs, counterRecs, synergyRecs, overallRecs]
+    [recommendationFilterOn, filterOn, filters.match, allRecs, counterRecs, synergyRecs, overallRecs]
   );
 
   // ข้อมูลสกิล หรือคู่เคาน์เตอร์/คอมโบ ว่างทั้งที่โหลดเสร็จแล้ว (โหลดไม่ได้ หรือยังไม่ได้นำเข้า) → บอกผู้ใช้ว่าคำแนะนำอาจไม่ครบ
@@ -978,7 +967,7 @@ export function DraftAssistant() {
                   assignRef.current(firstMatch);
                 }}
               />
-              <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} />
+              <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} preferredLanes={filters.preferredLanes} preferredLaneOnly={filters.preferredLaneOnly} onPreferredLaneOnly={filters.setPreferredLaneOnly} />
               <button
                 type="button"
                 onClick={() => setGridOpen((o) => !o)}
@@ -1111,29 +1100,6 @@ export function DraftAssistant() {
             <div className="flex flex-wrap items-center gap-2">
               <Users className="h-4 w-4 text-accent" />
               <h2 className="font-display text-base font-semibold">{tr("แนะนำตัวถัดไป")}</h2>
-              {rank && profileQ.status === "success" && preferredLanes.length > 0 && (
-                <Chip
-                  active={preferredLaneFilterOn}
-                  onClick={() => setPreferredLaneFilterOn((current) => !current)}
-                  label={tr("ตำแหน่งที่ถนัด")}
-                />
-              )}
-            </div>
-            {rank && profileQ.status === "success" && preferredLanes.length === 0 && (
-              <p className="text-xs text-text-faint">
-                {tr("ตั้งค่าตำแหน่งที่ถนัดใน")}{" "}
-                <Link to="/profile" className="text-accent hover:underline">{tr("โปรไฟล์")}</Link>
-                { " "}{tr("เพื่อกรองคำแนะนำ")}
-              </p>
-            )}
-            {rank && profileQ.status === "loading" && (
-              <p className="text-xs text-text-faint">{tr("กำลังโหลดตำแหน่งที่ถนัด...")}</p>
-            )}
-            {rank && profileQ.status === "error" && (
-              <button type="button" onClick={profileQ.refetch} className="text-left text-xs text-warn hover:underline">
-                {tr("โหลดตำแหน่งที่ถนัดไม่สำเร็จ · แตะเพื่อลองอีกครั้ง")}
-              </button>
-            )}
             <p className="mb-2 text-xs text-text-muted">{tr(MODE_TEXT[mode])} {" "}{tr("· ประเมินจากสถิติในระบบ")}</p>
             {dataThin && (
               <p className="mb-2 text-xs text-warn">
