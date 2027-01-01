@@ -199,7 +199,6 @@ const pack: Pack = {  // Draft Assistant (Task 9)
   "Draft ที่ทำอยู่จะยังอยู่ ไม่หายเมื่อไปเข้าสู่ระบบ": "Your current draft stays when you go to log in",
   "ตำแหน่งที่ถนัด": "Preferred lanes",
   "ตั้งค่าตำแหน่งที่ถนัดใน": "Set your preferred lanes in",
-  " เพื่อกรองคำแนะนำ": " to filter suggestions",
   "กำลังโหลดตำแหน่งที่ถนัด...": "Loading preferred lanes...",
   "โหลดตำแหน่งที่ถนัดไม่สำเร็จ · แตะเพื่อลองอีกครั้ง": "Couldn't load preferred lanes · Tap to retry",
   "ตัว": "heroes",
