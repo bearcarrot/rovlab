@@ -12,12 +12,7 @@ import { LaneFilterRow, PhaseFilterRow, RoleFilterRow } from "./HeroFilters";
  * ค่าที่เลือกถูกจำไว้ต่อหน้า (ตาม path) เพื่อให้รอดตอนสลับแรงก์ (หน้า remount) และตอนรีเฟรช
  * หน้าที่มีตัวกรองหลายชุด (เช่น Matchup ฝั่งเรา/ศัตรู) ส่ง scope ต่างกันเพื่อให้จำแยกกัน
  */
-export function useHeroFilters(scope = "main") {
-  const { pathname } = useLocation();
-  const base = `rovlab:filter:hero:${pathname}:${scope}`;
-  const [role, setRole] = usePersistedState<HeroRole | null>(`${base}:role`, null);
-  const [lane, setLane] = usePersistedState<HeroLane | null>(`${base}:lane`, null);
-  const [phase, setPhase] = usePersistedState<HeroPhase | null>(`${base}:phase`, null);
+export function usePreferredLaneFilter() {
   const [preferredLaneOnly, setPreferredLaneOnly] = usePersistedState<boolean>("rovlab:filter:hero:preferred-lanes", false);
   const { user } = useAuth();
   const [preferredLanes, setPreferredLanes] = useState<string[]>([]);
@@ -42,6 +37,17 @@ export function useHeroFilters(scope = "main") {
     });
     return () => { cancelled = true; };
   }, [user?.id, setPreferredLaneOnly]);
+
+  return { preferredLanes, preferredLaneOnly, setPreferredLaneOnly };
+}
+
+export function useHeroFilters(scope = "main") {
+  const { pathname } = useLocation();
+  const base = `rovlab:filter:hero:${pathname}:${scope}`;
+  const [role, setRole] = usePersistedState<HeroRole | null>(`${base}:role`, null);
+  const [lane, setLane] = usePersistedState<HeroLane | null>(`${base}:lane`, null);
+  const [phase, setPhase] = usePersistedState<HeroPhase | null>(`${base}:phase`, null);
+  const { preferredLanes, preferredLaneOnly, setPreferredLaneOnly } = usePreferredLaneFilter();
   const match = useCallback(
     (h: HeroSummary) =>
       (role === null || heroRoles(h).includes(role)) &&

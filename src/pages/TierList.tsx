@@ -32,6 +32,7 @@ import { getRankLabel, setRank, useRank } from "@/lib/rank";
 import type { HeroLane, HeroPhase, HeroRole, HeroSummary, Tier } from "@/types/hero";
 import { useCoachQuickChats } from "@/features/coach/CoachChatContext";
 import { t as tr } from "@/i18n";
+import { usePreferredLaneFilter } from "@/features/heroes/HeroFilterBar";
 
 const TIER_ORDER: Tier[] = TIER_OPTIONS;
 
@@ -51,6 +52,7 @@ export function TierList() {
   const [role, setRole] = usePersistedState<HeroRole | null>("rovlab:filter:tier:role", null);
   const [lane, setLane] = usePersistedState<HeroLane | null>("rovlab:filter:tier:lane", null);
   const [phase, setPhase] = usePersistedState<HeroPhase | null>("rovlab:filter:tier:phase", null);
+  const preferred = usePreferredLaneFilter();
   const [storedTier, setTier] = usePersistedState<Tier | null>("rovlab:filter:tier:tier", null);
   // โหมดหน้า: Tier List ทางการ / Tier List ของฉัน (จัดเอง + บันทึกบนบัญชีได้) / Community (ของคนอื่นที่เผยแพร่)
   const [storedMode, setMode] = usePersistedState<TierMode>("rovlab:tier:mode", "official");
@@ -114,6 +116,7 @@ export function TierList() {
     const filtered = heroes.data.filter((h) => {
       if (role !== null && !heroRoles(h).includes(role)) return false;
       if (phase !== null && h.phase !== phase) return false;
+      if (preferred.preferredLaneOnly && preferred.preferredLanes.length > 0 && !heroLanes(h).some((value) => preferred.preferredLanes.includes(value))) return false;
       // มีลิสต์ที่แอดมินจัด: แสดงเฉพาะฮีโร่ในลิสต์นั้น (ลิสต์รายเลนคือเลนนั้นอยู่แล้ว)
       if (tiers) {
         if (!tiers.has(h.id)) return false;
@@ -129,7 +132,7 @@ export function TierList() {
     // เรียง A-Z ตามชื่ออังกฤษ ไม่เรียงตาม Win Rate เพื่อไม่ให้ลำดับในช่องดูเหมือนอันดับความแข็ง
     for (const list of map.values()) list.sort((a, b) => a.name.localeCompare(b.name, "en"));
     return map;
-  }, [heroes, lists.status, tiers, role, lane, phase, tier]);
+  }, [heroes, lists.status, tiers, role, lane, phase, tier, preferred.preferredLaneOnly, preferred.preferredLanes]);
 
   // Tier x เลน: จัดกลุ่มจากข้อมูลในหน่วยความจำ (ไม่มีคำขอเพิ่ม) มีตัวกรองเลน = แสดงเลนเดียว
   // perLane = แต่ละเลนใช้ Tier รายเลนของแอดมิน (ฮีโร่เดียวอยู่ต่าง Tier ในต่างเลนได้); ไม่งั้นใช้ Tier เดียวต่อฮีโร่เหมือนเดิม
@@ -141,11 +144,11 @@ export function TierList() {
   const grid = useMemo(() => {
     const codes = columns.map((c) => c.code);
     if (perLane && laneLists && heroes.status === "success") {
-      const visible = heroes.data.filter((h) => (role === null || heroRoles(h).includes(role)) && (phase === null || h.phase === phase));
+      const visible = heroes.data.filter((h) => (role === null || heroRoles(h).includes(role)) && (phase === null || h.phase === phase) && (!preferred.preferredLaneOnly || preferred.preferredLanes.length === 0 || heroLanes(h).some((value) => preferred.preferredLanes.includes(value))));
       return buildCuratedLaneGrid(visible, laneLists, { lanes: codes, laneOf: heroLanes, tiers: TIER_ORDER, allKey: ALL_LANES, tier });
     }
     return buildLaneGrid<HeroSummary>(gridRows, { lanes: codes, laneOf: heroLanes, forceLane: lane });
-  }, [perLane, laneLists, heroes, role, phase, tier, columns, gridRows, lane]);
+  }, [perLane, laneLists, heroes, role, phase, tier, columns, gridRows, lane, preferred.preferredLaneOnly, preferred.preferredLanes]);
 
   const isCurated = lists.status === "success" && tiers !== null;
   const totalShown = perLane
@@ -290,7 +293,7 @@ export function TierList() {
                 <RoleFilterRow value={role} onChange={setRole} />
               </div>
               <div className="min-w-0">
-                <LaneFilterRow value={lane} onChange={setLane} />
+                <LaneFilterRow value={lane} onChange={setLane} preferredLanes={preferred.preferredLanes} preferredLaneOnly={preferred.preferredLaneOnly} onPreferredLaneOnly={preferred.setPreferredLaneOnly} />
               </div>
               <div className="min-w-0">
                 <PhaseFilterRow value={phase} onChange={setPhase} />
