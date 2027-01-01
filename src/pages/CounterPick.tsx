@@ -188,7 +188,7 @@ export function CounterPick() {
                 setEditing(false);
               }}
             />
-            <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} />
+            <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} preferredLanes={filters.preferredLanes} preferredLaneOnly={filters.preferredLaneOnly} onPreferredLaneOnly={filters.setPreferredLaneOnly} />
           </section>
 
           {heroes.status === "loading" && (

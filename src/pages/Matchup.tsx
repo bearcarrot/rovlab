@@ -65,7 +65,7 @@ function HeroGrid({ heroes, slot, current, exclude, onPick }: { heroes: HeroSumm
         </p>
         <span className="text-[11px] tabular-nums text-text-faint">{tr("{length} ฮีโร่", { length: list.length })}</span>
       </div>
-      <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} />
+      <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} preferredLanes={filters.preferredLanes} preferredLaneOnly={filters.preferredLaneOnly} onPreferredLaneOnly={filters.setPreferredLaneOnly} />
       {list.length === 0 ? (
         <p className="text-sm text-text-faint">{tr("ไม่พบฮีโร่ที่ตรงกับตัวกรอง")}</p>
       ) : (
