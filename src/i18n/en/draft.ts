@@ -197,11 +197,6 @@ const pack: Pack = {  // Draft Assistant (Task 9)
   "ไม่มีฮีโร่แนะนำที่ตรงกับตัวกรอง": "No suggestions match the filters",
   "ฮีโร่ที่แนะนำทั้งหมดอยู่ในหมวดด้านบนแล้ว": "All suggested heroes are already in the sections above",
   "Draft ที่ทำอยู่จะยังอยู่ ไม่หายเมื่อไปเข้าสู่ระบบ": "Your current draft stays when you go to log in",
-  "ตำแหน่งที่ถนัด": "Preferred lanes",
-  "เพื่อกรองคำแนะนำ": "to filter suggestions",
-  "ตั้งค่าตำแหน่งที่ถนัดใน": "Set your preferred lanes in",
-  "กำลังโหลดตำแหน่งที่ถนัด...": "Loading preferred lanes...",
-  "โหลดตำแหน่งที่ถนัดไม่สำเร็จ · แตะเพื่อลองอีกครั้ง": "Couldn't load preferred lanes · Tap to retry",
   "ตัว": "heroes",
 };
 
