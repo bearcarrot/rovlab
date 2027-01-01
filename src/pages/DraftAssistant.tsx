@@ -155,9 +155,6 @@ export function DraftAssistant() {
   // สถานะดราฟต์ทั้งซีรีส์ (เกม/แบน/พิค) เก็บใน sessionStorage: ไม่หายเมื่อรีเฟรชหรือพาไปล็อกอิน
   const ds = useDraftSession();
   const { user } = useAuth();
-  // Load the signed-in player's existing preferred lanes once; no new profile field or write is needed.
-  const profileQ = useAsync(() => (user ? getProfile(user.id) : Promise.resolve(null)), [user?.id]);
-  const preferredLanes = profileQ.status === "success" ? profileQ.data?.preferredLanes ?? [] : [];
   const { favoriteSlugs } = useFavorites();
   // เทียร์ที่แสดงในกริดเลือก/การ์ดแนะนำ: สถิติ (ค่าเริ่มต้น) หรือ Tier List ของทีมที่ผู้ใช้เลือก (เปลี่ยนเฉพาะป้าย ไม่กระทบคะแนนแนะนำ)
   const tierSource = useDraftTierSource();
@@ -188,6 +185,12 @@ export function DraftAssistant() {
   const [rankBanSkipped, setRankBanSkipped] = usePersistedState<Record<number, boolean>>("rovlab:draft:rank:ban-skipped", {});
   const skipRankBan = !!rankBanSkipped[ds.gameNumber];
   const rank = rankOn && ds.series.format === "single";
+  // Load the signed-in player's existing preferred lanes only in ranked mode; no new profile field or write is needed.
+  const profileQ = useAsync(
+    () => (rank && user ? getProfile(user.id) : Promise.resolve(null)),
+    [user?.id, rank]
+  );
+  const preferredLanes = profileQ.status === "success" ? profileQ.data?.preferredLanes ?? [] : [];
   // แรงค์ไม่ใช้โหมดจับเวลาการแข่งขัน
   useEffect(() => {
     if (rank && comp.on) setComp({ ...comp, on: false });
