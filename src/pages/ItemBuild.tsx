@@ -81,7 +81,7 @@ function HeroPicker({ heroes, value, onChange }: { heroes: HeroSummary[]; value:
                 onChange(sortHeroesByQueryMatch(list, query)[0]);
               }}
             />
-            <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} />
+            <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} preferredLanes={filters.preferredLanes} preferredLaneOnly={filters.preferredLaneOnly} onPreferredLaneOnly={filters.setPreferredLaneOnly} />
           </section>
           {list.length === 0 ? (
             <p className="rounded-xl border border-dashed border-border px-3 py-5 text-center text-sm text-text-faint">{tr("ไม่พบฮีโร่ที่ตรงกับคำค้นหาหรือตัวกรอง")}</p>

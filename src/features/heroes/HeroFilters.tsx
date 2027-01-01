@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { FilterChip as Chip } from "@/components/ui/filter-chip";
+import { Star } from "lucide-react";
+import { FilterChip as Chip, filterChipClass } from "@/components/ui/filter-chip";
 import { getCachedFilterIcons, getFilterIcons, sortByOrder, type FilterIcons } from "@/services/filterIcons";
 import type { HeroLane, HeroPhase, HeroRole, Tier } from "@/types/hero";
 import { lang } from "@/i18n";
@@ -83,18 +84,42 @@ export function RoleFilterRow({ value, onChange }: { value: HeroRole | null; onC
   );
 }
 
-export function LaneFilterRow({ value, onChange }: { value: HeroLane | null; onChange: (v: HeroLane | null) => void }) {
+export function LaneFilterRow({ value, onChange, preferredLanes = [], preferredLaneOnly = false, onPreferredLaneOnly }: { value: HeroLane | null; onChange: (v: HeroLane | null) => void; preferredLanes?: string[]; preferredLaneOnly?: boolean; onPreferredLaneOnly?: (v: boolean) => void }) {
   const icons = useFilterIcons();
+  const visibleLanes = sortByOrder(LANE_OPTIONS, icons.laneOrder).filter(
+    (lane) => !preferredLaneOnly || preferredLanes.includes(lane.value)
+  );
+
   return (
     <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
       <Chip active={value === null} onClick={() => onChange(null)} label={tr("ทุกเลน")} />
-      {sortByOrder(LANE_OPTIONS, icons.laneOrder).map((l) => (
+      {preferredLanes.length > 0 && onPreferredLaneOnly && (
+        <button
+          type="button"
+          aria-label={tr("กรองเลนที่ถนัด")}
+          title={tr("กรองเลนที่ถนัด")}
+          aria-pressed={preferredLaneOnly}
+          onClick={() => {
+            const next = !preferredLaneOnly;
+            onPreferredLaneOnly(next);
+            if (next && value !== null && !preferredLanes.includes(value)) onChange(null);
+          }}
+          className={`${filterChipClass(preferredLaneOnly)} !min-h-11 h-11 w-11 justify-center px-0`}
+        >
+          <Star
+            className={`h-6 w-6 ${preferredLaneOnly ? "text-bg" : "text-text"}`}
+            fill="currentColor"
+            aria-hidden="true"
+          />
+        </button>
+      )}
+      {visibleLanes.map((lane) => (
         <Chip
-          key={l.value}
-          active={value === l.value}
-          onClick={() => onChange(value === l.value ? null : l.value)}
-          label={icons.laneLabels[l.value] ?? l.label}
-          icon={icons.lanes[l.value]}
+          key={lane.value}
+          active={value === lane.value}
+          onClick={() => onChange(value === lane.value ? null : lane.value)}
+          label={icons.laneLabels[lane.value] ?? lane.label}
+          icon={icons.lanes[lane.value]}
           reserveIconSpace
         />
       ))}

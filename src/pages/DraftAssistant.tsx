@@ -312,13 +312,21 @@ export function DraftAssistant() {
   } = useMemo(() => splitRecs(allRecs, RELATION_LIMIT, 5), [allRecs]);
   // กรองตามตัวกรอง Role/เลนของกริดฮีโร่ (filters.match ตัวเดียวกัน) เฉพาะรายการที่ "แสดงบนหน้า": กรองก่อนแยกหมวดให้ยังได้ตัวที่ตรงเต็มโควตา
   // ไม่ตั้งตัวกรอง = ใช้ผลเดิมตรงๆ; ตัวแปรด้านบน (allRecs/recs/counterRecs/synergyRecs) ไม่ถูกแตะ จึงไม่กระทบ Coach AI / รูปแชร์ / AI
-  const filterOn = filters.role !== null || filters.lane !== null || filters.phase !== null;
+  const filterOn = filters.role !== null || filters.lane !== null || filters.phase !== null || filters.preferredLaneOnly;
+  const recommendationFilterOn = filterOn;
   const shown = useMemo(
     () =>
-      filterOn
-        ? splitRecs(allRecs.filter((r) => filters.match(r.hero)), RELATION_LIMIT, 5)
+      recommendationFilterOn
+        ? splitRecs(
+            allRecs.filter(
+              (r) =>
+                (!filterOn || filters.match(r.hero))
+            ),
+            RELATION_LIMIT,
+            5
+          )
         : { counter: counterRecs, synergy: synergyRecs, overall: overallRecs },
-    [filterOn, filters.match, allRecs, counterRecs, synergyRecs, overallRecs]
+    [recommendationFilterOn, filterOn, filters.match, allRecs, counterRecs, synergyRecs, overallRecs]
   );
 
   // ข้อมูลสกิล หรือคู่เคาน์เตอร์/คอมโบ ว่างทั้งที่โหลดเสร็จแล้ว (โหลดไม่ได้ หรือยังไม่ได้นำเข้า) → บอกผู้ใช้ว่าคำแนะนำอาจไม่ครบ
@@ -959,7 +967,7 @@ export function DraftAssistant() {
                   assignRef.current(firstMatch);
                 }}
               />
-              <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} />
+              <HeroFilterBar role={filters.role} lane={filters.lane} phase={filters.phase} onRole={filters.setRole} onLane={filters.setLane} onPhase={filters.setPhase} preferredLanes={filters.preferredLanes} preferredLaneOnly={filters.preferredLaneOnly} onPreferredLaneOnly={filters.setPreferredLaneOnly} />
               <button
                 type="button"
                 onClick={() => setGridOpen((o) => !o)}
@@ -1089,7 +1097,7 @@ export function DraftAssistant() {
           )}
 
           <section data-tour="recs" className="space-y-3 rounded-card border border-border bg-bg-surface p-3 sm:p-4">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Users className="h-4 w-4 text-accent" />
               <h2 className="font-display text-base font-semibold">{tr("แนะนำตัวถัดไป")}</h2>
             </div>
@@ -1108,7 +1116,7 @@ export function DraftAssistant() {
               <p className="text-sm text-text-faint">
                 {recs.length === 0
                   ? tr("ยังไม่มีฮีโร่ให้แนะนำ")
-                  : filterOn && shown.counter.length + shown.synergy.length === 0
+                  : recommendationFilterOn && shown.counter.length + shown.synergy.length === 0
                     ? tr("ไม่มีฮีโร่แนะนำที่ตรงกับตัวกรอง")
                     : tr("ฮีโร่ที่แนะนำทั้งหมดอยู่ในหมวดด้านบนแล้ว")}
               </p>

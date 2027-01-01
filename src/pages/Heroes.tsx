@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
 import { EmptyState } from "@/components/layout/EmptyState";
 import type { HeroLane, HeroPhase, HeroRole } from "@/types/hero";
+import { usePreferredLaneFilter } from "@/features/heroes/HeroFilterBar";
 import { t } from "@/i18n";
 
 export function Heroes() {
@@ -21,6 +22,7 @@ export function Heroes() {
   const [role, setRole] = usePersistedState<HeroRole | null>("rovlab:filter:heroes:role", null);
   const [lane, setLane] = usePersistedState<HeroLane | null>("rovlab:filter:heroes:lane", null);
   const [phase, setPhase] = usePersistedState<HeroPhase | null>("rovlab:filter:heroes:phase", null);
+  const preferred = usePreferredLaneFilter();
 
   const filtered = useMemo(() => {
     if (heroes.status !== "success") return [];
@@ -30,9 +32,10 @@ export function Heroes() {
       const matchesRole = role === null || heroRoles(h).includes(role);
       const matchesLane = lane === null || heroLanes(h).includes(lane);
       const matchesPhase = phase === null || h.phase === phase;
-      return matchesQuery && matchesRole && matchesLane && matchesPhase;
+      const matchesPreferred = !preferred.preferredLaneOnly || preferred.preferredLanes.length === 0 || heroLanes(h).some((value) => preferred.preferredLanes.includes(value));
+      return matchesQuery && matchesRole && matchesLane && matchesPhase && matchesPreferred;
     });
-  }, [heroes, query, role, lane, phase]);
+  }, [heroes, query, role, lane, phase, preferred.preferredLaneOnly, preferred.preferredLanes]);
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-5 pb-4">
@@ -52,7 +55,7 @@ export function Heroes() {
 
         <div className="space-y-2">
           <RoleFilterRow value={role} onChange={setRole} />
-          <LaneFilterRow value={lane} onChange={setLane} />
+          <LaneFilterRow value={lane} onChange={setLane} preferredLanes={preferred.preferredLanes} preferredLaneOnly={preferred.preferredLaneOnly} onPreferredLaneOnly={preferred.setPreferredLaneOnly} />
           <PhaseFilterRow value={phase} onChange={setPhase} />
         </div>
       </section>

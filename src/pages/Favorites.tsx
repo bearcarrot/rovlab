@@ -12,6 +12,7 @@ import { EmptyState } from "@/components/layout/EmptyState";
 import { Skeleton } from "@/components/layout/Skeleton";
 import { ErrorState } from "@/components/layout/ErrorState";
 import type { HeroLane, HeroRole } from "@/types/hero";
+import { usePreferredLaneFilter } from "@/features/heroes/HeroFilterBar";
 import { t } from "@/i18n";
 
 export function Favorites() {
@@ -20,6 +21,7 @@ export function Favorites() {
   const heroesQ = useAsync(() => getHeroes(), []);
   const [role, setRole] = usePersistedState<HeroRole | null>("rovlab:filter:favorites:role", null);
   const [lane, setLane] = usePersistedState<HeroLane | null>("rovlab:filter:favorites:lane", null);
+  const preferred = usePreferredLaneFilter();
 
   if (!isConfigured) {
     return (
@@ -42,7 +44,7 @@ export function Favorites() {
 
   const favorites = heroesQ.status === "success" ? heroesQ.data.filter((h) => favoriteSlugs.has(h.slug)) : [];
   const heroes = favorites.filter(
-    (h) => (role === null || heroRoles(h).includes(role)) && (lane === null || heroLanes(h).includes(lane))
+    (h) => (role === null || heroRoles(h).includes(role)) && (lane === null || heroLanes(h).includes(lane)) && (!preferred.preferredLaneOnly || preferred.preferredLanes.length === 0 || heroLanes(h).some((value) => preferred.preferredLanes.includes(value)))
   );
 
   return (
@@ -51,7 +53,7 @@ export function Favorites() {
       {favorites.length > 0 && (
         <div className="space-y-2 rounded-2xl border border-border bg-bg-surface p-3 sm:p-4">
           <RoleFilterRow value={role} onChange={setRole} />
-          <LaneFilterRow value={lane} onChange={setLane} />
+          <LaneFilterRow value={lane} onChange={setLane} preferredLanes={preferred.preferredLanes} preferredLaneOnly={preferred.preferredLaneOnly} onPreferredLaneOnly={preferred.setPreferredLaneOnly} />
         </div>
       )}
       {favoritesError && <ErrorState message={t("โหลดรายการโปรดไม่สำเร็จ")} onRetry={retryFavorites} />}
