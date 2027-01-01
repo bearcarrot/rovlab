@@ -91,7 +91,8 @@ export function CounterPick() {
       if (!hero) return false;
       return (
         (!counterRole || heroRoles(hero).includes(counterRole)) &&
-        (!counterLane || heroLanes(hero).includes(counterLane)) &&\n        (!filters.preferredLaneOnly || filters.preferredLanes.length === 0 || heroLanes(hero).some((value) => filters.preferredLanes.includes(value)))
+        (!counterLane || heroLanes(hero).includes(counterLane)) &&
+        (!filters.preferredLaneOnly || filters.preferredLanes.length === 0 || heroLanes(hero).some((value) => filters.preferredLanes.includes(value)))
       );
     });
   }, [counters, counterRole, counterLane, heroes, filters.preferredLaneOnly, filters.preferredLanes]);
