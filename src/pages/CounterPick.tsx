@@ -83,7 +83,7 @@ export function CounterPick() {
 
   // Filter existing counter candidates using shared role/lane chips and the already-loaded hero list.
   const filteredCounters = useMemo(() => {
-    if (!counterRole && !counterLane) return counters;
+    if (!counterRole && !counterLane && !filters.preferredLaneOnly) return counters;
     if (heroes.status !== "success") return [];
     const heroBySlug = new Map(heroes.data.map((hero) => [hero.slug, hero]));
     return counters.filter((entry) => {
@@ -91,10 +91,10 @@ export function CounterPick() {
       if (!hero) return false;
       return (
         (!counterRole || heroRoles(hero).includes(counterRole)) &&
-        (!counterLane || heroLanes(hero).includes(counterLane))
+        (!counterLane || heroLanes(hero).includes(counterLane)) &&\n        (!filters.preferredLaneOnly || filters.preferredLanes.length === 0 || heroLanes(hero).some((value) => filters.preferredLanes.includes(value)))
       );
     });
-  }, [counters, counterRole, counterLane, heroes]);
+  }, [counters, counterRole, counterLane, heroes, filters.preferredLaneOnly, filters.preferredLanes]);
 
   // FAB Coach AI: ถามได้เมื่อเลือกศัตรูแล้วและข้อมูลของตัวที่เลือกโหลดครบ (ตรวจ slug กันข้อมูลของตัวก่อนหน้าค้าง)
   const coachReady =
@@ -252,7 +252,7 @@ export function CounterPick() {
             <div className="space-y-3">
               <div className="space-y-1.5">
                 <RoleFilterRow value={counterRole} onChange={setCounterRole} />
-                <LaneFilterRow value={counterLane} onChange={setCounterLane} />
+                <LaneFilterRow value={counterLane} onChange={setCounterLane} preferredLanes={filters.preferredLanes} preferredLaneOnly={filters.preferredLaneOnly} onPreferredLaneOnly={filters.setPreferredLaneOnly} />
               </div>
               <div className="flex items-center justify-between gap-2">
                 <StarLegend />
