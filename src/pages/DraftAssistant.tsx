@@ -1129,6 +1129,11 @@ export function DraftAssistant() {
             {rank && profileQ.status === "loading" && (
               <p className="text-xs text-text-faint">{tr("กำลังโหลดตำแหน่งที่ถนัด...")}</p>
             )}
+            {rank && profileQ.status === "error" && (
+              <button type="button" onClick={profileQ.refetch} className="text-left text-xs text-warn hover:underline">
+                {tr("โหลดตำแหน่งที่ถนัดไม่สำเร็จ · แตะเพื่อลองอีกครั้ง")}
+              </button>
+            )}
             <p className="mb-2 text-xs text-text-muted">{tr(MODE_TEXT[mode])} {" "}{tr("· ประเมินจากสถิติในระบบ")}</p>
             {dataThin && (
               <p className="mb-2 text-xs text-warn">
