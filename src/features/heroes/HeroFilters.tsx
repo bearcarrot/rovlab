@@ -92,26 +92,6 @@ export function LaneFilterRow({ value, onChange, preferredLanes = [], preferredL
 
   return (
     <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-      {preferredLanes.length > 0 && onPreferredLaneOnly && (
-        <button
-          type="button"
-          aria-label={tr("กรองเลนที่ถนัด")}
-          title={tr("กรองเลนที่ถนัด")}
-          aria-pressed={preferredLaneOnly}
-          onClick={() => {
-            const next = !preferredLaneOnly;
-            onPreferredLaneOnly(next);
-            if (next && value !== null && !preferredLanes.includes(value)) onChange(null);
-          }}
-          className={`${filterChipClass(preferredLaneOnly)} w-9 justify-center px-0`}
-        >
-          <Star
-            className={`h-4 w-4 ${preferredLaneOnly ? "text-accent-fg" : "text-accent"}`}
-            fill="currentColor"
-            aria-hidden="true"
-          />
-        </button>
-      )}
       <Chip active={value === null} onClick={() => onChange(null)} label={tr("ทุกเลน")} />
       {visibleLanes.map((lane) => (
         <Chip
@@ -123,6 +103,26 @@ export function LaneFilterRow({ value, onChange, preferredLanes = [], preferredL
           reserveIconSpace
         />
       ))}
+      {preferredLanes.length > 0 && onPreferredLaneOnly && (
+        <button
+          type="button"
+          aria-label={tr("กรองเลนที่ถนัด")}
+          title={tr("กรองเลนที่ถนัด")}
+          aria-pressed={preferredLaneOnly}
+          onClick={() => {
+            const next = !preferredLaneOnly;
+            onPreferredLaneOnly(next);
+            if (next && value !== null && !preferredLanes.includes(value)) onChange(null);
+          }}
+          className={`${filterChipClass(preferredLaneOnly)} !min-h-11 h-11 w-11 justify-center px-0`}
+        >
+          <Star
+            className={`h-6 w-6 ${preferredLaneOnly ? "text-accent-fg" : "text-accent"}`}
+            fill="currentColor"
+            aria-hidden="true"
+          />
+        </button>
+      )}
     </div>
   );
 }
