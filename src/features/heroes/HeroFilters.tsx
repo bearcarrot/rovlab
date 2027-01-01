@@ -86,21 +86,40 @@ export function RoleFilterRow({ value, onChange }: { value: HeroRole | null; onC
 
 export function LaneFilterRow({ value, onChange, preferredLanes = [], preferredLaneOnly = false, onPreferredLaneOnly }: { value: HeroLane | null; onChange: (v: HeroLane | null) => void; preferredLanes?: string[]; preferredLaneOnly?: boolean; onPreferredLaneOnly?: (v: boolean) => void }) {
   const icons = useFilterIcons();
+  const visibleLanes = sortByOrder(LANE_OPTIONS, icons.laneOrder).filter(
+    (lane) => !preferredLaneOnly || preferredLanes.includes(lane.value)
+  );
+
   return (
     <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
       {preferredLanes.length > 0 && onPreferredLaneOnly && (
-        <button type="button" aria-label={tr("กรองเลนที่ถนัด")} title={tr("กรองเลนที่ถนัด")} aria-pressed={preferredLaneOnly} onClick={() => onPreferredLaneOnly(!preferredLaneOnly)} className={filterChipClass(preferredLaneOnly)}>
-          <Star className="h-4 w-4" fill="currentColor" aria-hidden="true" />
+        <button
+          type="button"
+          aria-label={tr("กรองเลนที่ถนัด")}
+          title={tr("กรองเลนที่ถนัด")}
+          aria-pressed={preferredLaneOnly}
+          onClick={() => {
+            const next = !preferredLaneOnly;
+            onPreferredLaneOnly(next);
+            if (next && value !== null && !preferredLanes.includes(value)) onChange(null);
+          }}
+          className={`${filterChipClass(preferredLaneOnly)} w-9 justify-center px-0`}
+        >
+          <Star
+            className={`h-4 w-4 ${preferredLaneOnly ? "text-accent-fg" : "text-accent"}`}
+            fill="currentColor"
+            aria-hidden="true"
+          />
         </button>
       )}
       <Chip active={value === null} onClick={() => onChange(null)} label={tr("ทุกเลน")} />
-      {sortByOrder(LANE_OPTIONS, icons.laneOrder).map((l) => (
+      {visibleLanes.map((lane) => (
         <Chip
-          key={l.value}
-          active={value === l.value}
-          onClick={() => onChange(value === l.value ? null : l.value)}
-          label={icons.laneLabels[l.value] ?? l.label}
-          icon={icons.lanes[l.value]}
+          key={lane.value}
+          active={value === lane.value}
+          onClick={() => onChange(value === lane.value ? null : lane.value)}
+          label={icons.laneLabels[lane.value] ?? lane.label}
+          icon={icons.lanes[lane.value]}
           reserveIconSpace
         />
       ))}
