@@ -127,7 +127,6 @@ const pack: Pack = {
   "เปิดเมนู": "Open menu",
   "เมนูบัญชีผู้ใช้": "Account menu",
   "โปรไฟล์": "Profile",
-  " เพื่อกรองคำแนะนำ": " to filter suggestions",
   "แก้ไขโปรไฟล์": "Edit profile",
   "ออกจากระบบ": "Log out",
   "เข้าสู่ระบบ": "Log in",
