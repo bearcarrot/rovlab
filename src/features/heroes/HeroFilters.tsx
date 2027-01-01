@@ -89,8 +89,8 @@ export function LaneFilterRow({ value, onChange, preferredLanes = [], preferredL
   return (
     <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
       {preferredLanes.length > 0 && onPreferredLaneOnly && (
-        <button type="button" aria-label={tr("กรองเลนที่ถนัด")} title={tr("กรองเลนที่ถนัด")} aria-pressed={preferredLaneOnly} onClick={() => onPreferredLaneOnly(!preferredLaneOnly)} className={filterChipClass(preferredLaneOnly)} >
-          <Star className="h-4 w-4" fill={preferredLaneOnly ? "currentColor" : "none"} aria-hidden="true" />
+        <button type="button" aria-label={tr("กรองเลนที่ถนัด")} title={tr("กรองเลนที่ถนัด")} aria-pressed={preferredLaneOnly} onClick={() => onPreferredLaneOnly(!preferredLaneOnly)} className={filterChipClass(preferredLaneOnly)}>
+          <Star className="h-4 w-4" fill="currentColor" aria-hidden="true" />
         </button>
       )}
       <Chip active={value === null} onClick={() => onChange(null)} label={tr("ทุกเลน")} />
