@@ -1100,6 +1100,7 @@ export function DraftAssistant() {
             <div className="flex flex-wrap items-center gap-2">
               <Users className="h-4 w-4 text-accent" />
               <h2 className="font-display text-base font-semibold">{tr("แนะนำตัวถัดไป")}</h2>
+            </div>
             <p className="mb-2 text-xs text-text-muted">{tr(MODE_TEXT[mode])} {" "}{tr("· ประเมินจากสถิติในระบบ")}</p>
             {dataThin && (
               <p className="mb-2 text-xs text-warn">
