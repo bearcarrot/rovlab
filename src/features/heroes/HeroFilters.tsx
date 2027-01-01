@@ -93,16 +93,6 @@ export function LaneFilterRow({ value, onChange, preferredLanes = [], preferredL
   return (
     <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
       <Chip active={value === null} onClick={() => onChange(null)} label={tr("ทุกเลน")} />
-      {visibleLanes.map((lane) => (
-        <Chip
-          key={lane.value}
-          active={value === lane.value}
-          onClick={() => onChange(value === lane.value ? null : lane.value)}
-          label={icons.laneLabels[lane.value] ?? lane.label}
-          icon={icons.lanes[lane.value]}
-          reserveIconSpace
-        />
-      ))}
       {preferredLanes.length > 0 && onPreferredLaneOnly && (
         <button
           type="button"
@@ -117,12 +107,22 @@ export function LaneFilterRow({ value, onChange, preferredLanes = [], preferredL
           className={`${filterChipClass(preferredLaneOnly)} !min-h-11 h-11 w-11 justify-center px-0`}
         >
           <Star
-            className={`h-6 w-6 ${preferredLaneOnly ? "text-accent-fg" : "text-accent"}`}
+            className={`h-6 w-6 ${preferredLaneOnly ? "text-bg" : "text-text"}`}
             fill="currentColor"
             aria-hidden="true"
           />
         </button>
       )}
+      {visibleLanes.map((lane) => (
+        <Chip
+          key={lane.value}
+          active={value === lane.value}
+          onClick={() => onChange(value === lane.value ? null : lane.value)}
+          label={icons.laneLabels[lane.value] ?? lane.label}
+          icon={icons.lanes[lane.value]}
+          reserveIconSpace
+        />
+      ))}
     </div>
   );
 }
